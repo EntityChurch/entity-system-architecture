@@ -1,7 +1,9 @@
 # PROPOSAL — an answer about a write is true, and what is in memory is nobody's business above the store
 
-**Status:** DRAFT 2 — 2026-11-18. **Replaces DRAFT 1 in full**; DRAFT 1's history is §10. Not folded. Hosts may build
-it now (proposal → build → validate → fold). Refiled from `active/core/` to `active/extensions/`: everything it edits
+**Status:** DRAFT 3 — 2026-11-19. DRAFT 2 was built by one host's kernel and its browser host through a six-step
+store round. DRAFT 3 is what that round found (§12): **a binding is observable from its commit and not before**,
+and what a crash test can and cannot show. Every other section is DRAFT 2's. DRAFT 1's history is §10. Not folded.
+Hosts may build it now (proposal → build → validate → fold). Refiled from `active/core/` to `active/extensions/`: everything it edits
 is extension, SDK or guide text. The two core sentences it needs ride the core revision
 `PROPOSAL-POST-0.8.3.33-K-LOSING-STATE-NEVER-WIDENS-AUTHORITY-A-ROOT-IS-HONORED-ONLY-WHILE-ITS-ISSUER-HOLDS-ITS-RECORD`
 (§6).
@@ -187,7 +189,12 @@ Insert before §6.7.5:
 >    storage_full` when the medium reports it is full, and its binding is absent: no later read, consumer or sync
 >    observes it. The Store step may already have added the content (§1.1), and that content may remain, unbound.
 >    Whether it is then served by hash is the content extension's rule for the peer's topology (EXTENSION-CONTENT
->    §6.4), not the write's.
+>    §6.4), not the write's. **A binding is observable from its commit and not before `[MUST]`.** Which point is the
+>    commit is the store's to declare (§6.7, §6.7.5): the medium's own commit in a persistent composition, or the
+>    memory store's apply in a mirrored one, whose medium write is then the mirror. No read, consumer or sync observes a
+>    binding at a point the store does not answer as its commit, because a failure after that point would take back a
+>    write something already saw. A writer that reads its own write without waiting for its answer gets it by the
+>    read waiting on the pending write to that path, never by seeing it early.
 > 2. **A read that fails is an error, never an absence.** Core §3.3 states it for every read and listing: a store
 >    failure is `500 storage_error`, never *not found* and never a listing missing what the store could not read. It
 >    holds equally for a peer-internal check of whether an entity is still held: when it fails, the answer is never *not held*.
@@ -386,6 +393,15 @@ other for the opposite reason.
 | consumer halt | a registered Phase 1 consumer that fails | `207`; binding present; later consumers skipped and named |
 | L0 halt | the same through the SDK's L0 write | the SDK reports the halt, distinguishable from a full commit |
 | cold and warm | the same reads against a cold and a warm store | identical answers |
+| not before the commit | a write whose commit is held open (an injected delay), and a read of its path issued meanwhile; then the commit fails | the read answers the prior state or waits; it never answers the new hash. After the failure, no read answers it |
+| a write survives what it was answered for | answer a write, then lose what the store's declared commit does not cover (§6.7.1) | the answered write is present |
+
+**What a crash harness can show, stated so a row is not read as more (DRAFT 3).** Killing the process keeps the
+operating system's page cache. So a kill catches **an answer given before the commit**, and never **a commit that
+was not flushed**: a build whose commit is relaxed passes it. The second needs a loss below the process (a host power
+cut, a virtual disk dropped without flush), or an injected loss at the store's medium boundary. A row says which of
+the two it drives. A gate whose post-crash assertion reads through a credential the crash invalidated asserts
+nothing about the peer: it must present the credential under test and require its specific answer.
 
 **State:** authored; not yet exercised. Every row needs a declared fault-injection profile — a test mode in which the
 peer under test fails its store on command — which no seat has today. Defining it is part of building this draft.
@@ -476,3 +492,26 @@ the archive's `v7.0-core-revision` cascade and persistence documents (analysis 1
 **7. Band and regime.** The answers (§6.7.6, the SDK outcome) are Band A: the core's own codes, and every designer
 reaches the same rule. What a store holds in memory, its index structure, and its cache are deliberately **not**
 specified (P9): they are the deployed world's, and §3a–§3b are guidance about them, never structure.
+
+## 12. DRAFT 3 — what the store round found
+
+One kernel built DRAFT 2 §5.1, §5.3, §5.4 and §6.7.6 items 1 and 3 in a six-step round, and its browser host built on
+every step. Building found three things the draft did not say.
+
+| from | finding | DRAFT 3 |
+|---|---|---|
+| the browser host | a fire-and-forget write had to stay visible before its commit, because the app writes a row and reads it in the same pass; a write held invisible until its commit broke three end-to-end rows on IndexedDB | **A binding is observable from its commit and not before** (§3.8 item 1). The store declares where its commit is. A writer that reads its own write early gets it by the read **waiting** on the pending write, never by seeing it before the commit. This is §3b's *make every read able to wait*, used for the case that asked for an exception. A host that wants the in-memory apply to be the commit declares a mirrored composition and inherits its rules: the medium write is the mirror, its failure is a halt, and across a restart `-K` K5's mirrored branch applies |
+| the browser host | the crash gate passed a build whose commit was relaxed, because a process kill keeps the page cache. Its revocation assertion read through a credential the kill had invalidated, so it passed whatever the peer said | **§8 says what a kill can show** and adds two rows. A kill gate catches an answer before the commit, never an unflushed commit |
+| the kernel | the index reads that wait and fail are built this round, and a listing is a paged cursor. **The bound on an index that grows with the tree is a stated limit until after the release**, reported through the store's health | **No text change.** §3b already makes a bound the implementation's and asks every read to be able to wait. The limit is recorded here so it is not read as unknown |
+
+**What changed against the four sections the kernel built against** (so its build is re-taken against these, not the
+DRAFT 2 text):
+- **§3.8 item 1:** gains *observable from its commit and not before*, and how an early read is served (it waits).
+  Item 3 is unchanged.
+- **§5.1, §5.3, §5.4:** unchanged.
+- **§8:** two rows and the crash-harness paragraph, added.
+
+**The seven questions, for the delta.** Rules added: one MUST (observable from its commit), replacing nothing landed;
+remove it and a failed commit can take back a write a reader already saw, which §6.7.6 item 1 forbids in words but
+did not pin in time. Derivation: the commit (core §6.10) and §3b's waiting read. Reduction: the bound needs no text
+(already §3b). Band A.

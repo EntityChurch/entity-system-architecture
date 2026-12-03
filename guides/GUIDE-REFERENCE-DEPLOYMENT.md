@@ -90,8 +90,7 @@ A fresh peer is connected with **zero live infrastructure** via the preloaded se
 - a **resolver-config** pointing at the registry's static `http-poll` endpoint;
 - **precedes** — pre-cached signed bindings (the deployed "CDN trio") so first run works offline;
 - and the **`service-advertisement`** (`EXTENSION-REGISTRY.md` §3b), so the first resolve also teaches the peer
-  the reflector + signaling endpoints — the whole cheap core path in one static fetch. *(Specified as of
-  2026-08-14; **implemented in no peer yet** — the endpoints are still out-of-band configuration in practice.)*
+  the reflector + signaling endpoints — the whole cheap core path in one static fetch.
 
 ## 5. A worked budget deployment (the recommended minimum)
 

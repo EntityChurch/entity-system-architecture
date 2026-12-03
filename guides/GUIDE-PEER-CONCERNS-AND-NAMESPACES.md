@@ -308,11 +308,11 @@ similar-sounding name.
 - `system/` is protocol infrastructure, not a role.
 - Application state at `app/{app-id}/` — scoped so multiple apps coexist.
 - No language-specific prefixes (`rust_workspace/` → `app/{app-id}/workspace/`).
-- App-side path helpers **SHOULD** parameterize `{app-id}` rather than hardcoding it as a constant. The dominant deployment today is one app per peer, but a constant turns multi-app coexistence on a peer into a refactor; a parameter keeps the door open at no cost. Default values are fine; the helper signature should accept an override.
+- App-side path helpers **SHOULD** parameterize `{app-id}` rather than hardcoding it as a constant. A constant turns multi-app coexistence on a peer into a refactor; a parameter keeps the door open at no cost. Default values are fine; the helper signature should accept an override.
 
-### 4.4 The Current Reality
+### 4.4 One Peer, Several Roles
 
-All implementations currently run a single peer playing multiple roles. Use all conventions in one tree:
+A single peer may play several roles. It then uses all the conventions in one tree:
 
 ```
 /{peer-id}/
@@ -398,16 +398,12 @@ Same protocol, same operations, same capability model at every level.
 
 ---
 
-## 9. Mapping to Current Implementations
+## 9. Combining Archetypes
 
-| Current | Archetype combination | Notes |
-|---------|----------------------|-------|
-| Rust PeerKind::System | Application + management concerns | Name should change — "system" collides with `system/` path |
-| Rust PeerKind::Backend | Device-like concerns | WebSocket listener, provides connectivity |
-| Rust PeerKind::Wasm | Application concerns | User-created, holds content |
-| Go workbench | Application + management (fused) | Single peer per instance |
-| Go entitysdk | SDK for any archetype | Executor, WorkspaceState, PeerContext |
-| Godot | Application (native level), multi-peer variant | App peer for UI state + N user-managed network peers; SQLite from day one |
+An implementation's peer kinds are combinations of the archetypes in §2–§3, not new archetypes. A peer that fuses
+application and management concerns, a device-like peer that provides connectivity, and an application peer that
+manages N network peers are all expressible in the conventions above. Name a peer kind by the concerns it carries,
+and do not reuse `system`, which collides with the `system/` path.
 
 ---
 

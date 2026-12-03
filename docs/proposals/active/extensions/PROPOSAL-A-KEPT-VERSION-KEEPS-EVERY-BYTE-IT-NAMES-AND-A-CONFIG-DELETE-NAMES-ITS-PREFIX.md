@@ -10,7 +10,7 @@ configured prefix auto-versions in whatever namespace it names, and a tracked ro
 its patterns, in the prefix's frame; (H-7) `pull` declares its params, and `pull` and `merge` take a per-call
 `deletion_resolution` beside the per-call `strategy`, so a caller that holds a prefix's rule can apply it to one merge
 without writing a peer-wide config.
-**Status:** DRAFT 4 — 2026-11-11 (DRAFT 1 — 2026-11-06; DRAFT 2 adds H-5; DRAFT 3 adds H-6; DRAFT 4 adds H-7). **H-5, H-6 and H-7 are ready to build.** **H-1 and H-2 are ready to build. H-3 and H-4 are NOT**: their delivery rule (§2.2)
+**Status:** DRAFT 4 — 2026-11-11 (DRAFT 1 — 2026-11-06; DRAFT 2 adds H-5; DRAFT 3 adds H-6; DRAFT 4 adds H-7; amended 2026-11-19 with H-8). **H-5, H-6, H-7 and H-8 are ready to build.** **H-1 and H-2 are ready to build. H-3 and H-4 are NOT**: their delivery rule (§2.2)
 did not survive an independent review, which found that the binding primitives it rests on can bind a hash nobody
 supplied (§2.3); that floor is now its own proposal, `PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ`. Build H-1 and H-2. Do not build §2.2 as written.
 **Target:** `EXTENSION-REVISION` §4.4.4, §4.4.5, §4.4.7, §4.4.8, §4.4.9, §4.4.12, §4.4.15, §4.4.16, §4.4.17, §6.6, §7.3,
@@ -50,6 +50,7 @@ collected reconstructs to nothing. H-2 blocks nothing and is the smaller item.
 | **H-5** | auto-version matches a configured prefix in any namespace, sync-delivered writes included; a tracked root's storage key is derived from the **absolute** prefix; `normalize_prefix_key` is defined | A replica's versions are its local view; a path is absolute at every layer | implementations that skip a foreign prefix, and every implementation's storage key for a peer-relative prefix |
 | **H-6** | §6.1's required excludes name subtrees of the local namespace; a config covers one only when `glob_match` on the prefix-relative subject excludes every path under it; the shorthand and every example are restated in the prefix's frame | A validator that reads a pattern in a different frame from the runtime validates a config the runtime does not run | every implementation's validator under `/`; any whose version-root builder and validator disagree |
 | **H-7** | `pull` declares `system/revision/pull-params` (the fetch fields plus `strategy` and `deletion_resolution`, both optional) and forwards both to its `merge`; `merge-params` gains `deletion_resolution`; a per-call value outranks the whole §5.1 cascade for that one merge, and is validated by §2.3's rejection contract at call time | A rule a caller holds for one prefix must be applicable to that prefix's merge alone; a peer-wide config is the wrong scope for it | every implementation: no kernel measured forwards a per-call `strategy` from `pull` today |
+| **H-8** | `keep-both` merges field by field first, keeps both only where a field the caller names conflicts, gives the path to the side ranked first by a per-call **order field**, and keeps the file's extension in the kept copy's name | Two devices that resolve one collision must compute one result (§7.2), and a person's newer change should keep the name | every seat that implements `keep-both` |
 | **H-4** ⛔ | Every operation that binds from another party's version binds only content delivered into the prefix; what is not delivered is fetched from that party, or not bound | A hash names bytes; it does not deliver them | every implementation that skips a fetch for a hash it already holds, on any of the seven binding roads |
 
 ## §1 H-1 — a retained version is retained whole
@@ -524,6 +525,62 @@ declares the params that carry it. Prefix-scoped merge configs are not added: th
 `REV-COMMIT-MARKS-DELETE` changes no text. Each half was missing in one kernel: the explicit `commit` road in one, the
 auto-version road in the other. A peer pulling from either sees a successful merge that keeps a file the other side
 deleted, and nothing fails.
+
+## §3d H-8 — `keep-both`: three-way first, a declared order, and a name that keeps the extension
+
+### 3d.1 The defect
+
+Three things in REVISION §2.3's `keep-both` go wrong when a host builds a convention on it. All three were found
+building `APP-CONVENTION-FILES` DRAFT 6, whose default is `keep-both`.
+- **Which side keeps the path is a coin flip.** Under the `deterministic` merge order, *local* and *remote* are
+  assigned by comparing the heads' hashes (§2.3, *KeepBoth path naming*). So the change that keeps the path is chosen by
+  byte order. On a one-way share, one ordering converges after one round. The other leaves the reader's stale edit at
+  the path, and each later owner version arrives as a new kept copy. Binding by *the merging peer's own* side instead
+  would give each device a different winner, and two devices merging each other's heads would not converge.
+- **A collision that changed no bytes yields two copies of one file.** `keep-both` keeps both sides without trying a
+  merge. Two records that differ only in a declared field, such as a corrected media type, become two bindings naming
+  the same content.
+- **The kept copy loses its extension.** `{path}.keep-both-{hex8}` turns `notes.txt` into a name no file manager opens
+  as text.
+
+### 3d.2 From first principles
+
+§7.2's promise (the same inputs give the same version) needs an order that every device computes alike. **The hash
+order is one such order, but not the only one.** A field that the entity's writer declared, and that every replica carries
+unchanged, is another, and it can rank the newer change first. Which field that is depends on the type, so the caller
+names it, as H-7's per-call road already lets a caller name the strategy.
+
+**Trying three-way first takes nothing away from `keep-both`.** Where three-way merges cleanly, there were not two
+versions to keep.
+
+### 3d.3 The change `[MUST]`
+
+1. **§2.3, `keep-both`'s row**, replaced: *"Merge the two entities field by field as `three-way` does. Where that
+   leaves a conflict on a field named in `keep_both_fields` (default: every field), bind one side at the path and
+   the other beside it. Which side keeps the path is decided by `keep_both_order` when given, and otherwise by the
+   deterministic order (§2.4)."*
+2. **`merge-params` and `pull-params` gain** `keep_both_fields` (`array_of: primitive/string`, optional) and
+   `keep_both_order` (`primitive/string`, optional, a field name). Both are per-call, like H-7's, and are never
+   written.
+3. **`keep_both_order`.** The entity whose `data` carries the greater unsigned value in that field keeps the path. When
+   either side lacks the field, or the values are equal, the deterministic order decides. A value that is not a
+   `primitive/uint` is treated as absent.
+4. **The kept copy's name** is `{stem}.keep-both-{hex8}{ext}`, where `{ext}` is the last segment's final `.`-suffix,
+   if it has one, and `{stem}` is the rest of the segment. `hex8` is as today, from the entity that does not keep the
+   path. A segment with no `.`, or one whose only `.` is its first character, keeps today's form.
+5. **§11.2's requirements table** names the two fields (MUST accept them).
+
+`APP-CONVENTION-FILES` (Amendment 1 to DRAFT 6) passes `keep_both_fields: ["content"]` and
+`keep_both_order: "modified_at"`.
+
+### 3d.4 Conformance requirements
+
+| id | requirement | satisfaction mode |
+|---|---|---|
+| `REV-KEEP-BOTH-ORDER` | two records colliding on `content`, the later `modified_at` on the side the hash order ranks second; `merge` with `keep_both_order: "modified_at"` binds the later one at the path; without it, the hash order's | wire-observable, one peer, both orders |
+| `REV-KEEP-BOTH-THREE-WAY-FIRST` | two records with equal `content` differing in different fields; `keep-both` with `keep_both_fields: ["content"]` binds one merged record and no kept copy | wire-observable, one peer |
+| `REV-KEEP-BOTH-NAME` | `notes.txt` kept as `notes.keep-both-{hex8}.txt`; `.profile` kept as `.profile.keep-both-{hex8}`; `Makefile` as `Makefile.keep-both-{hex8}` | wire-observable, one peer |
+| `REV-KEEP-BOTH-CONVERGES` | two peers each merging the other's pre-merge head under the same per-call fields produce one version hash | wire-observable, two peers |
 
 ## §4 What builds against this draft
 

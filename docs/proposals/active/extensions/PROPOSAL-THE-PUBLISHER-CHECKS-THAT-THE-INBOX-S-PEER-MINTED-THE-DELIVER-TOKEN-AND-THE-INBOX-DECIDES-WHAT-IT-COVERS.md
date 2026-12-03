@@ -1,0 +1,202 @@
+# PROPOSAL — the publisher checks that the inbox's peer minted the deliver token, and the inbox decides what it covers
+
+**Status:** DRAFT 1 — 2026-11-19. For build. It folds when two hosts have built it and a cross-peer delivery row agrees
+in both directions between two kernels.
+**Tier:** extension.
+**Proposes:** edits to `specs/extensions/EXTENSION-SUBSCRIPTION.md` §1.2 (the table's *Validated by* cell), §3.1 (step 2
+of `handle_subscribe` and the prose after it), §4.7 (one sentence), and the summary list near the end that restates
+§3.1.
+**Configuration space:** adds none.
+**Rests on:** core §1.4 PD-2 as amended by
+`PROPOSAL-POST-0.8.3.33-I-THE-SENDER-CHECKS-THAT-THE-TARGET-MINTED-A-PRESENTED-CREDENTIAL-AND-THE-TARGET-DECIDES-WHAT-IT-COVERS`
+(the sender checks provenance; the target decides coverage) · core §5.4 (`canonicalize`, `matches_pattern`) · core §5.5a
+(a capability's resource patterns canonicalize in the granter's frame) · core §6.5 and §6.6 (the target resolves the
+handler and checks the four dimensions against it) · SUBSCRIPTION §1.1 (the in-chain check), §4.7 (the `lost` marker),
+§5.5 (delivery is best-effort; the subscriber reconciles by reading). **It adds no mechanism.** It removes a check that
+reads an input the checking peer cannot have.
+
+## 1. The problem
+
+`handle_subscribe` step 2 refuses a subscription unless
+`grants_access(deliver_token, params.deliver_to.uri, operation)` holds. **`grants_access` is defined nowhere in the
+corpus.** Each kernel wrote its own, and they disagree:
+
+| | handler dimension | resource dimension |
+|---|---|---|
+| one reference kernel's subscribe handler (read in its source) | the literal `system/inbox` | any of three spellings of the delivery uri: the handler path, the uri as written, `/{peer}/path` |
+| another reference kernel's (as reported by the host that found it) | — | the uri as written, only |
+
+A host whose SDK names both spellings is accepted by both, and one that names either alone is refused by the other.
+The SDK that found it also found that the first kernel's subscribe-time check and its own
+arrival check want
+different handler strings. Only `system/inbox/*` satisfies both, and only through a *base-match* arm in a local
+helper (`system/inbox/*` also matches `system/inbox`) that core §5.4's `matches_pattern` does not have.
+
+**The disagreement is the symptom. The cause is the one `-I` found in core §1.4.** At subscribe time the publisher
+checks a credential the inbox's peer minted against what that peer will resolve. It cannot know:
+- **which handler the inbox's peer resolves the delivery uri to.** That depends on that peer's handler table (core
+  §6.6). An SDK that registers a handler per subscription (`system/inbox/sdk-sub-{id}`) resolves differently from one
+  that does not, and both are conformant;
+- **whether the token is unexpired or unrevoked at delivery time.** That is the inbox peer's clock and markers.
+
+The inbox's peer checks all of that again on every arrival, through its own dispatch chain (§1.2's last paragraph says
+so). So the subscribe-time check protects nobody, and it refuses tokens the inbox would accept.
+
+## 2. The change
+
+**At subscribe, the publisher checks that the inbox's peer minted the deliver token for the publisher. Whether it
+covers a delivery is decided where the delivery arrives.** This is core §1.4 PD-2 as `-I` amends it, applied to the
+one handler in the corpus that judges a credential now on behalf of a dispatch it will make later.
+
+The publisher's check, all three deciding from the bytes alone:
+- the token's chain verifies (core §5.5's signature and attenuation walk, under `-I` §7's line: every check comparing
+  signed values with each other, none reading the publisher's clock);
+- its root is a single-signature root whose `granter` is the peer the delivery uri names (the subscriber for
+  self-delivery; the third party for §6.1);
+- its leaf `grantee` is the publisher.
+
+**What stays:**
+- the in-chain check (§1.1, step 2a);
+- storing the chain with its signatures (§3.1, *Stored authority keeps its chain's signatures*);
+- the publisher's own handler grant confining what its engine may send and to whom (core §6.8, §1.4);
+- every check at arrival.
+
+### 2.1 A-DT-1: which spelling the `resources` scope carries
+
+**Any spelling core §5.5a canonicalizes to the inbox path.** `entity://{A}/system/inbox`, `/{A}/system/inbox`, and, in
+a token whose granter is `A`, the peer-relative `system/inbox` are one pattern. The landed rule already decides this:
+a capability's resource patterns are canonicalized in the granter's frame before they are matched, at every surface
+§5.5a lists. **A verifier that compares a resource pattern as written, without canonicalizing it, is non-conformant to
+§5.5a.** No new sentence is needed for the spelling. After this change the publisher compares no resources at all.
+
+### 2.2 A-DT-2: which handler string the token carries
+
+**The one the inbox's own peer resolves the delivery uri to.** Only that peer knows, and it is the subscriber's own
+peer (or the third party's, which issued the token). At arrival, core §6.5 matches the token's `handlers` dimension
+against the resolved handler's pattern with §5.4's `matches_pattern`. There, `system/inbox/*` matches
+`system/inbox/x` and **does not match `system/inbox`**: a subtree pattern matches by the prefix `system/inbox/`.
+
+*Informative, for the kernels:* the base-match arm reported in both kernels' subscription-local matchers (a subtree
+pattern also matching its own base) is not §5.4's. Under this change its only caller is gone. A kernel keeping the
+helper for another caller makes it §5.4's.
+
+### 2.3 A-DT-3: a refused delivery is silent to the subscriber
+
+**Two cases, and the corpus already decides one of them.**
+- **Refused at the inbox's own peer** (the arrival check). The refusing peer is the subscriber's own, or the third
+  party's. Telling its application is host-local, and the core's refusal codes give the host everything it needs.
+- **Refused at the publisher**, at its outbound gate or by transport. §4.7 binds a `lost` marker in the publisher's
+  tree, naming the subscription and the reason. **The publisher cannot push that to the subscriber.** The only
+  authority it holds to reach the subscriber's inbox is the token that was just refused, or a delivery that cannot
+  arrive. A report would need a second credential the subscription does not carry.
+
+**What this proposal adds:** one sentence in §4.7 saying that the marker is the only record of an outbound refusal,
+that a subscriber reads it at the publisher under a grant the publisher issues, and that a subscriber which needs
+assurance reconciles as §5.5 says. **What it does not add, deliberately:** a default grant letting every subscriber
+read its own markers. That changes what the publisher discloses, and it is §7.4's privacy question, with degrees of
+freedom this proposal does not settle (§5, open).
+
+## 3. Proposed text
+
+**§1.2, the table, *Subscription deliver_token* row, *Validated by*.** Replace *"Subscribe handler (`grants_access` +
+**in-chain** check, §3.1 / §1.1)"* with *"Subscribe handler: provenance and the in-chain check (§3.1 / §1.1).
+Coverage: the inbox's peer, on each arrival"*.
+
+**§3.1, `handle_subscribe`, step 2.** Replace:
+
+```
+  ; 2. Validate deliver token grants delivery to the inbox URI
+  if !grants_access(deliver_token, params.deliver_to.uri, params.deliver_to.operation or "receive"):
+    return error(403, "deliver_token_insufficient")
+```
+
+with:
+
+```
+  ; 2. The inbox's peer minted the deliver token for this peer (core §1.4 PD-2).
+  ;    Coverage, validity and revocation are that peer's, on each arrival.
+  inbox_peer = peer_of(canonicalize(params.deliver_to.uri, ctx.local_peer_id))
+  if not verify_capability_chain_structure(deliver_token, ctx)      ; §5.5, no clock read
+     or root_granter_peer(deliver_token) != inbox_peer
+     or root_is_multi_granter(deliver_token)
+     or leaf_grantee_peer(deliver_token) != ctx.local_peer_id:
+    return error(403, "deliver_token_insufficient")
+```
+
+**§3.1, after the pseudocode block that contains step 2.** Add:
+
+> **The subscribe handler does not judge what the deliver token covers `[MUST]` (v3.22).** It checks the token's
+> provenance (step 2) and the subscriber's place in its chain (step 2a). It MUST NOT refuse a token that passes them on
+> its `handlers`, `resources` or `operations`, its expiry, or its revocation. The inbox's peer resolves the delivery
+> uri against its own handler table and checks the token against that handler on every arrival (core §6.5, §6.6).
+> The publisher cannot see that table. A token's `resources` may name the inbox in any spelling core §5.5a
+> canonicalizes to the inbox path.
+
+**§4.7, after the paragraph beginning *"The marker is informational"*.** Add:
+
+> The marker is the only record of a delivery refused before it reached the inbox's peer. The publisher does not
+> report it to the subscriber: the authority it holds to reach the subscriber's inbox is the delivery that failed. A
+> subscriber reads its markers at the publisher under a grant the publisher issues, and otherwise detects the gap as
+> §5.5 says.
+
+**The summary list restating §3.1** (*"Subscribe handler MUST verify the EXECUTE author's identity appears as a
+granter anywhere in…"*). Add a line before it: *"Subscribe handler MUST check the deliver token's provenance (§3.1
+step 2) and MUST NOT refuse it on what it covers."*
+
+**Version.** EXTENSION-SUBSCRIPTION 3.21 → 3.22.
+
+## 4. The checks this moves
+
+| row | today | under this proposal |
+|---|---|---|
+| deliver token naming the inbox only by `/{A}/system/inbox`, publisher on the kernel that compares as written | `403 deliver_token_insufficient` at subscribe | **accepted; delivered** |
+| deliver token naming the inbox only by `entity://{A}/system/inbox`, both ends on the kernel that accepts three spellings | accepted at subscribe | **accepted; delivered** (arrival canonicalizes, §5.5a) |
+| deliver token whose `handlers` names the handler the inbox's peer resolves (`system/inbox/sdk-sub-{id}`) | refused at subscribe by one kernel (it wants `system/inbox`) | **accepted; delivered** |
+| deliver token whose `handlers` names a handler the inbox's peer does not resolve | accepted or refused at subscribe, by kernel | **accepted at subscribe; refused on arrival**, and a `lost` marker at the publisher |
+| deliver token rooted at a peer other than the one the delivery uri names | refused | **unchanged**, now by provenance |
+| deliver token whose leaf `grantee` is not the publisher | refused at arrival | **refused at subscribe** |
+| subscriber not a granter in the token's chain | `403` (step 2a) | **unchanged** |
+
+**Write the delivery row both ways between two kernels**: publisher on one kernel and inbox on the other, then
+reversed. A row with both ends in one kernel passes either reading, which is how this stayed hidden (every two-peer
+test at the host that found it ran one kernel at both ends).
+
+## 5. Open, for the attack
+
+1. **A subscriber's read of its own `lost` markers.** Is a default worth what it discloses (§7.4)? Today nothing grants
+   it, so the marker is visible only at the publisher. The host that raised it found five distinct refusals that all
+   reached the subscriber as silence.
+2. **The leaf-grantee check at subscribe** is new. Today a token whose grantee is not the publisher is refused only on
+   arrival. Moving it to subscribe refuses a subscription that cannot deliver, decided from bytes alone. Attack it if
+   a road exists where the publisher legitimately presents a token granted to another peer.
+
+## 6. Review — the seven questions (arch, 2026-11-19, before any seat reads it)
+
+**1. Rules added and removed.**
+
+| rule | landed sentence it replaces | kind |
+|---|---|---|
+| the publisher checks provenance at subscribe | step 2's `grants_access(...)` coverage check | **reversal** of a coverage check to a provenance check (§1 argues it) |
+| the subscribe handler MUST NOT refuse on coverage, validity or revocation | none | addition; it is `-I`'s rule restated at the one handler that applies it later |
+| the `lost` marker is the only record; no report to the subscriber | none | addition, informative in force (it states what the authority model already prevents) |
+
+**2. Remove-one.** Without the provenance check, the publisher stores any well-formed token and relaxes its handler
+grant's Dimension 4 toward any peer (the property core §1.4 keeps). Without the MUST NOT, kernels keep their own
+coverage readings and the cross-kernel delivery stays broken (§1's table). The §4.7 sentence loses nothing normative
+if dropped. It is kept because a host spent a day looking for a channel the model cannot have.
+
+**3. Derivation.** No new mechanism: core §1.4's provenance test, §5.5a, §6.5–§6.6, and SUBSCRIPTION §4.7's marker.
+
+**4. Defect first.** Shown at two kernels: an undefined `grants_access`, read three ways by one and one way by the
+other (§1). A token correct at the inbox is refused by the publisher.
+
+**5. The ledger.** MUSTs: +1 (§3.1's MUST NOT), and −1 effective (the undefined coverage check). One informative
+sentence (§4.7).
+
+**6. Reduction verdict.** **Already covered** for A-DT-1: core §5.5a decides spelling, and no sentence is added for it.
+**Dissolved** for A-DT-2: the publisher no longer reads `handlers`. Searched: `specs/` and `guides/` for
+`grants_access` (one site, undefined) and for any other handler that judges a stored delivery token's coverage (none:
+INBOX §4.1's accepting handler stores the token and makes no coverage check).
+
+**7. Band and regime.** Band A: the authority model decides which peer can evaluate which input. No convention or
+preference is negotiated here except §5.1, which is left open for that reason.

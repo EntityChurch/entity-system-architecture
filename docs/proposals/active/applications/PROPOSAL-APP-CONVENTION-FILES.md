@@ -1,6 +1,6 @@
 # PROPOSAL — `APP-CONVENTION-FILES`: the person's files — a folder is an id with a label, a file is its bytes and nothing a disk observed, and every attachment hangs off the folder
 
-**Status:** DRAFT 6 — 2026-11-13. **A prototype specification: build against it, and it is refined by amendment as
+**Status:** DRAFT 6 — 2026-11-13, **amended 2026-11-19** (Amendment 1 to DRAFT 6: A-D6-5, A-D6-6, A-D6-7). **A prototype specification: build against it, and it is refined by amendment as
 hosts build.** It folds once two independent hosts hold one folder between them through it. *DRAFT 6 makes* keep both
 *the default for a folder (F-13, closing Q6): when two devices each change one file while out of touch, both end with both files, and a
 default folder never holds an open conflict. DRAFT 5 corrects how
@@ -709,6 +709,78 @@ Three sentences:
   the person's own records (A-143's `copy_of`).
 - **§6:** `FILES-KEEP-BOTH`, new. `FILES-RULE-OUTRANKS-CONFIG`'s second arm holds under either resolving rule.
 - **§7:** Q6 closed.
+
+## Amendment 1 to DRAFT 6 (2026-11-19): which side keeps the path, a collision that changed no bytes, and a corrected declaration
+
+From the first host to build DRAFT 6, which measured `FILES-KEEP-BOTH` and the one-way road and asked
+three questions. Each is ruled here from F-2, F-3, F-13 and `EXTENSION-REVISION` §2.3 as landed.
+
+**A-D6-5 — which side keeps the path. The path goes to the side whose record declares the later `modified_at`; a tie or
+an absent value falls to the landed order.** `[MUST]`, with the mechanism owed in REVISION 3.17.
+- *What the landed text does.* REVISION §2.3's `keep-both` puts *local* at the path and *remote* beside it. Under the
+  `deterministic` merge order F-13 requires, *local* and *remote* are assigned by comparing the two heads' hashes, not
+  by which peer merges (§2.3, and `normalizeMergeSides` in one kernel's `ext/revision/merge.go`, which orders the
+  heads lower-hash first). **So which change keeps the path is decided by hash order, once per collision.**
+- *Why that breaks §2's argument for the default.* On the one-way road only the first round collides: the owner's next
+  versions change a path the reader left alone, so they merge cleanly. If the hash order puts the owner's change at the
+  path, the reader's edit sits beside it under a stable name and every later owner version arrives at the path. That
+  is the measured run. If the order is the other way, the reader's stale edit holds the path, the next owner version
+  collides with it again, and each owner version arrives as a new kept copy. That is the churn the host's objection
+  predicted. **Both are one coin flip on the same inputs.** The measured run is the favourable side of it, not
+  evidence that the rule binds the arriving side.
+- *Why the host's proposed binding is not taken.* *"The path takes the arriving side, the kept copy the merging
+  peer's own"* names a different winner on each device. When both devices merge each other's heads, they produce
+  different versions and do not converge. REVISION §7.2's promise (the same inputs give the same version) needs an
+  order both devices compute alike, which is why the landed order is by hash. The host named this case as unmeasured
+  (*two devices merging simultaneously*).
+- *The ruling.* Both properties hold only under an order that is the same on every device **and** ranks the newer
+  change first. The record already carries the one signal that fits: `modified_at`, the writer's own declaration of
+  when the content changed (F-2). On a `keep-both` collision of two file records, the record with the later
+  `modified_at` keeps the path. Equal or absent values fall back to the landed hash order, which is still the same on
+  every device.
+- *Owed:* `EXTENSION-REVISION` 3.17, beside the extension-keeping name: a `keep-both` merge takes an **order field**,
+  passed on the `pull` with `strategy` (H-7's per-call road). The entity whose `data` carries the greater value of that
+  field keeps the path; ties and absent values fall to the deterministic order. FILES passes `modified_at`. **Written as H-8** of
+  `PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX` (`keep_both_order`,
+  `keep_both_fields`, and the extension-keeping name). Until it lands, a host builds the landed hash order, and
+  `FILES-KEEP-BOTH` gains the arm below.
+
+**A-D6-7 — a corrected `media_type` is a write. F-3 is narrowed to what it is for.** `[MUST]`
+- F-3 exists so that a party that *observes* a file (a rescan, a watcher woken by its own write, an app saving
+  unchanged) never rebinds it. A person or an app correcting a wrong `media_type` is not an observation. It is the
+  declaration F-2 says the field holds, made again.
+- **F-3, replaced:** *"A party that indexes, re-reads or re-saves a file whose bytes hash to the `content` of the
+  record already bound at that path MUST NOT rebind the path, **unless the write changes a declared field (`media_type`)
+  by an act of the person or of the app that wrote the file**. The new record carries the bound record's `content`,
+  `size` and `modified_at` unchanged: `modified_at` declares when the content changed, and it did not. A value a host
+  inferred is never such a change (F-2)."* The rest of F-3 stands. The no-bounce argument is unchanged, because a
+  replica carries the corrected record as it is and observes nothing.
+
+**A-D6-6 — a collision that changed no bytes is not two files.** `[MUST]`, with the mechanism owed in REVISION 3.17.
+- Under the narrowed F-3, two devices can each change a declared field of one file without changing its bytes. Under
+  `keep-both` as landed, that binds two records naming **one** content hash: a kept copy of bytes that never diverged.
+  DRAFT 6's argument for skipping three-way (*"two sides that both changed a record both changed its bytes"*) was true
+  only while F-3 forbade every other change.
+- **The ruling:** for file records, `keep-both` keeps both only when the two sides' `content` differ. Otherwise the
+  collision is merged field by field, as `three-way` would: different fields merge, and the same field changed two
+  ways keeps the value the A-D6-5 order ranks first.
+- *Owed:* REVISION 3.17 states `keep-both` as *three-way first, and keep both only where three-way conflicts on a field
+  the type names* (FILES names `content`). That is one sentence beside the order field above, and it is what DRAFT 6's
+  argument assumed.
+- **`FILES-RULE-OUTRANKS-CONFIG`'s fixture is corrected.** *A `media_type` against a `modified_at`* is unreachable:
+  no conforming write changes `modified_at` without the bytes. The arm becomes **a `media_type` correction on one
+  device against a byte edit on the other**. That is reachable under the narrowed F-3, and it still collides on a path
+  where both sides changed the record.
+
+**`FILES-KEEP-BOTH`, a new arm.** Run the one-way road twice: once with the owner's head ordered first, and once with
+it ordered second. Use any fixture that fixes the order: choose the edits' bytes, or plant a reversed order in a test
+build. Under the landed order the second run churns, and under A-D6-5 both runs converge. **The arm is what shows that
+A-D6-5 is needed.** It also runs `FILES-KEEP-BOTH` with both devices merging each other's pre-merge heads, the case
+the first host named as unmeasured.
+
+**Not changed, and why.** F-11 stands as written. A host whose shipped delivery road reconciles by a host-local rule is
+in a transitional state that the host has named and owns. A convention describes the target, so it gets no sentence
+here.
 
 ## Amendment 1 to DRAFT 5 (2026-11-13, kept for the record)
 
