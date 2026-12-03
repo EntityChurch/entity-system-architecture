@@ -18,9 +18,11 @@ exploration / analysis  →  proposal (DRAFT)  →  review / absorption  →  ra
 2. **Proposal** (`docs/proposals/PROPOSAL-<TOPIC>.md`) — a concrete DRAFT design with a
    `**Status:** DRAFT` header. Proposals are their own thing (not under `research/`) because
    they are the ratifiable unit.
-3. **Review** (`docs/research/reviews/`) — cross-impl / cohort feedback absorbed against a
-   proposal (`ABSORPTION-*`, `ARCH-RESPONSE-*`, `ARCH-CLOSEOUT-*`).
-4. **Ratify + fold** — the spec edit is the second half (`AGENTS.md`: "ratified ≠ folded").
+3. **Build + review** (`docs/research/reviews/`) — the peers build from the DRAFT, and what they
+   find is absorbed as **proposal amendments** (`ABSORPTION-*`, `ARCH-RESPONSE-*`,
+   `ARCH-CLOSEOUT-*`). The proposal iterates; the spec does not move.
+4. **Ratify + fold — once, after the peers have built and validated it.** The spec edit is the
+   second half (`AGENTS.md`: "ratified ≠ folded"). A fold before validation is folded again.
    A landed proposal moves to a `proposals/implemented/` (or is marked implemented) and the
    spec header becomes source of truth.
 

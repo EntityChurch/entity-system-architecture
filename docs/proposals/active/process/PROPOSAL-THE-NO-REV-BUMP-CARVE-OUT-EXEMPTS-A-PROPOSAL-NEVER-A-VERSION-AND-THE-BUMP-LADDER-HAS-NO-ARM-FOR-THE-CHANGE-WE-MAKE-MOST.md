@@ -2,14 +2,14 @@
 
 **Proposes:** a third arm on `SPECIFICATION-FORMAT` §9's version-bump ladder — **Correction** — plus one
 governing sentence separating a *process* exemption from a *content* claim, and a corrected description of
-the `Spec-Change: cohort-finding` commit trailer so its parenthetical stops reading as a licence.
+the implementation-finding commit trailer (§1.1) so its parenthetical stops reading as a licence.
 
 **And it rules the instrument question underneath it:** the residue the L1 gate declares is **not**
 acceptable as declared, the third trigger does **not** belong in `provenance`, and the instrument for the
 class **already exists one tier over and was scoped to one directory**.
 
 **Status:** **DRAFT 2026-09-16 · revision 1.**
-**Depends:** `SPECIFICATION-FORMAT.md` §5.3, §9, §10.2 · `entity-core-protocol/AGENTS.md` §"Change
+**Depends:** `SPECIFICATION-FORMAT.md` §5.3, §9, §10.2 · the core specification repository's contributor guidance, §"Change
 discipline" · `entity-system-arch-tools` `spec-tool/provenance.py`, `spec-tool/sdksync.py`
 **Kind**: proposal · **Authority**: non-binding until folded · **Governed-by**: `SPECIFICATION-FORMAT.md`
 **Audience**: specification authors in both corpora, and any seat that pins a specification document.
@@ -23,13 +23,13 @@ discipline" · `entity-system-arch-tools` `spec-tool/provenance.py`, `spec-tool/
 | | |
 |---|---|
 | **Reported** | On one release boundary, two of three core documents changed normative content while their `**Version**:` headers — declared the source of truth for the document — did not move. The conformance corpus was byte-identical on the same boundary. **Both surfaces a consumer is told to trust read as unchanged while a `[MUST]` was added** |
-| ⭐ **`CQ-46` half 1 — the carve-out was never about the version** | `Spec-Change: cohort-finding` exempts a **commit** from the proposal-first obligation. The words *"no rev bump"* in its description are a **description of what such a change usually looks like**, not a grant. **Two obligations were collapsed into one trailer** |
+| ⭐ **`CQ-46` half 1 — the carve-out was never about the version** | The implementation-finding trailer exempts a **commit** from the proposal-first obligation. The words *"no rev bump"* in its description are a **description of what such a change usually looks like**, not a grant. **Two obligations were collapsed into one trailer** |
 | ⛔ **`CQ-46` half 2 — and the root cause is in our own authoring standard** | §9's ladder has **two** arms — *additive* and *breaking*. **The class we make most often is neither**, so an author landing a correction has no arm to follow and reasonably takes *"no rev bump"* from the only sentence that mentions the subject. **A reader consults the right home and it answers wrongly by omission** |
 | **Measured, not asserted** | 26 `(commit, spec file)` pairs carry the trailer. **7 bumped a version. 19 did not.** One trailer, one author, both readings — which is the conflation, exactly, with no proxy in it |
 | ✅ **The ruling** | **A version header is a claim about content. A process carve-out can exempt a commit from a process obligation; it can never exempt a claim from being true.** Third arm added: **Correction → minor bump.** Cause never decides whether the version moves; **only whether a reader's obligations could differ** does |
 | ✅ **What a consumer pins** | **The `**Version**:` header, which becomes true.** All three shapes offered in the ask are declined — each adds a *second* contract surface beside a false first one, and the boundary between two homes is what drifts. ⚠ **Their per-document sha256 manifest is right to exist and answers a different question**, and this proposal does not touch it |
 | ⭐ **`CQ-47`** | Residue **not** acceptable. **`provenance` is the wrong home** — its unit is a *commit*, the defect's unit is a *pair of documents*, and the two halves need never move in the same commit. **`sdksync` is the instrument**, built 2026-08-17 for this exact class, scoped to `specs/sdk/`, and never re-read. **Seventh scope-set-once in this toolkit** |
-| **Cost** | one §9 subsection · one header-field sentence · one `AGENTS.md` trailer description in each of two repos · one new analyzer reusing a shipped one's machinery. **No normative rule in any specification changes strength, and no peer behaviour changes** |
+| **Cost** | one §9 subsection · one header-field sentence · one contributor-guidance trailer description in each of two repos · one new analyzer reusing a shipped one's machinery. **No normative rule in any specification changes strength, and no peer behaviour changes** |
 
 ---
 
@@ -37,7 +37,7 @@ discipline" · `entity-system-arch-tools` `spec-tool/provenance.py`, `spec-tool/
 
 ### 1.1 What the trailer actually exempts
 
-`AGENTS.md` names two commit trailers as the only auditable way to claim an exemption:
+This repository's contributor guidance names two commit trailers as the only auditable way to claim an exemption:
 
 ```
 Spec-Change: hygiene          wording-only; no normative change
@@ -46,9 +46,9 @@ Spec-Change: cohort-finding   an impl finding fixed in place, no rev bump
 
 **The subject of both lines is `spec provenance`.** That gate's entire question is *"was there a proposal
 for this normative edit?"* — the L1 discipline, and nothing else. `hygiene` says *there is no normative
-edit here, so L1 does not apply*. `cohort-finding` says *there is one, and it was discovered by an
+edit here, so L1 does not apply*. The implementation-finding trailer says *there is one, and it was discovered by an
 implementation building rather than by an author arguing, so it lands without a proposal* — which is
-`L26`'s position stated as a carve-out: **the cohort discovers by building, and arch's failure mode is not
+the principle that implementers discover by building, stated as a carve-out: **implementers discover by building, and arch's failure mode is not
 folding what they built.**
 
 **Neither line is about the version header, and neither gate reads one.** The clause `no rev bump` is
@@ -57,7 +57,7 @@ one.
 
 ### 1.2 ⛔ The conflation is measurable, and the measurement needs no proxy
 
-Every commit in both corpora carrying `Spec-Change: cohort-finding`, joined against the `specs/**.md`
+Every commit in both corpora carrying the implementation-finding trailer, joined against the `specs/**.md`
 files it touched, and whether that commit wrote a new `**Version**:` line for that file:
 
 | corpus | `(commit, file)` pairs | wrote a version line | did not |
@@ -93,7 +93,7 @@ change in front of them, and falls back to the only sentence in the estate that 
 — the trailer description.** The trailer did not overreach into versioning; **§9 left a vacancy and the
 trailer was the nearest text.**
 
-⭐ **This is `L23`'s ENUMERATION SHAPE, third instance in four days**, and its polarity is the expensive
+⭐ **This is the ENUMERATION SHAPE of our rule that a rule has every normative home it is stated in, third instance in four days**, and its polarity is the expensive
 one: **the reader consults the RIGHT home and it answers WRONGLY by omission**, which manufactures
 confidence rather than doubt. The other two are `ENTITY-CORE-PROTOCOL` §4.11's cause table omitting the
 root-hash row (`0.8.2.28`, reported by a peer who read the table) and the mood axis of `0.8.2.21`. **The
@@ -117,7 +117,7 @@ implementation must sign, so **both were owed a bump**.
 
 ### 1.5 ✅ What a downstream consumer pins — and why no new field
 
-**The `**Version**:` header, as their own `AGENTS.md` already declares.** The ask offered three shapes — a
+**The `**Version**:` header, as their own contributor guidance already declares.** The ask offered three shapes — a
 sha256 in a published index, a `Content-Rev:` header beside `**Version**:`, a fourth component on the
 version line — and argued for none. **All three are declined, on one ground:** each one leaves the
 declared source of truth able to be false and puts a second, truer surface beside it. **A fact with two
@@ -146,7 +146,7 @@ Both documents named in the ask now carry moved versions: `ENTITY-CBOR-ENCODING`
 the omission.** Each is a *later, unrelated* fold that happened to touch the same file and bump it on its
 way past.
 
-⇒ **The evidence for the ask expired while the ask was in flight, and nothing was fixed** — `L9` on the
+⇒ **The evidence for the ask expired while the ask was in flight, and nothing was fixed** — the rule that a deferral is a build-state claim and expires like one, on the
 axis of a finding rather than a deferral. Left alone, the record now reads as though the headers were
 never false, so **the next seat to hit this re-derives it from a boundary we have already been handed.**
 
@@ -168,9 +168,9 @@ unmarked restatement drifting **by one field** from the authority **named in its
 1. **We have a controlled measurement of this exact class, filed before the ask arrived.** Register row
    `EN-4`: two restatements of the same registry, one naming its authority and one not. The one that
    named it **stayed correct**; the one that named nothing **drifted on three axes at once**, invisibly
-   from both ends. That is `L23`'s restatement clause with an experiment behind it rather than an
+   from both ends. That is the restatement clause of the every-normative-home rule with an experiment behind it rather than an
    assertion.
-2. **The failure is silent and the corpus is the only detector.** `entity-core-protocol/AGENTS.md`
+2. **The failure is silent and the corpus is the only detector.** The core specification repository's contributor guidance
    retired a whole document over this class, in these words: *"a hand-maintained restatement ages on every
    edit to its source, **nothing in the toolkit gates spec-against-spec**, and the drift is reachable only
    by a human reading both documents side by side."* **§10.2 is that artifact at one-sentence scale,
@@ -221,7 +221,7 @@ premise is invisible in a clean run.*
 ### 2.4 ✅ The mechanism — pin the pointer to its authority
 
 **A restatement that names its authority is machine-pinnable; one that does not is not.** That is not a
-limitation to apologise for — it is `L23`'s cheap half doing the work it was ratified for, and `EN-4`
+limitation to apologise for — it is the every-normative-home rule's cheap half doing the work it was ratified for, and `EN-4`
 measured that naming the authority is also what keeps the restatement *correct*. The two halves of the
 rule turn out to be one mechanism.
 
@@ -229,7 +229,7 @@ rule turn out to be one mechanism.
 **19 times across both corpora** — 13 in `entity-core-protocol` (6 `ENTITY-CORE-PROTOCOL`, 4
 `ENTITY-CBOR-ENCODING`, 2 `ENTITY-NATIVE-TYPE-SYSTEM`, 1 in the ECF changelog) and 6 in this one (3
 `EXTENSION-TREE`, 2 `EXTENSION-NETWORK`, 1 `GUIDE-CAPABILITIES`). **Bounded and completable**, the same
-shape as the `~40` pseudocode blocks the `L23` sweep already runs against.
+shape as the `~40` pseudocode blocks the every-normative-home sweep already runs against.
 
 **Proposed: `spec pointers`** — a new analyzer reusing `sdksync`'s `normalize`/`digest`/`span_for_anchor`
 verbatim, differing only in its unit and its scope.
@@ -257,8 +257,8 @@ lacked.
 |---|---|---|
 | **E1** | `specs/SPECIFICATION-FORMAT.md` §9 | third bump arm — **Correction** — plus the non-bumping class named explicitly, and the operative test stated as the consumer's question |
 | **E2** | `specs/SPECIFICATION-FORMAT.md` §5.3 | one sentence on the `Version` row: the header is a **claim about content**, and what may and may not exempt it |
-| **E3** | `AGENTS.md` (this repo) | the trailer block's `cohort-finding` description loses *"no rev bump"* and gains what it actually exempts |
-| **E4** | `entity-core-protocol/AGENTS.md` §"Change discipline" | the per-document version obligation, citing `SPECIFICATION-FORMAT` §9 as authority rather than restating it |
+| **E3** | this repository's contributor guidance | the trailer block's implementation-finding description loses *"no rev bump"* and gains what it actually exempts |
+| **E4** | the core specification repository's contributor guidance, §"Change discipline" | the per-document version obligation, citing `SPECIFICATION-FORMAT` §9 as authority rather than restating it |
 | **E5** | `entity-system-arch-tools` | `spec pointers`, per §2.4, with a self-test asserting each silence case |
 
 **E1 and E2 are a normative change to an authoring standard, so `SPECIFICATION-FORMAT` bumps its own
@@ -275,7 +275,7 @@ misreading's source intact.
 
 1. ⛔ **Not a version-triggered provenance gate.** Measured and rejected on evidence; nothing here
    revisits that, and the ask explicitly did not request it.
-2. ⛔ **Not removal of either carve-out.** Both stay, both keep their gate, and `cohort-finding` keeps
+2. ⛔ **Not removal of either carve-out.** Both stay, both keep their gate, and the implementation-finding trailer keeps
    meaning exactly what it meant about proposals.
 3. ⛔ **Not a retroactive sweep of the 19.** The rule binds forward. A sweep of the 14 candidates is
    **owed and unrun**, and is recorded as owed rather than implied — two instances is not a swept corpus.

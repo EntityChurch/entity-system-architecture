@@ -1,6 +1,6 @@
 # Query Extension — Normative Specification
 
-**Version**: 1.9
+**Version**: 1.10
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.9+), ENTITY-NATIVE-TYPE-SYSTEM.md (v4.0+), EXTENSION-SUBSCRIPTION.md (v3.5+, for tree change event semantics)
 
@@ -570,7 +570,7 @@ handle_find(ctx, expression):
   ;    Uses matches_scope from core protocol §5.2 — same function used for
   ;    id-scope matching on operations and peers dimensions.
   if constraints.type_scope is not null and expression.type_filter is not null:
-    if not matches_scope(expression.type_filter, constraints.type_scope, ctx.local_peer_id):
+    if not matches_scope(expression.type_filter, constraints.type_scope, "system/capability/id-scope", ctx.local_peer_id):
       return error(403, "type_not_authorized")
 
   ; 4. Validate expression structure
@@ -591,7 +591,7 @@ handle_find(ctx, expression):
 
     ; 6a. Type check (when type_scope is set on constraints)
     if constraints.type_scope is not null:
-      if not matches_scope(candidate.type, constraints.type_scope, ctx.local_peer_id):
+      if not matches_scope(candidate.type, constraints.type_scope, "system/capability/id-scope", ctx.local_peer_id):
         continue  ; type not authorized — skip silently
 
     ; 6b. Path check
@@ -654,7 +654,7 @@ handle_find(ctx, expression):
 
 **Constraint and allowance access (step 1).** The dispatch layer runs `check_permission` (core §5.2) which returns ALLOW/DENY. The query handler additionally needs the matching grant's `constraints` and `allowances` fields. Implementations SHOULD pass the matching grant entry through the execution context (e.g., `ctx.matching_grant`). Alternatively, the handler MAY re-evaluate grant matching internally — the result is the same since the same grant must match.
 
-**Pattern matching (step 3, 6a).** Both steps use `matches_scope` from ENTITY-CORE-PROTOCOL.md (§5.2) — the same function that evaluates `id-scope` include/exclude patterns for operations and peers dimensions. `type_filter` in the expression supports the same pattern syntax as `matches_pattern` (core §5.4): exact match, trailing `/*` for prefix match, bare `*` for match-all. When a glob `type_filter` (e.g., `"app/*"`) is checked against a `type_scope` (e.g., `{include: ["app/user", "app/order"]}`), the check asks: "is every type matching `app/*` authorized?" This is conservative — if the type_scope doesn't include the wildcard `"app/*"` or broader, the check fails. Callers should use specific type names when type_scope is narrow.
+**Pattern matching (step 3, 6a).** Both steps use `matches_scope` from ENTITY-CORE-PROTOCOL.md (§5.2) — the same function that evaluates `id-scope` include/exclude patterns for operations and peers dimensions. `type_scope` is declared `system/capability/id-scope` (§5.5.1), so the call site passes that `dimension_type` and a type name is matched literally, never through the §5.4 path transforms (v1.10). `type_filter` in the expression supports the same pattern syntax as `matches_pattern` (core §5.4): exact match, trailing `/*` for prefix match, bare `*` for match-all. When a glob `type_filter` (e.g., `"app/*"`) is checked against a `type_scope` (e.g., `{include: ["app/user", "app/order"]}`), the check asks: "is every type matching `app/*` authorized?" This is conservative — if the type_scope doesn't include the wildcard `"app/*"` or broader, the check fails. Callers should use specific type names when type_scope is narrow.
 
 **Index intersection (step 5).** When multiple filters are present (e.g., `type_filter` + `ref_filter` + `path_prefix`), the implementation intersects results from each index. Strategy is implementation-defined. Typical approach: query the most selective index first, then filter candidates against remaining criteria. The spec does not mandate an execution order.
 
@@ -961,4 +961,4 @@ The reverse hash index enables cascade for hash references (find referrers, rebu
 
 ---
 
-*EXTENSION-QUERY.md — Draft specification for the entity system query extension. v1.6: split index maintenance across content-store events (bulk work — type/reverse/field/zone) and tree-change events (path annotation + path link index); §3.4 rebuild walks both content store and tree; §2.1 type index now has two normative entry forms (tree-bound, content-side). v1.5: added §2.5 path-prefix zone summaries (Tier A, SHOULD at Level 2) and §2.4.1 adaptive index promotion (Tier C, informative).*
+*EXTENSION-QUERY.md — Draft specification for the entity system query extension. v1.10: steps 3 and 6a pass `matches_scope` its `dimension_type` (`system/capability/id-scope`, the declared type of `type_scope`), the argument core §5.2 has required since 0.8.2.22; no behaviour change for a reader who already matched type names literally. v1.6: split index maintenance across content-store events (bulk work — type/reverse/field/zone) and tree-change events (path annotation + path link index); §3.4 rebuild walks both content store and tree; §2.1 type index now has two normative entry forms (tree-bound, content-side). v1.5: added §2.5 path-prefix zone summaries (Tier A, SHOULD at Level 2) and §2.4.1 adaptive index promotion (Tier C, informative).*

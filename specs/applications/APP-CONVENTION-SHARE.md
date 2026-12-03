@@ -1,6 +1,6 @@
-# APP-CONVENTION-SHARE — the share record, its audience binding, and the audience-less publication — v0.2.1 DRAFT
+# APP-CONVENTION-SHARE — the share record, its audience binding, and the audience-less publication — v0.2.2 DRAFT
 
-**Version**: 0.2.1
+**Version**: 0.2.2
 **Status**: Draft
 **Kind**: normative-spec · **Authority**: binding · **Governed-by**: `guides/GUIDE-APPLICATION-DEVELOPMENT.md` — FORMAT-only (§2.1).
 **Depends:** `ENTITY-CORE-PROTOCOL.md` §3.6 / §5.2 / §5.4 (grant structure, `check_permission`,
@@ -42,7 +42,7 @@ peer extracted from the request URI:
 ```
 target_peer = extract_peer(execute.data.uri, local_peer_id)
 peers_scope = grant.peers or {include: [local_peer_id]}
-if not matches_scope(target_peer, peers_scope, local_peer_id):
+if not matches_scope(target_peer, peers_scope, "system/capability/id-scope", local_peer_id):
     continue
 ```
 
@@ -455,6 +455,8 @@ why it is named separately: everything it guards keeps working from the publishe
 ---
 
 ## Document History
+
+**v0.2.2:** §1.1's quotation of `check_permission` passes `matches_scope` its `dimension_type`, as ENTITY-CORE-PROTOCOL.md §5.2 does. Wording only.
 
 **v0.2.1:** §2.5's *"no grant"* is disambiguated — it names the **audience model** (no member
 enumerated, no per-member token), never an instruction to leave the target unauthorized, which is the

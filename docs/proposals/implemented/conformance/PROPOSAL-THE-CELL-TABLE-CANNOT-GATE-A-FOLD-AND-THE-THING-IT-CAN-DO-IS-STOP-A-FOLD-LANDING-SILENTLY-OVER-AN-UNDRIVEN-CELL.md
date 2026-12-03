@@ -2,14 +2,15 @@
 
 **Status:** **RATIFIED and FOLDED — `GUIDE-CONFORMANCE` §5.3a, §5.3a.1, §5.3a.2, §5.3a.3.** `CD-2` is resolved: **it binds now**, forward from `ENTITY-CORE-PROTOCOL` `0.8.2.32`.
 **Author:** architecture team
-**Answers:** `KB-18` / `F73`'s gating half, asked by `entity-core-keystone` four times
+**Proposes:** `GUIDE-CONFORMANCE` §5.3a — a core fold discloses the conformance cells it crosses and each cell's drive state
+**Answers:** `KB-18` / `F73`'s gating half, asked by the conformance anchor four times
 **Corrects:** this team's own `F73(a)` condition, ruled 2026-09-12
 
 ---
 
 ## 0. What is owed, and for how long
 
-`entity-core-keystone` asked arch to **adopt the 146-cell scope table as the gating artifact** — the
+The conformance anchor asked arch to **adopt the 146-cell scope table as the gating artifact** — the
 rule that says when a fold may land. It has been asked in four rounds. Arch's stated reason for holding
 it each time was honest and is still true: *a process ruling about when a fold may land is bigger than a
 retraction round, and deciding it inside one would bury it.*
@@ -20,7 +21,7 @@ retraction round, and deciding it inside one would bury it.*
 
 ## 1. The measurement that makes this unignorable
 
-`entity-core-keystone` closed a month-long arc across five defect families and measured the whole
+The conformance anchor closed a month-long arc across five defect families and measured the whole
 roster in one run, report-age span **0.04 h**:
 
 | family | before | after |
@@ -34,7 +35,7 @@ roster in one run, report-age span **0.04 h**:
 **All of that moved 3 of 35,788 conformance severities** — one real (`turbowarp` CAP-6a WARN→PASS,
 which §4.11 earned) and two timing oscillations they declined to bank.
 
-⇒ **The executed check set cannot distinguish a cohort in which §6.3's designated sole enforcement has
+⇒ **The executed check set cannot distinguish an implementation set in which §6.3's designated sole enforcement has
 ZERO working instances from one in which it has 44.** Nor four peers honouring an attenuated capability
 as unattenuated from none. Nor the `K1` forgery reproducing on seven peers from none.
 
@@ -69,7 +70,7 @@ and the difference between those two is invisible from the outside — which is 
 have landed since it was ruled without anybody noticing they were landing under a condition that
 forbade them.
 
-**This proposal corrects our own ruling.** Not keystone's ask — theirs was *adopt the table*, and the
+**This proposal corrects our own ruling.** Not the anchor's ask — theirs was *adopt the table*, and the
 table is adopted. The condition arch attached to the adoption is the defective part.
 
 ---
@@ -88,10 +89,10 @@ cell table — which is a genuinely good instrument — would be a thing people 
 ### 3a. But the opposite is also ruled out, and by the §1 measurement
 
 *Do nothing* is not available either. The measured state is that **five defect families, four of them
-cohort-wide, moved the executed number by 3 in 35,788.** A fold landing over an undriven cell today
+shared by every implementation, moved the executed number by 3 in 35,788.** A fold landing over an undriven cell today
 leaves no trace anywhere: the cell is uncovered before and uncovered after, the suite is green before and
 green after, and **nothing in any artifact records that a normative change was made in a region no check
-can see.** That is `unobserved-must` at the fold boundary, and it is the shape `L17` was ratified on —
+can see.** That is `unobserved-must` at the fold boundary, and it is the failure our rule *a normative MUST does not land without a declared site and a conformance check* exists for —
 a normative MUST landing with no conformance check and no declared site.
 
 ⇒ **The question is not gate-or-not. It is: what does a fold owe when it lands over a cell nothing
@@ -112,7 +113,7 @@ drives?**
 > than its deltas touch, is not ready to land.
 >
 > **The drive state is read from the anchor's table, never asserted from the spec side.** Arch does not
-> run code and cannot observe coverage; the census is `entity-core-keystone`'s artifact and its
+> run code and cannot observe coverage; the census is the conformance anchor's artifact and its
 > `--summary` is the source. **A disclosure that cites no run is a guess with a table's formatting.**
 >
 > **A cell disclosing `no vector` is a REQUIREMENT ON THE CHECK SET, created by the fold and owned by
@@ -156,9 +157,9 @@ is pinned to `(repo, commit, date)` and expires (`spec expiry`).
 - **It does not slow a fold down.** A disclosure is a section in a proposal that already exists. The
   cost is reading the census once per fold, which is the act the ruling exists to make happen.
 - **It does not resolve `F73`'s underlying complaint**, which is that the executed check set is
-  insensitive to cohort-wide defects. **Disclosure makes that insensitivity countable; it does not
+  insensitive to defects every implementation shares. **Disclosure makes that insensitivity countable; it does not
   reduce it.** What reduces it is `KS-9d`'s tranche A — 6 families, 28 cells, no new fixture — which is
-  open and is `entity-core-go`'s.
+  open and is owned by a reference implementation.
 - **It does not decide WHEN it binds.** See §7.
 
 ---
@@ -181,7 +182,7 @@ block anything, which is the whole design.
 
 ---
 
-## 8. What is owed back to `entity-core-keystone`
+## 8. What is owed back to the conformance anchor
 
 | # | item |
 |---|---|
@@ -199,4 +200,4 @@ block anything, which is the whole design.
 | **CD-1** | ✅ **BUILT — `spec disclose`.** Checks that a core fold's proposal carries the disclosure, that it cites a run, and that every state is inside the closed vocabulary. It scopes a **landed** fold by the revision it landed as and a **pending** one by the fact that it lands past the binding line — the second half is the one a revision-only rule gets silently wrong, and two live core proposals are exactly that shape | arch — done |
 | **CD-2** | ✅ **RESOLVED — it binds now**, forward from `0.8.2.32` (§7) | closed |
 | **CD-3** | Whether the four landed revisions get reconstructed disclosures | whoever runs the next census; arch's position is **no** (§4a) |
-| **CD-4** | `KS-9d` tranche A — the thing that actually reduces the insensitivity | `entity-core-go`, open |
+| **CD-4** | `KS-9d` tranche A — the thing that actually reduces the insensitivity | a reference implementation, open |

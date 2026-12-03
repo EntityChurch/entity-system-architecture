@@ -359,9 +359,9 @@ note can be wrong by being *ahead* of reality too. **The cases: `docs/agents/GAT
 
 ## Code style (spec authoring)
 
-- **proposal → ratify → fold.** DRAFT proposal → ratify = edit the spec **and** mark the proposal
-  implemented → it lands as a **versioned spec file**. Don't manufacture extra review cycles.
-  **"Ratified ≠ folded"** — the spec edit is the second half, and **the spec header is source of truth.**
+- **proposal → peers build it → validated → fold** `[operator, 2026-10-02]`. Peers build from the
+  DRAFT; its language is refined by **proposal amendments**, never spec revisions; **fold once, when
+  validated.** Folding first cost 11 of `0.8.3`'s 23 revisions. **The spec header is source of truth.**
 - **Naming: `specs/STYLE-NAMING-CONVENTIONS.md` is the normative authority and the linter enforces
   it** — **kebab** namespace, **snake_case** data keys and error codes, **SCREAMING_SNAKE** wire
   constants, **UPPERCASE** pseudocode terminals. **Key is left-of-colon snake, value kebab.** *(Not

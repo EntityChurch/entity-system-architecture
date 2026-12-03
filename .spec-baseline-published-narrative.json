@@ -1,4 +1,22 @@
 {
+  "meta": {
+    "files": 179,
+    "note": "accepted debt; --update-baseline may only lower",
+    "rules": [
+      "amendment-provenance",
+      "date-in-body",
+      "discipline-letter-ref",
+      "document-history-section",
+      "header-narrative",
+      "impl-team-ref",
+      "internal-path-ref",
+      "operator-quote",
+      "proposal-artifact-unnamed",
+      "proposal-citation"
+    ],
+    "seeded": "proposal-artifact-unnamed seeded as accepted debt when the rule was added; every other entry byte-unchanged. New findings gate.",
+    "total": 2481
+  },
   "categories": {},
   "debt": {
     "docs/proposals/INDEX.md": {
@@ -103,7 +121,7 @@
     },
     "docs/proposals/active/extensions/PROPOSAL-SIGNALING-ICE-PROVISIONING-LIFETIME.md": {
       "impl-team-ref": 10,
-      "internal-path-ref": 3,
+      "internal-path-ref": 2,
       "proposal-artifact-unnamed": 1
     },
     "docs/proposals/active/extensions/PROPOSAL-SYSTEM-DEVICE.md": {
@@ -117,7 +135,7 @@
     },
     "docs/proposals/active/process/PROPOSAL-CONFORMANCE-ORACLE-CONTRACT.md": {
       "impl-team-ref": 9,
-      "internal-path-ref": 3,
+      "internal-path-ref": 2,
       "proposal-artifact-unnamed": 1
     },
     "docs/proposals/active/process/PROPOSAL-CORPUS-REFERENCE-INTEGRITY.md": {
@@ -317,7 +335,7 @@
     },
     "docs/proposals/implemented/extensions/PROPOSAL-EXTENSION-WEBRTC-TRANSPORT.md": {
       "impl-team-ref": 10,
-      "internal-path-ref": 2
+      "internal-path-ref": 1
     },
     "docs/proposals/implemented/extensions/PROPOSAL-HISTORY-CONFIG-SELECTION-TOTAL-ORDER.md": {
       "discipline-letter-ref": 1,
@@ -519,7 +537,6 @@
       "operator-quote": 34
     },
     "docs/research/README.md": {
-      "impl-team-ref": 1,
       "internal-path-ref": 2
     },
     "docs/research/explorations/ANALYSIS-COMPUTE-CONSTRUCTION-AND-EXECUTION-READINESS.md": {
@@ -802,22 +819,5 @@
     "docs/research/explorations/REFERENCE-PRIOR-ART-FEDERATED-AND-P2P-PUBLISHING-SYSTEMS-BY-AXIS.md": {
       "operator-quote": 2
     }
-  },
-  "meta": {
-    "files": 179,
-    "note": "accepted debt; --update-baseline may only lower",
-    "rules": [
-      "amendment-provenance",
-      "date-in-body",
-      "discipline-letter-ref",
-      "document-history-section",
-      "impl-team-ref",
-      "internal-path-ref",
-      "operator-quote",
-      "proposal-artifact-unnamed",
-      "proposal-citation"
-    ],
-    "seeded": "proposal-artifact-unnamed seeded as accepted debt when the rule was added; every other entry byte-unchanged. New findings gate.",
-    "total": 2485
   }
 }

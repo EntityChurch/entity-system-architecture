@@ -46,7 +46,7 @@ categories / fixture corpus / GUIDE-CONFORMANCE §9). These are the shippable v1
 
 | extension | ver | what it provides |
 |---|---|---|
-| `EXTENSION-TREE` | 4.13 | snapshot / diff / merge / extract, the HAMT trie, tracked roots, the published root. **Extends core's `system/tree` handler rather than registering its own** — see the note under Stage A |
+| `EXTENSION-TREE` | 4.14 | snapshot / diff / merge / extract, the HAMT trie, tracked roots, the published root. **Extends core's `system/tree` handler rather than registering its own** — see the note under Stage A |
 | `EXTENSION-CONTENT` | 3.8 | content-hash address space, closure materialization, partial-sync |
 | `EXTENSION-TYPE` | 1.3 | runtime type registration |
 | `EXTENSION-REVISION` | 3.16 | revision chains, diff/merge-config, deletion markers |
@@ -54,7 +54,7 @@ categories / fixture corpus / GUIDE-CONFORMANCE §9). These are the shippable v1
 | `EXTENSION-CONTINUATION` | 1.26 | forward continuations, structural-transform chains |
 | `EXTENSION-INBOX` | 5.9 | message inbox, delivery |
 | `EXTENSION-HISTORY` | 1.12 | parent-ref history walk |
-| `EXTENSION-QUERY` | 1.9 | entity query / path-prefix |
+| `EXTENSION-QUERY` | 1.10 | entity query / path-prefix |
 | `EXTENSION-COMPUTE` | 3.34 | expression evaluation, the lowering toolkit |
 | `EXTENSION-GROUP` | 1.4 | group membership |
 | `EXTENSION-IDENTITY` | 3.10 | identity convention over the attestation substrate |

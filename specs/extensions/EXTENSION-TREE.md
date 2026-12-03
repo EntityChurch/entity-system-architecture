@@ -1,6 +1,6 @@
 # System Tree Extension
 
-**Version**: 4.13
+**Version**: 4.14
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.3+)
 **Encoding**: ENTITY-CBOR-ENCODING.md (ECF)
@@ -1431,7 +1431,7 @@ A view tree is a filtered projection of a source tree, scoped by the effective g
 
 A capability defines a scope. That scope IS a tree. When a request is dispatched to a handler, the system creates (or reuses) a view tree filtered to the effective grants. The handler receives the view tree's `tree_id` and interacts with it using standard tree operations. The handler cannot tell it's operating on a view.
 
-The **effective grants** are the intersection of the request capability's grants and the handler's **serve bound** — its manifest `max_scope` (ENTITY-CORE-PROTOCOL.md §3.7) when declared, otherwise the handler's own grant (ENTITY-CORE-PROTOCOL.md §6.3 `serve_bound`, §6.8 row 1). The handler cannot exceed either bound.
+The **effective grants** are the intersection of the request capability's grants and the handler's **serve bound** — its manifest `max_scope` (ENTITY-CORE-PROTOCOL.md §3.7) when declared, otherwise the handler's own grant (ENTITY-CORE-PROTOCOL.md §6.3 `serve_bound`, §6.8 row 1). The handler cannot exceed either bound. The intersection is of **verdicts**, not a constructed grant set: a path is in the view when both pass (§8.5).
 
 ```
 Request arrives with capability:
@@ -1512,79 +1512,34 @@ At dispatch time, the system compiles the effective scope for the two tree opera
 
 ```
 compile_scope(capability, handler, handler_grant, local_peer_id):
-  ; Compile request capability grants.
-  request_entries = compile_grant_entries(capability.data.grants, handler.data.pattern, local_peer_id)
-
-  ; Compile the handler's serve bound: max_scope when declared, else the
-  ; handler's own grant (ENTITY-CORE-PROTOCOL.md §6.3 serve_bound). Never absent.
-  bound = serve_bound(handler, handler_grant)
-  handler_entries = compile_grant_entries(bound.data.grants, handler.data.pattern, local_peer_id)
-
-  ; Scope checks BOTH grant sets. A path is allowed only if the request
-  ; capability allows it AND the serve bound allows it.
+  ; A view's verdict for a path IS check_caller_path's (ENTITY-CORE-PROTOCOL.md
+  ; §6.3, §6.8 row 1): the request capability AND the handler's serve bound,
+  ; each through check_path_permission, so every grant loop opens with
+  ; grant_readable and every dimension is matched by matches_scope (§5.2).
+  ;
+  ; The frame is the handler that OWNS the operation: the view serves tree
+  ; get and put, so it is the tree handler's pattern -- never the pattern of
+  ; the handler the view was built for (§6.3 "The handler frame", 0.8.2.23).
+  ; Filtering grants by the running handler discards a conformant caller's
+  ; tree grant unread.
+  bound = serve_bound(handler, handler_grant)   ; max_scope, else its own grant; never absent
   return scope {
     can_get(path):
-      p = canonicalize(path, local_peer_id)
-      if not check_scope(p, "get", request_entries, local_peer_id): return false
-      if not check_scope(p, "get", handler_entries, local_peer_id): return false
-      return true
+      return check_caller_path("get", path, capability, bound, "system/tree", local_peer_id) == ALLOW
     can_put(path):
-      p = canonicalize(path, local_peer_id)
-      if not check_scope(p, "put", request_entries, local_peer_id): return false
-      if not check_scope(p, "put", handler_entries, local_peer_id): return false
-      return true
+      return check_caller_path("put", path, capability, bound, "system/tree", local_peer_id) == ALLOW
   }
-
-compile_grant_entries(grants, handler_pattern, local_peer_id):
-  ; Build per-grant scope entries preserving exclude association.
-  ; This mirrors the per-scope exclude semantics of core protocol
-  ; check_path_permission (§6.3) — an exclude within one grant's
-  ; resources scope does not affect a different grant.
-  ; Only grants whose `handlers` scope matches this handler are included.
-  ; Grant dimensions use system/capability/scope ({include, exclude}).
-  entries = []
-  for grant in grants:
-    ; Filter by handler — skip grants that don't apply to this handler
-    if not matches_scope(handler_pattern, grant.handlers, local_peer_id):
-      continue
-    resources = []
-    excludes = []
-    for resource in grant.resources.include:
-      resources.add(canonicalize(resource, local_peer_id))
-    if grant.resources.exclude is not null:
-      for exclusion in grant.resources.exclude:
-        excludes.add(canonicalize(exclusion, local_peer_id))
-    entries.add({
-      resources: resources,
-      excludes: excludes,
-      operations: grant.operations
-    })
-  return entries
-
-check_scope(canonical_path, operation, grant_entries, local_peer_id):
-  for entry in grant_entries:
-    if not matches_scope(operation, entry.operations, local_peer_id):
-      continue
-    matched = false
-    for resource in entry.resources:
-      if matches_pattern(canonical_path, resource):
-        matched = true
-        break
-    if not matched: continue
-    excluded = false
-    for pattern in entry.excludes:
-      if matches_pattern(canonical_path, pattern):
-        excluded = true
-        break
-    if not excluded: return true
-  return false
 ```
 
-`get` covers both entity reads and listings; `put` covers both writes and removals. Pattern matching uses ENTITY-CORE-PROTOCOL.md §5.4 rules. All paths and patterns are canonicalized (§5.4) before matching. Compilation happens once per request dispatch. The compiled scope is a fast check (prefix matching) on every tree operation.
+`get` covers both entity reads and listings; `put` covers both writes and removals.
+
+**Compiling is an optimization, never a semantics `[MUST]` (v4.14).** An implementation MAY precompile the two grant sets once per dispatch into a faster structure, provided the view's verdict equals `check_caller_path`'s for every path and operation. A precompiled form MUST keep three properties:
+
+1. **An unreadable grant contributes nothing** (`grant_readable`, ENTITY-CORE-PROTOCOL.md §3.6, §5.2) — not a partial entry built from its readable fields.
+2. **An unmatchable path-scope exclude excludes everything on its dimension** (`matches_scope`'s exclude arm, §5.2). Compiled as an exclude pattern that matches nothing, it carves out nothing and the view is silently wider than the grant's author wrote.
+3. **The `handlers` filter is framed at `system/tree`** (above), and `operations` is matched as id-scope, `resources` as path-scope (`matches_scope`'s `dimension_type`, supplied by the call site).
 
 When `max_scope` is absent, the serve bound is the handler's own grant, which is mandatory at every dispatch — so the dual check never reduces to a single request capability check `[MUST]`. A handler whose own grant is a wildcard pays no practical cost for the second check.
-
-Handler filtering in `compile_grant_entries` ensures that only grants relevant to the tree handler (matching the `handlers` field) contribute to the compiled scope. Grants for other handlers are skipped.
 
 ### 8.6 Content Store Access
 
@@ -1839,6 +1794,8 @@ The location index remains a flat path → hash map. The trie is a content-addre
 ---
 
 ## Document History
+
+**v4.14:** §8.5 — the view's scope is **`check_caller_path`**, stated as the call rather than re-derived. The v4.13 pseudocode compiled per-grant entries and departed from it in three ways, two of them wider: it applied no `grant_readable` precondition, so an unreadable grant still contributed its readable fields; it canonicalized an unmatchable exclude into a pattern that matches nothing, so the exclude carved out nothing where `matches_scope` excludes everything; and it filtered grants by the **running** handler's pattern, which ENTITY-CORE-PROTOCOL.md §6.3's frame rule forbids. It also called `matches_scope` without the `dimension_type` that function has taken since core 0.8.2.22. Precompilation stays permitted under a verdict-equality `[MUST]` that names the three properties. §8.1: the effective-grant intersection is of verdicts. No new obligation: §6.3 already required a view's verdict to equal `check_caller_path`'s for every input.
 
 **v4.12:** §2.2a — the `resource` column becomes **three-valued**. `diff`, `create` and `destroy` move from `required` to **no path subject**: none of the three targets an entity binding, so `ENTITY-CORE-PROTOCOL` §3.3's carve-out applies and neither the `path_required` requirement nor the BROAD/OPTIONAL-FILTER declaration obligation arises. As written at v4.11 the column obliged a conformant peer to refuse `diff(base, target)` — **the only call shape §4.2 documents** — and it contradicted four normative homes in this document, two of them inside §11's own pseudocode, which names all three operations by name. **§11's `map_operation` is now cited as the authority rather than restated**, so the classification has one home. `merge` is re-ordered above `diff` to group the three states; `put` and `merge` are unchanged, and the three BROAD rows — the reason §2.2a exists — are untouched. **The withdrawn rows were never implementable and the correction removes an obligation rather than adding one.**
 

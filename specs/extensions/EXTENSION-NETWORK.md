@@ -1,6 +1,6 @@
 # Network Extension — Normative Specification
 
-**Version**: 1.15
+**Version**: 1.16
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.9+), EXTENSION-INBOX.md (v5.0+), EXTENSION-CONTINUATION.md (v1.2+), EXTENSION-SUBSCRIPTION.md (v3.3+)
 **Optional**: EXTENSION-REVISION.md (v2.0+) — reconnection catch-up via revision pull
@@ -781,8 +781,12 @@ core forbids a responder to send an unsolicited request to an initiator that has
 accepts inbound dispatch: such a *client-style initiator* does not read inbound EXECUTEs, and the
 request corrupts its next read (`ENTITY-CORE-PROTOCOL.md` §4.1). The accepting end of a connection
 therefore runs its loop toward the initiator only once the initiator has shown it serves inbound
-requests on that connection — by core's inbound-dispatch signal, or by sending a `connect:ping` of its
-own, since every end that implements this extension serves pings (below). Until then the accepting end
+requests on that connection — by sending a `connect:ping` of its own, since every end that implements
+this extension serves pings (below). **No other evidence opens the gate `[MUST]`:** in particular, state
+the accepting end holds about the connection for its own purposes — a registration that makes the
+connection findable for outbound reentry (`ENTITY-CORE-PROTOCOL.md` §6.11(b)), or any record made for
+every accepted connection — says nothing about whether the initiator serves, and gating on it is gating
+on nothing. Until then the accepting end
 detects the loss of that connection by transport failure alone. Between two peers nothing is lost: the
 dialer's loop runs from establishment, so its first ping arrives within one idle interval. A core-only
 client that never pings is never probed, and a silent one is detected only when the transport fails.
@@ -2306,6 +2310,8 @@ Browser peers (running in WASM environments) differ from native peers in several
 
 ## Document History
 
+> **1.16 — §5.0: the accepting end waits for the initiator's ping, because the other signal has no sender.** 1.15 opened the gate on *"core's inbound-dispatch signal"* or the initiator's own `connect:ping`. Core defers that signal and defines no field for it, so one arm had no sender, and an implementer looking for it found a local proxy instead: a registration made for every accepted connection, which kept the gate always open. The arm is struck, and state the accepting end records for its own purposes is named as not being evidence. A conformant end could not receive the struck signal, so gating on the ping alone was already conformant under 1.15.
+>
 > **1.15 — §5.0, §5.4.1, §12.1, §12.1.1: a ping is a request, and only an end that serves can answer one.** The accepting end no longer pings a client-style initiator, which core forbids it to send unsolicited requests to; it probes once the initiator has pinged. Pings are bounded: established connections only, one outstanding per loop, every ping answered by a pong or a coded refusal, excess MAY be refused `429 rate_limited`. The detection bound is restated as the pseudocode computes it: `(max_missed + 1) × interval_ms + max_missed × timeout_ms` to `suspect`, 150 s at defaults, where 1.11–1.14 stated ≈ 100 s.
 >
 > **1.14 — §5.0, §5.4: a core-only end's `501` to a ping is an answer, not a miss (§5.0, §5.4, §12.1).** 1.13 obliged every end to answer a ping, which an extension cannot oblige of an end that does not implement it. Core does not define `ping`, and a core-only end answers it `501 unsupported_operation`. §5.4's loop counted any error result as a miss, so it demoted every core-only dialer after the detection bound and closed a healthy connection. The obligation to serve the ping is now stated for an end that implements this extension, and the loop counts any correlated response as an answer: a miss is a timeout or a connection failure.
