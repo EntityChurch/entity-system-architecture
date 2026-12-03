@@ -1,9 +1,9 @@
 # Inbox Extension — Normative Specification
 
-**Version**: 5.11
+**Version**: 5.12
 
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.27+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+)
 **Supersedes**: EXTENSION-CALLBACK.md v4.0
 
 **The dependency contract** (per `GUIDE-EXTENSION-DEVELOPMENT.md` §3.3 — *"an implementer scanning
@@ -411,6 +411,8 @@ When a handler processes an EXECUTE with a `deliver_to` field, it delivers resul
 
 ### 4.1 Construction Algorithm
 
+**The accepting handler stores the delivery authority `[MUST]`.** A delivery is constructed after the original request has ended, and that request's `included` ends with it: carrying the token persisted nothing. So a handler that accepts an EXECUTE with `deliver_to` (§4.5) stores, as its own effect at accept, the `deliver_token`, every link of its chain and their signatures: it retains the token and its links, and keeps each link's signature with its granter's identity through `system/signature:keep` (`ENTITY-CORE-PROTOCOL.md` §6.2, §6.5 *who keeps a signature*). `construct_delivery` reads what accept stored. The retention serves the accepted delivery and **ends** when the delivery is constructed and sent, or when it fails (§4.4); the release follows that event, and a link another stored authority still relies on stays held.
+
 ```
 construct_delivery(original_execute, result_status, result_data, local_identity):
   delivery_params = {
@@ -420,7 +422,9 @@ construct_delivery(original_execute, result_status, result_data, local_identity)
   }
 
   deliver_to = original_execute.data.deliver_to
-  deliver_token = lookup(original_execute.data.deliver_token, envelope.included)
+  ; what accept stored (above) — never the original request's included, which has ended
+  deliver_token = stored_delivery_token(original_execute.data.deliver_token)
+  chain = stored_delivery_chain(deliver_token)   ; links + their kept signatures + granters' identities
 
   delivery_execute = {
     type: "system/protocol/execute"
@@ -467,6 +471,7 @@ If the delivery EXECUTE cannot be delivered:
 - The handler SHOULD queue the delivery for retry
 - Retry policy is implementation-defined
 - If the deliver token expires before successful delivery, the handler MUST discard the queued delivery
+- A delivery that is discarded has failed: the retention accept declared for its token and chain ends (§4.1)
 
 ### 4.5 Immediate vs Deferred
 
@@ -559,6 +564,7 @@ See ENTITY-CORE-PROTOCOL.md §6.8 for the general write authorization model.
 - `deliver_token` field on EXECUTE when `deliver_to` is present (§2.3)
 - Rejection of EXECUTE with `deliver_to` but without `deliver_token` (§2.3)
 - Delivery construction with operation `"receive"` (§4.1) when processing EXECUTE with deliver_to field
+- At accept, the handler retains the `deliver_token` and its chain and keeps each link's signature through `system/signature:keep`; `construct_delivery` reads what accept stored, and the retention ends when the delivery is sent or fails (§4.1, §4.4)
 - Delivery result carries full inline entity `{type, data, content_hash}` (§4.1)
 - Delivery result encoded as inline CBOR, not byte-string wrapped (§4.1)
 - Bounds propagation from originating context to delivery (§4.2)

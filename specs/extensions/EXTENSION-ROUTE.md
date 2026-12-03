@@ -1,8 +1,8 @@
 # EXTENSION-ROUTE
 
-**Version**: 1.0
+**Version**: 1.1
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (v7.40+) — the only prerequisite; the table is ordinary tree-bound, cap-scoped `system/route` entities (§1).
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+) — the only prerequisite; the table is ordinary tree-bound, cap-scoped `system/route` entities (§1).
 **Related**: EXTENSION-RELAY.md (the *consumer* — reads this table per §3 when a `forward-request` has no source route); EXTENSION-DISCOVERY.md / gossip backends (*producers* — ROUTE accepts cap-gated writes and prescribes no route-computation algorithm, §1)
 **Tier:** Operational — Tier 2b (network), sibling of RELAY / NETWORK / REGISTRY / DISCOVERY, per `SYSTEM-ARCHITECTURE.md` §13.1.
 **Authors:** Architecture team.
@@ -90,9 +90,15 @@ data: {
   metric:      u32 | null,           ; lower = preferred when multiple routes match; null = 0
   expires_at:  <timestamp | null>,   ; ms since epoch; null = until superseded
 }
-; SIGNED by the configuring authority per V7 §5.2; signature reachable at the invariant-pointer
-; system/signature/{hex(content_hash)}. No refs: block.
+; SIGNED by the configuring authority; the authority keeps its signature (system/signature:keep)
+; at its own invariant pointer /{authority_peer_id}/system/signature/{hex(content_hash)}. No refs: block.
 ```
+
+**The configuring authority keeps its own signature `[MUST]`**, through `system/signature:keep`
+(`ENTITY-CORE-PROTOCOL.md` §6.2), **before** the binding that makes the route reachable: it holds
+the route under a retention until then, keeps the signature, binds the route at `system/route/{id}`,
+and releases the retention (`GUIDE-EXTENSION-DEVELOPMENT.md` §3.6). RELAY consumes the route later
+(§3), and a holder that serves a route serves its signature with it.
 
 Stored at `system/route/{id}` (tree-bound, so per-route cap-scoping flows through the standard
 tree handler — same discipline as the RELAY receive-side ruling). The table is the entities; a
@@ -101,8 +107,9 @@ cap-configurable like any other substrate state. **This entity shape + the match
 (§5) is the entire v1 conformance surface** — no algorithm, no in-process registry.
 
 **Representation conventions** (mirroring RELAY §3.0): `peer_id` is Base58 per V7 §1.5 (not a
-bare `system/hash`); timestamps are integer ms since the Unix epoch; signatures are carried per
-V7 §5.2 target-matching at the invariant-pointer, never in a `refs:` block. The `match` value
+bare `system/hash`); timestamps are integer ms since the Unix epoch; a signature is found by the core's read recipe
+(`ENTITY-CORE-PROTOCOL.md` §3.5) — carried in `included`, or at the signer's invariant pointer —
+never in a `refs:` block. The `match` value
 `"*"` reflects to `primitive/string` — only `via` is a peer-id (cross-impl trap: do not decode
 `"*"` as a peer-id).
 
@@ -114,7 +121,11 @@ When RELAY needs a next hop and has no source route, it reads the local route ta
 this **documented match** (ROUTE defines the semantics; relay performs the read — there is no
 separate resolver object in v1, "read the table" *is* the resolution):
 
-1. Gather route entities whose `match` is exactly `destination` or `"*"`, **not expired**.
+1. Gather route entities whose `match` is exactly `destination` or `"*"`, **not expired**, and
+   **verified as their configuring authority's `[MUST]`**: the authority's signature over the
+   route's content hash, found by the core's read recipe (`ENTITY-CORE-PROTOCOL.md` §3.5), verifies
+   under that authority's key. A route that does not verify is not gathered; presence in the table
+   is not authority.
 2. Pick the lowest `metric` (exact `match` outranks `"*"` on ties — longest-match-wins,
    degenerate over a non-hierarchical peer-id space). `metric: null` = 0.
 3. `action="deliver"` → terminal hop (deliver here); `action="forward"` → forward one hop to
@@ -188,7 +199,7 @@ common case. The spec does not rank backends; a deployment installs the one its 
   first).
 - **NETWORK** (`EXTENSION-NETWORK.md`) — orthogonal layer below. A route names a *peer-id* next
   hop; NETWORK §10 resolves that peer-id to a reachable *endpoint*
-  (`system/peer/transport/{peer_id}/*`) and dials it (and, for NAT'd next hops, is where
+  (`system/peer/transport/{peer_id_hex}/*`) and dials it (and, for NAT'd next hops, is where
   reachability/traversal lives). **ROUTE = which peer; NETWORK = how to reach that peer.** Never
   conflate.
 - **GOSSIP** (`proposals/PROPOSAL-EXTENSION-GOSSIP.md`, stub) — a *future* route-**production**
@@ -206,9 +217,10 @@ common case. The spec does not rank backends; a deployment installs the one its 
 
 ### §7.1 v1 conformance floor (storage plane only)
 
-1. The `system/route` entity (§2) — shape, tree-binding at `system/route/{id}`, signature per
-   V7 §5.2, `route-configure` cap.
-2. The documented match relay applies (§3) — exact+default match, metric tie-break, expiry-skip,
+1. The `system/route` entity (§2) — shape, tree-binding at `system/route/{id}`, signature kept by
+   its configuring authority before the route is bound, `route-configure` cap.
+2. The documented match relay applies (§3) — only routes verified as their configuring authority's,
+   exact+default match, metric tie-break, expiry-skip,
    precedence (source-route > table > direct), no-match → `no_route`.
 
 ### §7.2 Conformance vectors (cohort; Go authored + build-tested GREEN 8/8)

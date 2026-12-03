@@ -1,8 +1,8 @@
 # Continuation Extension — Normative Specification
 
-**Version**: 1.29
+**Version**: 1.30
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.26+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+)
 
 **The dependency contract** (per `GUIDE-EXTENSION-DEVELOPMENT.md` §3.3 — *"an implementer scanning
 the spec should be able to answer 'what does installing this extension touch' from the header
@@ -517,24 +517,23 @@ handle_install(ctx, params):
     return error(403, "embedded_cap_unauthorized",
       "Writer identity not in dispatch_capability authority chain")
 
-  ; Step 5: Persist the continuation + exactly what verifying its authority
-  ; later needs (ENTITY-CORE-PROTOCOL.md §6.5, 0.8.3.26 — carrying persists
-  ; nothing; a handler that stores authority for later persists exactly this):
-  ; each link, each link's verified signature, and the system/peer of each
-  ; granter and grantee — nothing else from `included`. What is missing is
-  ; decided against durable state, not the request's view.
+  ; Step 5: Store exactly what verifying the continuation's authority later
+  ; needs ("Stored authority keeps its chain's signatures", below): carrying
+  ; persisted nothing, and content-store presence is not held. Retain each
+  ; link, keep its signature, then bind. Nothing else from `included` is stored.
   ; The chain was already collected by check_creator_authority — no re-walk.
   ; The continuation is bound at install_path under the handler's own grant
   ; (handler-managed namespace per V7 §6.8).
+  for link in chain:                                   ; leaf → root
+    retain(link, for_authority = install_path)         ; held while this binding relies on it
+    signature_keep(signature_of(link),                 ; system/signature:keep (ENTITY-CORE-PROTOCOL.md §6.2)
+                   identity_of(link.data.granter))     ;   supplies — and stores — the granter's identity
   ctx.entity_tree.put(install_path, continuation)
-  for link in chain:
-    persist_if_not_durable(link)
-    persist_if_not_durable(verified_signature_over(link))
-    persist_if_not_durable(system_peer_of(link.data.granter))
-    persist_if_not_durable(system_peer_of(link.data.grantee))
 
   return {status: 200, result: {path: install_path}}
 ```
+
+**Stored authority keeps its chain's signatures `[MUST]` (0.8.3.31).** Install stores `dispatch_capability` as authority to wield after the request ends, so it retains every link of its chain, leaf to root, and keeps each link's signature with its granter's identity through `system/signature:keep` (`ENTITY-CORE-PROTOCOL.md` §6.2, §6.5 *who keeps a signature*), before it binds the continuation. The authority ends when the continuation does: `abandon` (§3.8), or its last execution when `remaining_executions` reaches zero (§3.3), or any other removal or replacement of its binding. The handler then releases the links it retained for it, and only those nothing else still relies on; each kept signature lasts while its link is held.
 
 **System-created continuations.** When a system handler creates a continuation on behalf of an external caller (e.g., the inbox handler installing a continuation for delivery routing), the handler invokes `install` under its own grant. The handler's identity is the `ctx.execute.data.author` for the install dispatch; the embedded `dispatch_capability` is the handler's own scoped grant attenuated from its authority. The chain roots at the local peer identity *and* the handler is in it as granter, so the §3.1a in-chain check passes by construction (the local case where in-chain ⇔ rooted-at-installer). No special exemption needed — the rule applies uniformly.
 
@@ -657,6 +656,7 @@ advance_forward(continuation, result, status, continuation_path):
       ; Exhaustion — MUST delete (delete-if-last, one CAS with the final
       ; decrement so 0 never persists). See "Exhaustion" note below.
       entity_tree.delete(continuation_path, expected_hash: current_hash)
+      release_retention(for_authority = continuation_path)  ; the authority has ended (§3.2)
     else:
       updated = copy(continuation)
       updated.data.remaining_executions = continuation.data.remaining_executions - 1
@@ -1775,6 +1775,8 @@ All codes in §A.1 conform to V7 §1.4 path-segment rules and are safe for use a
 ---
 
 ## Document History
+
+**v1.30 — install keeps the dispatch capability's chain** (§3.2, §3.3). Step 5 persisted each link and its signature to the content store, which is not held, and stored the signatures directly. Install now retains every link and keeps each link's signature with its granter's identity through `system/signature:keep` before binding the continuation, and releases them when the authority ends: `abandon`, the last execution, or any other removal of the binding (`ENTITY-CORE-PROTOCOL.md` §6.2, §6.5, 0.8.3.31).
 
 **v1.29 — the path-safety restatement follows core §1.4.** §3.10.5's path-safety rule restated §1.4 as *"no null bytes"*; core `0.8.3.30` widens §1.4 to every control character (U+0000–U+001F, U+007F). The restatement says so. A code that was path-safe under v1.28 and carries a control character other than NUL is now sentinel-substituted. No other change.
 

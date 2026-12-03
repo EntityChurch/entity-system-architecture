@@ -682,6 +682,8 @@ The declaration goes in the extension spec (recommended location: a `§N. Lifecy
 
 8. **Conformance impact.** Does this extension's GC declaration introduce any cross-impl observable behavior? If yes, state which behavior is conformance-tested. (Most extensions' GC is locally-observable only — cross-impl divergence is sync-lag, not corruption — so the answer is usually "none.")
 
+9. **Which signatures does this extension rely on after the request that carried them?** For each: who keeps it, over which target it holds, and how a reader that does not hold it finds it. An extension that relies on none says so. **How long is not a separate answer:** a kept signature lasts while its target is held (`ENTITY-CORE-PROTOCOL.md` §6.2), so the extension's answer for the target (#3) is the answer for the signature. The rules a keeper follows — keeping only through `system/signature:keep`, naming the event that ends each retention, and keeping before the binding that makes a statement reachable — are `GUIDE-EXTENSION-DEVELOPMENT.md` §3.6.
+
 **Format note.** This checklist is questions, not a template. Answer it in spec prose, not as a checkbox table. The point is for the implementer reading the spec to understand the GC contract without having to derive it.
 
 **Retroactive sweep.** As of this guide's ingestion, no current extension spec has this declaration. The sweep is an open project (not corridor-blocking). When sweeping: existing extensions usually do declare retention semantics in scattered prose; the sweep consolidates into one section per spec. New extensions MUST declare during authoring.

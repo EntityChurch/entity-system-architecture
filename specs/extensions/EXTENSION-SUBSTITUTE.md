@@ -1,8 +1,8 @@
 # EXTENSION-SUBSTITUTE
 
-**Version**: 1.3
+**Version**: 1.4
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (v7.40+); EXTENSION-CONTENT.md (v3.6+) — this extension exists to be consulted on CONTENT's local-miss path and hooks it at §5; without CONTENT there is no miss to substitute for. (The dependency is one-directional: not installing this leaves CONTENT's 404 behavior unchanged, §1.)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+); EXTENSION-CONTENT.md (v3.6+) — this extension exists to be consulted on CONTENT's local-miss path and hooks it at §5; without CONTENT there is no miss to substitute for. (The dependency is one-directional: not installing this leaves CONTENT's 404 behavior unchanged, §1.)
 **Related**: convention extensions registering `system/substitute/<type>:try` (§6; the v1 `http` convention ships here as §7); `EXTENSION-BRIDGE-HTTP.md` **(planned — not yet authored)** (Mechanism B — structurally distinct from this spec's Mechanism A, see the disambiguation above); `GUIDE-BRIDGE-EXTENSION-DEVELOPMENT.md` (what a bridge specification answers)
 **Tier:** Operational — Tier 1 (CDN release v1 critical path).
 
@@ -107,7 +107,7 @@ data: {
 }
 ```
 
-The entry's signature is carried per V7 §5.2 target-matching and reachable at the invariant pointer `system/signature/{hex(source.content_hash)}`, signed by `source_peer_id` (§4). (No `refs:` block — V7 is refless; this matches the REGISTRY/DISCOVERY consolidation discipline.)
+The entry's signature is `source_peer_id`'s signature over the entry's content hash (§4), at the source's invariant pointer `/{source_peer_id}/system/signature/{hex(source.content_hash)}`. **It is checked at consultation time, long after the request that configured the entry, which carries nothing — so the party that configures an entry keeps the source's signature over it `[MUST]`**, through `system/signature:keep` (`ENTITY-CORE-PROTOCOL.md` §6.2), as the configuring operation's own effect: it holds the entry under a retention, keeps the signature with the source's identity, binds the entry at `system/substitute/sources/{hex(content_hash)}`, and releases the retention (`GUIDE-EXTENSION-DEVELOPMENT.md` §3.6). Carrying the signature on the configuring request stores nothing. The kept signature lasts while the entry is bound. (No `refs:` block — this matches the REGISTRY/DISCOVERY consolidation discipline.)
 
 **`endpoint` is OPAQUE (`primitive/any?`)** — *pinned ruling.* Each `substitute_type` carries a structurally different endpoint shape, dispatched on `substitute_type`, exactly as REGISTRY's `resolver-chain-entry.hints` is opaque per backend. The substrate MUST NOT pin `endpoint` to a single concrete type; the handler for `substitute_type` interprets it. The HTTP convention's concrete endpoint shape is `system/substitute/endpoint` (§2.2). An impl that tightens `endpoint` to a single endpoint type is non-conformant (it forecloses non-HTTP conventions). `endpoint` is optional only because `fetch_template` is the legacy fallback; a conformant entry carries exactly one of `endpoint` (preferred) or `fetch_template` (deprecated).
 
@@ -181,7 +181,7 @@ data: {
 }
 ```
 
-Signature reachable at `system/signature/{hex(manifest.content_hash)}`, signed by `source_peer_id` — **MUST** (§7.2). Without it, the path_index is forgeable by anyone serving the manifest URL.
+Signed by `source_peer_id` — **MUST** (§7.2). The source keeps its signature at its own invariant pointer `/{source_peer_id}/system/signature/{hex(manifest.content_hash)}` through `system/signature:keep` before it publishes the manifest, and the origin that serves the manifest serves the signature with it. Without it, the path_index is forgeable by anyone serving the manifest URL.
 
 ---
 
@@ -246,7 +246,7 @@ Error codes owned by this extension: `substitute_chain_pending` (503), `substitu
 
 A substitute entry is an authority claim — "peer P endorses this source as legitimate for fetching content P authored."
 
-- **Signature MUST (wire default).** Every entry MUST carry a same-`source_peer_id` signature at `system/signature/{hex(source.content_hash)}`. Unsigned/invalid entries are rejected at consultation time.
+- **Signature MUST (wire default).** Every entry MUST be signed by its `source_peer_id`: at consultation time the consulting peer finds the signature with `find_signature_by_signer` over the entry's content hash and `source_peer_id` (`ENTITY-CORE-PROTOCOL.md` §3.5's read recipe), at `/{source_peer_id}/system/signature/{hex(source.content_hash)}` where the configuring party kept it (§2.1), and verifies it under the source's key. The peer-relative slot `system/signature/{hex(...)}` at the consulting peer is the slot that claims the *consulting* peer signed it, and is not read. Unsigned/invalid entries are rejected at consultation time.
   - **Operator-trust override (deployment policy, not wire relaxation).** An operator who authored a source MAY configure an explicit local trust override to consult specific operator-authored sources without signature verification. It MUST be explicit local config (never inferred) and the consultation MUST surface the skip-reason. Default is closed (verify).
 - **No transitive trust.** An entry claims authority for `source_peer_id`'s content only. Peer B serving peer A's content without A's signature is invalid.
 - **No transitive following.** Bytes fetched from a substitute are hash-verified + ingested locally; any substitute metadata embedded in the result is advisory, never a new chain to follow. The only chain is the consumer's local `system/substitute/sources/` set.
@@ -336,12 +336,13 @@ A publisher who also wants **path→hash discovery** (so consumers can resolve "
 ```
 verify_manifest(manifest, source_peer_id):
   1. manifest_hash = content_hash(manifest)
-  2. resolve signature at system/signature/{hex(manifest_hash)}
-  3. verify sig targets manifest_hash
-  4. resolve source_peer_id's current identity-cert + public key
-  5. verify sig over manifest_hash
-  6. any failure → error manifest_signature_invalid; reject (do NOT use path_index)
-  7. success → trust path_index
+  2. find the signature: carried with the manifest (a system/signature whose target is
+     manifest_hash and whose signer is source_peer_id), else at the source's pointer
+     /{source_peer_id}/system/signature/{hex(manifest_hash)} — no field compared there (core §3.5)
+  3. resolve source_peer_id's current identity-cert + public key
+  4. verify sig's bytes over manifest_hash under that key, dispatched from its key_type
+  5. any failure → error manifest_signature_invalid; reject (do NOT use path_index)
+  6. success → trust path_index
 ```
 
 Without a valid signature the consumer MAY still fetch + hash-verify individual blobs (Mechanism A), but MUST NOT use the manifest for path resolution.
@@ -390,7 +391,7 @@ Required for v1 (cross-impl convergent):
 
 - §2.1 source entity (incl. opaque `endpoint`), §2.2 endpoint shape (incl. required `content_url_prefix`), §2.3 try-request wire shape.
 - §3 chain-consultation algorithm incl. §3.1 cap-denied-vs-ingest-denied and §3.2 status/error codes.
-- §4 trust contract (signature MUST; no transitive; no wildcards v1).
+- §4 trust contract (signature MUST, kept by the configuring party at the source's pointer, §2.1; no transitive; no wildcards v1).
 - §5 CONTENT miss-hook composition + ordering.
 - §6 standard-dispatch convention model.
 - §8 fail-closed capability model.
@@ -462,6 +463,8 @@ Wildcard / bare-hash substitution; transitive substitute following; cross-peer c
 ---
 
 ## Document History
+
+**v1.4 — the configuring party keeps the source's signature** (§2.1, §4): an entry's signature is checked at consultation time, long after the configuring request, which carries nothing, so the party that configures an entry keeps the source's signature through `system/signature:keep` as the configuring operation's own effect, before the entry is bound. The peer-relative `system/signature/{hex(...)}` is corrected to the source's absolute pointer; at the consulting peer the relative slot claims the consulting peer signed. §2.4, §7.2 — the source keeps its manifest's signature at its own pointer and the origin serves the two together; verification locates by the read recipe and compares no field at the pointer. Core floor 0.8.3.31.
 
 **v1.3 — `{hash}` in a content URL is the full wire hex, format byte included** (§7): this spec restated
 the `content_layout` URL construction without restating what `{hash}` is, so a reader working from here

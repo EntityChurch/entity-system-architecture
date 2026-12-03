@@ -1,8 +1,8 @@
 # System Tree Extension
 
-**Version**: 4.14
+**Version**: 4.15
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (v7.3+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+)
 **Encoding**: ENTITY-CBOR-ENCODING.md (ECF)
 
 **The dependency contract** (per `GUIDE-EXTENSION-DEVELOPMENT.md` §3.3 — *"an implementer scanning
@@ -119,7 +119,7 @@ The location index provides two primitive operations:
 | Operation | Signature | Description |
 |-----------|-----------|-------------|
 | `get` | `(path) → entity? \| listing` | Path ending with `/` or empty: listing. Otherwise: read entity at path. |
-| `put` | `(path, entity?) → ()` | Entity present: store and bind. Entity absent/null: remove binding. |
+| `put` | `(path, entity?) → ()` | Entity present: store and bind. Entity absent/null: remove the binding; `404 not_found` if none (`ENTITY-CORE-PROTOCOL` §6.3). |
 
 These are defined in ENTITY-CORE-PROTOCOL.md §6.3 as system tree handler operations. Both accept an optional `tree_id` parameter — without it, they target the default tree; with it, they target the specified non-default tree.
 
@@ -412,7 +412,7 @@ system/peer/published-root := {
 
 > **This path was never pinned, and three implementations picked `[found by cross-impl publish/consume, v4.3]`.** Two landed the form above; one appended `/{base58_peer_id}` and recorded in its own source that doing so *"supersedes the legacy `signed_pointer` string"* — **a supersession this corpus never ratified and holds no record of.** The divergence is invisible locally and fatal at the seam: the extra segment turns the pointer's path into a **directory**, so a consumer reading the pointer as a file fails at hop 0, before reaching any of the surfaces that do agree. **An unpinned path is not a free choice — it is a divergence with a delay**, and this one sat behind three otherwise-aligned surfaces (content sharding, bare-hashable bodies, two-hop signature keying) that a cross-impl run only reached after the front door was fixed.
 
-**Signature carriage.** Per `ENTITY-CORE-PROTOCOL.md` §5.2 target-matching at the invariant-pointer path `system/signature/{hex(published_root.content_hash)}`. The `MANIFEST_GET` envelope includes that signature entity under `envelope.included`. This entity carries **no `refs:` block** (V7 refless contract, as REGISTRY §3 and DISCOVERY §2.1).
+**Signature carriage — the publisher keeps it before the head is bound `[MUST]`.** The publisher keeps its signature over the published root through `system/signature:keep` (`ENTITY-CORE-PROTOCOL.md` §6.2), which stores it at its own invariant pointer `/{peer_id}/system/signature/{hex(published_root.content_hash)}`, **before** the head pointer is bound, holding the root until then under a retention that the head binding ends (`GUIDE-EXTENSION-DEVELOPMENT.md` §3.6): the head binding is what makes a new root reachable, so a reader that fetches the head finds the root's signature on the first head it sees. A consumer finds the signature by the core's read recipe (§3.5). The `MANIFEST_GET` envelope includes that signature entity under `envelope.included`. This entity carries **no `refs:` block** (V7 refless contract, as REGISTRY §3 and DISCOVERY §2.1).
 
 **Verification.** The signature MUST verify against `peer_id`'s public key (derived locally from the Base58 form, V7 §1.5). `seq` monotonicity is the rollback defense: a consumer MUST reject `seq` lower than one it has already accepted for that `peer_id`.
 
@@ -420,7 +420,7 @@ system/peer/published-root := {
 
 > **One convention, stated here and cited elsewhere.** `EXTENSION-NETWORK` §6.5.1c's
 > `system/peer/transport-set` is the other *signed statement a peer makes about itself*, and it
-> deliberately uses **the same signature carriage** (`system/signature/{hex(content_hash)}`, verified
+> deliberately uses **the same signature carriage** (kept at `/{peer_id}/system/signature/{hex(content_hash)}`, verified
 > against the peer id derived from its Base58 form) and **the same `published_at` rule**, verbatim as
 > stated above. The two records answer different questions — *what is my tree* and *where am I* — and
 > a peer that publishes both binds the transport-set into the tree, so **the root's `seq` is the one
@@ -1155,6 +1155,8 @@ execute_merge(params, target_tree, capability, ceiling, local_peer_id):
   }
 ```
 
+*Informative.* A merge is a write under the caller's capability. It does not verify a signature it writes at an invariant pointer, and it does not need to: a reader verifies what it reads there (`ENTITY-CORE-PROTOCOL.md` §3.5). Two peers can hold different entities at one pointer that both verify, for example two copies differing only in an unsigned field. Their roots and `diff` then differ, and that is not a disagreement about what was signed.
+
 **`applied` and `skipped` semantics under `dry_run` (normative).** The `applied` counter increments on every binding that would be written under the chosen `strategy` — i.e., the `!exists` branch and the `source-wins` overwrite branch. The `skipped` counter increments on every binding that would NOT be written — i.e., the `hash_equals` branch (no-op) and the `target-wins` / `no-overwrite` conflict branches. These counts are independent of `dry_run`; setting `dry_run = true` suppresses the actual `target_tree.index.put` writes but does NOT change which counter increments for any given binding. `dry_run` produces an honest preview of what a real merge would do, and `applied + skipped == len(bindings)` always holds. Conformance: implementations MUST report counts consistent with this rule; a `dry_run` invocation against any input MUST yield the same `(applied, skipped, conflicts)` triple as a non-`dry_run` invocation against the same inputs (modulo the actual binding writes).
 
 ```
@@ -1758,7 +1760,8 @@ Merge requires `put` authorization on every path it writes. The handler **MUST**
 |-----------|-----------|--------|-------------|
 | `put` | `invalid_request` | 400 | **The submitted `entity` is not a `core/entity`** — the structural step of `ENTITY-CORE-PROTOCOL` §6.3's two-step admission. It is not an entity when it is not a map, or `type` is absent / empty / not a text string, or `data` is absent, or `content_hash` is absent or its length does not match its format code (§1.2). The generic structurally-invalid case — §3.3's 400 default, not a tree-specific code *(v4.4; predicate stated v4.5)* |
 | `put` | `hash_mismatch` | 400 | A structurally valid entity whose carried `content_hash` does not equal `content_hash({type, data})`. **Distinct from the 409 below**, and the same code `EXTENSION-CONTENT` Appendix A uses for this failure. **Reached only after the row above passes** — a submission that is both malformed and mis-hashed is the row above *(v4.4; ordering stated v4.5)* |
-| `put` | `hash_mismatch` | 409 | A CAS `expected_hash` precondition lost a race — another writer committed first. **A different failure from the 400 row**: 400 says *this entity is not what it claims to be* and is a defect in the submission; 409 says *someone else wrote first*, is nobody's defect, and is retryable *(v4.4 — tabulated; the behaviour is `ENTITY-CORE-PROTOCOL` §3.6 and `EXTENSION-SUBSCRIPTION` §2.2)* |
+| `put` | `hash_mismatch` | 409 | A CAS `expected_hash` precondition lost a race — another writer committed first. **A different failure from the 400 row**: 400 says *this entity is not what it claims to be* and is a defect in the submission; 409 says *someone else wrote first*, is nobody's defect, and is retryable *(v4.4 — tabulated; the behaviour is `ENTITY-CORE-PROTOCOL` §3.6 and `EXTENSION-SUBSCRIPTION` §2.2)* **Reached only after the path check:** a caller that may not write the path gets `403` whatever it sent (`ENTITY-CORE-PROTOCOL` §6.3). |
+| `put` | `not_found` | 404 | A removal (`entity` absent or null) of a path with no binding. Reached after the path check and the `expected_hash` precondition. `ENTITY-CORE-PROTOCOL` §6.3 is the authority. |
 | `put` | `unsupported_content_hash_format` | 400 | The submitted entity's `content_hash` is well-formed but names a format code this peer does not support. **Not the `invalid_request` row** — the value is a structurally valid hash and the peer simply cannot verify it. `ENTITY-CORE-PROTOCOL` **§4.7's `unsupported_content_hash_format` row** is the authority for this code; the row is restated here because `put` is one of its ingest surfaces *(v4.5)* |
 | `snapshot` | `invalid_prefix` | 400 | Non-empty prefix doesn't end with `/` |
 | `snapshot` | `tree_not_found` | 404 | Referenced tree_id doesn't exist |
@@ -1794,6 +1797,8 @@ The location index remains a flat path → hash map. The trie is a content-addre
 ---
 
 ## Document History
+
+**v4.15:** §3.3a — the publisher keeps its signature over a published root through `system/signature:keep`, at its own absolute invariant pointer, before the head pointer is bound, holding the root under a retention until then: the head binding is what makes a new root reachable. The transport-set note cites the same absolute carriage. §5.4 — informative: a merge is a write under the caller's capability and verifies no signature it writes at a pointer; a reader verifies what it reads, and two copies that both verify can make roots and `diff` differ without disagreeing about what was signed. Core floor 0.8.3.31. §2 and Appendix A — a removal of a path with no binding is `404 not_found` and changes nothing, and `409 hash_mismatch` is reached only after the path check (`ENTITY-CORE-PROTOCOL.md` §6.3, 0.8.3.31).
 
 **v4.14:** §8.5 — the view's scope is **`check_caller_path`**, stated as the call rather than re-derived. The v4.13 pseudocode compiled per-grant entries and departed from it in three ways, two of them wider: it applied no `grant_readable` precondition, so an unreadable grant still contributed its readable fields; it canonicalized an unmatchable exclude into a pattern that matches nothing, so the exclude carved out nothing where `matches_scope` excludes everything; and it filtered grants by the **running** handler's pattern, which ENTITY-CORE-PROTOCOL.md §6.3's frame rule forbids. It also called `matches_scope` without the `dimension_type` that function has taken since core 0.8.2.22. Precompilation stays permitted under a verdict-equality `[MUST]` that names the three properties. §8.1: the effective-grant intersection is of verdicts. No new obligation: §6.3 already required a view's verdict to equal `check_caller_path`'s for every input.
 

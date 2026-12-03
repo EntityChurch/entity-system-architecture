@@ -1,8 +1,8 @@
 # EXTENSION-RELAY
 
-**Version**: 1.8
+**Version**: 1.9
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.27+) — the only prerequisite; a relay peer is just a peer running `system/relay`, and the origin's capability chain passes through unchanged (§1).
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+) — the only prerequisite; a relay peer is just a peer running `system/relay`, and the origin's capability chain passes through unchanged (§1).
 **Related**: EXTENSION-ROUTE.md (consulted for a next hop only when a `forward-request` carries no source route — one of three sources, §3.1.1); EXTENSION-INBOX.md, EXTENSION-CONTINUATION.md, EXTENSION-NETWORK.md, EXTENSION-REGISTRY.md, EXTENSION-DISCOVERY.md (composition surfaces named in §1); EXTENSION-ENCRYPTION.md (peer-mode payloads carried opaquely)
 **Tier:** Operational — Tier 2b (network), per `SYSTEM-ARCHITECTURE.md` §13.1.
 **Authors:** Architecture team.
@@ -101,7 +101,7 @@ Operators select modes per deployment; the spec exposes the mechanism, not the p
 - **`peer_id`** is the Base58 peer identifier per **V7 §1.5** (`key_type || hash_type || digest`, Base58-encoded). It is **NOT** a bare `system/hash`. Relay routing, namespace addressing, and `put_by`/`source_peers` all use this canonical Base58 form. (Routing keyed on the wrong representation silently fails to match — the cross-impl trap REGISTRY/DISCOVERY pinned.)
 - **`<system/hash>`** denotes a content hash in the **bare 2-key form** `ECF({type: "system/hash", data: <H>})` per V7 §1.5 / EXTENSION-TREE.
 - **Timestamps** are **integer milliseconds since the Unix epoch.**
-- **Signatures** are carried per **V7 §5.2 target-matching** and are reachable at the invariant-pointer `system/signature/{hex(content_hash)}`. Relay entities do **not** carry `refs: { signature }` blocks.
+- **Signatures** are found by the core's read recipe (`ENTITY-CORE-PROTOCOL.md` §3.5): carried in `included`, or at the signer's invariant pointer `/{signer_peer_id}/system/signature/{hex(content_hash)}`. **A relay entity's signer keeps its own signature `[MUST]`** through `system/signature:keep` (`ENTITY-CORE-PROTOCOL.md` §6.2), before the binding that makes the entity reachable (`GUIDE-EXTENSION-DEVELOPMENT.md` §3.6), and a holder that serves the entity keeps its signature with it and serves the two together. Relay entities do **not** carry `refs: { signature }` blocks.
 
 ### §3.1 Mode F — Forward
 
@@ -303,8 +303,8 @@ data: {
                                        ;   expires_at may lie (EXTENSION-INBOX.md §3.2a);
                                        ;   present whenever `inbox` is
 }
-; SIGNED by the declaring peer per V7 §5.2; signature reachable at
-; system/signature/{hex(content_hash)}. No refs: block.
+; SIGNED by the declaring peer, which keeps its signature (system/signature:keep) at
+; /{declaring_peer_id}/system/signature/{hex(content_hash)}. No refs: block.
 ```
 
 **Who grants the relay `[MUST, v1.6]`.** A peer that lists a relay in its inbox-relay declaration grants that relay, by its own policy entry, `system/inbox:receive` on exactly the declared `inbox` path; the relay holds it in its session's grant (`ENTITY-CORE-PROTOCOL.md` §4.4, 0.8.3.26). There is no open default. A relay with no such grant is refused `403 capability_denied` at the destination.
@@ -317,6 +317,9 @@ for resolution by a holder that is up when the peer is down — **the MX record 
 the directory, not on the mail server**. Authority travels with the signature, not the
 host (V7 §1.4 universal namespace), so any holder serves it authoritatively without
 being trusted: it can serve or withhold the signed bytes, but cannot forge or redirect.
+**A holder that serves the declaration serves its signature with it `[MUST]`** — REGISTRY, the
+relay named in it, or a cache keeps the declaring peer's signature through `system/signature:keep`
+(§3.0) and serves the two together.
 
 **Resolution (always-on first):** REGISTRY is the primary home — a name resolution
 returns the inbox-relay declaration alongside the name→peer binding (the A+MX-in-one-zone
@@ -365,7 +368,7 @@ data: {
 }
 ```
 
-The advertise entity MUST be signed by `relay_peer_id` per V7 §5.2; its signature is reachable at `system/signature/{hex(advertise.content_hash)}` (no `refs:` block — §3.0). Consumers query this entity (standard tree fetch) to see what's available and what cap they need. *Finding* the relay's `peer_id` is DISCOVERY's / REGISTRY's job — §6.7.
+The advertise entity MUST be signed by `relay_peer_id`, which keeps its signature at `/{relay_peer_id}/system/signature/{hex(advertise.content_hash)}` before the advertisement is bound (no `refs:` block — §3.0). Consumers query this entity (standard tree fetch) to see what's available and what cap they need. **A consumer uses an advertisement only after verifying it as `relay_peer_id`'s `[MUST]`**: the relay's signature over its content hash, found by the core's read recipe, verifies under the relay's key. One that does not verify is not used, as §3.5 already requires of a declaration. *Finding* the relay's `peer_id` is DISCOVERY's / REGISTRY's job — §6.7.
 
 **`max_retention_ms` is how long, where the rest of `limits` is how big [MUST when present, v1.3].** A Mode S relay that enforces a retention ceiling (§8) MUST publish it here. Duration is the number that decides whether store-and-forward is usable: a sender choosing a relay, and a peer choosing which relays to name in its own `system/peer/inbox-relay` declaration (§3.5), both depend on how long an entry will be held, and neither can otherwise learn it. A ceiling that is enforced but unpublished configures behaviour no counterparty can observe before depending on it. Absent means the relay declares no ceiling; it does **not** mean unbounded — see §8.
 
@@ -676,7 +679,7 @@ A conformant RELAY v1 **implementation** MUST implement **both** Mode F (forward
 
 - `system/relay:forward` (Mode F): forwarding to a designated next hop, with `ttl_hops` decrement and reject-at-zero, the intermediate-vs-terminal-hop dispatch shape (§3.1.1 — the terminal hop is a `system/inbox:receive` the relay authors, carrying the inner envelope's bytes unaltered in `included`, no decode/re-encode), and Mode-S fallback for unreachable destinations (§6.2.1). **Source-routed multi-hop (v1.1, §3.1.1):** when `route` is present, pop the head per hop (`route' = route[1:]`, `next_hop' = route'[0]`, `ttl_hops−1`), enforce `relay-forward` at every hop, reject `next_hop ≠ route[0]` pre-dispatch (`invalid_request`/400). A single-element `route` MUST behave identically to the equivalent `next_hop` single-hop request, and a v1.0 single-hop request (no `route`) MUST encode byte-identically (omitempty).
 - `system/relay:put` + `system/relay:poll` (Mode S): namespace addressing, relay-owned cursor (resumable; order impl-defined, §4.2), empty-namespace-returns-empty (§4.2), **expired-entry-not-surfaced (§4.2)**, `put_by == authenticated session/connection peer` verification (§3.2).
-- `system/relay:advertise`: entity creation + publication, signed per V7 §5.2 (no `refs:` block); **`limits.max_retention_ms` published whenever a retention ceiling is enforced (§4.1, §8.1)**.
+- `system/relay:advertise`: entity creation + publication, its signature kept by the relay before the advertisement is bound (no `refs:` block, §3.0), and used by a consumer only after it verifies as `relay_peer_id`'s (§4.1); **`limits.max_retention_ms` published whenever a retention ceiling is enforced (§4.1, §8.1)**.
 - **Store bounds (Mode S, v1.3):** the retention ceiling **clamps** rather than refuses, and applies to a null `expires_at` (§8.1); a store at its advertised `max_storage_bytes` **refuses** with `storage_full`/507 and **MUST NOT** evict an accepted entry (§8.2).
 - **`forward-request.expires_at` (v1.3):** honored as the constructed `store-entry`'s expiry on the §6.2.1 fallback, clamped by §8.1, never extended (§3.1).
 - Per-op cap enforcement (§5.2); self-poll default grant + fallback-under-forward-authority (§5.5); fail-closed error surfacing (§4.3).
@@ -769,6 +772,8 @@ Circuit relay for NAT traversal is structurally distinct (bidirectional virtual 
 ---
 
 ## Document History
+
+**v1.9:** §3.0 — signatures are found by the core's read recipe, at the signer's absolute invariant pointer; a relay entity's signer keeps its own signature through `system/signature:keep` before the binding that makes the entity reachable, and a holder that serves the entity serves its signature with it. §3.5 — the declaring peer keeps the declaration's signature, and REGISTRY, the named relay or a cache that serves the declaration serves the signature with it. §4.1 — the relay keeps its advertisement's signature, and a consumer uses an advertisement only after verifying it as `relay_peer_id`'s. §10.1 follows. Core floor 0.8.3.31.
 
 **v1.8:** §3.1.1 — the intermediate hop names the capability it forwards under, the next relay's `relay-forward` grant, delivered by that relay's policy when this relay connects (`ENTITY-CORE-PROTOCOL.md` §4.4) or issued since; and states that a refused hop is not an unreachable one, so §6.2.1's fallback does not fire on it. Both were already decided by §5.4 and §6.2.1; the terminal hop already named its capability, and the intermediate hop did not.
 

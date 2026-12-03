@@ -1,8 +1,8 @@
 # System History Extension
 
-**Version**: 1.12
+**Version**: 1.13
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (v7.19+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+)
 **Encoding**: ENTITY-CBOR-ENCODING.md (ECF)
 
 **The dependency contract** (per `GUIDE-EXTENSION-DEVELOPMENT.md` §3.3 — *"an implementer scanning
@@ -238,7 +238,8 @@ readings exist without that sentence, and they differ on a path two configuratio
 
 **What exclusions are for.** `pattern: "*"` is a statement about **scope** — every path — and not a
 statement of intent to audit the peer's own machinery. A peer writes to its tree while *serving* a
-request as well as *because of* one: signature bindings, grant storage, peer and connection status.
+request as well as *because of* one: its own signatures and what `system/signature:keep` stores under
+`system/signature/`, grant storage, peer and connection status.
 Those writes are how the peer did the thing, not the thing it was asked to do, and a wildcard did not
 ask for them; without exclusions they accrue one transition per served request, permanently, in a
 store where §3.3's retention is a floor rather than a ceiling. **They are excluded by default only in
@@ -790,7 +791,7 @@ system/history/config/everything := {
   data: {
     pattern: "*"                     ; match everything the peer was ASKED to do
     pattern_exclude: [               ; ...but not how it did it. See below.
-      "system/signature/*"           ; signature bindings written while serving
+      "system/signature/*"           ; the peer's own signatures, and what system/signature:keep stores
       "system/capability/grants/*"   ; grant storage
       "system/peer/*"                ; peer and connection status
     ]
@@ -807,11 +808,10 @@ a deployment substitutes the paths **its** machinery actually writes. The rule i
 consent, not about these three prefixes.
 
 **Why the example carries them at all:** a `pattern: "*"` configuration without exclusions records the
-peer's own protocol bookkeeping as ordinary transitions, at a rate of one or more per served request,
-permanently. Measured on one implementation: a single `system/tree:put` produced **three** consumer
-events, two of them the peer's own signature bookkeeping. Nothing is corrupted — head pointers are
-per-path — but the accumulation is unbounded and §3.3's retention floor does not oblige anyone to
-collect it.
+peer's own protocol bookkeeping — the signatures it keeps for its own grants and for the extensions it
+runs, its grant storage, its peer status — as ordinary transitions, at a rate of one or more per
+served request, permanently. Nothing is corrupted — head pointers are per-path — but the accumulation
+is unbounded and §3.3's retention floor does not oblige anyone to collect it.
 
 ---
 
@@ -972,6 +972,8 @@ live there, because a conformant peer may omit the field entirely.
 ---
 
 ## Document History
+
+**v1.13:** §2.2, §6.3 — the peer's writes under `system/signature/` are described without auto-binding: they are the peer's own signatures and what `system/signature:keep` stores (core 0.8.3.31; carrying a signature persists nothing). The worked exclusion list is unchanged. Core floor 0.8.3.31.
 
 **v1.11:** §4.2's two emit sites and Appendix A answer a capability-check refusal with **`capability_denied`**, not `access_denied`. Both sites refuse on `check_history_access(ctx.capability, …)` — a request-time authorization DENY — and `ENTITY-CORE-PROTOCOL` §9.1 closes that code set to `capability_denied` plus three defined more-specific codes, of which `access_denied` is not one; the word occurs nowhere in the core protocol. **A 403 reporting a capability DENY belongs to the authorization layer, which is core's, so an extension-local synonym for it is not a richer diagnosis — it is a second spelling a caller cannot reason about.** A 403 reporting a *domain* refusal remains this extension's own to name. Reported by a peer that hit it while re-pinning this document for generation.
 

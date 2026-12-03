@@ -1,8 +1,8 @@
 # Network Extension — Normative Specification
 
-**Version**: 1.18
+**Version**: 1.19
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.27+), EXTENSION-INBOX.md (v5.0+), EXTENSION-CONTINUATION.md (v1.2+), EXTENSION-SUBSCRIPTION.md (v3.3+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+), EXTENSION-INBOX.md (v5.0+), EXTENSION-CONTINUATION.md (v1.2+), EXTENSION-SUBSCRIPTION.md (v3.3+)
 **Optional**: EXTENSION-REVISION.md (v2.0+) — reconnection catch-up via revision pull
 **Encoding**: ENTITY-CBOR-ENCODING.md (ECF)
 
@@ -27,7 +27,7 @@ substrate the whole network tier stands on:
   `candidate` · `maintain-request` / `maintain-result` · `release-request` / `release-result` ·
   `close-request` · `observe-address-result` · `check-reachability-result` · `ping` / `pong` and
   `keepalive-config` (§5) · `backoff-config` · `pending-delivery` (§8).
-- **`system/peer/transport/{peer_id}/*` — the transport profiles §6.5 resolves — and
+- **`system/peer/transport/{peer_id_hex}/*` — the transport profiles §6.5 resolves — and
   **`system/peer/transport-set`, the signed complete statement of them (§6.5.1c), bound at
   `{peer_id}/system/peer/transport-set`** — and `system/peer/published-root`, which this extension
   SERVES and FETCHES but does NOT own.** TREE §3.3a is the normative home for the published root;
@@ -46,7 +46,7 @@ kind-ownership table (`EXTENSION-ATTESTATION.md` §3.2).
 - **The transport-profile family (§6.5)** — `http-poll`, `tcp`, `webrtc` and successors are selected
   by profile entity, not by a compiled-in list.
 - **Mechanism A, the fetch path (§6.5.5)** — on a local content-store miss the dispatcher resolves
-  `system/peer/transport/{publisher_peer_id}/*`, finds the profile's `content_url_prefix`, builds
+  `system/peer/transport/{publisher_peer_id_hex}/*`, finds the profile's `content_url_prefix`, builds
   the URL, performs GET + hash-verify and ingests. **This is why a reader holding `{peer, hash}` has
   a normative path to the bytes with no preconfigured substitute source.**
 - **The serving-peer projection (§6.5.6)** — a peer may publish a scoped projection of its local
@@ -1064,7 +1064,7 @@ on_connection_established(peer_id, connection):
     })
 ```
 
-*Implementation note:* Reconnection continuations SHOULD resolve the remote peer's current transport and address at reconnection time rather than using a cached address from the original connection. The remote peer's transport entities at `system/peer/transport/{peer_id}/*` reflect currently available transports and may have changed during the disconnection period.
+*Implementation note:* Reconnection continuations SHOULD resolve the remote peer's current transport and address at reconnection time rather than using a cached address from the original connection. The remote peer's transport entities at `system/peer/transport/{peer_id_hex}/*` reflect currently available transports and may have changed during the disconnection period.
 
 ### 6.3 Held Capabilities on a New Session
 
@@ -1107,7 +1107,7 @@ NETWORK does not subscribe to identity rotation events; the layering is one-dire
 
 ### 6.5 Transport Profiles
 
-*Amendment 1.* §6.1, §6.2 reference `system/peer/transport/{peer_id}/*` as the namespace for "what transports does this peer speak." This section defines the entity-type and lands two initial profiles (`quic` and `http-poll`) that v1 needs. Sibling profiles for SMTP/IMAP, Git-over-HTTP, Nix substituter, Tor onion services, etc., are expected from forthcoming bridge specs.
+*Amendment 1.* §6.1, §6.2 reference `system/peer/transport/{peer_id_hex}/*` as the namespace for "what transports does this peer speak." This section defines the entity-type and lands two initial profiles (`quic` and `http-poll`) that v1 needs. Sibling profiles for SMTP/IMAP, Git-over-HTTP, Nix substituter, Tor onion services, etc., are expected from forthcoming bridge specs.
 
 A transport profile entity advertises one way that this peer can be reached. The dispatcher in §10 consults the set during peer dispatch — active connection → held-capability authentication (§6.6) → transport-profile resolution by reachability class (`(priority asc, profile-id lex)`) → queue (§8) → (post-corridor) REGISTRY lookup.
 
@@ -1132,7 +1132,7 @@ data: {
 }
 ```
 
-Profile entities live at `system/peer/transport/{peer_id}/{profile-id}` where `{profile-id}` is a per-peer-unique identifier (e.g. `primary`, `cdn-mirror`, `backup-relay`). A peer MAY have multiple profiles of the same type (e.g. two HTTP mirror URLs for redundancy).
+Profile entities live at `system/peer/transport/{peer_id_hex}/{profile-id}`, where `{peer_id_hex}` is the lowercase hex of the publishing peer's identity entity's content hash (`ENTITY-CORE-PROTOCOL.md` §3.5) and `{profile-id}` is a per-peer-unique identifier (e.g. `primary`, `cdn-mirror`, `backup-relay`). A peer MAY have multiple profiles of the same type (e.g. two HTTP mirror URLs for redundancy).
 
 The MUST list:
 
@@ -1150,13 +1150,13 @@ The MUST list:
 **Profile selection (D1).** When a peer publishes more than one profile of the wanted `transport_type`, a consumer builds a **deterministic ordered candidate list** and attempts each in order until one connects. The list is sorted by **`(priority asc, profile-id lex)`** (Amendment 8, Q1):
 
 - **`priority`** — lower value = more preferred (DNS-SRV semantics). Default `100` when unset. The reserved profile-id **`primary`**, when its `priority` is unset, has an implicit `priority` of `0` (preserving the prior "primary first" convention verbatim). An explicit `priority` is always authoritative.
-- **`profile-id`** — the **final path segment** of `system/peer/transport/{peer_id}/{profile-id}` (Amendment 8, Q2), independent of whether the location-index layer presents relative or absolute paths. Selection operates on the segment, not on a prefixed form. Used as the lexicographic tie-break among equal-priority profiles, stable across every location-index backend (SQLite collation, in-memory map, dict).
+- **`profile-id`** — the **final path segment** of `system/peer/transport/{peer_id_hex}/{profile-id}` (Amendment 8, Q2), independent of whether the location-index layer presents relative or absolute paths. Selection operates on the segment, not on a prefixed form. Used as the lexicographic tie-break among equal-priority profiles, stable across every location-index backend (SQLite collation, in-memory map, dict).
 
 **`advertised_at` MUST NOT be used as a selection key** (it is wall-clock and skew-prone — D3 below). Redundant profiles (mirrors) are ordered fallback via the sort, not a single deterministic pick. (Weight-based load-balance among equal-priority mirrors — SRV `weight` — is NOT v1; equal-priority profiles stay an ordered, lex-tie-broken fallback list. Noted as future.)
 
 Back-compatibility: existing single-`primary` deployments and lex-fallback deployments behave identically — `primary`-unset → 0 sorts first as before; all-unset → all 100 → pure lex order as before. The earlier "name the profile so it lex-sorts after TCP" hack (G1) is no longer needed: set `priority`, name freely.
 
-**Self-publication (D1).** A peer **SHOULD** publish a profile entity for each transport it accepts on, at `system/peer/transport/{peer_id}/{profile-id}`. RECOMMENDED, not REQUIRED — a peer may be reachable only via a registry, a manifest, or out-of-band. **Consumers MUST NOT assume the self-published path exists.**
+**Self-publication (D1).** A peer **SHOULD** publish a profile entity for each transport it accepts on, at `system/peer/transport/{peer_id_hex}/{profile-id}`, where `{peer_id_hex}` is the hex of the identity entity's content hash (`ENTITY-CORE-PROTOCOL.md` §3.5). RECOMMENDED, not REQUIRED — a peer may be reachable only via a registry, a manifest, or out-of-band. **Consumers MUST NOT assume the self-published path exists.**
 
 > **Tree-hosting and dialability are independent axes, and conflating them produces a false
 > inference in both directions.** A peer that cannot self-host its tree is not thereby undialable,
@@ -1257,8 +1257,11 @@ single fetch: a consumer must hold every member before it can order any of them.
 partial delivery **unrepresentable**, which is why there is no consumer rule about a member that
 fails to resolve.
 
-**Signature carriage.** `system/signature/{hex(transport_set.content_hash)}`, per the invariant
-pointer path, verified against the key derived locally from `peer_id`'s Base58 form (V7 §1.5).
+**Signature carriage.** The peer keeps its own signature through `system/signature:keep`
+(`ENTITY-CORE-PROTOCOL.md` §6.2), before it binds the set, at its invariant pointer
+`/{peer_id}/system/signature/{hex(transport_set.content_hash)}`; a consumer finds it by the core's
+read recipe (§3.5) and verifies it against the key derived locally from `peer_id`'s Base58 form
+(V7 §1.5). A party that serves a set serves its signature with it.
 **Deliberately identical to `system/peer/published-root`'s carriage** — one convention for *a peer's
 signed statement about itself*, not two.
 
@@ -1586,7 +1589,7 @@ Freshness of a profile entity is the publisher's concern. Stale profile entries 
 
 A Mechanism A consumer (per `GUIDE-EXTENSION-DEVELOPMENT.md §3.7` — HTTP-as-storage-transport, NOT HTTP-as-foreign-substrate) MAY operate in either of two modes. Both are conformant. The conformance contract is the same: hash-verify on every fetched byte stream + signature-verify on the manifest (when present per `EXTENSION-SUBSTITUTE.md` §7.2, which owns the manifest signature MUST and the `seq` freshness rule together with their error codes `manifest_signature_invalid` / `manifest_stale_seq`).
 
-**Mode A1 — Dispatcher-driven (peer-resident).** Consumer is a full peer participating in dispatch (§10). On local content-store miss the dispatcher resolves `system/peer/transport/{publisher_peer_id}/*` → finds the `http-poll` profile entity (§6.5.3) with `tree_url_prefix`, `content_url_prefix`, `content_layout`, `tree_leaf_suffix`, and (optionally) `signed_pointer`; builds the URL; performs GET + hash-verify (no BRIDGE-HTTP import — Mechanism A); ingests via `system/content:ingest` into `target_namespace`.
+**Mode A1 — Dispatcher-driven (peer-resident).** Consumer is a full peer participating in dispatch (§10). On local content-store miss the dispatcher resolves `system/peer/transport/{publisher_peer_id_hex}/*` → finds the `http-poll` profile entity (§6.5.3) with `tree_url_prefix`, `content_url_prefix`, `content_layout`, `tree_leaf_suffix`, and (optionally) `signed_pointer`; builds the URL; performs GET + hash-verify (no BRIDGE-HTTP import — Mechanism A); ingests via `system/content:ingest` into `target_namespace`.
 
 **Mode A2 — Operator-driven (verifying client).** Consumer is a standalone tool (CLI fetcher, mirror utility, debugging client); NOT a peer; no dispatch participation. Receives URL prefix + publisher peer-id + path directly (CLI flags / config / env); builds the URL by hand using the same convention (`{tree_url_prefix}/{path}{tree_leaf_suffix}` for tree-leaves; `{content_url_prefix}/{layout-shape}/{hash}` for content); performs GET + hash-verify by hand; output is the entity bytes (inspection / mirroring / debugging). No `target_namespace`; no ingest.
 
@@ -1650,6 +1653,7 @@ data: {
 
 - **`held_capability`** (REQUIRED) — the capability the *remote* granted *this peer* at `authenticate` or `renew`. §10 dispatch reads this to present on an outbound EXECUTE without waiting for a fresh grant (§6.3). `chain` is an array of `system/hash` pointers, **leaf→root, length ≥ 1** (full-wire-form hashes — format byte ‖ digest, length per that byte, §8.4.5 — per the ENTITY-CORE-PROTOCOL.md §3.5 wire form), resolved through the content store at reuse — entities are referenced by hash, never inlined (ENTITY-CORE-PROTOCOL.md §1.7 dedup model). `chain` carries **only** `system/capability/token` content-hashes — no signature/identity/granter padding (a verification bundle does not belong here; the verifier resolves the chain from the content store).
 - **`minted_capability`** (OPTIONAL) — the *connection-handshake* cap *this peer* issued *to the remote*, recorded for revocation and for reuse: the `authenticate` exchange delivers the granter's current grant for that identity under its current policy, and a granter MAY return a previously minted token only if it is unexpired, unrevoked, grants the same scope, and was minted under the connection's active format (`ENTITY-CORE-PROTOCOL.md` §4.2, 0.8.3.26). **It is NOT a reverse-delivery cap.** In a bidirectional pair, A's `minted_capability` for B is the *same cap entity* as B's `held_capability` from A — one cap, recorded from both ends. Back-direction **delivery** authorization is the per-delivery `deliver_token` (granted at subscribe/continuation time, EXTENSION-INBOX / EXTENSION-SUBSCRIPTION), unchanged by this amendment. The session entity moves ONLY the handshake cap; it MUST NOT be built to solve generic back-direction dispatch. **Carve-out — symmetric establishment.** This one-directional mint is the *asymmetric* case (dial-by-address). A **§6.5 (b) symmetric rendezvous** establishment (`EXTENSION-SIGNALING.md` §6.5) adds one reciprocal grant — the *dialer* mints, for the acceptor, the grant it would issue that peer **as an inbound dialer** (`EXTENSION-SIGNALING.md` §6.5 (b) Contents: the assembled floor ∪ policy, advertisement-filtered — a symmetric *construction*, not a byte-copy of this handshake cap) — yielding bidirectional authority *by design*, which is not the generic back-direction dispatch this MUST NOT forbids but a match to the establishment's own symmetry (back-direction-authority taxonomy, `guides/GUIDE-CAPABILITIES.md` §4a). That reciprocal grant is **connection-scoped** and is deliberately **not** recorded here (it is establishment-scoped, drop-on-disconnect; a stale grant reused on reconnect without re-meeting at the key would authorize outside its establishment). Reaching a profile-less peer by reusing a connection it opened (the V7 §6.11 reentry seam surfacing in §10 dispatch; `GUIDE-CONFORMANCE.md` §7a.2a) is **resolution, not authority**: a dispatch over it still needs a row-1/2/3 cap, and a *generic* dispatch to a profile-less peer over an asymmetric connection is authorized by its trigger's `deliver_token` where one exists and **fails closed** otherwise — the prohibition holds for every asymmetric connection.
+- *Informative — the granter's own signature.* A granter that mints a capability it expects to be presented back (the `minted_capability` above) keeps its own signature over it at its own invariant pointer, through `system/signature:keep` (`ENTITY-CORE-PROTOCOL.md` §6.2, §6.5 *who keeps a signature*), until the capability expires or is revoked.
 - **`granted_at`** — the time of the last `authenticate` or `renew`. There is deliberately **no** `last_active` field: per-message liveness is `system/peer/status.last_seen`'s job (**snapshot at transition; per-tick freshness is implementation-internal — §5.4.1**, ENTITY-CORE-PROTOCOL.md §3.13); putting it here would force a tree write per message (write amplification → subscription/revision/history fan-out) on the auth record. *(§5.4.1 applies the same reasoning to the status entity itself, which is where it had leaked back in.)*
 - There is deliberately **no** `status` field: connection lifecycle is `system/peer/status`'s job, and cap validity is derivable from `expires_at` (+ revocation check). The auth record needs no separate status.
 - **`remote_public_key`** (OPTIONAL) — a denormalization. `peer_id` is a *hash* of the key, not the key, so the pubkey is not trivially derivable without the identity entity; 32 bytes for signature-verify-without-fetch is cheap. Peers MAY omit it and dereference `remote_identity_hash`.
@@ -2062,7 +2066,7 @@ dispatch_remote(peer_id, execute):
 
 **Address resolution** (step 3 `resolve_profiles`) consults, in order:
 1. `system/peer/alias/{name}` → `peer_id` (if a name was given)
-2. `system/peer/transport/{peer_id}/*` → the profile set, sorted per §6.5.1a D1
+2. `system/peer/transport/{peer_id_hex}/*` → the profile set, sorted per §6.5.1a D1
 3. Static configuration at `system/config/bootstrap`
 4. *(post-corridor)* REGISTRY lookup — out of scope until the REGISTRY extension lands.
 
@@ -2331,6 +2335,8 @@ Browser peers (running in WASM environments) differ from native peers in several
 
 ## Document History
 
+> **1.19 — signatures are kept, and a transport profile's path names the peer by hex (§6.5.1, §6.5.1a, §6.5.1c, §6.6).** §6.5.1, §6.5.1a — a transport profile's path segment is `{peer_id_hex}`, the hex of the identity entity's content hash, at every site naming `system/peer/transport/{peer_id_hex}/…`. §6.5.1c — the peer keeps its transport set's signature through `system/signature:keep` at its own absolute invariant pointer before it binds the set, and a consumer finds it by the core's read recipe. §6.6 — informative: a granter that mints a capability it expects to be presented back keeps its own signature over it until the capability expires or is revoked. Core floor 0.8.3.31.
+>
 > **1.18 — the session runs over a named channel binding (`ENTITY-CORE-PROTOCOL.md` 0.8.3.27; §6.1, §6.3, §6.5.1, §6.5.2, §6.5.2a, §6.5.2b).** The `quic`, `tcp` and `websocket` profiles gain an optional `channel`, the binding their address uses, absent meaning `ecs`, so a binding is named wherever an address is published. The `websocket` profile states that the TLS of `wss://` is the transport's. §6.3 no longer says every connection is encrypted: a `plain` binding is not. §6.1: a connection entity lives as long as its session. The core floor is `0.8.3.27`.
 >
 > **1.17 — every connection is one authenticated, encrypted session (`ENTITY-CORE-PROTOCOL.md` 0.8.3.26; §4.1, §5.0, §6.3, §6.5.1, §6.6, §10, §12.2).** No reconnection skips the session exchange or either identity proof; a held capability is presented on EXECUTEs pipelined behind `authenticate` instead (§6.3). §6.6 follows the core's renewal rule: `authenticate` delivers the granter's current grant under current policy, a previous token is reused only when unexpired, unrevoked, same-scope and minted under the active format, and renewal is `connect:renew` on the live session; expiry and not-yet-valid are `403 capability_expired` / `capability_not_yet_valid`. §5.0's pre-establishment ping no longer cites the retired `connection_sequence_error`; `maintain-peer`'s step 1 dials a named peer rather than invoking `hello`, and its internal scope names `authenticate` and `renew`; `nonce_required`'s comments name the session rather than the retired handshake nonce.

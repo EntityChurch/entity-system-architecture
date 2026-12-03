@@ -1,6 +1,7 @@
 # PROPOSAL — `DOMAIN-LOCAL-FILES` v1.6: a read does not copy the file, a folder's bytes are read through the folder, and the disk can refuse what a grant allowed
 
-**Status:** DRAFT 3 — 2026-11-04 (DRAFT 2 2026-11-03; §14 lists what the first measurement on a real disk changed, §15 what an independent review changed in DRAFT 1). **A prototype specification: build against it, and it is refined by
+**Status:** DRAFT 4 — 2026-11-06 (DRAFT 3 2026-11-04; §13a lists what DRAFT 4 changed — the bridge becomes the edge
+of the person's files, and a disk view it could not complete never unbinds; DRAFT 2 2026-11-03; §14 lists what the first measurement on a real disk changed, §15 what an independent review changed in DRAFT 1). **A prototype specification: build against it, and it is refined by
 amendment as implementations build.** It folds once two implementations serve a mounted folder through
 it to a reader on another peer.
 
@@ -17,7 +18,8 @@ they had each been drafting a parallel one. What they could not build on were **
 earlier finding about where a mounted file's bytes may be read **is a security defect**, ruled in §3.
 
 **Depends on:** `EXTENSION-CONTENT` §4.2 (the handler `get-request` convention this adopts) and §6.4
-(namespace scoping). **R3 (§4) depends on a companion `EXTENSION-CONTENT` proposal** that records each
+(namespace scoping). **`PROPOSAL-APP-CONVENTION-FILES`** (DRAFT 4): the file record this bridge binds is that
+convention's `app/files/file`, and a mount is one of a folder's attachments (§11a). **R3 (§4) depends on a companion `EXTENSION-CONTENT` proposal** that records each
 chunk's size on the blob; everything else here stands without it.
 
 **Configuration space:** one choice added, one replaced, one removed — none reach-cutting. **Added:**
@@ -32,6 +34,10 @@ app tier calls the same act a *mount*, and the fold writes it into §1 so both t
 `false` (§2.2 here).
 **Terms:** pending reverse write, pending reverse — a reverse write the disk has not yet taken, recorded in the disk-state record (§8 here).
 **Terms:** root watcher, disk state, old file — the watcher for one root mapping (v1.5 §2.6); what a peer's disk holds at a path; the file a pending reverse write would replace (§8 here).
+**Terms:** disk view — an enumeration of a root the host actually obtained; the only evidence an unbind may rest on (§8)
+**Terms:** pending write — a pending reverse write (§8)
+**Terms:** stat-cache record, handler record — v1.5 §10.1's per-path handler record; in DRAFT 4 also the home of what the disk observed (§11a L-1)
+**Terms:** mapped prefix — a tree prefix a root mapping binds (v1.5 §2.5)
 **Term:** disk-state record — the bridge peer's own per-root record of pending reverse writes, the last refusal and the watcher's state; local, never replicated (§8 here).
 **Terms:** operating system, peer disk — the platform the bridge runs on, which can refuse what a grant allowed (§9); the filesystem one peer's bridge writes to, as distinct from any other peer's.
 
@@ -409,11 +415,18 @@ yet* — answered for the disk end.
   **what the disk held at that path when the write became pending** (absent, or the content hash found) —
   and the last refusal (path, code, time). **The watcher's state stays where v1.5 §2.6 keeps it**, in the
   root's watcher configuration entity (§9 item 6); the record does not hold a second copy.
-- **It is bounded by the host.** When the bound is reached, the root's watcher reports `error` with the
+- **It is bounded by the host, per root.** When the bound is reached, the root's watcher reports `error` with the
   reason, and no reconciliation of that root unbinds or rebinds anything until the record is cleared — the
   safe direction for a record that is full is to stop changing the tree, never to drop entries silently.
-- **A pending entry clears** when its write lands, or when the tree path changes again (the new entity
-  replaces it). **It is retried** on the next notification for that path, when the root's watcher starts,
+  ⛔ **[MUST NOT] A full record evicts an entry** to make room: a dropped pending write reads to the next
+  reconciliation as *no pending write*, which is the deletion the record exists to prevent. A full record
+  refuses the new entry, and the root stops reconciling.
+- **It is bound where no share reaches** `[MUST]`: never under a mapped prefix, and never under any prefix a
+  sync grant covers. A record of one peer's disk failures must not be readable or writable by a counterpart.
+- **A pending entry clears** when its write lands, when the tree path changes again (the new entity
+  replaces it), **or when the path is unbound** — a pending write whose file the sender has since removed
+  names a version no later delivery will bring, and without this discharge the path would be held out of
+  reconciliation for good. **It is retried** on the next notification for that path, when the root's watcher starts,
   or when the person running the peer asks — **never in a loop** (§9 item 5). Clearing an entry by hand
   is a separate act: it drops the write and leaves tree and disk diverged, visibly. Without the record a refused write that the
   disk later permits is never replayed, because nothing re-notifies an unchanged path.
@@ -422,6 +435,14 @@ yet* — answered for the disk end.
   handler's reconciliation, a watcher's rescan, or a host's own. That disk state is a delivery the disk
   refused, not a local change: reading absence as a deletion loses the person's file from the tree, and
   re-indexing the old file rolls the incoming version back and sends the rollback on.
+- ⛔ **[MUST NOT] A reconciliation unbinds a path on a disk view it could not complete.** **An unbind needs
+  positive evidence that the file is gone**: an enumeration of the root the host actually obtained. A root
+  that is absent or unreadable is **not an empty root**. An unplugged drive, an unmounted network share and a
+  renamed directory each make it absent, and reading that as *every file deleted* unbinds the whole folder
+  and sends the deletion to every replica. **[MUST]** The root is checked before any walk. **[MUST]** Every
+  error during the walk ends the reconciliation with the root's watcher in `error` — a path that vanishes
+  mid-walk means the view is partial. A root that is present, readable and empty **is** positive evidence,
+  and its files are unbound: that is the case a reconciliation exists for.
 - **If the disk changed since the entry was recorded** — the old file deleted, or replaced by different
   bytes — that is a real local change racing a pending delivery. **[MUST]** It is surfaced as a conflict
   on that path, with both versions kept, **[MUST NOT]** applied silently in either direction.
@@ -520,6 +541,13 @@ it can tell.**
     reconciliation MUST and conflict arm. **§2.6 / §4.5 / §6.2** — §9 items 4 and 6 at the watcher's walk,
     initial scan and start; `"active"` is written only after both succeed.
 13. **Document history** — one v1.6 paragraph.
+14. *(DRAFT 4)* **§2.1** — `local/files/file` retires as a bound record. The handler binds `app/files/file`
+    (`APP-CONVENTION-FILES` F-2). `path`, `modified_at` and `written` move to the stat-cache record (§10.1)
+    and to operation results. **§1.1, §1.2** — the placement paragraph says the bridge is the edge of the
+    person's files. **§4.1, §4.3, §5.3, §6.2** — the pseudocode binds the new record and skips the bind when the
+    content is unchanged (§11a L-2). **§7.3** — the sync grants of §11a L-5. **§8 / §10.2** — the NFC SHOULD
+    becomes a MUST, plus the collision and mapping rules of §11a L-4. **§2.2 `directory`** — one malformed entry
+    costs that entry (§11a L-6).
 
 ---
 
@@ -543,7 +571,8 @@ from implementations exchanging them**, per `GUIDE-EXTENSION-DEVELOPMENT` §7.
 - **LF-CHANGED** — a `get-request` naming a blob the path no longer holds answers `409 hash_mismatch`,
   and so does a chunk cut from a file changed on disk under the index.
 - **LF-PAGE** — two implementations paging one directory of names in mixed scripts, at `limit` 3,
-  return the same pages over NFC-normalized names, and a cursor from one is valid at the other.
+  return the same pages, and a cursor from one is valid at the other. *(DRAFT 4: names are NFC by MUST,
+  §11a L-4, so the pages are equal over every name, not only NFC ones.)*
 - **LF-CHUNK** — every blob this handler produces is `(1, 1 MiB)`.
 - **LF-EXPECT** — `expected_content` matching → `200`; not matching → `409`; zero on an existing file
   → `409`; zero on an absent file → `200`.
@@ -559,10 +588,64 @@ from implementations exchanging them**, per `GUIDE-EXTENSION-DEVELOPMENT` §7.
   pending write is recorded; with the permission restored and the retry triggered, the file reaches the
   disk. **And the race arm:** with a write pending over an existing file, delete the old file on disk — a
   conflict is surfaced with both versions kept, from the remote version deleted or the deletion lost.
+- **LF-ABSENT-ROOT** ⛔ — a root pointed at a directory that does not exist, or one it is refused permission to list,
+  then reconciled: **zero bindings removed**, the watcher in `error`. The anti-vacuity arm: the same root
+  present, readable and empty unbinds its files. Checkable from outside the implementation.
+- **LF-FULL-RECORD** — a disk-state record at its bound, and one more refused write: the new entry refused,
+  the root's reconciliation stopped, and no earlier entry dropped.
+- **LF-RECORD-PORTABLE** — one file, synced to a second peer and mounted on both: one entity hash on both
+  sides, and no tree write from either mount after the reverse write lands (`APP-CONVENTION-FILES`
+  `FILES-RECORD-PORTABLE`, `FILES-NO-BOUNCE`).
+- **LF-NFC** — a disk that hands back decomposed names, and a file created there: bound under its composed
+  name; two disk names that compose to one: a conflict reported, both files kept.
+- **LF-ROW** — a directory response with one malformed entry: every other entry returned and the one reported,
+  from the whole listing failing.
 - **LF-RECOVERABLE** — a recorded version whose blob survives and whose chunks are gone is reported as not
   recoverable, and the same version with its chunks back is reported recoverable.
 
 ---
+
+## §11a DRAFT 4 — the bridge becomes the edge of the person's files
+
+**`PROPOSAL-APP-CONVENTION-FILES` puts the person's files in the entity system and makes a mount one of a
+folder's attachments.** This bridge keeps everything that is about a disk and stops defining what a file is.
+The nouns now have a home outside the bridge, and the bridge depends on it.
+
+- **L-1 — the bound record is the convention's `[MUST]`.** At every path under a mapped prefix the handler binds
+  an `app/files/file`: `content`, `size`, a `media_type` only if one was declared, and `modified_at` from the
+  disk **once, at first index** (`APP-CONVENTION-FILES` F-2). **What the disk observed lives in the stat-cache
+  record (§10.1)**, which is host-local: the root-relative path, the disk's modification time, the disk's form of
+  the name, and the chunk boundaries §4.6 may keep. `local/files/file` remains the shape of a `read` and `write`
+  result only, and is never bound.
+- **L-2 — unchanged bytes are not a write `[MUST]`.** A watcher flush, a rescan or a `read` that indexes a file whose
+  blob equals the `content` of the record already bound at that path MUST NOT rebind the path. A reverse write's own
+  disk write therefore produces no tree write back. *Derived from v1.5's pseudocode, where the watcher rebinds with
+  the receiving disk's time and the change returns to the sender once; driven by `LF-RECORD-PORTABLE`.*
+- **L-3 — a disk view that could not be completed never unbinds** (§8, and `LF-ABSENT-ROOT`).
+- **L-4 — names `[MUST]`.** §10.2's NFC normalization is a **MUST**, because the person's files pin it (F-4). The
+  SHOULD deferred the promotion until cross-platform sync showed the divergence. Two conformant peers binding
+  differently would show it on the first decomposed name, and a folder now replicates between platforms by
+  design. **Two disk names that normalize to one name**, or that a case-insensitive disk cannot hold apart, are a
+  **conflict on that path**, with both files kept, never one overwriting the other. **A name the disk hands back in
+  another form** is mapped to the bound name through the stat-cache record.
+- **L-5 — the sync road.** A share rides `EXTENSION-REVISION`, and a REVISION-synced root retains (§2.2), so its bytes
+  are in the content store. **`fetch-entities` serves them, under the revision grant on the prefix, where they are
+  delivered into it** (`EXTENSION-REVISION` 3.17 H-3, §8.6a). This handler's indexing is one of §8.6a's roads of
+  delivery. So §3.2 item 5 narrows: `get-request` is the road for a mounted file's bytes **outside a version
+  history**, such as a live non-retaining mount read in place by an app or a peer. §7.3's example grant set drops
+  `system/tree` `put`, which a REVISION share does not use, because each side writes its own tree when it merges. That
+  is least authority, not the security rule: §8.6a holds whatever is granted, and `LF-FORGE` keeps both halves for a
+  deployment that grants `put`. ⚠ *The `fetch-entities` road waits on `EXTENSION-REVISION` 3.17's H-3, which is not
+  ready to build (that proposal's §2.3). Until it is, a share's bytes take this proposal's `get-request` road.*
+- **L-6 — one malformed directory entry costs that entry `[MUST]`.** A `directory` result decoded with an entry
+  missing a required member returns every other entry and reports that one. The per-field strictness stays; the
+  failure policy is per row, because a person cannot tell an empty listing from a failed one (`LF-ROW`).
+- **L-7a — `.folder` is reserved at a mapped folder's top** (`APP-CONVENTION-FILES` F-1). A disk entry of that name at
+  a mount's root is a conflict the handler reports. It is never indexed as a file, and the folder record is never
+  written to disk.
+- **L-7 — a mount's name is local.** A folder that travels is identified by its folder id and labelled by its
+  folder record, never by a directory's basename. One folder may have two mounts on one host, and each mount's
+  root name is that host's.
 
 ## §12 Not in this amendment
 
@@ -571,7 +654,8 @@ from implementations exchanging them**, per `GUIDE-EXTENSION-DEVELOPMENT` §7.
 - **A watch anchor** (*"miss nothing between a listing and a watch"*) is `EXTENSION-SUBSCRIPTION`'s
   surface, not this handler's.
 - **Streams**, and **a glossary** for *file · folder · sync folder · shared folder*. The last two are
-  app-tier concepts, and the glossary lands in the app-facing files document. **Input received from the
+  app-tier concepts, and the glossary lands in the app-facing files document — *DRAFT 4: it is
+  `PROPOSAL-APP-CONVENTION-FILES` §3.* **Input received from the
   one desktop implementation that has built all four**, with three distinctions each of which has cost
   it a defect, and the leans they carry: **a file** (this handler's record) is not **a host's projection
   of it** (an app-tier document lifted from it); **a folder** (the root mapping) is not **a folder
@@ -598,6 +682,19 @@ from implementations exchanging them**, per `GUIDE-EXTENSION-DEVELOPMENT` §7.
    where history is layered over sync, the default costs a capability (restoring a replaced version),
    not performance, and only where history is layered. The fix was the exemption's wording and the
    reader-side MUST (§2.2), not the default.
+
+## §13a What changed from DRAFT 3 — the files convention exists, and a disk view that failed is not an empty disk
+
+| change | why |
+|---|---|
+| ⛔ **a reconciliation MUST NOT unbind on a disk view it could not complete; an absent or unreadable root is not an empty root** (§8, L-3, `LF-ABSENT-ROOT`) | measured in the one desktop implementation: a sweep that tolerated *not found* on the root unbound every file in a folder whose drive was unplugged, reported success, and propagated the deletion. It needed no refusal and no counterpart. The failing shape is a swallowed error, so it is plausibly not one implementation's alone |
+| **a full record refuses, never evicts; the record is bound where no share reaches; an unbind discharges a pending entry** (§8) | from the same implementation's record: eviction reads to the next reconciliation as *no pending write*. A record under a shared prefix would hand a counterpart one peer's failures. Without the third discharge, a removed file holds its path out of reconciliation for good |
+| **the bound record is `app/files/file`; disk observations move to the stat-cache record** (L-1) | the vocabulary compiled with no disk under it in two implementation languages, and the record carried a disk's time into every replica |
+| **unchanged bytes are not a write** (L-2) | derived from v1.5's own watcher pseudocode: a reverse write wakes the watcher, which rebinds with the receiving disk's time, and the change goes back to the sender |
+| **NFC is a MUST; collisions are conflicts; a returned form maps back** (L-4) | the files convention replicates folders across platforms, so the deferred divergence is now the design case |
+| **the sync road is `fetch-entities` over delivered bytes; `get-request` is for reads outside a history; the sync grant drops `put`** (L-5) | a REVISION-synced root retains, so its bytes are in the store, and REVISION 3.17 serves what is delivered. A forged binding is answered by delivery, not by a grant rule |
+| **one malformed directory entry costs that entry** (L-6) | measured at a browser host: one row missing a member emptied the listing |
+| **a mount's name is local** (L-7) | the glossary input this amendment recorded in §12, now ruled |
 
 ## §14 What changed from DRAFT 2 — the first measurement on a real disk
 

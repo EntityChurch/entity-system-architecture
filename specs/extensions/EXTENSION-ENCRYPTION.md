@@ -1,8 +1,8 @@
 # EXTENSION-ENCRYPTION
 
-**Version**: 1.3
+**Version**: 1.4
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.27+) — the only unconditional dependency (Tier A, §4.0); EXTENSION-ATTESTATION.md (v1.3+) — **optional, Tier B and above** (the entity shape §3.1, `is_attestation_live` §4.3, and the universal `revocation` kind §3.3 / `find_revocations_for` §5.6 are normative wherever a carrier is an attestation — see §4.4); EXTENSION-IDENTITY.md (v3.10+) — **optional, Tier C only** (owns `system/identity/`, its cert path function, and the temporal-validity MUST §9.3)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+) — the only unconditional dependency (Tier A, §4.0); EXTENSION-ATTESTATION.md (v1.6+) — **optional, Tier B and above** (the entity shape §3.1, `is_attestation_live` §4.3, and the universal `revocation` kind §3.3 / `find_revocations_for` §5.6 are normative wherever a carrier is an attestation — see §4.4); EXTENSION-IDENTITY.md (v3.10+) — **optional, Tier C only** (owns `system/identity/`, its cert path function, and the temporal-validity MUST §9.3)
 **Related**: EXTENSION-RELAY.md (peer-mode's transport case), EXTENSION-GROUP.md (group-mode membership), EXTENSION-CONTENT.md (encrypted content at rest)
 **Encoding**: ENTITY-CBOR-ENCODING.md (ECF)
 
@@ -254,7 +254,7 @@ Publish the `system/encryption-pubkey` entity at:
 /{peer_id}/system/encryption-pubkey/{pubkey_content_hash}
 ```
 
-Sign it with the peer's V7 keypair via `system/signature` at the invariant pointer per V7 §5.2 / §7.4:
+Sign it with the peer's V7 keypair, and keep the signature (`system/signature:keep`, `ENTITY-CORE-PROTOCOL.md` §6.2) before the pubkey entity is bound, which stores it at the peer's own invariant pointer:
 
 ```
 /{peer_id}/system/signature/{hex(pubkey_content_hash)}
@@ -276,9 +276,10 @@ system/attestation := {
   properties: {
     kind:      "encryption-key"                ; THIS extension's kind, registered in the ATTESTATION kind-ownership table
   }
-  signature:   <peer's V7 signature>
 }
 ```
+
+The attestation carries no signature member: `system/attestation` defines none. The peer's signature over the attestation's content hash lives where every other signature does, at `/{peer_id}/system/signature/{hex(attestation_hash)}`, kept through `system/signature:keep` before the attestation is bound.
 
 Path: `/{peer_id}/system/encryption/attestation/{attestation_hash}`.
 
@@ -300,9 +301,10 @@ system/attestation [identity-cert wrapper] := {
     function:  "encryption"                ; app-defined function per IDENTITY §2.3
     mode:      <publication mode per IDENTITY §4.2a>
   }
-  signature:   <attester's signature>
 }
 ```
+
+As at Tier B, the attestation carries no signature member; its signatures are found by the read recipe (`ENTITY-CORE-PROTOCOL.md` §3.5).
 
 Per `EXTENSION-IDENTITY` §3.6 / §4, the cert is validated by walking `attesting` back to the identity's quorum and verifying each link. Revocation is checked via `find_revocations_for(cert_hash)` per `EXTENSION-ATTESTATION` §5.
 
@@ -379,7 +381,7 @@ A sender resolves recipient encryption-pubkeys by reading at the recipient's nam
 
    **`internal` and `embedded` are outside the walk `[MUST]`, so a sender reads two paths and only two.** An `internal` cert's audience is the identity's own agents — it is the self-mode cert of §4.3 and never a sender-side candidate. An `embedded` cert has no tree path at all and is out of scope for `function="encryption"`; `EXTENSION-IDENTITY` §4.2's registration row is the authority for that vocabulary and states both.
 2. Try Tier B: read `system/encryption/attestation/` at the recipient. If non-empty, enumerate `find_attestations_targeting(attested in system/encryption-pubkey/...)` with `kind="encryption-key"`. Same liveness filter, same projection, same order. If nothing survives, fall through.
-3. Try Tier A: read `system/encryption-pubkey/` directly at the recipient. Verify each pubkey's `system/signature` at the invariant pointer against the recipient's V7 peer_id. Same liveness filter, same order (projection is the identity function here — the carrier *is* the pubkey entity).
+3. Try Tier A: read `system/encryption-pubkey/` directly at the recipient. Verify the recipient's signature over each pubkey (`/{recipient_peer_id}/system/signature/{hex(pubkey_hash)}`, by the read recipe) under the recipient's V7 peer_id. Same liveness filter, same order (projection is the identity function here — the carrier *is* the pubkey entity).
 4. None resolved → `403 encryption_recipient_unknown`.
 
 **A tier that is non-empty but wholly dead does NOT terminate the walk `[MUST]`.** "Try tier N" means *did tier N yield a **live** candidate*, not *did tier N publish anything*. A recipient whose Tier-C certs are all revoked and whose Tier-A pubkey is live resolves at Tier A.
@@ -401,7 +403,7 @@ Pick the first. **The tie-break value is arbitrary; that it is *pinned* is not.*
 
 **"Live" means all three of these, and a candidate failing any one is dropped — not an error `[MUST]`:**
 
-1. **Carrier validity.** Tier A: the invariant-pointer `system/signature` verifies against the recipient's V7 `peer_id`. Tier B / Tier C: `is_attestation_live` (`EXTENSION-ATTESTATION` §4.3 — which already covers `not_before` / `expires_at` / transitive supersession / self-revocation), plus at Tier C the identity authority chain walked to the quorum (`EXTENSION-IDENTITY` §3.6, and §9.3's temporal-validity MUST).
+1. **Carrier validity.** Tier A: the recipient's signature over the pubkey entity is found and verifies under the recipient's V7 `peer_id` (`ENTITY-CORE-PROTOCOL.md` §3.5's read recipe). Tier B: the attestation's `attester` is the recipient **and the attestation is verified as the recipient's** — `find_signature_by_signer` (`EXTENSION-ATTESTATION` §4.0) over the attestation's content hash, under the recipient's key — and it is live by `is_attestation_live` (`EXTENSION-ATTESTATION` §4.3 — which already covers `not_before` / `expires_at` / transitive supersession / self-revocation). `attester` is a field anyone can write, and a sender may read the recipient's tree from a holder, so Tier B is never weaker than Tier A below it. Tier C: `is_attestation_live`, plus the identity authority chain walked to the quorum (`EXTENSION-IDENTITY` §3.6, and §9.3's temporal-validity MUST).
 2. **Revocation, at both granularities.** A revocation targeting the **inner pubkey hash** (§11.1 at Tier A; the universal `revocation` kind's §11.2 shape at any tier) kills that candidate outright — the key is dead, and republication at a lower tier does not revive it. A revocation targeting a **carrier** hash (§11.3, Tier C certs) kills **only that carrier**; the candidate survives iff at least one live carrier still attests it. Revoking a per-relationship cert MUST NOT retire the device's public key. Retiring a *key* at Tier C therefore means revoking every carrier that attests it, or revoking the pubkey hash directly.
 3. **Temporal validity of the key itself.** The pubkey entity's own `expires` (§4.1): if present and `now >= expires`, the candidate is dropped. See §4.1 for why this is sender-side selection only and never a decrypt-side gate.
 
@@ -444,7 +446,7 @@ system/encrypted := {
 
 Per-mode additional fields are defined in §6, §7, §8.
 
-**Sender authentication is NOT a field on this entity** — it lives at the V7 invariant pointer `system/signature/{hex(content_hash)}` per §7.4. A field holding the entity's own content_hash cannot live inside that entity (self-reference: adding the field changes the hash). This was a v2.2-era contradiction (F-GO-3); v2.3 corrects it to the invariant-pointer-only form, consistent with V7 §5.2 post-v7.74 discipline.
+**Sender authentication is NOT a field on this entity** — it lives at the sender's invariant pointer `/{sender_peer_id}/system/signature/{hex(content_hash)}` per §7.4. A field holding the entity's own content_hash cannot live inside that entity (self-reference: adding the field changes the hash). This was a v2.2-era contradiction (F-GO-3); v2.3 corrects it to the invariant-pointer-only form, consistent with V7 §5.2 post-v7.74 discipline.
 
 The ciphertext, when decrypted, yields a canonically-encoded ECF inner entity — type, data, the whole thing. The inner entity is complete and self-contained.
 
@@ -642,7 +644,7 @@ This is **non-interactive single-shot hybrid encryption**, structurally equivale
 
 - **Receiver authentication.** Only a peer holding the recipient encryption-cert's private key can decrypt.
 - **Sender ephemerality.** The sender's per-message ephemeral key is discarded after encryption; the sender cannot themselves decrypt their own past sends.
-- **Sender authentication.** The sender publishes a `system/signature` at the invariant pointer `system/signature/{hex(content_hash(encrypted_entity))}` (§7.4 / V7 §5.2 post-v7.74 discipline; F-GO-3 — NOT a field on the encrypted entity). The recipient verifies who sent it.
+- **Sender authentication.** The sender keeps its `system/signature` over the encrypted entity at its own invariant pointer `/{sender_peer_id}/system/signature/{hex(content_hash(encrypted_entity))}` (§7.4 — NOT a field on the encrypted entity). The recipient verifies who sent it.
 
 It does **NOT** provide:
 
@@ -689,42 +691,41 @@ The cipher suite is determined by the recipient's encryption-cert / pubkey entry
 5. Compute AAD per §5.2 (peer-mode 7-key shape; `recipient_key` = `recipient_pubkey_hash`; `ephemeral_key` = `eph_pub`).
 6. `ciphertext = AEAD_encrypt(aead_key, nonce, AAD, inner_entity_ecf)`.
 7. Construct the `system/encrypted` outer entity from steps 1–6.
-8. Sign per §7.4 — publish a `system/signature` entity at the V7 invariant pointer `system/signature/{hex(content_hash(encrypted_entity))}`. **No field on the encrypted entity** (F-GO-3); the signature is discovered at the invariant pointer.
+8. Sign per §7.4 — keep the sender's `system/signature` over the encrypted entity through `system/signature:keep` (`ENTITY-CORE-PROTOCOL.md` §6.2), which stores it at the sender's own invariant pointer `/{sender_peer_id}/system/signature/{hex(content_hash(encrypted_entity))}`, before the encrypted entity is bound or sent. **No field on the encrypted entity**; the signature is carried with the entity, or found at the sender's pointer.
 9. Discard `eph_priv` and `shared_secret`.
 
 ### §7.4 Sender authentication (default ON in v1)
 
-Sender authentication is provided by a `system/signature` entity published at the V7 invariant-pointer path:
+Sender authentication is the sender's `system/signature` over the encrypted entity's content hash. **The sender keeps it** (`system/signature:keep`, `ENTITY-CORE-PROTOCOL.md` §6.2) before the binding that makes the encrypted entity reachable, which stores it at the sender's own invariant pointer:
 
 ```
-system/signature/{hex(content_hash(encrypted_entity))}
+/{sender_peer_id}/system/signature/{hex(content_hash(encrypted_entity))}
 ```
 
-per V7 §5.2 (post-v7.74 discipline). The signature entity itself:
+A holder that serves the encrypted entity (a relay, an inbox, a store) keeps the signature with it and serves the two together. The signature entity itself:
 
 ```
 system/signature := {
   fields: {
     target:    <content_hash(system/encrypted)>
     signer:    <sender's identity-cert hash (Tier C) or sender's peer_id (Tier A/B)>
-    algorithm: <Ed25519 / Ed448 / ML-DSA-65 per V7 §1.5>
     signature: <bytes>
   }
 }
 ```
 
-**NO field on the encrypted entity references the signature** (F-GO-3 closeout). The receiver discovers the signature by computing `content_hash` of the received encrypted entity and resolving the invariant pointer. A field holding the entity's own content_hash is structurally impossible — adding it changes the hash.
+**NO field on the encrypted entity references the signature.** A field holding the entity's own content_hash is structurally impossible — adding it changes the hash.
 
-The recipient verifies:
-1. Resolve `system/signature/{hex(target)}` invariant pointer.
-2. Verify signature with `signer`'s identity-cert pubkey per V7 §5.2 / §7.4.
-3. Confirm `signer` is an authorized sender for the expected identity (per receiving peer's policy — typically "any agent under controller X").
+**The recipient verifies `[MUST]`:**
+1. **Find the claimed sender's signature** over `content_hash(received encrypted entity)` with `find_signature_by_signer` (`EXTENSION-ATTESTATION` §4.0; a Tier-A peer without ATTESTATION applies the same recipe, `ENTITY-CORE-PROTOCOL.md` §3.5): a candidate carried in `included` whose `target` and `signer` name that hash and the sender, then the pointer `/{sender_peer_id}/system/signature/{hex(content_hash)}` in **the claimed sender's namespace**, then, for a decrypt at rest that holds neither, by asking the sender or a peer that holds the sender's tree. A candidate counts only if its bytes verify over that content hash under the sender's key, dispatched from the sender's `key_type`.
+2. **The signer checked is the sender the message claims, never the one the signature entity names.** No field of the signature entity decides whose signature it is.
+3. Confirm the claimed sender is an authorized sender for the expected identity (per receiving peer's policy — typically "any agent under controller X").
 
 **Anonymous peer mode** (sender authentication off) is opt-in via `mode: "peer-anonymous"`. Reserved as a future mode value; not delivered in v1. v1 ships sender-signed-by-default.
 
 ### §7.5 Decryption flow (peer)
 
-1. Compute `content_hash(received encrypted entity)`. Resolve `system/signature/{hex(content_hash)}` invariant pointer. If absent → `403 encryption_unsigned_sender`. If signature verification fails → `403 encryption_signature_invalid` (§7.4).
+1. Compute `content_hash(received encrypted entity)`. Find the claimed sender's signature over it per §7.4 (`find_signature_by_signer`, at `/{sender_peer_id}/system/signature/{hex(content_hash)}` in the claimed sender's namespace). If no candidate is present → `403 encryption_unsigned_sender`. If candidates are present and none verifies under the claimed sender's key → `403 encryption_signature_invalid` (§7.4).
 2. Look up local `system/encryption-pubkey` entity by `recipient_key` content_hash (direct content-store lookup — F-GO-1, uniform across tiers). If not held locally → `403 encryption_recipient_unknown`.
 3. Recompute shared_secret using own encryption-private key + sender's `ephemeral_key`:
    - X25519: `X25519(my_priv, ephemeral_key)`.
@@ -786,11 +787,11 @@ Each `wrapped_keys[i]` is structurally peer-mode hybrid encryption to member `i`
    - Run **peer-mode encryption flow §7.3 steps 1–6 only** (F-GO-6 — NO step 7/8/9; the wrap is not separately signed). Plaintext = `group_aead_key`. Inputs: M's pubkey, fresh per-wrap ephemeral keypair, fresh per-wrap `wrap_nonce`. AAD = **group per-wrap AAD** per §5.2 (`mode:"group-wrap"`, 7-key, with M's pubkey_hash as `recipient_key`, that wrap's ephemeral as `ephemeral_key`, `wrap_nonce` as `nonce`). Output = `wrapped_aead_key` for M.
    - Discard per-wrap `eph_priv` and intermediate shared_secret.
 6. Construct the `system/encrypted` outer entity (mode="group") with `wrapped_keys[]` populated.
-7. Sign the outer entity ONCE per §7.4 (single `system/signature` at the invariant pointer for the outer entity's content_hash). This authenticates the entire group entity including all wraps.
+7. Sign the outer entity ONCE per §7.4 (a single `system/signature` over the outer entity's content_hash, kept at the sender's own invariant pointer). This authenticates the entire group entity including all wraps.
 
 ### §8.4 Decryption flow (group)
 
-1. Verify outer signature.
+1. Verify the outer signature as the claimed sender's, per §7.4.
 2. Scan `wrapped_keys` for an entry whose `recipient_key` matches a cert held locally.
 3. If found: decrypt the `wrapped_aead_key` (using the `mode:"group-wrap"` per-wrap AAD, §5.2) to recover `group_aead_key`.
 4. Reconstruct the outer AAD with `commitment = SHA-256(group_aead_key)` (F2-1) and AEAD-decrypt the outer `ciphertext`. If the author committed a different key to a different member, this member's reconstructed AAD will not match and AEAD.Open fails with `encryption_aead_failed` — the equivocation is rejected, not silently decrypted to a divergent plaintext.
@@ -937,7 +938,7 @@ system/encryption/handoff := {
 
 Path: `/{peer_id}/system/encryption/handoff/{handoff_hash}`.
 
-Signed by **both** the old encryption-pubkey holder AND the new (dual-sig invariant pointer signatures at `system/signature/{hex(handoff_hash)}`). The dual-sig protects against an attacker with one key (old or new) silently rotating to a key they control.
+Signed by **both** the old encryption-pubkey holder AND the new (dual-sig: each signer's signature over the handoff, kept through `system/signature:keep` at `/{signer_peer_id}/system/signature/{hex(handoff_hash)}`). The dual-sig protects against an attacker with one key (old or new) silently rotating to a key they control.
 
 Senders walk the handoff chain forward: starting from a known old pubkey, find the most recent `system/encryption/handoff` where `previous_pubkey = old`; follow `next_pubkey`; repeat until no further handoff exists. The terminal pubkey is the current one.
 
@@ -951,7 +952,7 @@ new_attestation.supersedes = <old attestation's content_hash>
 
 Per `EXTENSION-ATTESTATION` §5.6, `walk_supersedes_chain` finds the live head. No separate handoff entity needed; the supersedes graph IS the rotation chain.
 
-**Dual-sig target = the supersedes-attestation's content_hash** (F-GO-5; corrects v2.2 collision on the pubkey-hash invariant pointer). The new attestation is published with its own self-signature (new pubkey holder, signing the new attestation per Tier B publishing in §4.2.b). A **second** signature — from the OLD encryption-pubkey holder, targeting the new-attestation's content_hash — is published at the V7 invariant pointer `system/signature/{hex(new_attestation_hash)}` slot for the OLD signer. Per V7 §5.2, invariant pointers are keyed by `(target_hash, signer)`, so the new-attestation's content_hash CAN host two signatures from two distinct signers without collision. The pubkey-hash slot is not touched. This mirrors Tier A's discipline (dual-sig the handoff entity's hash, not the pubkey hash).
+**Dual-sig target = the supersedes-attestation's content_hash** (F-GO-5; corrects v2.2 collision on the pubkey-hash invariant pointer). The new attestation is published with its own self-signature (new pubkey holder, signing the new attestation per Tier B publishing in §4.2.b). A **second** signature — from the OLD encryption-pubkey holder, targeting the new-attestation's content_hash — is kept through `system/signature:keep` at the OLD signer's invariant pointer `/{old_signer_peer_id}/system/signature/{hex(new_attestation_hash)}`. Per V7 §5.2, invariant pointers are keyed by `(target_hash, signer)`, so the new-attestation's content_hash CAN host two signatures from two distinct signers without collision. The pubkey-hash slot is not touched. This mirrors Tier A's discipline (dual-sig the handoff entity's hash, not the pubkey hash).
 
 Pre-v2.3 draft text said the dual-sig went over `new_pubkey_content_hash`, which collided with the new key holder's self-publish signature at the same invariant pointer (single-occupant per `(target, signer)` — but in v2.2's misreading we had two different signers attempting the same target with the new pubkey hash). v2.3 pins the dual-sig target at the **attestation hash**, not the pubkey hash.
 
@@ -1005,7 +1006,7 @@ system/encryption/revocation := {
 
 Path: `/{peer_id}/system/encryption/revocation/{revocation_hash}`.
 
-Signed by the peer's V7 keypair via `system/signature` invariant pointer. The trust anchor is the V7 peer keypair (self-rooted identity per IDENTITY §1.1 progression item 1).
+Signed by the peer's V7 keypair; the signature is kept through `system/signature:keep` at the peer's own invariant pointer. The trust anchor is the V7 peer keypair (self-rooted identity per IDENTITY §1.1 progression item 1).
 
 Authorized revoker: the peer that owns the V7 keypair (i.e., themselves). Tier A has no multi-peer authority chain; the V7-peer is the authority.
 
@@ -1149,8 +1150,8 @@ Per V7 §3.3, extensions own their error-code domain. This extension defines:
 | 403 | `encryption_recipient_unknown` | No matching local encryption-cert for `recipient_key` |
 | 403 | `encryption_key_unavailable` | Self-mode key_id not registered locally |
 | 403 | `encryption_key_revoked` | Encryption-cert has a live revocation attestation |
-| 403 | `encryption_signature_invalid` | Sender signature verification failed |
-| 403 | `encryption_unsigned_sender` | Signed-by-default required in v1; invariant-pointer signature absent at `system/signature/{hex(content_hash)}` |
+| 403 | `encryption_signature_invalid` | A candidate signature was found and none verifies under the claimed sender's key (§7.4) |
+| 403 | `encryption_unsigned_sender` | Signed-by-default required in v1; no candidate signature by the claimed sender over the content hash, carried or at `/{sender_peer_id}/system/signature/{hex(content_hash)}` (§7.4) |
 | 413 | `encryption_wrapped_keys_too_many` | Group mode exceeds wrapped_keys ceiling |
 
 Inherits V7 §4.10 status codes verbatim for resource-bound exceedance (`payload_too_large`, `chain_depth_exceeded`).
@@ -1330,7 +1331,7 @@ Each subsection sketches a position concrete enough that an impl team can follow
 
 ### §19.1 Sealed-sender mode (`mode: "peer-anonymous"`)
 
-**Problem.** v1 peer mode reveals `recipient_key` in plaintext (necessary for relay routing) and exposes the sender identity via the invariant-pointer signature at `system/signature/{hex(content_hash)}` (necessary for recipient authentication). For high-privacy use cases (whistleblower, anonymous-tip, anti-correlation in adversarial-relay deployments) we want **both hidden from the relay**.
+**Problem.** v1 peer mode reveals `recipient_key` in plaintext (necessary for relay routing) and exposes the sender identity via the invariant-pointer signature at `/{sender_peer_id}/system/signature/{hex(content_hash)}` (necessary for recipient authentication). For high-privacy use cases (whistleblower, anonymous-tip, anti-correlation in adversarial-relay deployments) we want **both hidden from the relay**.
 
 **Sketch.**
 - **Recipient hiding.** Replace `recipient_key` with a delivery-token derived from the recipient's encryption-pubkey hash + a per-relay rotating salt (analogous to Signal's sealed-sender + the "stealth address" pattern). The relay matches the delivery-token to its known recipients without learning which pubkey it identifies.

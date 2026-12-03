@@ -1,8 +1,8 @@
 # Signaling Extension — Normative Specification
 
-**Version**: 1.2
+**Version**: 1.3
 **Status**: Draft
-**Depends**: ENTITY-CORE-PROTOCOL.md (v7.9+), EXTENSION-NETWORK.md (v1.6+ — §6.7 reachability facts, §10.3 live-establishment seam)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+), EXTENSION-NETWORK.md (v1.6+ — §6.7 reachability facts, §10.3 live-establishment seam)
 **Optional**: EXTENSION-REGISTRY.md (**v1.5+** — §3b service advertisement, the deployment-wide reflector/signaling/relay pools this spec's §4.5.1 complements per-node); EXTENSION-RELAY.md (v1.2+) — Mode-F as an alternate carrier, Mode-C/S as fallbacks
 **Encoding**: ENTITY-CBOR-ENCODING.md (ECF)
 
@@ -395,7 +395,7 @@ What a bucket actually holds is the §6.3 **`signed-blob`** envelope (type `syst
 
 ### 6.3 The signature and its envelope `[security — MUST; folded 2026-08-04]`
 
-Everywhere else in this ecosystem a signature binds at the invariant pointer `/{signer_peer_id}/system/signature/{target_hash_hex}` and reaches a verifier by cross-peer sync or `envelope.included` ingestion. **At rendezvous time neither exists** — the entire purpose of the carrier is that the two peers have no connection yet. So a coordination deposit is **self-contained**: the entity, a **detached signature**, and the signer's **`public_key`**, packaged in one envelope a stranger can verify with no key lookup and no prior contact (a peer-id *is* a commitment to its public key — the same self-contained shape `system/protocol/connect/authenticate` uses at the handshake).
+Everywhere else in this ecosystem a signature is kept at the invariant pointer `/{signer_peer_id}/system/signature/{target_hash_hex}` and reaches a verifier carried in `included`, or fetched (`ENTITY-CORE-PROTOCOL.md` §3.5). **At rendezvous time neither exists** — the entire purpose of the carrier is that the two peers have no connection yet. So a coordination deposit is **self-contained**: the entity, a **detached signature**, and the signer's **`public_key`**, packaged in one envelope a stranger can verify with no key lookup and no prior contact (a peer-id *is* a commitment to its public key — the same self-contained shape `system/protocol/connect/authenticate` uses at the handshake).
 
 **The envelope** (cross-verified both ways by the cohort, `signed-blob` container):
 
@@ -435,7 +435,7 @@ system/signaling/signed-blob := {          ; what a bucket holds; itself an ordi
 >
 > These are **opposite dispositions**: if a verify-failure could fall back to the bare inner entity, an attacker flips one signature byte and a signed offer is accepted as an **unsigned** one. An implementation therefore needs the parse/container outcome as a **fourth** classification distinct from the three verify-failure names — four dispositions, not three, is what makes the anti-downgrade rule implementable. On the wire every skip is silent (§6.4); the four-way outcome is for diagnostics + conformance vectors, and the skip **SHOULD** be locally observable (the disposition label + the offending `key_type`) — wire-silence is required, but implementation-silence is how the Ed448 hardcode survived until a vector crossed it.
 
-> **Stated as an exception on purpose.** This is not a parallel signature-storage convention of the kind `EXTENSION-IDENTITY.md` §6.2 forbids. The invariant-pointer convention is not being *replaced*, it is **unreachable**: there is no session to sync over and no tree to bind into. Recording it as an exception is what keeps it from being read as the extension-private-sibling-path defect class.
+> **Stated as an exception on purpose.** This is not a parallel signature-storage convention of the kind `GUIDE-EXTENSION-DEVELOPMENT.md` §3.6 forbids. The invariant-pointer convention is not being *replaced*, it is **unreachable**: there is no session to sync over and no tree to bind into. Recording it as an exception is what keeps it from being read as the extension-private-sibling-path defect class.
 
 **What the signature does not buy** — both are easy to over-read:
 
@@ -875,6 +875,8 @@ A peer that offers a **server role** additionally implements §5's six bucket se
 ---
 
 ## Document History
+
+> **v1.3 — a signature elsewhere is carried or fetched, not ingested (§6.3).** §6.3's contrast with the rest of the ecosystem says a signature is kept at its signer's invariant pointer and reaches a verifier carried in `included`, or fetched; carrying a signature persists nothing (core 0.8.3.31). The exception note cites `GUIDE-EXTENSION-DEVELOPMENT.md` §3.6 for the rule that an extension stores a signature at a pointer only through `system/signature:keep`. §6.5's minted-and-delivered ledger is unchanged: it stores nothing at a pointer. Core floor 0.8.3.31.
 
 > **v1.2 — the wrapped surface's generic error code is `invalid_request`, not `bad_request` (§4.3, §9.2 scope note).** `ENTITY-CORE-PROTOCOL.md` §4.7 pins `invalid_request` as the generic malformed-request code and forbids extension specifications from minting a synonym. §4.3's error list sits in the **wrapped** handler section and named `bad_request`, so both implementations correctly emitted a synonym on the surface where that MUST NOT applies. **§9.2's closed enum is unchanged and stays `bad_request`** — it is the `error: tstr` set of the §9 non-entity protocol, which §4.7 does not reach; §2.2 binds the three *verbs* to be semantically identical, not their error encodings, and the two surfaces cannot share an encoding. The class boundaries are identical on both surfaces; only the spelling and the envelope differ.
 

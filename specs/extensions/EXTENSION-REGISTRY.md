@@ -1,8 +1,8 @@
 # EXTENSION-REGISTRY
 
-**Version**: 1.27
+**Version**: 1.28
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (v7.40+); EXTENSION-ATTESTATION.md (v1.3+) — the supersedes-chain discipline that binding revocation and superseded-binding retention are defined against (§3, §6.5, §7)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+); EXTENSION-ATTESTATION.md (v1.3+) — the supersedes-chain discipline that binding revocation and superseded-binding retention are defined against (§3, §6.5, §7)
 **Related**: EXTENSION-RELAY.md (Mode S can host a registry peer's tree; Mode A gates cross-registry federation, deferred from v1 — §8.2); EXTENSION-CONTENT.md (binding entities live in the content tree); EXTENSION-DISCOVERY.md (the sibling mechanism — peer-finding, not name lookup); EXTENSION-NETWORK.md (bootstrap endpoints)
 **Tier:** Operational — Tier 2b (network), per `SYSTEM-ARCHITECTURE.md` §13.1.
 **Authors:** Architecture team.
@@ -254,11 +254,11 @@ Stored at `system/registry/binding/{binding_hash}` (universal — every kind, in
 - `data.target == binding.content_hash`
 - `data.signer == issuer_peer_id` (the registry peer / DNS authority / etc.)
 
-Per V7 §989 invariant-pointer carriage, the signature MUST also be reachable via `tree:get system/signature/{hex(binding.content_hash)}` so cross-peer fetches (e.g., the §7.4 http-poll ESR flow) can verify without round-tripping to the issuer. This is the V7 §5.2 / §833 refless target-matching contract — NOT a `refs:` block.
+The issuer keeps the signature (`system/signature:keep`, §6a.8), so it MUST also be reachable via `tree:get` at the issuer's invariant pointer `/{issuer_peer_id}/system/signature/{hex(binding.content_hash)}`, and cross-peer fetches (e.g., the §7.4 http-poll ESR flow) can verify without round-tripping to the issuer. This is a refless lookup — NOT a `refs:` block.
 
 Receiver verifies by:
-1. Locating the `system/signature` entity via target-matching (`data.target == binding.content_hash`) in `included`, OR by invariant-pointer fetch at `system/signature/{hex(binding.content_hash)}` if not inlined.
-2. Verifying signature cryptographically against the issuer's published key (varies by kind: DNS resolver result; HTTPS fetch; cached registry peer's identity).
+1. Locating candidates per `ENTITY-CORE-PROTOCOL.md` §3.5's read recipe: in `included`, a `system/signature` whose `target` is `binding.content_hash` and whose `signer` is the issuer; otherwise at the issuer's invariant pointer `/{issuer_peer_id}/system/signature/{hex(binding.content_hash)}`, where no field of the entity is compared.
+2. Verifying each candidate's bytes over `binding.content_hash` under the issuer's published key (varies by kind: DNS resolver result; HTTPS fetch; cached registry peer's identity), dispatched from its `key_type`. A candidate that does not verify is not found there.
 2a. **Checking `binding.name` against the name the binding was located under (MUST).** A signature proves *who issued* a binding, never *what it was issued for*. Any binding located through an index the receiver did not itself author — a by-name pointer, a served listing, a manifest entry — was located at a position **the party serving the bytes chose**, while the signature covers only the body. A receiver that skips this accepts a validly-signed binding for name *X* in answer to a query for name *Y*.
 
    **This step is here, at §3, rather than in a backend section, because it is a property of the body and not of any backend.** Every `kind` carrying an `issuer_signature` over a body containing `name` — `peer-issued` today, and `dns-txt` / `well-known-url` / `did-web` / `consensus-anchored` when their backends ship — inherits the identical substitution. Scoping the rule to §6a would make the next backend's author re-derive it, which is exactly the separability that the defect consists of.
@@ -288,7 +288,7 @@ data: {
 }
 ```
 
-The revocation's authenticating `system/signature` entity is carried per the same target-matching + invariant-pointer contract as bindings (§3): `data.target == revocation.content_hash`, `data.signer == authority` (same authority as the revoked binding), and reachable at `system/signature/{hex(revocation.content_hash)}`.
+The revocation's authenticating `system/signature` entity is located and verified as a binding's is (§3): carried with `data.target == revocation.content_hash` and `data.signer == authority` (same authority as the revoked binding), or at the authority's invariant pointer `/{authority_peer_id}/system/signature/{hex(revocation.content_hash)}`, where it is kept by the authority (§6a.8).
 
 `:resolve` MUST check for a `system/registry/revocation` targeting a candidate binding before returning `status: "resolved"`. If a revocation is found and verifies against the same authority as the binding, the binding is excluded and meta_resolve advances to the next chain entry. Subscription-driven cache invalidation is the MAY path on top.
 
@@ -1066,7 +1066,7 @@ The peer-issued backend identifies as `backend_kind: "peer-issued"` in resolver-
 
 ### §6a.3 The peer-issued binding + by-name index
 
-The binding body is a standard §3 `system/registry/binding` with `kind: "peer-issued"`, `ttl` set (issued bindings expire, unlike sticky local-names), and — unlike §6.3 — it **carries a `system/signature`** (the registry is a remote authority; the signature is the whole point). Signature is reachable at the invariant-pointer `system/signature/{hex(binding_hash)}`, target-matching the binding's `content_hash` (V7 §5.2).
+The binding body is a standard §3 `system/registry/binding` with `kind: "peer-issued"`, `ttl` set (issued bindings expire, unlike sticky local-names), and — unlike §6.3 — it **carries a `system/signature`** (the registry is a remote authority; the signature is the whole point). Signature is kept by the issuer (§6a.8) and reachable at the issuer's invariant pointer `/{registry_peer_id}/system/signature/{hex(binding_hash)}`.
 
 Two-layer storage, the direct analog of §6.3:
 - **Binding body** at `system/registry/binding/{binding_hash}` (§3 universal rule).
@@ -1117,10 +1117,9 @@ peer_issued.resolve(name, config):           ; config = the resolver_chain entry
   binding      = content:get(registry, binding_hash)        ; bytes hash-verified == binding_hash
 
   ; 3. VERIFY (§3 steps 1-3, §5) — the ONLY registry-specific logic; this IS the backend:
-  sig = read(registry, "system/signature/" + hex(binding_hash))   ; invariant-pointer (V7 §5.2)
-  require sig.target == binding_hash
-  require sig.signer == content_hash(canonical(registry.system_peer))   ; signer is a hash (V7 §1.5/§5.2)
-  require verify_crypto(sig, pinned_key_of(registry))                   ; §6a.5 trust-anchor floor
+  sig = read(registry, "system/signature/" + hex(binding_hash))   ; the registry's invariant pointer (core §3.5)
+  ; at a pointer no field of sig is compared: the path names the signer and the target
+  require verify(sig.signature, binding_hash, pinned_key_of(registry))  ; over the asked hash, from key_type; §6a.5 floor
   require ("peer_issued:" + registry) in config.accepted_trust_anchors  ; empty set ⇒ fail-closed
   require binding.name == norm            ; ← THE ASSOCIATION CHECK. See below.
   require binding.ttl != null             ; §6a.3: peer-issued MUST carry a finite ttl
@@ -1180,16 +1179,23 @@ A curated/static registry's operator decides what it signs; registration is oper
 registry-issue-binding(name, target_peer_id, transports, ttl) :    ; operator tool, holds K_registry
   body = system/registry/binding { name, kind:"peer-issued", target_peer_id, transports, issued_at:now, ttl }
   sig  = sign(K_registry, body.content_hash)
+  retain body                                          ; held, not yet reachable
+  keep sig via system/signature:keep                   ; stores /{registry_peer_id}/system/signature/{hex(body.content_hash)}
   publish body at system/registry/binding/{body.content_hash}
-  publish sig  at system/signature/{hex(body.content_hash)}
   set pointer system/registry/binding/by-name/{nfc(name)} → body.content_hash
+  release the retention
 
 registry-revoke-binding(binding_hash, reason) :
   rev = system/registry/revocation { target: binding_hash, reason, issued_at:now }
   sig = sign(K_registry, rev.content_hash)
-  publish rev + sig at the invariant-pointer
+  retain rev                                           ; held, not yet reachable
+  keep sig via system/signature:keep                   ; stores /{registry_peer_id}/system/signature/{hex(rev.content_hash)}
+  publish rev at its path
   set pointer system/registry/revocation/by-target/{hex(binding_hash)} → rev.content_hash
+  release the retention
 ```
+
+**The issuer keeps its own signatures `[MUST]`** — over its bindings, its revocations and its service advertisements (§3b) — through `system/signature:keep` (`ENTITY-CORE-PROTOCOL.md` §6.2), never by a direct write under `system/signature/`, and **before** the binding that makes the statement reachable: a resolver that reaches a binding, a revocation or an advertisement finds its signature on the first read (`GUIDE-EXTENSION-DEVELOPMENT.md` §3.6). A holder that serves them serves the signatures with them (§6a.3).
 
 ### §6a.9 Live registration — `register-request` (open/allowlist/manual)
 
@@ -1207,14 +1213,14 @@ data: {
 }
 ```
 
-The request **MUST carry a `system/signature` by `target_peer_id`** (target-matching, V7 §5.2; invariant-pointer at `/{target_peer_id}/system/signature/{hex(request.content_hash)}` — **the requester's namespace**, because V7 §3.5 keys a signature slot by its signer, and an issuer reads the proof there, never in its own namespace). This is **ownership-proof layer 1** and is always required: it proves the requester holds the key they are binding the name to, so no one can register *someone else's* peer-id under a name. Handler op:
+The request **MUST carry a `system/signature` by `target_peer_id`** (carried in the request's `included`, `ENTITY-CORE-PROTOCOL.md` §6.5; the issuer reads it there and nowhere else). This is **ownership-proof layer 1** and is always required: it proves the requester holds the key they are binding the name to, so no one can register *someone else's* peer-id under a name. Handler op:
 
 ```
 system/registry/peer-issued:register-request(request)
     → system/registry/register-result  (200 approve | 202 queue)
     | system/protocol/error            (4xx reject)
   0. check name-path safety (§6a: no '/', no C0/DEL, NFC)  ; else 400 bind_invalid_name
-  1. verify request signature by target_peer_id          ; layer-1 (always)
+  1. verify request signature by target_peer_id          ; layer-1 (always) — from included ONLY, see below
      on failure: 401 signature_invalid                   ; layer-1 domain — see the status table below
   2. apply issuer-policy admission (§6a.9.1)              ; layer-2 → approve | reject | queue
   3. on approve: registry-issue-binding(...) (§6a.8)      ; signs with K_registry, publishes, sets by-name pointer
@@ -1223,6 +1229,8 @@ system/registry/peer-issued:register-request(request)
   5. on queue:   store the pending request (§6a.9.3)      ; manual mode
      return 202 register-result { status: "pending_review", pending_hash }
 ```
+
+**The ownership proof travels with the request, and the issuer reads it from `included` only `[MUST]`.** The proof is a signature over the `register-request` (and over each `renew-request` and `revoke-request`), and the issuer holds none of these before it arrives, so no proof is kept ahead of the request. The proof is consumed within the operation, like the envelope's own signature, and nobody keeps it afterwards. The issuer finds candidates in `included` — a `system/signature` whose `target` is the request's content hash and whose `signer` is `target_peer_id` — and verifies each over the request's hash under `target_peer_id`'s key, dispatched from its `key_type` (`ENTITY-CORE-PROTOCOL.md` §3.5). A request that carries none that verifies → `401 signature_invalid`. **One road, not two:** the issuer does not also read an invariant pointer for the proof, because an issuer that did would accept a request another issuer refuses. A registry's seed grants to registrants include no write under `system/signature/`.
 
 **Result type `[MUST]` `[RULED 2026-08-12]` — `system/registry/register-result`.**
 
@@ -1916,6 +1924,8 @@ status. The test is the failure named, never the status shared.
 ---
 
 ## Document History
+
+**v1.28:** §6a.9 — the ownership proof travels with the request and the issuer reads it from `included` only, for `register-request`, `renew-request` and `revoke-request`; the issuer keeps no proof and reads no pointer for one, a request carrying none that verifies is `401 signature_invalid`, and a registry's seed grants to registrants include no write under `system/signature/`. §6a.8 — the issuer keeps its own signatures over its bindings, revocations and service advertisements through `system/signature:keep`, before the binding that makes each reachable. §3, §3.1, §6a.3 — signatures are located and verified by the core's read recipe at the signer's absolute invariant pointer; §6a.4's pseudocode compares no field of the entity found at the pointer and verifies over the asked hash. Core floor 0.8.3.31.
 
 **v1.27:** §6a.9 — the ownership proof's invariant pointer names its namespace: the requester's (`target_peer_id`), which signs it. The text gave the path without the namespace, and an issuer that read the proof from its own namespace passed its own tests while disagreeing with every peer that stored the proof where V7 §3.5 puts it.
 

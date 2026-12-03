@@ -1,13 +1,19 @@
 # PROPOSAL — the identity / attestation / quorum repair set: 27 findings, and the one place the extension stack composes is the one place it is unspecified
 
-**Status:** DRAFT (2026-09-09) — **HELD deliberately.** The extension tier is deferred behind core
-convergence; this document exists so the repair set is enumerated, sized and sequenced rather than
-re-derived when the tier reopens. **Nothing here is folded.**
-**Target:** `EXTENSION-IDENTITY.md` (v3.10) · `EXTENSION-ATTESTATION.md` (v1.3) ·
-`EXTENSION-QUORUM.md` (v1.2).
+**Status:** DRAFT (2026-09-09) — **the vehicle for IDENTITY's next revision (§8, 2026-11-06)**; **§1.3 and four arrival-path readings reopened and ruled 2026-11-05 (§7);
+the rest HELD.** The extension tier was deferred behind core convergence; this document exists so the repair
+set is enumerated, sized and sequenced rather than re-derived when the tier reopens. **Nothing here is
+folded.** §7 is a draft to build from.
+**Target:** `EXTENSION-IDENTITY.md` (v3.12) · `EXTENSION-ATTESTATION.md` (v1.6) ·
+`EXTENSION-QUORUM.md` (v1.3), the versions the signature companion folded into.
 **Raised by:** a formal-methods track running machine-checked models against pinned copies of the
 three specifications, plus a source census of three independent implementations. **27 distinct
 decisions**, graded by the filing track into severity bands.
+**Term:** signature companion — `PROPOSAL-A-READER-THAT-DOES-NOT-FIND-A-SIGNATURE-ASKS-FOR-IT-AND-THE-VERIFIER-IS-THE-SIGNER-S-KEY-TYPE`, by its subject; not a term of the spec.
+**Term:** bound revocation — a `revocation` that is bound at this reader, whether or not it verifies; plain words, not a term of the spec.
+**Term:** filing track, three specifications, arrival path, arrival-path, companion item — plain words: the track
+that filed the set; IDENTITY, ATTESTATION and QUORUM; the route by which a binding another peer causes reaches
+IDENTITY §6.3 phase 1; an item of the signature companion §7 names. Not terms of the spec.
 
 ---
 
@@ -225,3 +231,202 @@ deciding who owns the arrival path.
 - **The identity findings assume `QUORUM` §4.2 works**, which the same track separately measured as
   defective. They did not re-file those findings wearing identity section numbers, which is the
   correct call and is worth preserving when this is folded.
+
+## 7. Reopened 2026-11-05: §1.3 and the arrival path
+
+**Why now.** The hold was sequencing (§5). Since it was written, the signature companion
+(`PROPOSAL-A-READER-THAT-DOES-NOT-FIND-A-SIGNATURE-ASKS-FOR-IT-AND-THE-VERIFIER-IS-THE-SIGNER-S-KEY-TYPE`) has
+ruled the model these three specifications read signatures by, and three implementations built §6.3's arrival
+path while building it. §5's first step, the arrival-path ruling, can now be answered from built behaviour
+rather than from text. §1.3 was found a second time, independently, by an implementation that set out to build
+§9.2 and could not. **The rest of §3 stays held, in §5's order.**
+
+### 7.1 §1.3: §9.2 confines the controllers that are not the handle `[MUST]`
+
+**The rule.** §9.2's set is the keys `attested` by a live `identity-cert` with `function=controller` that is
+**not handle-bearing** (companion item 60): a four-key controller, a sub-controller, and any top-level
+controller bound under `internal/cert/`. A reader **MUST** refuse an attestation under
+`system/identity/public/` whose entitled signers (companion §0) include a key in the set. A three-key
+controller is handle-bearing and is not in the set.
+
+**Why §9.2 yields and not the three-key forms.** §9.2's own text gives its purpose: defense in depth against
+a management key's signature reaching the surface contacts read. That matters where contacts must never depend
+on the management key, which is the four-key shape: the controller there rotates without contacts re-validating
+(§7.2). In the three-key shape the controller **is** what contacts depend on (§4.2's worked example, §7.1), and
+there is nothing to confine it away from. Read literally, §9.2 refuses every `public` agent cert the controller
+signs (§4.1, §4.2a) and every handoff of the handle (§4.3: dual-signed by the old key, stored at the target's
+tier). The other resolution, removing those forms, takes routine handle rotation away from the recommended
+deployment. `GUIDE-IDENTITY` §8.3 already teaches the scope ruled here.
+
+**Whose certs count.** Only controller certs that verify to the reader's own anchor for the identity (companion
+item 55). Otherwise any quorum could certify a victim's handle key as its own internal controller and have the
+victim's public statements refused. That is item 54's premise turned into denial.
+
+**An ended controller's key stays in the set.** A key stays in the set after its cert is retired, recovered
+(companion item 57) or revoked. Confinement only refuses, and an ended controller's key has nothing legitimate
+to sign under `public/`, because its signature confers nothing once its cert is ended. A set that only grows
+also gives the same verdict at two readers on either side of a retirement's arrival. A set that shrinks makes a
+`public/` statement's verdict depend on sync timing. §9.2's implementation note, which drops a retired
+controller from the set, is withdrawn. **The cost:** a key once used as an internal controller cannot later sign
+under `public/` for that identity. Its holder re-keys instead.
+
+**Where it binds.** The set is computed from certs the reader holds. Internal certs reach the identity's own
+agents and no one else (§5.2), so §9.2 is enforced there, and at any other reader only for the certs it holds.
+A contact holds none, so its set is empty and §9.2 refuses nothing at a contact. What protects a contact is
+that a chain through an internal controller cannot be walked by a reader that cannot read the cert. This is a
+statement of where the rule acts, not a guarantee at contacts.
+
+**Sites:** §9.2's first sentence, its MUST sentence and its implementation note; §10.1's *Operational-key
+confinement* line.
+
+### 7.2 One write is judged once, after its last binding `[MUST]`
+
+**The rule** (§6.3, beside the companion's item 42): *"Where one write binds several identity-context
+attestations, phase 1 runs for them after the write's last binding, and the order in which the write binds
+them MUST NOT change any verdict or any side effect."* A write that binds one entity is the degenerate case.
+
+**Why.** A `tree:merge` binds in an order neither peer chooses. A verdict read part-way through it is read
+against a tree missing what the same write binds next, such as a cert's quorum or the publish that seeds a
+recovery's anchor. Fail-closed, the correct statement is unbound, and nothing revisits it. Two readers of the
+same write then disagree. Item 42 made what is **kept** independent of bind order; this makes what is
+**judged** independent of it.
+
+**What it asks beyond deferring.** Re-judging only what was refused reaches one answer only while accepting a
+statement never changes what another statement's verdict reads. An entry move under companion item 54 changes
+exactly that. Two statements in one write whose verdicts read the same contacts entry, one of which moves it,
+must reach the same verdicts in either order.
+
+### 7.3 A binding another peer causes is an arrival, by whatever operation `[MUST]`
+
+§6.3 already says *"regardless of source"*. This makes explicit that a `system/tree:put` by another peer is an
+arrival exactly as a merge is: the keeper (companion items 34 and 42), phase 1, and phase 2a's unbind on refusal.
+**Why:** an operation that is not judged bypasses the one that is.
+
+**The keeper runs on a `put` too** (ruled 2026-11-06, on a measured split between builds). Core C §2 item 3's
+*"carrying persists nothing without exception"* governs what the **core** persists; its item 3a says *"the core
+decides nothing about an extension's signatures"*. The keeper is an extension's effect, bounded as companion §1
+bounds it: **who** is the statement's entitled signers, which the caller does not choose, and **what** is signatures
+over the statement the write binds, under the capability that admits the write. Both bounds hold for a `put` exactly
+as for a merge. Without the keeper, the same bytes with the same carriage are kept when they arrive by merge and
+refused when they arrive by `put`, so a correct K-of-N cert is unbound on one road and bound on the other. That is
+the gap this section exists to close, reopened in the other direction. An unverifiable cert written by `put` rather than `merge` would stay bound, and
+§6.3's own rationale for phase 2a is that `enumerate_live_*` walks read the attestation index, not a verdict.
+
+### 7.4 Phase 2a does not unbind a revocation `[MUST]`
+
+**The rule.** An arriving `revocation` that does not verify stays bound. It counts toward nothing until it
+verifies (companion items 15, 18 and 56). Readers judge it when they read, so it is not re-judged on arrival.
+
+**Why.** Unbinding fails closed only for a statement that grants. A revocation removes, so unbinding it fails
+open: a revocation that arrives before its revoker's chain is gone by the time the chain arrives, and its target
+stays live. This is §1.1's compounding paragraph. **Keeping it bound is safe only because a bound revocation
+now counts only when it verifies.** Before the companion, §1.1 made exactly that bound, unverified revocation
+the attack. That is why this is ruled now and was not in September. **The cost:** an unverifiable revocation
+stays stored, bounded by the grant of the write that bound it.
+
+**Open: how the *until* comes about** (found by building §7.5's row, 2026-11-05; ruled in direction 2026-11-06,
+text owed to IDENTITY's revision). A revocation that arrives ahead of its revoker's chain is kept bound, but the
+keeper keeps none of its carried signatures: item 42 selects from bound state and what the write binds, and the
+revoker resolves to neither. A re-sync of the bound revocation is not an arrival, so the keeper never runs again,
+and §7.5's own row (*the chain arrives in a later sync → the cert is not live*) cannot pass from this text.
+- **Not by keeping signatures for an unresolved party.** With no entitled set, the keeper would keep any signature
+  over the revocation, at any signer's pointer: the every-namespace write core C §2 item 3 rules out.
+- **Not by relying on the pointer arriving by sync.** Whether a merge carries `/{S}/system/signature/…` depends on its
+  scope, which is a deployment property and not a guarantee.
+- **The direction: companion §0's third road.** For a revocation, *not found* is never final: a reader judging a bound
+  revocation whose signature it does not find asks the signer or a holder. Refusing a removal fails open, so this is
+  the one statement kind where the reader's own operation must choose the fetch. **Owed with it:** that the reader,
+  the actor this assigns the fetch to, can reach a holder; the peer that synced the revocation held it, and nothing yet records who that was.
+
+### 7.5 What a check set must drive
+
+- **§9.2, three-key** (7.1). A `public` agent cert signed by the controller, and a handoff of the handle →
+  both bound, and both verify. **Four-key:** at the identity's agent, a `public` agent cert whose `attesting` is
+  the internal controller → refused. **Control:** the same cert signed by the identifier → accepted. A retired
+  internal controller's key signing under `public/` → refused.
+- **Bind order** (7.2). One merge carrying Q, Q's controller cert and Q's publish, and one carrying Q's publish
+  and Q's recovery of h, each in both orders → every statement bound. One merge carrying two statements that read
+  the same contacts entry, one of which moves it, in both orders → the same verdicts.
+- **A remote `put`** (7.3). A cert that does not verify, written to a contact by another peer's
+  `system/tree:put` → unbound. **Control:** one that verifies → bound.
+- **A revocation ahead of its chain** (7.4). Q's revocation of an agent cert reaches a contact by sync before
+  the chain that verifies it; the chain arrives in a later sync → the cert is not live. **Control:** a
+  revocation that never verifies → the cert is live, and the revocation is still bound.
+
+## 8. Carried here when the signature companion folded (2026-11-06)
+
+The signature companion folded with core `0.8.3.31` and closed its scope at its DRAFT 16: anything that is not a
+defect in one of its own items comes here. **This section is the index for IDENTITY's next revision**, so that
+nothing raised during the companion's eighteen drafts has to be found again in a packet. Each entry says what is
+decided and what is not. §7's four rulings are built at three implementations and measured across two peers. They
+are not folded, and they fold with the rest of this revision.
+
+### 8.1 Ruled, text owed
+
+| | subject | state |
+|---|---|---|
+| 1 | §7.3: a `put` arrival runs the keeper | **ruled 2026-11-06** (§7.3). Two builds kept carried signatures and one kept none. |
+| 2 | §9.2 and a revocation | **ruled: a revocation is exempt from §7.1's refusal.** Refusing a removal fails open (§7.4), and a quorum's revocation counts only K-of-N under the reader's anchor, so a confined key cannot revoke on its own. Every build already exempts it. §7.1 says so in one clause. |
+| 3 | §7.4: how a bound revocation comes to verify | **direction ruled** (§7.4, *Open*): the read recipe's third road. The rule text and the holder's reachability are owed. |
+
+### 8.2 Open: IDENTITY, ATTESTATION and QUORUM text
+
+- **§7.2's *"or any side effect"* has no conforming build for two movers onto one key.** Two rotations in one write
+  that both move the entry for one key, both accepted in both orders, leave it last-writer-wins. Also, a statement
+  accepted and then refused within the iteration keeps an entry move it already made. Either a tie-break, or the MUST
+  binds verdicts plus effects computed from the fixed-point state. **What is settled:** effects no verdict reads (the
+  local capability issue and revoke of §6.3 phase 2) run once, at the fixed point, for statements still accepted. A
+  build that ran them on first acceptance revoked a capability permanently in one bind order and not the other.
+- **One key that is both an identity's handle and its internal controller.** Is it confined under §7.1? Two builds
+  read it literally (confined), and none argues otherwise.
+- **`EXTENSION-ENCRYPTION` §4.2.c lets a sub-controller sign a `public` Tier-C encryption cert, and §7.1 refuses it.**
+  So a sub-controller can never publish a key contacts can encrypt to, and neither can a four-key controller.
+  Either that is intended and ENCRYPTION says so, or §7.1 gains a carve-out. Nobody has built either.
+- **§7.1 defines the set over a *live* `identity-cert`, then keeps an ended controller's key in it.** One of the two
+  sentences is wrong. The second is the ruling.
+- **IDENTITY §4.2's four-key example and §7.2 disagree about who signs what.** §4.2 has the founder quorum issue the
+  controller cert with `attesting = identifier_hash`, while §7.2 has the controller sign the identifier cert. The
+  rules are mechanical and builds given the same bytes agree. They disagree only about which fixture is the four-key
+  shape.
+- **How a contact attributes a verified agent cert to an identity** (companion §3). Step 5 of `identity_verify_cert`
+  ends at any quorum. The likely answer has the shape of the reader's-anchor rule for lifecycle events.
+- **`create_attestation` and `supersede_attestation` name a path the caller cannot compute** (companion §3). Which
+  subject a tier-scoped creation names.
+- **`revoke_attestation`'s request and revoker** (companion §3). Which revoker the operation authors, how the caller
+  names it, and a row comparing the authored hash with the one the caller signed.
+- **An h signature that arrives after its publish** (companion §3). Whether seeding is evaluated again when it is kept.
+- **A quorum's statements across its own membership change, and recovering a forked quorum** (companion §3). Both
+  are about the quorum lifecycle, and they share one input the text lacks: a pre-committed next set, a witness, or an
+  authority outside the chain.
+- **Rows across two peers for the companion's revocation, retirement-at-a-dead-entry and handle-bearing rules.** They
+  are driven in-process until this revision.
+
+### 8.3 Not this revision's, and where they went
+
+- **Core §9.0's core-profile category list omits the category that measures `CORE-RESOURCE-EFFECTIVE-1`**, which §11
+  lists as core. So no core-profile run measures §6.2's `register` cardinality, a MUST since `0.8.2.20`. The vector's
+  arms a, c, d and e are fixtured on an extension operation, so the category cannot simply be added. In the interim,
+  the oracle moves the two `register` rows into `handlers`. The text fix belongs to the next core revision: re-fixture
+  those arms on a core operation, then add the category to §9.0.
+- **Core §5.5 `check_creator_authority`'s single-signature branch verifies no signature** (companion §3). A core
+  proposal.
+- **An implementation that runs none of §6.3's phase-2 capability effects on arrival** is a build defect against
+  landed text, not a text question. That implementation tracks it.
+
+### 8.4 Found while folding (2026-11-06)
+
+- **Item 58's *"a live cert by Q"*.** As folded, it is an attestation whose `attesting` is Q, that confers controller
+  or identifier, and that verifies and is live. A handle reached only through a handoff, whose `attesting` is the old
+  key, or through a sub-controller's cert matches no Q cert, so the event falls back to a contacts entry and may not
+  apply at the identity's own agents. Whether *"whatever the named handle is"* means more needs a ruling.
+- **`EXTENSION-ATTESTATION`'s generic `:create` cannot learn a non-peer party's entitled signers.** Its verifier
+  hook carries `claims` and `verify` and no signer selection. QUORUM's own operations keep their own signatures, so
+  nothing is lost through them; an `attestation:create` whose `attesting` is a quorum keeps nothing.
+- **`EXTENSION-GROUP` §5.6 still resolves members *"at signature-verification time"***, which QUORUM 1.3 §4.1 and
+  §5.2 replace with a set resolved once. Its `signer_resolution` citation also names IDENTITY §3.1.
+- **`EXTENSION-ENCRYPTION` §7.4's `signer` comment** still names an identity-cert hash for Tier C, while the pointer
+  is the sender's and verification dispatches from the sender's `key_type`.
+- **IDENTITY §13.5** stores a recovery of an internal identifier cert under `public/`, which contradicts
+  `same_tier_path` unless the identifier cert was published.
+- **IDENTITY §5.4 and §6.4, and `GUIDE-IDENTITY` throughout**: sentences that name an implementation's fixtures, and
+  version pointers (`v3.0`, `v3.3 §…`) that predate several revisions. Hygiene, for the same revision.

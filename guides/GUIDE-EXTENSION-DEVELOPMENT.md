@@ -8,7 +8,7 @@
 
 ## 1. Read core protocol first
 
-Before writing or proposing an extension, **read `ENTITY-CORE-PROTOCOL.md` end to end**. Every extension lives on top of the V7 surface; concepts the core protocol pins (entity shape, content addressing, capability mechanics, dispatch, signature ingestion, path resolution) are not negotiable from extension territory.
+Before writing or proposing an extension, **read `ENTITY-CORE-PROTOCOL.md` end to end**. Every extension lives on top of the V7 surface; concepts the core protocol pins (entity shape, content addressing, capability mechanics, dispatch, signature verification, path resolution) are not negotiable from extension territory.
 
 Specifically check:
 
@@ -16,7 +16,7 @@ Specifically check:
 - §1.4 / §5.4 — path canonicalization (peer-relative vs absolute; `/{peer}/...` form).
 - §3 — protocol message types; §3.2 path-as-resource MUST; §3.7 handler-op type registration convention.
 - §5 — capability model; §5.5 chain verification; §5.5a cap-resource canonicalization.
-- §6 — handler model; §6.5 envelope-included signature ingestion; §6.10 emit pathway.
+- §6 — handler model; §6.5, who keeps a signature; §6.10 emit pathway.
 - §7 — algorithmic instantiation (SHA-256, CBOR, Ed25519, Base58, Multikey).
 
 If your extension wants something the core protocol forbids or under-specifies, the answer is usually **not** "add it to the extension." Either propose a core-protocol amendment, or rethink whether the constraint is real.
@@ -129,7 +129,7 @@ If you find yourself building a third instance — recheck whether the pattern f
 
 Every extension introduces entities, and every extension's entities interact with the local-storage live-set. Without an explicit declaration, the implementer has to reverse-engineer the GC contract from prose — which is the bug class `GUIDE-GC.md` exists to prevent.
 
-**MUST** include a `Lifecycle and retention` section (recommended near the end of the spec, or inlined into the overview if the extension is small) that answers the eight questions in `GUIDE-GC.md §9`:
+**MUST** include a `Lifecycle and retention` section (recommended near the end of the spec, or inlined into the overview if the extension is small) that answers the nine questions in `GUIDE-GC.md §9`:
 
 1. What entity types does this extension introduce, and where do they bind?
 2. Which are roots; which are reachable only via refs?
@@ -139,6 +139,17 @@ Every extension introduces entities, and every extension's entities interact wit
 6. Functional state vs historical metadata — classify each entity type.
 7. What can be lost on cleanup; what cannot; what MUST coordinate before lose.
 8. Conformance impact — does GC declaration introduce any cross-impl observable behavior?
+9. Which signatures does this extension rely on after the request that carried them? For each: who keeps it, over which target it holds, and how a reader that does not hold it finds it. An extension that relies on none says so.
+
+**How long is not a separate answer to question 9:** a kept signature lasts while its target is held (`ENTITY-CORE-PROTOCOL.md` §6.2), so the extension's answer for the target is the answer for the signature. The rows the core cannot state (§6.5, *who keeps a signature*) are stated by the extension that knows what they mean. Every extension that keeps a signature follows these rules:
+
+- **An extension stores a signature at an invariant pointer only through `system/signature:keep`, its own signatures included, and declares no scope that writes under any `system/signature/` path `[MUST]`.** A signature an extension holds in its own state and never stores at a pointer (`EXTENSION-SIGNALING.md` §6.5's minted-and-delivered ledger) is not a write this rule governs. An extension that keeps declares the signature handler as a dependency.
+- **Every `keep` supplies the identity the signature's `signer` names** (`ENTITY-CORE-PROTOCOL.md` §6.2). The extension obtains it where it obtained the signature (carried with it, or a `get` of the signer's identity), and `keep` stores it, so a SHA-256-form signer's key is still found by every later reader.
+- **An extension that declares a retention names the event that ends it `[MUST]`:** a retention with no end is a target held forever, and so is every signature over it. **The event is that the authority the retention serves is no longer bound `[MUST]`**, however that happens: the extension's own ending operation, a plain removal of the authority's binding, or a write that replaces it (a re-install, a renewal that replaces a token). The release follows the write that ends the binding, never precedes it, so a write that fails leaves the bound authority holding what it held. A target the replacing authority also retains stays held.
+- **Whether a target stays held is decided per target, never by the bound entity's hash:** a target stays held while some authority the extension still binds relies on it. A rebinding that changes only the authority's state (a frozen subgraph, a decremented `remaining_executions`, a renewal that keeps the chain) relies on the same chain and releases none of it; a rebinding that no longer relies on a target releases that target after the rebinding commits.
+- **A statement is not reachable before it is verifiable `[MUST]`.** A keeper keeps a signature before the binding that makes the statement reachable to readers, and holds the statement until then under a retention that the binding ends: retain, keep, bind, release. A reader that finds a statement whose signature is not yet kept treats it as unsigned, and one that memoizes what it found stays wrong until the statement moves.
+
+What every reader does with a signature, and who keeps one, is §4.6.
 
 The point is for an implementer reading the spec to understand the GC contract without deriving it. Specs that don't answer these questions will be flagged in cross-impl review.
 
@@ -206,11 +217,17 @@ Every directly-callable handler op MUST register `input_type` and `output_type` 
 
 Type definitions themselves describe the request and result shapes — fields, presence rules, content invariants. Use EXTENSION-TYPE constraint syntax where possible (per `EXTENSION-TYPE.md` §3-§4).
 
-### 4.6 Signature ingestion is dispatcher-level (V7 §6.5)
+### 4.6 Signatures: look them up, verify them, keep what you need
 
-Don't define your own signature-ingestion surface. Signatures arriving in `envelope.included` are bound at V7 invariant pointer paths by the dispatcher BEFORE handler dispatch. Your handler op looks up signatures via the standard `find_signature_by_signer` lookup (per `EXTENSION-ATTESTATION.md` §4.0) and finds them already bound.
+**The core stores no carried signature for anyone.** Carrying a signature in `envelope.included` persists nothing: no dispatcher step binds it at an invariant pointer before or after your handler runs. A signature persists only as the effect of a party that needs it later (`ENTITY-CORE-PROTOCOL.md` §6.5, *who keeps a signature*).
 
-This applies uniformly: kernel ops, substrate ops, identity ops, your ops. Skipping the convention means duplicating ingestion logic and breaking cross-extension composability.
+**Every reader of a signed statement applies the core's read recipe (`ENTITY-CORE-PROTOCOL.md` §3.5): the fields locate, the math judges.** A candidate counts as signer S's signature over H iff its bytes verify over H under S's key, dispatched from S's `key_type`. No field of the signature entity decides it. A reader finds candidates in the request's `included` (a `system/signature` whose `target` and `signer` name H and S, and nothing else carried), then at S's invariant pointer for H, then by asking S or any peer that holds S's tree. A candidate that does not verify is *not found here*. If none verifies, S's signature was not found, and the reader's own operation says whether that is a refusal or a fetch. Where a signature came from confers nothing: a reader that skips any of the recipe's checks counts whatever a holder serves. Use the standard lookup, `find_signature_by_signer` (`EXTENSION-ATTESTATION.md` §4.0), rather than a lookup of your own.
+
+**A statement that changes whether another statement counts is itself a signed statement, and is read the same way.** A revocation, a successor, an authorizing link: each counts only when verified as the statement of a party entitled to make it. Presence in a tree or an index is neither (`ENTITY-CORE-PROTOCOL.md` §3.5). **Liveness is not validity:** a reader that relies on a statement it found by a lookup verifies that statement itself, not only the statements that change whether it is live.
+
+**Who keeps a signature is the party that needs it later**, and it keeps it through `system/signature:keep` (`ENTITY-CORE-PROTOCOL.md` §6.2), which verifies before it stores. An operation that creates a signed statement keeps, as its own effect, the signatures of that statement's **entitled signers**, and nothing else from `included`; the caller cannot add signers. The entitled signers are the set in effect for the statement, as the statement's type specification names it: every signer whose signature one of its own rules requires. A keeper that keeps fewer leaves the statement unable to pass by sync at all. What your extension keeps, over which targets, and the rules that govern a keeper are your GC posture's ninth question (§3.6).
+
+This applies uniformly: core operations, substrate operations, identity operations, your operations.
 
 ### 4.7 Capabilities are not routed through your validator
 
@@ -245,7 +262,7 @@ The two cases are not interchangeable. V7 §5.10 pins the architectural rule: La
 
 - **A hypothetical content-policy filter** — "don't honor caps that authorize ops on certain content categories." Consults the local peer's policy config. **Layer 2.** Post-gate over a valid chain; doesn't touch the chain verdict.
 
-- **A hypothetical "is this signature from a post-quantum-resistant key" check** — consults only the cap chain itself (the signature algorithm is in the cap). **Layer 1.** May modulate the chain verdict; must be cross-peer-deterministic; all peers must agree on the rule (so this is a core-level decision, not an extension hook).
+- **A hypothetical "is this signature from a post-quantum-resistant key" check** — consults only the cap chain itself (each link's signature algorithm follows from its granter's `key_type`, which the chain names). **Layer 1.** May modulate the chain verdict; must be cross-peer-deterministic; all peers must agree on the rule (so this is a core-level decision, not an extension hook).
 
 - **A hypothetical group-membership check** ("grantee must be in group G") — depends on whether group membership is determined by attestations visible to all peers (Layer 1, deterministic — the membership-verification algorithm is itself part of the cap-layer contract) or by local-only group config (Layer 2). If Layer 1, the extension must spec the verification algorithm uniformly; if Layer 2, the gate runs after the chain verdict.
 

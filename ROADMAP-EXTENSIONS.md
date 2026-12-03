@@ -46,22 +46,22 @@ categories / fixture corpus / GUIDE-CONFORMANCE §9). These are the shippable v1
 
 | extension | ver | what it provides |
 |---|---|---|
-| `EXTENSION-TREE` | 4.14 | snapshot / diff / merge / extract, the HAMT trie, tracked roots, the published root. **Extends core's `system/tree` handler rather than registering its own** — see the note under Stage A |
+| `EXTENSION-TREE` | 4.15 | snapshot / diff / merge / extract, the HAMT trie, tracked roots, the published root. **Extends core's `system/tree` handler rather than registering its own** — see the note under Stage A |
 | `EXTENSION-CONTENT` | 3.8 | content-hash address space, closure materialization, partial-sync |
 | `EXTENSION-TYPE` | 1.3 | runtime type registration |
 | `EXTENSION-REVISION` | 3.16 | revision chains, diff/merge-config, deletion markers |
-| `EXTENSION-SUBSCRIPTION` | 3.20 | reactive subscriptions, cross-peer mirror |
-| `EXTENSION-CONTINUATION` | 1.29 | forward continuations, structural-transform chains |
-| `EXTENSION-INBOX` | 5.11 | message inbox, delivery |
-| `EXTENSION-HISTORY` | 1.12 | parent-ref history walk |
+| `EXTENSION-SUBSCRIPTION` | 3.21 | reactive subscriptions, cross-peer mirror |
+| `EXTENSION-CONTINUATION` | 1.30 | forward continuations, structural-transform chains |
+| `EXTENSION-INBOX` | 5.12 | message inbox, delivery |
+| `EXTENSION-HISTORY` | 1.13 | parent-ref history walk |
 | `EXTENSION-QUERY` | 1.11 | entity query / path-prefix |
-| `EXTENSION-COMPUTE` | 3.35 | expression evaluation, the lowering toolkit |
-| `EXTENSION-GROUP` | 1.4 | group membership |
-| `EXTENSION-IDENTITY` | 3.11 | identity convention over the attestation substrate |
-| `EXTENSION-ATTESTATION` | 1.5 | generic attestation edge substrate |
-| `EXTENSION-QUORUM` | 1.2 | K-of-N quorum primitive |
+| `EXTENSION-COMPUTE` | 3.36 | expression evaluation, the lowering toolkit |
+| `EXTENSION-GROUP` | 1.5 | group membership |
+| `EXTENSION-IDENTITY` | 3.12 | identity convention over the attestation substrate |
+| `EXTENSION-ATTESTATION` | 1.6 | generic attestation edge substrate |
+| `EXTENSION-QUORUM` | 1.3 | K-of-N quorum primitive |
 | `EXTENSION-CLOCK` | 1.3 | logical/wall clock |
-| `EXTENSION-ROLE` | 2.4 | role assignment + delegation (M4→M5: v2.0 root-cap green round pending) |
+| `EXTENSION-ROLE` | 2.5 | role assignment + delegation (M4→M5: v2.0 root-cap green round pending) |
 
 > **How an extension attaches, which is not visible from a version column and which an implementer
 > needs before choosing an order.** Most extensions register a **new handler at a new pattern**
@@ -87,14 +87,14 @@ Landed as specs; implementation converging. This is the **release-critical work-
 
 | extension | ver | maturity | phase / open work |
 |---|---|---|---|
-| `EXTENSION-NETWORK` | 1.18 | M4 | transport family; v1 publish/relay gate 3-way green. Base wire framing is core. Amdt 8 (session entity) / 11 (dispatch-fallback) / 13 (reachability facts) / 14 (`establish_live` seam) folded. |
-| `EXTENSION-RELAY` | 1.8 | M4 | dispatch-fallback seam folded; §8 store bounds (retention clamp + storage refusal) landed; R8 raw-frame gaps tracked. **2 of the 4 modes still carry no normative text** |
-| `EXTENSION-ROUTE` | 1.0 | M3 | source-routed multi-hop; Go build-tested, cohort catching up |
-| `EXTENSION-SIGNALING` | 1.2 | M3 | `system/signaling` rendezvous carrier + `system/nat/*`; built three ways, unwrapped surface + punch not yet built |
-| `EXTENSION-SUBSTITUTE` | 1.3 | M4 | CDN release v1 (Tier-1) — Mechanism-A storage substrate |
-| `EXTENSION-REGISTRY` | 1.27 | M2→M3 | substrate + local-name + peer-issued resolve landed; **v1 NOT complete** (see Stage E) |
+| `EXTENSION-NETWORK` | 1.19 | M4 | transport family; v1 publish/relay gate 3-way green. Base wire framing is core. Amdt 8 (session entity) / 11 (dispatch-fallback) / 13 (reachability facts) / 14 (`establish_live` seam) folded. |
+| `EXTENSION-RELAY` | 1.9 | M4 | dispatch-fallback seam folded; §8 store bounds (retention clamp + storage refusal) landed; R8 raw-frame gaps tracked. **2 of the 4 modes still carry no normative text** |
+| `EXTENSION-ROUTE` | 1.1 | M3 | source-routed multi-hop; Go build-tested, cohort catching up |
+| `EXTENSION-SIGNALING` | 1.3 | M3 | `system/signaling` rendezvous carrier + `system/nat/*`; built three ways, unwrapped surface + punch not yet built |
+| `EXTENSION-SUBSTITUTE` | 1.4 | M4 | CDN release v1 (Tier-1) — Mechanism-A storage substrate |
+| `EXTENSION-REGISTRY` | 1.28 | M2→M3 | substrate + local-name + peer-issued resolve landed; **v1 NOT complete** (see Stage E) |
 | `EXTENSION-DISCOVERY` | 1.2 | M2→M3 | mDNS peer-finding; impl-ready |
-| `EXTENSION-ENCRYPTION` | 1.3 | M2→M3 | self/peer/group; BLOCK-0 byte-pin green 3-way; **BLOCK-1 end-to-end gating v1.0** (Stage E) |
+| `EXTENSION-ENCRYPTION` | 1.4 | M2→M3 | self/peer/group; BLOCK-0 byte-pin green 3-way; **BLOCK-1 end-to-end gating v1.0** (Stage E) |
 
 **Phase ordering in this family:** NETWORK transport → RELAY/ROUTE forwarding → REGISTRY/DISCOVERY
 resolution → ENCRYPTION confidentiality. The unsolved root under all of it is

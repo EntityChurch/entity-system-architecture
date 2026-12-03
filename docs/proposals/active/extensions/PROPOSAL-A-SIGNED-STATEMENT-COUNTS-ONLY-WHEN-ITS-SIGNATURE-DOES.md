@@ -13,6 +13,8 @@ signature, its signer, or its freshness being established.
 **Kind**: proposal · **Authority**: non-binding until folded · **Governed-by**: `SPECIFICATION-FORMAT.md`
 **Audience**: implementers of the six extensions named above.
 
+> **Amended (2026-11-06):** A-1 is folded, as items 15–18 of the proposal below, into `EXTENSION-ATTESTATION` 1.6 §4.3 and §5.1 and `EXTENSION-IDENTITY` 3.12 §3.6. Nothing else here is.
+>
 > **Amended (2026-10-25), read before building:** **A-1 moved** to `PROPOSAL-A-READER-THAT-DOES-NOT-FIND-A-SIGNATURE-ASKS-FOR-IT-AND-THE-VERIFIER-IS-THE-SIGNER-S-KEY-TYPE` items 15–18 (DRAFT 3), widened to `EXTENSION-ATTESTATION` §5.1's chain walk and `EXTENSION-IDENTITY` §3.6 step 3, and folds with it. Build A-1 from there; its row ATT-LIVE-SIG-1 is that proposal's §4. The other items here are unchanged.
 >
 > **Amended (2026-10-06), read before building:** **E-1 and E-2 are superseded** by `PROPOSAL-A-CARRIER-IS-A-TRANSPORT-OR-A-HOLDER-AND-WHAT-IT-HOLDS-IS-SEALED` C-5 (recipient keys, no tier downgrade, signed revocations only) and C-6 (sign, then seal; no outer signature; E-2's sender-in-AAD and bare-concatenation signature are withdrawn). A-1 and I-1 cite core §7.6 (core revision 3 S-10).

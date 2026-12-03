@@ -9,6 +9,42 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 Development lands on `dev`; `master` carries the last release.
 
+### Changed — a reader that does not find a signature asks for it, and the verifier is the signer's `key_type`
+
+With core `ENTITY-CORE-PROTOCOL` `0.8.3.31`, under which carrying a signature persists nothing, a signature means
+what its math says, and `system/signature:keep` is how a party stores one it needs later.
+`PROPOSAL-A-READER-THAT-DOES-NOT-FIND-A-SIGNATURE-ASKS-FOR-IT-AND-THE-VERIFIER-IS-THE-SIGNER-S-KEY-TYPE`.
+
+- **Every reader of a signed statement applies the core's read recipe.** A candidate counts as S's signature over H
+  only if its bytes verify over H under S's key, dispatched from S's `key_type`; no field of the signature entity
+  decides it, and the `algorithm` field is gone everywhere. A reader finds candidates in `included`, then at S's
+  invariant pointer, then by asking S or a holder. `EXTENSION-ATTESTATION` 1.6 §4.0, `-QUORUM` 1.3 §4.1,
+  `-ENCRYPTION` 1.4, `-REGISTRY` 1.28, `-ROUTE` 1.1, `-RELAY` 1.9, `-SUBSTITUTE` 1.4, `-SIGNALING` 1.3.
+- **A statement that changes whether another counts is verified as its entitled party's.** Liveness counts a
+  successor or revocation only when it verifies (`EXTENSION-ATTESTATION` §4.3); the chain walk is existential and
+  bounded (§5.1); `find_live_head` follows a successor that heads a branch (§5.3); a quorum's statement verifies as
+  the quorum's at every reader through a verifier QUORUM registers with ATTESTATION (`EXTENSION-QUORUM` §4.4).
+- **The party that needs a signature later keeps it, through `keep`.** A creating operation keeps its statement's
+  entitled signers' signatures and nothing else; a synced statement's are kept by the receiving side, independent
+  of the order one write binds in (`EXTENSION-QUORUM` §4.2.2, `-IDENTITY` 3.12 §5.2, `-GROUP` 1.5); a handler that
+  stores authority for later keeps its chain's signatures and releases them when that authority ends
+  (`EXTENSION-CONTINUATION` 1.30, `-COMPUTE` 3.36, `-SUBSCRIPTION` 3.21, `-INBOX` 5.12); a publisher keeps its own
+  (`EXTENSION-TREE` 4.15 §3.3a, `-REGISTRY`, `-ROLE` 2.5 §5.1, `-NETWORK` 1.19).
+- **QUORUM (1.3):** a signer set is resolved once and its cache is optional and holds only the unresolved set; the
+  walk counts only a verified update; a forked chain determines no set and answers `409 quorum_chain_forked`; a
+  quorum's revocation of its own event is final; a `quorum-publish` names keys and has one head; an operation names
+  the quorum it acts on; §6.6 is its error-code table.
+- **IDENTITY (3.12):** a lifecycle event and a quorum's revocation are judged by the reader's own anchor for the
+  identity, never by a chain's root; a recovery passes both the current set and the cached anchor; a handle names
+  its quorum, and the cached anchor is seeded only with the handle's signature and moves only along its chain; an
+  applied recovery ends its target; a statement that does not verify is `400 attestation_not_verified`; *handle-bearing*
+  is defined; §6.5 is its error-code table.
+- **`EXTENSION-TREE` 4.15:** a `put` that removes a path with no binding is `404 not_found` and changes nothing.
+- **`EXTENSION-NETWORK` 1.19:** a transport profile lives at `system/peer/transport/{peer_id_hex}/{profile-id}`.
+- **Guides:** `GUIDE-EXTENSION-DEVELOPMENT` §4.6 *Signatures: look them up, verify them, keep what you need*, and
+  §3.6's ninth GC question, mirrored in `GUIDE-GC` §9; `GUIDE-ATTESTATION`, `GUIDE-QUORUM` and `GUIDE-IDENTITY`
+  follow.
+
 ### Changed — handlers that serve callers beyond their own work declare how far
 
 The core protocol (`0.8.3.1`–`0.8.3.3`) gives the caller-path check an algorithm, `check_caller_path`:

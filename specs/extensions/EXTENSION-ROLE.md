@@ -1,8 +1,8 @@
 # Role Extension — Normative Specification
 
-**Version**: 2.4
+**Version**: 2.5
 **Status**: Draft
-**Depends**: ENTITY-CORE-PROTOCOL.md (v7.39+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+)
 **Optional**: EXTENSION-SUBSCRIPTION.md (v3.10+) — reactive grant lifecycle
 **Optional**: EXTENSION-CONTINUATION.md (v1.7+) — automated grant issuance and exclusion cascade
 **Related**: EXTENSION-GROUP.md — consumes role types for group membership permissions
@@ -787,6 +787,10 @@ derive_grants(context, peer_id_hex, role_name):
   }
   ; Sign token with local peer's signing key.
   ; Persist at system/capability/grants/role-derived/{context}/{peer_id_hex}/{token_hash}.
+  ; Then keep the signature (system/signature:keep, ENTITY-CORE-PROTOCOL.md §6.2) at the
+  ; local peer's absolute invariant pointer for the token (§3.5): a role-derived cap is a
+  ; chain-participating capability, and the pointer is where a transported chain finds it.
+  ; The signature lasts while the token is held; unassign, re-derive and exclusion end it.
 
   ; 6. Write linkage entity (per §2.4) so unassign / re-derive / exclusion
   ;    sweeps can locate this token via (peer, role, context).
@@ -1397,6 +1401,8 @@ system/role/group/team-alpha/excluded/{dave_id} → {
 ---
 
 ## Document History
+
+**v2.5 — the local peer keeps a role-derived token's signature** (§5.1). The local peer keeps its signature over a role-derived token through `system/signature:keep`, at its own absolute invariant pointer, once the token is persisted, and it lasts while the token is held (`ENTITY-CORE-PROTOCOL.md` §3.5, §6.2, 0.8.3.31).
 
 **v2.4 — revocation is a marker, and it is 403.** `unassign`, exclusion's layer-1 sweep and `re-derive`'s revocation of the old token now write a `system/capability/revocation` marker at `system/capability/revocations/{hex(token_hash)}`; unbinding the stored token is bookkeeping and revokes nothing, because the core reads only markers and checks every link of a chain (`ENTITY-CORE-PROTOCOL.md` §5.1, 0.8.3.26). A request under a revoked token is **403 `capability_revoked`**, not 401; an expired delegation cap is **403 `capability_expired`** under the core's validity predicate (§5.5) (header, §1.3a.3, §2.4, §3.1, §4.4, §5.5, §5.6, §6.1, §6.4, §6.4.1, §6.5, §8.2).
 

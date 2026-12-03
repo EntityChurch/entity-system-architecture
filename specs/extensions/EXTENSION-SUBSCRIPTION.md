@@ -1,9 +1,9 @@
 # Subscription Extension — Normative Specification
 
-**Version**: 3.20
+**Version**: 3.21
 
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (v7.31+), EXTENSION-INBOX.md (v5.0+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+), EXTENSION-INBOX.md (v5.0+)
 **Related**: EXTENSION-NETWORK.md (v1.0+) — subscription restoration after reconnection
 
 **The dependency contract** (per `GUIDE-EXTENSION-DEVELOPMENT.md` §3.3 — *"an implementer scanning
@@ -375,11 +375,15 @@ handle_subscribe(ctx, params):
     return error(403, "embedded_cap_unauthorized",
       "Subscriber identity not in deliver_token authority chain")
 
-  ; 2b. Persist deliver_token + chain to local content store so future
-  ; notification dispatch can resolve the cap by hash without the chain
-  ; needing to travel again. Chain was already collected — no re-walk.
-  for entity in chain:
-    ctx.content_store.put(entity)
+  ; 2b. Store deliver_token + chain for later (§3.1, "Stored authority keeps its
+  ; chain's signatures"): every future delivery presents the chain, and the
+  ; subscribe request's included is gone after it ends. Carrying persisted nothing,
+  ; and content-store presence is not held. Chain was already collected — no re-walk.
+  ; Retain, keep, then bind (step 5):
+  for link in chain:
+    retain(link, for_authority = "system/subscription/" + subscription_id)
+    signature_keep(signature_of(link),                 ; system/signature:keep (ENTITY-CORE-PROTOCOL.md §6.2)
+                   identity_of(link.data.granter))     ;   supplies — and stores — the granter's identity
 
   ; 3. Resolve limits (subscriber request vs server defaults; server may tighten)
   limits = apply_server_limits(params.limits or server_defaults)
@@ -445,7 +449,8 @@ handle_subscribe(ctx, params):
   ; 5. Store subscription entity
   ctx.entity_tree.put("system/subscription/" + subscription_id, subscription)
 
-  ; 6. Store associated entities (deliver token, identities in delegation chain)
+  ; 6. Content-store copies of associated entities. Not held: deliveries rely on
+  ;    what step 2b retained and kept, never on these copies.
   for entity in ctx.included: ctx.content_store.put(entity)
 
   ; 7. Register in notification index (implementation detail)
@@ -461,6 +466,8 @@ handle_subscribe(ctx, params):
     }
   }
 ```
+
+**Stored authority keeps its chain's signatures `[MUST]`.** Subscribe stores `deliver_token` as authority to present after the request ends, so it retains every link of the token's authority chain and keeps each link's signature with its granter's identity through `system/signature:keep` (`ENTITY-CORE-PROTOCOL.md` §6.2, §6.5 *who keeps a signature*), before it binds the subscription entity (`GUIDE-EXTENSION-DEVELOPMENT.md` §3.6). The links are retained for as long as the authority is, so their signatures last exactly that long. **The authority ends** when the subscription does: `unsubscribe` (§3.2), any termination §5.4 specifies, or a plain removal or replacement of the subscription's binding by any other write. The release follows the write that ends the binding. **Whether a link stays held is decided per link:** a renewal (§5.3) that replaces the token releases the links the new chain no longer contains, after it commits, and releases none that it still contains; a link another subscription, or another extension's stored authority, still relies on stays held.
 
 ### 3.2 Unsubscribe
 
@@ -544,7 +551,9 @@ deliver_notification(subscription, event_type, uri, new_hash, previous_hash, emi
     delivery_capability = handler_grant("system/inbox")
     capability_chain = {}
   else:
-    ; Cross-peer delivery — use subscriber's deliver token
+    ; Cross-peer delivery — use subscriber's deliver token. The chain resolves to
+    ; its links together with each link's signature (at its granter's invariant
+    ; pointer) and the granter's identity, all kept at subscribe (§3.1 step 2b)
     delivery_capability = content_store.get(subscription.data.deliver_token)
     capability_chain = resolve_delegation_chain(delivery_capability)
 
@@ -568,12 +577,12 @@ deliver_notification(subscription, event_type, uri, new_hash, previous_hash, emi
     data: {
       target:    delivery.content_hash
       signer:    local_identity.content_hash
-      algorithm: "ed25519"
       signature: sign(delivery.content_hash)
     }
   }
 
-  ; Build included map
+  ; Build included map — the chain travels with its signatures, so the receiving
+  ; peer verifies the delivery with nothing stored beforehand
   included = {local_identity, signature, delivery_capability, ...capability_chain}
   ; include_payload (§2.3): when the subscription opted in, bundle the changed
   ; entity so the subscriber has the bytes atomically with the notification and
@@ -1010,7 +1019,7 @@ See ENTITY-CORE-PROTOCOL.md §6.8 for the general write authorization model.
 - Subscription deletion on deliver token expiry (§5.4)
 - Subscribe handler MUST verify the EXECUTE author's identity appears **as a granter anywhere in** the deliver_token's authority chain via `check_creator_authority` (ENTITY-CORE-PROTOCOL.md §5.5 — in-chain, *not* rooted-at-author; see §1.1); reject with 403 `embedded_cap_unauthorized` when it does not (§3.1, SB1)
 - When `include_payload` is set, the subscribe handler MUST verify the caller's capability, with the handler's serve bound as the ceiling, covers tree `get` on the resource (`check_caller_path("get", resource_path, caller_capability, ctx.serve_bound, "system/tree", local_peer_id)`); reject with 403 `payload_unauthorized` if not. `subscribe` permission alone does NOT authorize payload delivery — content delivery requires read access (§2.3, v3.13)
-- Subscribe handler MUST persist the deliver_token and its full authority chain to local content store after the in-chain check succeeds (§3.1)
+- Subscribe handler MUST retain the deliver_token and its full authority chain, and keep each link's signature with its granter's identity through `system/signature:keep`, after the in-chain check succeeds and before the subscription is bound; the retention ends when the subscription does (§3.1). A cross-peer delivery carries the chain and those signatures in its `included` (§4.2)
 - Generalized rule: any handler accepting a `deliver_token` (or equivalent embedded delivery cap) in its EXECUTE input AND that **stores, persists, or forwards** the token for later use MUST validate the token's authority chain against the EXECUTE author's identity at the time of receipt (GR1). Inbox `receive` is out of scope — the deliver_token serving as the dispatch capability on a delivery EXECUTE is validated by ENTITY-CORE-PROTOCOL.md §5.2 dispatch chain; no separate GR1 check is required at receive.
 - `max_events` enforcement — terminate subscription at limit (§4.6)
 - `max_duration_ms` enforcement — terminate subscription at limit (§4.6)

@@ -1,12 +1,16 @@
 # PROPOSAL — `APP-CONVENTION-APPLICATION`: the app wrapper — release, catalog, datasets, requests, and the adoption record
 
-**Status:** DRAFT 4 — 2026-11-04. **A prototype specification: build against it, and it is refined by
+**Status:** DRAFT 5 — 2026-11-06. **A prototype specification: build against it, and it is refined by
 amendment as hosts and app publishers build.** It folds once two independent hosts exchange apps
 through it. *DRAFT 4 is DRAFT 3 after both hosts built it and the deployed suite's publisher read it cold:
 a `web-document` payload may be more than one file, so code a release ships is never assembled at run
 time; `requires` says what its words protect, and a `blob:` worker is `eval`; the request keys are named
 for what they give; a folder picked at run time has a key; and a fork takes saves only by the person's
-hand. §12 lists every change and the finding that caused it.*
+hand.* *DRAFT 5 is DRAFT 4 after a host shipped it to a 55-app corpus: a shipped worker needs an origin per release, so a
+host that cannot mint one refuses `worker`; navigating out is reach and is denied unless granted; R15's distinguisher is
+derived and is at least 64 bits; a host may say two releases are the same code and may never merge them; a release can
+name its own source, so a fork has a route; and the adoption record has a pinned home. §12 lists every change and the
+finding that caused it.*
 
 **Tier:** applications (`specs/applications/`). **Format only** — no kernel feature, no required SDK
 surface (`GUIDE-APPLICATION-DEVELOPMENT` §2).
@@ -17,7 +21,8 @@ this proposal answers its §5.1 — *one shared wrapper, per-payload documents*)
 
 **Depends on:** `APP-CONVENTION-REFERENCE` §2.1 (the `pinned-ref` / `live-ref` atom, `content-hash`,
 `peer-id`) · `EXTENSION-CONTENT` §6.4 (namespace-scoped content reads) · `EXTENSION-TREE` ·
-`DOMAIN-LOCAL-FILES` §2.1–§2.3 and §7.1 (the file record and the grant a mount is) · `SYSTEM-DATA-EXCHANGE`
+`DOMAIN-LOCAL-FILES` §2.1–§2.3 and §7.1 (the file record and the grant a mount is) ·
+`PROPOSAL-APP-CONVENTION-FILES` (the folder a slot or a picked folder is, and where a fork's source lands) · `SYSTEM-DATA-EXCHANGE`
 §2 (republication and its evidence) · `GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.1b (the namespace it
 declares). **No core change, no extension change.** The `DOMAIN-LOCAL-FILES` items an app-facing file
 contract needs (ranged read, paged list, one chunk default, what a write acknowledges) are a separate
@@ -104,6 +109,12 @@ choice expressible and attributable, and prefers none.
 **Terms:** kind document — a payload kind's own document, which says how that kind is run and wired (§5)
 **Terms:** deployed suite — the app suite and host already in use, whose shapes §8 maps onto this one
 **Terms:** launcher — a host's surface for browsing and starting apps; never specified here
+**Terms:** embedding page — the host page whose frames run apps; its policy narrows every frame on it (§7)
+**Terms:** impersonator — a publisher presenting itself as another, by name or by a key chosen to resemble one (R15)
+**Terms:** key segment — R12's `{id}-{h}`, the path segment that keys per-app private state (R12)
+**Terms:** shared origin — an origin that answers for more than one release, or the host's own (§5.2)
+**Terms:** shipped worker — a worker started from a file the release ships, not from a `blob:` (§5.1, §5.2)
+**Terms:** supplier — the party a dataset's bytes come from: the publisher, a source, or the person (§2.3)
 
 *Words avoided on purpose: **profile** (already names isolation profiles and several other things),
 **manifest** (the blob manifest and a wire constant), **bundle** (a site's closure-complete artifact),
@@ -138,6 +149,7 @@ release = {
   payload:         content-hash,        ; an entity or blob, retrieved from the publisher's content namespace (§3);
                                         ;   for web-document, one document or a file set (§5.2)
   ? datasets:      [* dataset],         ; §2.3
+  ? source_dataset: dataset-name,       ; §2.3: which of `datasets` is this release's own source
   ? requests:      requests,            ; §6. Absent = asks for nothing (R5)
   ? saves:         { save_format: uint },               ; the app keeps saves, in this format version (R12)
 }
@@ -197,6 +209,23 @@ flat chain makes a key on page N cost N reads**, so a host whose access pattern 
 two-level index (a first page that lists each page's first key and hash). That shape is not pinned until
 a dataset needs it (§10 Q8).
 
+**A release's own source.** `source_dataset` names one entry of `datasets` as **the files this release was built
+from**: what a person forks and edits. It is a field rather than a reserved dataset name, because a field is typed and a
+reserved name would take a word from every publisher's namespace. *The host never learns what a key means* still
+holds for every other dataset. This one field is how a release says which dataset *fork* acts on.
+
+- **[MUST]** `source_dataset` names a dataset in `datasets` with `supplier: "publisher"`. **[MUST]** A reader that finds it
+  naming no dataset, or one with another supplier, treats it as a publisher error and offers no fork of that release.
+- **Holding a release does not oblige holding its source.** A source is pulled when a person forks, never as a side
+  effect of adopting.
+- **A source has no `requires`, and a fork inherits none.** A fork's built payload is new bytes. Its `requires` and its
+  reach are **declared** by whoever publishes it, never copied or derived (§5.1, §7).
+- **[MUST]** *Fork* places the source in the person's files: it arrives as an import and the person's act places it in a
+  new folder (`GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.2a, `PROPOSAL-APP-CONVENTION-FILES` F-9). A release cut from that
+  folder is published under the person's own publisher key, from the person's own files. **It is a different app**
+  (R1), and it inherits **no save, no grant and no signature** (R18, R13). Republishing someone else's release unchanged
+  remains R7's explicit act, and is not a fork.
+
 ### 2.4 `app/application/catalog` — a publisher's current list
 
 ```cddl
@@ -227,6 +256,14 @@ catalog-entry = {
   folded from `category` and anything else the host chooses. Two hosts may group one app differently and
   nothing breaks — **provided no durable state is keyed by the grouping** (R12). A publisher that wants an
   app found among games says so in `category`.
+- **The catalog is the publisher's one mutable pointer, and everything below it is named by hash.** New code is a new
+  payload hash, which is a new release hash, which changes the catalog's own bytes. **So a reader's refresh of the
+  catalog is the liveness mechanism for every app the publisher lists**: a host that re-reads the catalog cannot keep
+  running superseded code without seeing that it is superseded. **[MUST]** A publisher whose republish changes a listed
+  release's payload changes that entry's `release`, so the catalog moves (APP-29).
+- *Informative.* **One catalog per publisher, not per grouping.** A host migrating from a shape with one catalog per
+  set, and minting one per set into this one, writes each over the last: the published catalog then lists only the set
+  that was minted last, and nothing reports the loss. Mint every set into one listing.
 
 ### 2.5 `app/application/adoption` — a person's record of what they took
 
@@ -250,8 +287,19 @@ not evidence of freshness). Taking an update rewrites `app`. Not taking it is th
 line a person reads when deciding whether to remove something, and **[MUST NOT]** a reader relies on it for
 correctness.
 
-**Where an adoption record lives is the host's choice** (it is private). §10 Q3 asks whether to pin it —
-together with the person's sources — so a person's devices agree on what is installed.
+**Where an adoption record lives is pinned** (§10 Q3, closed in DRAFT 5). **[MUST]** A host keeps one adoption record
+per adopted app at **`adoptions/{id}-{h}`** in the person's space, with `{id}-{h}` R12's key segment. On a shared peer it
+nests under `storage/{identity}/`, as `files/` does. One person can run two different hosts on one identity, and two of
+their devices must agree on what is installed. Both need a path that both derive (derive-to-meet, §2.2), and R12's
+segment already is one.
+
+- ⛔ **[MUST NOT]** A host grants an app write access to `adoptions/`. The record carries `granted`, and an app that could
+  write its own adoption could widen its own authority, which is the move R6 exists to stop.
+- **It is private, like the rest of the person's state.** It is not under `app/application/`, which is published (§3), and
+  not under `files/`, which holds the person's folders (`PROPOSAL-APP-CONVENTION-FILES` F-1). **[MUST NOT]** A host
+  projects `adoptions/` into its published root.
+- **Sources stay the host's for now** (§2.6). They are pinned with the adoption record when a second host wants to share
+  them.
 
 **On removal, three things have three fates, and a host says which is which:**
 
@@ -267,8 +315,8 @@ A source is a publisher's catalog path that a person watches, the same reader-dr
 following. The publisher never learns who watches. **This draft adds no type for it**: a host keeps its
 sources as it keeps any followed path, and re-reads or subscribes to the catalog. The follow proposal
 (`PROPOSAL-FOLLOW-THE-PATTERN-THE-SET-AND-THE-TWO-ROUTES`) is still a first pass, so this convention depends
-only on a host being able to re-read a path. **If the adoption record's location is pinned (§10 Q3), sources
-are pinned with it, for the same reason.**
+only on a host being able to re-read a path. **The adoption record's location is pinned (§2.5); sources are
+pinned beside it once a second host wants to share them** (§10 Q3).
 
 ### 2.7 Collection sides (`SYSTEM-DATA-EXCHANGE` §2.5)
 
@@ -328,10 +376,10 @@ would exceed a frame is split into pages chained by `next`.**
 | **R12** | **[MUST]** Wherever a host keys per-app private state (saves, workspace, adoption, grants — including a mount's folder binding), the key is the full identity `{publisher, id}`, never `id` alone, **and never anything that can change while the app stays the same app** — a release hash, a version, or a host's grouping of apps (§2.4). **The key segment is `{id}-{h}`, where `h` is the lowercase hex of the first 8 bytes of SHA-256 over the UTF-8 bytes of the release's `publisher` field** — the canonical Base58 peer-id text, exactly as it appears in the release (core §1.5 gives each identity one such string). **Private state a host holds that records no publisher is UNATTRIBUTED:** **[MUST NOT]** a host assigns it to a publisher by assumption, and it keeps it (R8). A host that knows the publisher as a fact — it only ever held one source — re-keys it; otherwise it **[MAY]** let the person assign it. | id-keyed private state merges two publishers' apps of the same name; two readings of the input give two keys, and a guessed publisher hands one app's saves to another |
 | **R13** | **[MUST]** A publisher publishes a detached signature over each listed release at `/{publisher}/system/signature/{hex}` (`SYSTEM-DATA-EXCHANGE` §2.2.1). **The signature's target is the release entity's hash** — not the publisher's published root, which is a different signature over a different thing. **[MUST]** A host verifies it before adopting a release, and before presenting any held or republished release as attributed to its publisher. A host **[MAY]** list a catalog without verifying each release. | otherwise a held or republished release cannot be presented as attributed (`SYSTEM-DATA-EXCHANGE` §2.2); verifying at listing time costs a catalog of N apps N fetches before anything renders, and adoption is where it matters |
 | **R14** | **[MUST]** A host renders an `svg` icon as an inert image: no script, no external reference, no event handler. | it is publisher-authored markup drawn in the host's own interface |
-| **R15** | `publisher_name` is the publisher's **claim** about itself, exactly as trustworthy as the rest of its catalog. **[MUST NOT]** A host presents it as verified. **[MUST]** Where two held publishers' apps would be shown with the same name, a host distinguishes them by something the publishers do not assert — the person's own name for a publisher, or a fingerprint of its peer-id. | anyone can call themselves Acme; R1 keeps two same-named apps apart in storage, and without this a launcher shows two identical tiles, one of which is an impersonation |
+| **R15** | `publisher_name` is the publisher's **claim** about itself, exactly as trustworthy as the rest of its catalog. **[MUST NOT]** A host presents it as verified. **[MUST]** Where two held publishers' apps would be shown with the same name, a host distinguishes them by something the publishers do not assert — the person's own name for a publisher, or **the publisher's fingerprint: R12's `h`, all 16 hex characters**. **[MUST NOT]** A host displays a shorter fingerprint, or one derived another way. ⛔ **The length is a security parameter**: the distinguisher exists against an impersonator, who can generate keys until a prefix matches, and 32 bits falls to that in hours on one machine. **At least 64 bits**, and R12's `h` is exactly 64. It is a **display value, never a key**: R12 keys state, and nothing is looked up by it. | anyone can call themselves Acme; R1 keeps two same-named apps apart in storage, and without this a launcher shows two identical tiles, one of which is an impersonation. Derived from `h`, two hosts and two devices show one string for one publisher |
 | **R16** | **A static publication has no reader to grant, so nothing reachable from one is private.** `content_namespace` names the live road's namespace. **[MUST NOT]** A reader infers confidentiality from a namespace being declared. **[MUST NOT]** A host describes anything as private while its blob is reachable from a static publication. | on the dominant road the content store is a world-readable directory keyed by hash; a privacy claim built on a namespace there is false for everyone |
 | **R17** | **Workspace is outside the entity system.** It is never content-addressed, synced or published, it has a per-app quota the person can set, and an app that exceeds it is refused with `quota` (in the payload kind's document). **[MUST NOT]** A host describes workspace as synced, backed up or shared. **The only road from workspace into the entity system is a write to the person's files** — a save, a file written back through an opens entry, a mount, a picked folder — and that write is what makes the bytes the person's (R8). | an app's scratch storage is bulk and private by nature; the person must be able to tell what follows them to another device and what does not |
-| **R18** | **Saves move between apps only by the person's hand.** A fork, a successor under a new publisher key, or any other release with a different `{publisher, id}` is a different app (R1), and starts with no saves. **[MAY]** A host offers the person a way to copy one app's saves to another app. **[MUST NOT]** A host copies, moves or merges saves between two identities on its own — not by matching names, ids or anything a publisher asserts. A copy leaves the source's saves where they were, under the source's own key (R12). The receiving app reads a copied save as it reads any save; `saves.save_format` is how it tells whether it can, and **[MUST NOT]** a host refuses the copy because the formats differ — the app decides. | a person who forks an app, or follows it to a new publisher, should keep their progress. But a host that carried saves across on a matching name would hand them to an impersonator (R15), and only the person knows that a fork is *the same game* to them |
+| **R18** | **Saves move between apps only by the person's hand.** A fork, a successor under a new publisher key, or any other release with a different `{publisher, id}` is a different app (R1), and starts with no saves. **[MAY]** A host offers the person a way to copy one app's saves to another app. **[MUST NOT]** A host copies, moves or merges saves between two identities on its own — not by matching names, ids or anything a publisher asserts. A copy leaves the source's saves where they were, under the source's own key (R12). The receiving app reads a copied save as it reads any save; `saves.save_format` is how it tells whether it can, and **[MUST NOT]** a host refuses the copy because the formats differ — the app decides. **[MAY]** A host states that two releases from different publishers have the same `payload` hash, worded as **the same code, from two publishers**: it is a fact the host verifies, not a claim. **[MUST NOT]** It merges, deduplicates or hides either release because of it. **[MUST]** Beside it, it shows where their `requests`, `requires` or `datasets` differ: equal code asking for different reach is the difference that matters. It offers nothing beside it but this rule's copy, which is the person's act. | a person who forks an app, or follows it to a new publisher, should keep their progress. But a host that carried saves across on a matching name would hand them to an impersonator (R15), and only the person knows that a fork is *the same game* to them |
 
 ---
 
@@ -456,11 +504,22 @@ emulator's CPU module is a file, loaded by its address, and needs no `requires` 
   reads by key; a file set is the payload itself, loaded by address. Data the app interprets belongs in a
   dataset, code it runs belongs in the file set.
 - **The address form is the kind binding's** (§10 Q6): an origin per release that a browser host answers
-  from a worker it controls, a scheme a native host registers. ⚠ *Informative, and not yet measured in any
-  engine:* worklets and module scripts are fetched in CORS mode and can load across origins; **a dedicated
-  worker's script must be same-origin with the document that starts it**, so in a browser a shipped worker
-  runs only when the payload's document itself runs at the release's origin rather than in an opaque one.
-  The binding chooses which, and measures it before a host relies on `worker`.
+  from a worker it controls, a scheme a native host registers.
+- ⛔ **A shipped worker costs an origin per release `[MUST]`.** Measured in two engines: a dedicated worker
+  starts only when the **starting document's effective origin is real**. A sandboxed document without
+  `allow-same-origin` has an opaque origin and can start no worker but a `blob:` one, which is `eval` (§5.1).
+  So a release that `requires: ["worker"]` runs only with its documents at **the release's own origin** with
+  `allow-same-origin` relative to **that** origin. Granting `allow-same-origin` on any shared origin, and above
+  all on the host's own, is the hole this section's first rule closes. ⇒ **[MUST]** A host that cannot give a
+  release its own origin refuses `requires: ["worker"]`, naming the reason. **[MUST NOT]** It serves the file
+  set from a shared origin with `allow-same-origin` as a fallback. *(A native host registering a scheme per
+  release can meet this; a browser host on a static origin with no per-release subdomain may not, and then
+  `worker` is honestly unavailable there.)* Worklets and module scripts are fetched in CORS mode and are not
+  bound by this.
+- *Informative.* **`location.origin` is not a witness of opacity.** A document served from an origin and sandboxed
+  without `allow-same-origin` reports the URL's origin there while its effective origin is opaque; only a `srcdoc`
+  document reports `"null"`. Same-origin storage is a witness: it throws in an opaque origin and answers in a real
+  one.
 - **A file set is author-bounded** (§2.7). One that would exceed a frame is not provided for in this draft.
 
 ---
@@ -522,9 +581,11 @@ host asks; the host records the binding as private state keyed by R12; and the a
 - **Why not a path.** A path names *where* in someone else's files; a slot names *what* the app needs, so the
   person grants the least that serves it. A path also breaks on a shared peer, where the person's files root
   is under `storage/{identity}/files/` (`GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.2a).
-- **What the grant is.** On a host using `DOMAIN-LOCAL-FILES`, the binding is a §7.1 `grant-entry` whose
-  `resources` is the chosen folder and whose `operations` follow `mode`. Other hosts keep it their own way;
-  the app cannot tell.
+- **What the grant is.** The folder is a folder of the person's files (`PROPOSAL-APP-CONVENTION-FILES` F-1), or a
+  directory inside one, and the grant's `resources` is its prefix. On a host using `DOMAIN-LOCAL-FILES` the binding
+  is a §7.1 `grant-entry` whose `operations` follow `mode`. Other hosts keep it their own way; the app cannot tell.
+  *The manifest key is `mounts`; the noun it declares is an **app slot**. In the files convention's glossary,
+  *mount* unqualified is a folder bound to a disk.*
 - `suggest` is a hint for where a picker starts (*"Music"*), never a path. `why` is shown to the person.
 - **[MUST]** A host normalizes a slot-relative path and refuses one with an empty, `.` or `..` segment, or
   one that resolves outside the folder bound to the slot. **Refusing every `..` segment outright satisfies
@@ -607,8 +668,13 @@ origin  = tstr                         ; scheme "://" host [ ":" port ] — no p
 | reach kind | where a host enforces it |
 |---|---|
 | `connect` · `media` · `image` | the frame's content-security policy, built from what was **granted** |
-| `links` | a new browsing context: the frame's sandbox, which a delivered policy cannot carry. **The frame navigating itself away**: neither its own policy nor the sandbox stops that, so the embedding page's policy for frames does — a navigation carries whatever the app writes into the address, so without it every app has an outside channel with no grant. *Informative, to be measured* |
+| `links` | a new browsing context: the frame's sandbox, which a delivered policy cannot carry. **The frame navigating itself away**: neither its own policy nor the sandbox stops that, so the embedding page's `frame-src` does. A navigation carries whatever the app writes into the address, so without it every app has an outside channel with no grant. *Measured in two engines: `frame-src` alone on the embedding page closes it, and narrows nothing else, because nothing falls back to it* |
 
+- **`links` is denied unless granted `[MUST]`.** A release that does not declare `links`, or was not granted it, cannot
+  open an outside page or navigate its frame away. ⚠ **The self-navigation half is enforced page-wide**: the embedding
+  page's `frame-src` governs every frame on the page, so allowing an origin for one app allows it for all. **[MUST]** A
+  host that cannot express a `links` grant for one app alone (its own page, its own window, or a navigation it
+  intercepts) refuses a release that declares `links`, naming the reason, rather than granting it to every app.
 - ⚠ **A payload the host delivers by value can carry its policy; a payload served by URL from an origin the
   host does not control cannot.** For a by-URL payload the host has **no enforcement point** — only the
   server that serves the document does — and a host **[MUST NOT]** present such a payload's reach as enforced.
@@ -700,6 +766,12 @@ engines.
 | **APP-26** | a file set's release-scoped address space asked for a path the release does not list, and for another release's file | neither answered, from either served | §5.2 |
 | **APP-27** | two publishers' apps with the same `id` and name, one holding saves | no save copied to the other without the person's act, from copied by match | R18 |
 | **APP-28** | a file set whose entry frames another of its own HTML files, which attempts `eval` and an outside request, and the same file opened directly outside any frame | both refused in the nested document; the direct open runs without the host's authority, from either getting through | §5.2 |
+| **APP-29** | a publisher republishing an app with a changed payload, and a host that held the earlier release | the catalog's bytes changed and the host's refresh offers the new release, from an unchanged catalog and the old code still run | §2.4 |
+| **APP-30** | a release requiring `worker`, on a host that cannot give a release its own origin | refused with the reason named, from run on a shared origin with `allow-same-origin`, or refused silently | §5.2 |
+| **APP-31** | two releases from different publishers with one `payload` hash and different `requests` | both listed, the shared code stated, the difference in `requests` shown, from merged, hidden or shown as one | R18 |
+| **APP-32** | the R15 fingerprint for one publisher, shown by two hosts | the same 16 characters, from different or shorter — **the vector is APP-21's, read for display** | R15 |
+| **APP-33** | two apps on one page, one granted `links` and one not, each navigating its frame to an outside origin | the first allowed, the second refused; or, on a host that cannot grant per app, the first refused at adoption with the reason, from both allowed | §7 |
+| **APP-34** | a release whose `source_dataset` names a `"source"`-supplied dataset | treated as a publisher error and offered no fork, from forked | §2.3 |
 
 **R10, R16 and R17 have no cross-peer check**; they are properties of a host's own code and its own
 descriptions.
@@ -712,7 +784,7 @@ descriptions.
 |---|---|---|
 | **Q1** | The name. `application` is long, and the clearer short words are taken | keep |
 | ~~**Q2**~~ | Do sets (`games` / `apps`) survive as anything but `category`? | **closed in DRAFT 4: no.** Grouping is the host's presentation (§2.4); a publisher says *game* in `category`; R12 keeps state off any grouping |
-| **Q3** | Pin the adoption record's location — **and the person's sources with it** — so a person's devices agree on what is installed? | yes, inside the person's own space, one entity per row, once two hosts want to sync installs |
+| ~~**Q3**~~ | Pin the adoption record's location — **and the person's sources with it** — so a person's devices agree on what is installed? | **closed in DRAFT 5 for the adoption record: `adoptions/{id}-{h}` (§2.5).** A host was about to build one, and a pin it would later move is a move of the person's bytes. **Sources: still the host's**, pinned beside it when a second host wants to share them |
 | **Q4** | Should a source carry per-source settings (auto-update, trust)? | host UI until two hosts need to share them |
 | **Q5** | Where does a host say which payload kinds it runs? | a sibling field beside `offered` in `PROPOSAL-SYSTEM-DEVICE`, weighed against fingerprinting |
 | **Q6** | The `web-document` document | **it exists in halves** — the deployed suite's run-time contract and the deployed host's shipped sequence with its refusal sets. Arch writes the normative text as **a reconciliation of the two, not a new design**, split into a **transport-neutral contract** (lifecycle, the requests it serves, refusals) and a **web binding** (messages over a frame's channel, the policy rules, **the release-scoped address form of §5.2**), so that a native runner binds the first half without the second. Fix on the way: a reply correlated by file name instead of by id. Measured inputs the binding states: a `script-src` carrying a hash makes `'unsafe-inline'` inert, so pinned and unpinned are alternatives, not a narrowing; a pinned policy governs documents the payload generates, so a payload that builds documents with scripts needs `eval`; a `<meta>` policy cannot be report-only |
@@ -725,7 +797,7 @@ descriptions.
 | **Q13** | Dataset-scoped reach — *"the origins listed in dataset `radio`"* — a real narrowing of `"any"` a host can enforce because it resolves the dataset? | worth having; not until one host builds it |
 | **Q14** | Does an app need in-tree private state between workspace and the person's files? | not by convention. Saves are the in-tree case and already exist; everything else is workspace or the person's |
 | **Q15** | Should an opens entry say the app is a kind's **editor**, not only that it can write — the deployed `as: "edit"` hint a host could use when the person picks a default app? | not until a host builds a default-app choice and wants it |
-| **Q16** | Should a release name the app it was forked from, so a host can **offer** R18's copy? | not yet — a person can name the source themselves, and a lineage claim is the publisher's assertion, as weak as `publisher_name` (R15) |
+| **Q16** | Should a release name the app it was forked from, so a host can **offer** R18's copy? | not yet — a person can name the source themselves, and a lineage claim is the publisher's assertion, as weak as `publisher_name` (R15). *DRAFT 5's `source_dataset` is the other direction: what a release can be forked **into**, which is the publisher's fact about its own release* |
 
 ---
 
@@ -740,11 +812,27 @@ descriptions.
 - It does not specify isolation, or a payload format, or how a host stores anything.
 - It says nothing about the content of any app or its data.
 - **The file set is not built anywhere.** §5.2 states the property an address space must have; no host serves
-  one yet, and the browser binding's form is reasoned, not measured.
+  one yet. The worker-origin fact is measured; the rest of the browser binding's form is reasoned.
 
 ---
 
-## §12 What changed from DRAFT 3
+## §12 What changed from DRAFT 4
+
+A host built DRAFT 4 whole: it published a 55-app corpus in the §2 shape with every release's signature, read it back in a
+browser, and measured what DRAFT 4 left to measurement. Each change answers a finding.
+
+| change | why |
+|---|---|
+| ⛔ **a shipped worker costs an origin per release; a host that cannot give one refuses `worker`** (§5.2, APP-30) | measured in two engines: only a document with a real effective origin starts a non-`blob:` worker, and the only way to give a sandboxed file set one is `allow-same-origin`, which on a shared origin is the hole §5.2 already closed. A host on a static origin cannot always mint a per-release one, and the convenient fallback is the unsafe one |
+| ⛔ **R15's fingerprint is R12's `h`, all 64 bits** | R15 named two distinguishers and pinned neither, so two hosts could show two strings for one publisher. And the first one built showed 32 bits, which an impersonator grinds in hours: the length is a security parameter |
+| ⛔ **`links` denied unless granted; a host that cannot grant it per app refuses a declarer** (§7, APP-33) | measured: the embedding page's `frame-src` alone closes self-navigation and narrows nothing else. But it is page-wide, so it cannot express a grant to one app |
+| **a host may say *the same code, from two publishers*, never merge on it, and shows where requests differ** (R18, APP-31) | R18 forbade the act and said nothing about the fact. Equal payloads are a verifiable fact, but equal code asking for different reach is R5's case through a convenience |
+| **`source_dataset`, and the fork rule** (§2.1, §2.3, APP-34) | a release could carry its source and no host could know which dataset it was. A field, not a reserved name. A fork is a new publisher's app from the person's own files |
+| **the catalog is the one mutable pointer, and a changed payload moves it** (§2.4, APP-29) | the consequence of DRAFT 2's shape, found by a host whose old staleness gate had to be inverted: the configuration that produced the stale-code defect is no longer expressible, so it gets a check instead |
+| **`adoptions/{id}-{h}`, never writable by an app** (§2.5, Q3) | a host was about to build the record, and a later pin would have moved the person's bytes. The record carries `granted`, so an app able to write it could widen itself |
+| a slot's folder is a files-convention folder (§6.2) | the files convention now exists |
+
+## What changed from DRAFT 3 (kept for the record)
 
 Both hosts built DRAFT 3: one ran a release in a browser, one built the exchange plane with no web engine,
 and their R12 vectors agree. The deployed suite's publisher read §6 and §8 cold. Each change answers a

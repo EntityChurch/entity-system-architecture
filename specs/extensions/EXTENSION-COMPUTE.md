@@ -1,8 +1,8 @@
 # Compute Extension — Normative Specification
 
-**Version**: 3.35
+**Version**: 3.36
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (v7.33+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+)
 
 **The dependency contract** (per `GUIDE-EXTENSION-DEVELOPMENT.md` §3.3 — *"an implementer scanning
 the spec should be able to answer 'what does installing this extension touch' from the header
@@ -812,12 +812,15 @@ handle_install(ctx, params):
       authorized_data_hashes: list(authorized_data_hashes)
     }
   }
-  ; The compute handler MUST persist the caller's capability entity to the content
-  ; store before recording its content hash on the subgraph metadata. The reactive
-  ; engine retrieves this entity by hash during re-evaluation (§7.2) to verify
-  ; the grant has not been revoked or expired. Without persistence, the grant entity
-  ; is only available during the install EXECUTE and is lost for future re-evaluations.
-  ctx.content_store.put(ctx.caller_capability)
+  ; The compute handler MUST store the installation grant's whole chain for later
+  ; (§3.3, "Stored authority keeps its chain's signatures"): re-evaluation (§7.2)
+  ; dispatches through verify_request, which needs every link, and the install
+  ; request's included is gone after it ends. Carrying the chain persisted nothing,
+  ; and content-store presence is not held. Retain, keep, then bind:
+  for link in chain_of(ctx.caller_capability):         ; leaf → root, as the install request presented it
+    retain(link, for_authority = subgraph_path)        ; held while this binding relies on it
+    signature_keep(signature_of(link),                 ; system/signature:keep (ENTITY-CORE-PROTOCOL.md §6.2)
+                   identity_of(link.data.granter))     ;   supplies — and stores — the granter's identity
   ctx.entity_tree.put(subgraph_path, subgraph_entity)   ; write authorized by handler grant — see §6.3
 
   ; Phase 4: Register dependencies for reactive mode
@@ -833,6 +836,8 @@ handle_install(ctx, params):
   }
 ```
 
+**Stored authority keeps its chain's signatures `[MUST]`.** Install stores the installation grant as authority to wield after the request ends, so it retains every link of the grant's chain, leaf to root, and keeps each link's signature with its granter's identity through `system/signature:keep` (`ENTITY-CORE-PROTOCOL.md` §6.2, §6.5 *who keeps a signature*), before it binds the subgraph metadata (`GUIDE-EXTENSION-DEVELOPMENT.md` §3.6). The links are retained for as long as the authority is, so their signatures last exactly that long. **The authority ends** when the subgraph's binding at `system/compute/processes/{subgraph_id}` is no longer bound: §3.4's uninstall, a plain removal of that binding by any other write, or a re-install that replaces it. The release follows the write that ends the binding. **Whether a link stays held is decided per link:** a rebinding that relies on the same chain — the subgraph frozen (§7.2), or re-installed with a chain that still contains the link — releases none of it, and a re-install whose chain no longer contains a link releases that link after it commits. A link another installed subgraph, or another extension's stored authority, still relies on stays held.
+
 **Subgraph ID (normative derivation).** The `deterministic_id(root_path)` function MUST produce a stable, length-bounded, path-safe identifier using:
 
 ```
@@ -847,7 +852,7 @@ All conformant implementations MUST use this derivation so that cross-peer subgr
 
 **Subgraph boundary.** A subgraph is defined by its root expression path, which is a tree node. All expressions reachable from the root expression (via hash references in expression data) are part of the subgraph. The installation grant covers the entire reachable graph from the root. The root expression path also serves as the resolution prefix for relative paths (§2.1) — data, helpers, and results organized as children of the root form a self-contained subtree that can be transferred and installed at a different tree prefix. This mirrors revision's trie model: a tree node defines a subtree, internally coherent, externally relocatable. Pure inline expression types (including `compute/index`, `compute/length`, `compute/numeric-cast`) carry only hash references in their data fields, so this generic reachability walk follows them with no type-specific audit hook. Likewise the **pure collection builtins** (`map`/`filter`/`fold`) require no install-time handler-target authorization grant — they perform no tree or capability access (SA-11); only `store` is authorization-gated at install time, via its `write_path`.
 
-**Content store retention (normative).** An installed subgraph's metadata references entities by hash in its data fields: `installation_grant`, `root_expression`, and `authorized_data_hashes`. These are hash references in entity data, not tree bindings. Additionally, expression sub-entities (referenced by hash from parent expressions) may be content-store-only. GC implementations MUST treat these hashes as reachable — they are required for reactive re-evaluation (§7.2), dependency index rebuild (§7.1), and `compute/lookup/hash` resolution. The same reachability requirement applies to entities in the subgraph's tree subtree (expression, data, helpers at tree paths under `root_expression_path`). This parallels revision's requirement that version trie nodes in the content store are reachable from the version entry.
+**Content store retention (normative).** An installed subgraph's metadata references entities by hash in its data fields: `installation_grant`, `root_expression`, and `authorized_data_hashes`. The installation grant's chain is held by the retention above, not by these references. These are hash references in entity data, not tree bindings. Additionally, expression sub-entities (referenced by hash from parent expressions) may be content-store-only. GC implementations MUST treat these hashes as reachable — they are required for reactive re-evaluation (§7.2), dependency index rebuild (§7.1), and `compute/lookup/hash` resolution. The same reachability requirement applies to entities in the subgraph's tree subtree (expression, data, helpers at tree paths under `root_expression_path`). This parallels revision's requirement that version trie nodes in the content store are reachable from the version entry.
 
 **Live suspended-state retention (normative — v3.19c).** The reachability rule above extends from installed-subgraph roots to **live runtime-captured state**: a reachable `compute/closure`, suspended continuation, or pending reactive evaluation keeps the entities its captured scope references (its `kind:"entity"` bindings, transitively) GC-reachable for as long as the suspended computation itself is reachable. (Uniform across the three suspended-state siblings — closure / continuation / reactive subgraph — so retention does not drift between them.) The full GC collector — eviction policy, the root-set definition for a returned closure across a restart, checkpoint semantics — is deferred; this clause is the invariant any collector MUST honor so a peer can resume a closure it shut down mid-computation. (Today the content store is treated as effectively unbounded; this rule anticipates the collector without specifying it.)
 
@@ -1049,6 +1054,10 @@ handle_uninstall(ctx, params):
 
   ; Remove subgraph metadata from handler namespace
   ctx.entity_tree.delete(subgraph_path)              ; delete authorized by handler grant — see §6.3
+
+  ; The authority has ended: release the chain retained at install (§3.3) — after
+  ; the delete commits, and only for links nothing else still relies on.
+  release_retention(for_authority = subgraph_path)
 
   return {status: 200}
 ```
@@ -2354,7 +2363,7 @@ re_evaluate(expression_uri, subgraph_path, emission_context):
 
 **Result path.** The result path is set at installation time and stored on the subgraph metadata entity (§2.5). The default convention is `{root_expression_path}/result`. The installer MAY override this via the install request's `result_path` field. The result path MUST be covered by the installation grant with write access.
 
-**Authorization source.** Reactive re-evaluation uses the subgraph's installation grant (§3.3) as the authorization for all impure operations — tree reads, handler dispatches, and result writes. The installation grant was verified at installation time to cover all impure operations in the subgraph. At reactive time, the grant is checked for validity (not expired, not revoked) but not re-audited against the subgraph's operations. If the installation grant is no longer valid, re-evaluation writes a `compute/error` entity to the result path and the subgraph freezes.
+**Authorization source.** Reactive re-evaluation uses the subgraph's installation grant (§3.3) as the authorization for all impure operations — tree reads, handler dispatches, and result writes — presenting the chain and signatures install kept, with nothing carried. The installation grant was verified at installation time to cover all impure operations in the subgraph. At reactive time, the grant is checked for validity (not expired, not revoked) but not re-audited against the subgraph's operations. If the installation grant is no longer valid, re-evaluation writes a `compute/error` entity to the result path and the subgraph freezes.
 
 **Reactive error handling.** When reactive re-evaluation produces a `compute/error` entity:
 
@@ -2629,6 +2638,7 @@ These peer-wide defaults apply when the capability's `constraints["system/comput
 - Content store access gating (§4.2)
 - Reactive mode with exact-match dependency registration keyed by `(expression_uri, subgraph_path)` tuples (§7.1)
 - Installation grant verification on reactive re-evaluation (§7.2)
+- Install retains the installation grant's chain and keeps each link's signature through `system/signature:keep` before binding the subgraph, and releases them when the subgraph's binding ends (§3.3, §3.4) — **MUST** wherever install is implemented
 - Convergence check before tree write on re-evaluation (§7.2)
 - Cascade depth limiting via shared counter (§7.3)
 - Subgraph status field (`active`/`frozen`) on metadata (§2.5)
@@ -2797,6 +2807,8 @@ conformance ledger for the residual coverage items.)*
 ---
 
 ## Document History
+
+**v3.36 — install keeps the installation grant's chain** (§3.3, §3.4, §7.2, §10.2). §3.3 stored only the leaf capability in the content store, which is not held, while §7.2's re-evaluation dispatches through `verify_request`, which needs the whole chain. Install now retains every link and keeps each link's signature with its granter's identity through `system/signature:keep` before binding the subgraph; the authority ends when the subgraph's binding does — §3.4's uninstall, a plain removal, or a replacing re-install — and a rebinding that keeps the chain (a frozen subgraph) releases nothing. §3.4 releases the retention after the delete. Core floor 0.8.3.31.
 
 **v3.35 — the compute handler declares its constraint key** (§3.1, §5.5). `constraint_keys: ["system/compute"]`; an unknown field inside the `system/compute` value, or a constraint key the target handler does not declare, makes that grant entry unreadable for that handler (`ENTITY-CORE-PROTOCOL.md` §2.10, §3.6, §5.7, 0.8.3.26). The *Forward compatibility* paragraph, which read a compute-unaware peer's carrying of the key as harmless, is replaced: carrying is representation, and a restriction not understood denies.
 

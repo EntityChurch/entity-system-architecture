@@ -10,7 +10,7 @@
       "impl-team-ref",
       "proposal-citation"
     ],
-    "total": 467
+    "total": 466
   },
   "categories": {
     "specs/SYSTEM-COMPOSITION.md": "core-model-spec",
@@ -112,7 +112,7 @@
     },
     "specs/extensions/EXTENSION-ENCRYPTION.md": {
       "date-in-body": 2,
-      "impl-team-ref": 14,
+      "impl-team-ref": 13,
       "proposal-citation": 1
     },
     "specs/extensions/EXTENSION-GROUP.md": {

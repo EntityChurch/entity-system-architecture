@@ -5,7 +5,7 @@
 `EXTENSION-NETWORK`, `EXTENSION-SUBSTITUTE`, `EXTENSION-COMPUTE`, `EXTENSION-SUBSCRIPTION`, `EXTENSION-INBOX`,
 `EXTENSION-HISTORY` and `EXTENSION-SIGNALING`, and of `GUIDE-EXTENSION-DEVELOPMENT`, `GUIDE-ATTESTATION`, `GUIDE-IDENTITY` and `GUIDE-QUORUM`. They follow
 core `PROPOSAL-POST-0.8.3.30-C-A-SIGNATURE-MEANS-WHAT-ITS-MATH-SAYS-AND-THE-INVARIANT-POINTER-IS-WHERE-YOU-LOOK`.
-**Status:** **DRAFT 16, 2026-11-04.** DRAFT 16 judges a quorum's revocation of an identity cert by the reader's own anchor (item 56), ends an applied recovery's target as a holder of its function (item 57), lets the reader's own quorum alone decide for the handles it certified (item 58), applies a retirement against a dead entry and states `process_attestation`'s request (item 59), and defines *handle-bearing* (item 60) (amendment log). **DRAFT 16 is the last draft that adds items** (§3). DRAFT 15 makes a recovery pass both the current set and the cached anchor (item 49), makes a revoked publish no head and a revoked anchor dead (item 50), checks the path a move leaves (item 51), answers a statement that does not verify with `400 attestation_not_verified` (item 52), adds `configure`'s `404 quorum_not_found` (item 53), requires the handle's own signature to seed an anchor (item 54), and judges a lifecycle event by the reader's own anchor (item 55) (amendment log). DRAFT 14 makes a publish verify only in a chain anchored at the reader's current
+**Status:** **FOLDED 2026-11-06, with core `ENTITY-CORE-PROTOCOL` `0.8.3.31`** (amendment log: what was made at the fold). Built at the three reference implementations, whose shared gate exits 0 at every seat; the core half is measured `942 · 0F` at the conformance anchor. **Was:** **DRAFT 18, 2026-11-05.** DRAFT 18 adds no item. It makes two readings explicit that three builds of DRAFT 17 asked for: a rotation's entitled signers are every signer its own rules require (§0), and a rotation is stored at the tier of the `identity-cert` its targets end at (item 60). §3's §9.2 entry is answered outside this companion (amendment log). DRAFT 17 adds no item. It answers five readings that three builds of DRAFT 16 asked for: an invoked `process_attestation` unbinds nothing (item 59), a local create's phase 1 includes the chain walk and gates every side effect (item 52), item 58 orders the anchors and removes none, a recovery leaves §9.2's set as it was (item 57), and an internal controller's cost at a contact is stated (item 55). It names the rows that are driven across two peers (§4) (amendment log). DRAFT 16 judges a quorum's revocation of an identity cert by the reader's own anchor (item 56), ends an applied recovery's target as a holder of its function (item 57), lets the reader's own quorum alone decide for the handles it certified (item 58), applies a retirement against a dead entry and states `process_attestation`'s request (item 59), and defines *handle-bearing* (item 60) (amendment log). **DRAFT 16 is the last draft that adds items** (§3). DRAFT 15 makes a recovery pass both the current set and the cached anchor (item 49), makes a revoked publish no head and a revoked anchor dead (item 50), checks the path a move leaves (item 51), answers a statement that does not verify with `400 attestation_not_verified` (item 52), adds `configure`'s `404 quorum_not_found` (item 53), requires the handle's own signature to seed an anchor (item 54), and judges a lifecycle event by the reader's own anchor (item 55) (amendment log). DRAFT 14 makes a publish verify only in a chain anchored at the reader's current
 set, whose own signatures it carries, and makes two heads a fork (item 41). It also says what a QUORUM operation names
 (item 44) and in whose frame a derived path is checked (item 45), binds a cached anchor to its handle's quorum and
 moves it only along its chain (item 46), gives QUORUM and IDENTITY their code tables (item 47), and admits bind-then-keep
@@ -85,6 +85,7 @@ this block's own phrase); not terms of the spec.
 entry and the trust it anchors (IDENTITY §9.4); what an operation's `resource` names; the text as folded; not terms
 of the spec.
 **Term:** publish naming, revoked publish, derived path, signature carried, changes nothing, existential — plain words: a `quorum-publish` whose fields name a set; one its quorum has revoked (item 33); a path a handler computes for a caller (core §6.8 row 1); a signature in a request's `included`; the phrase itself; and *existential*, a walk that accepts any chain it finds (item 16); not terms of the spec.
+**Term:** next revision, contact holds, contacts entry, invoked unbinds, item rules — plain words: an extension's following version; what a contact's peer stores; a `contacts/{hex(h)}` entry (IDENTITY §9.4); item 59's DRAFT 17 bullet; and what an item rules; not terms of the spec.
 **Kind**: proposal · **Authority**: non-binding until folded · **Governed-by**: `SPECIFICATION-FORMAT.md`
 **Audience**: implementers and authors of any extension that reads, stores or relies on a signature.
 
@@ -124,7 +125,10 @@ So there is one rule, and every item below applies it rather than restating it:
 > signers. **The entitled signers are the set in effect for the statement**: for an attestation, its `attesting`
 > party; when that party is a quorum, the signer set the quorum's specification says validates this statement, which
 > for a superseding `quorum-publish` is the **previous** publish's `properties.signers` (`EXTENSION-QUORUM` §3.3), not
-> the current set.
+> the current set. **For a rotation, the entitled signers are every signer its own rules require:** both keys of an
+> `identity-rotation-handoff`, and for an `identity-rotation-recovery` the current set, the signers of the cached
+> publish it is also judged by (item 49), and its `attested` key (item 54). A signer whose signature a rule requires is
+> entitled; a keeper that keeps fewer leaves the statement unable to pass by sync at all.
 
 ## §1 Why the creating operation chooses what is kept, and the core does not
 
@@ -295,8 +299,9 @@ target is held, so the extension's lifetime for a target is its signature's life
     counts a revocation only if it is **verified as its `attesting` party's statement** (ATTESTATION's default
     `admissible`, which is K-of-N under QUORUM §4.1 when that party is a quorum, by item 26) **and**
     `identity_is_authorized_revoker` holds. A revocation is not an identity kind, so steps 1 and 4 do not apply to it,
-    and identity adds no topology for it: the authorized revoker is the quorum at the root of the chain, which signs
-    K-of-N as its own `attesting`. Step 5's walk passes identity's `admissible`, so the walk can only traverse links
+    and identity adds no topology for it: the authorized revoker of an `identity-cert` is the reader's own anchor for
+    the target (item 56), which signs K-of-N as its own `attesting`. *(Amended at the fold: this sentence named the
+    quorum at the root of the chain, which item 56 withdraws.)* Step 5's walk passes identity's `admissible`, so the walk can only traverse links
     identity would accept. **The
     case it closes:** step 3 today accepts a live revocation whose signature nobody checks, from a revoker named by a
     field.
@@ -819,6 +824,15 @@ implementations' builds of DRAFT 14).
     A distinct code for *"no cached publish"* would tell a caller whether a contact holds an anchor for a handle, and
     nothing a caller does differs between the two. On the local-create path the `400` does not change §6.3's rule: the
     binding stays, and the caller re-submits or rolls back.
+    - **Phase 1 on a local create is `identity_verify_cert` in full**, step 5's chain walk included, **and no side
+      effect of the operation runs until it passes**: no capability is issued or revoked and no cache entry moves.
+      A create's side effects include grants, so a cert whose chain does not reach the quorum must not cause one.
+      Checking only the statement's own signature would let it. A later refusal can withdraw an effect that grants,
+      but nothing undoes a revocation, so no side effect is deferred past phase 1. The order in which an identity's
+      certs are written stays free, because the binding is kept: a cert written before the cert above it answers
+      `400`, and once that cert is held, `process_attestation` on its path answers `200` (item 59).
+      `EXTENSION-ATTESTATION` §6.1's *"does NOT validate"* describes ATTESTATION's own create. IDENTITY's operation
+      keeps the binding as §6.1 does, and answers the verdict.
 53. **Item 47's IDENTITY table gains one row, and four of its readings are confirmed** `[MUST]`.
     - **`404 quorum_not_found`**: `:configure` whose `trusts_quorum` resolves to no `system/quorum` entity. It is
       QUORUM §6.6's spelling for the same condition, and core §3.3's 404 row gives a handler-internal absence the
@@ -856,7 +870,10 @@ implementations' builds of DRAFT 14).
       - **Nothing else moves an entry between handles.** A successor naming a different `published_handle` replaces
         the entry for h only, along the chain.
     - **Who keeps it.** The publishing side carries h's signature with the publish, and a seeding contact keeps it
-      (item 22), as for the quorum's own signatures.
+      (item 22), as for the quorum's own signatures. The condition is evaluated when the publish arrives. A signature
+      by h that arrives alone, after its publish is bound, seeds nothing under this item. That fails closed: there is
+      no entry, so §9.4 refuses every recovery, and nothing is granted. A reader that also evaluates the condition when
+      such a signature is kept is conformant, because it evaluates the same condition (§3).
     - **The cost.** The handle key signs each first publish, and a recovery's new key signs the recovery (§13.1
       step 4, §13.2 and §13.5 gain one signature each; the key is in hand at both). An attacker who already holds h's key can seed an empty
       entry, which is the compromise §9.6 describes. Recovery exists for the contacts seeded before it.
@@ -880,7 +897,12 @@ implementations' builds of DRAFT 14).
         cannot choose the entry.
       - **A reader with no anchor for the identity does not apply it.** A cert issued below a sub-controller (§4.2b)
         has no entry at a contact, so its retirement does not reach contacts. That identity retires the issuing link
-        at the handle instead. This is a cost, stated so it is not mistaken for a guarantee.
+        at the handle instead. This is a cost, stated so it is not mistaken for a guarantee. The same holds for an
+        `internal` controller (item 60) and for a cert it issues. In the four-key shape this costs a contact nothing:
+        the agent certs a contact holds are signed by the identifier (§7.2), whose entry the contact has, and nothing
+        a contact holds chains through the internal controller. A cert that an internal controller signs and a
+        contact holds is retired at its issuing link, as for a sub-controller. At the identity's agents an internal
+        controller is retired by `trusts_quorum` (item 58).
     - **The target's handle.** A recovery's `old_handle` MUST equal `target_cert`'s `attested`, the key that now
       holds the function. After a handoff that key is the handoff's `attested`, so a handoff of a handoff and a
       recovery of a handoff both bind.
@@ -900,7 +922,7 @@ implementations' builds of DRAFT 14).
       ends every agent cert of C at Q′, and Q′'s revocation of each one counts at every reader it reaches.
     - **The rule.** A revocation of an `identity-cert` by quorum R counts only where item 55's anchor for the target is
       R: `trusts_quorum` at the identity's agents, and at a contact the entry named by the target (item 60). It
-      verifies K-of-N over `current_signer_set` of R at the reader's `as_of`, as a retirement does (items 26 and 49).
+      verifies K-of-N over `current_signer_set` of R at the reader's `as_of`, as a recovery does (item 49) and a retirement does (item 55), K-of-N under item 26.
       It enters through identity's `admissible` (item 18), so `is_attestation_live` counts only such a revocation.
       **`identity_is_authorized_revoker`'s chain walk is withdrawn.** A reader with no anchor for the identity does not
       count it, which is item 55's stated cost.
@@ -919,6 +941,10 @@ implementations' builds of DRAFT 14).
       a handoff of that) loses its chain with it, so the order in which a handoff and the recovery arrive changes
       nothing. **The recovery itself keeps the function** it inherits from the target (§4.3): the function is read from
       the target's properties, never from its liveness.
+    - **§9.2's set is not one of these readers.** The readers above confer authority, and item 57 ends what the target
+      confers. §9.2's set of live controllers is used to refuse: a key in it may not sign under `public/`. Removing a
+      recovered target from it would let the compromised key sign where the identity's live controllers may not, so
+      a recovery does not remove its target from §9.2's set.
     - **The cost.** The compromised key's agent certs stop verifying with it, as §9.5 already says of a retirement.
       The new key issues them again.
     - **Not closed here:** a contact that attributes an agent cert to an identity by the chain's root, where an
@@ -930,6 +956,10 @@ implementations' builds of DRAFT 14).
       alone. **No contacts entry is consulted for it.** The cert is found by a named lookup, Q's attestations whose
       `attested` is the handle, never by a walk. A contacts entry decides only for a handle the reader's own quorum
       has not certified.
+    - **Item 58 orders the anchors and removes none.** At the identity's agents the anchor is `trusts_quorum` (item
+      55), whatever the named handle is. A top-level cert's named handle, when the cert is not handle-bearing, is its
+      `attesting`, the quorum itself. No contacts entry is keyed by a quorum, so `trusts_quorum` decides. A top-level
+      `internal` controller is therefore retired at its own agents by Q.
     - **Why the entry cannot come first.** Only h's signature seeds an entry (item 54), and recovery exists for the case
       where h's key is stolen. A thief who holds h signs a publish by its own quorum Q′, every agent of the identity
       that holds no entry for h seeds one naming Q′, and the entry then refuses Q's recovery and admits Q′'s at the
@@ -946,6 +976,12 @@ implementations' builds of DRAFT 14).
       stored path"*), the attestation is the entity bound there, and its params carry nothing. An unbound path is `404
       attestation_not_found` (item 53). A params field naming the attestation is not part of the request, and is
       ignored as any unknown field is.
+    - **An invoked `process_attestation` unbinds nothing.** §6.3 phase 2a's fail-closed unbind is scoped to a binding
+      that a sync or other non-local path produces. A path a caller names is already bound, by an arrival that passed
+      phase 1 or by a local create that item 52 keeps. A statement there that does not verify answers `400
+      attestation_not_verified` and stays bound, as a local create does. Otherwise a caller granted the operation
+      deletes an attestation whose signatures or quorum update have not arrived yet (item 49's window). Removing a
+      binding is a write the operation's grant does not give.
 60. **`EXTENSION-IDENTITY` §4.2: *handle-bearing* is one line** `[MUST]`. Item 55's retirement rule names an entry
     by it, and §4.2's table and its four-key worked example disagree.
     - **The definition.** An `identity-cert` is handle-bearing iff it is `function=identifier`, or `function=controller`
@@ -953,6 +989,10 @@ implementations' builds of DRAFT 14).
       not sub-controller chains end at it. The table's internal row loses *"OR `function=controller` sub-controller
       chains terminate here"*, and now agrees with the four-key example. A rotation (handoff or recovery) is
       handle-bearing iff its `target_cert` is.
+    - **Where a rotation is stored.** An event whose `target_cert` is itself a rotation has no `mode` of its own, so §5.3's
+      `same_tier_path` follows `target_cert` until it reaches an `identity-cert`, and that cert's bound tier is the
+      event's. A handoff of a handoff, and a retirement, revocation or recovery of one, is stored at the tier of the cert
+      the rotations began from. Content hashes cannot form a cycle, so the walk ends.
     - **Why by path and not by function.** In the four-key shape the controller manages the identity and the identifier
       is what contacts hold. An entry is keyed by what contacts hold, so a retirement of an internal controller names
       the entry for its `attesting` identifier, the one a contact has.
@@ -1039,6 +1079,21 @@ C. The items below are the first.
   can deny its quorum, though it can no longer take it. Recovery needs an input this text does not have: a
   pre-committed next set, a witness, or a recovery authority outside the chain. That belongs to the same lifecycle
   proposal.
+- **IDENTITY's `revoke_attestation` request and its revoker** (pre-existing; made load-bearing by item 52). §6's
+  table and §13.4 name the target by its stored path, and §13.4 has the controller key alone revoke an agent cert. That
+  is a self-revocation (ATTESTATION §4.3), which item 56 keeps. Implementations read the target from params, and
+  author either every revocation under the reader's anchor quorum or the anchor's first and the self-revocation
+  second. Under item 52 the caller signs the hash the operation authors, so the caller must be able to compute that
+  entity. Which revoker the operation authors, how the caller names it, and a row that compares the authored
+  `revocation_hash` to the hash the caller signed. For IDENTITY's next revision.
+- **An h signature that arrives after its publish** (item 54). Whether seeding is evaluated again when h's signature
+  over a bound publish is kept, as item 46's condition was evaluated in either order. For IDENTITY's next revision.
+- **§9.2 and a retired controller** (pre-existing). **Answered outside this companion**, with §9.2's scope, in
+  `PROPOSAL-THE-IDENTITY-ATTESTATION-QUORUM-REPAIR-SET-AND-THE-UNSPECIFIED-ARRIVAL-PATH` §7: §9.2's set is the
+  controllers whose cert is not handle-bearing (item 60), and a key stays in it after its cert ends. Item 57's
+  bullet holds under that scope.
+- **Rows across two peers for items 56, 59 and 60** (§4). They remove and grant nothing, and are driven in-process
+  until IDENTITY's next revision.
 
 ## §4 What a check set must drive
 
@@ -1261,6 +1316,25 @@ C. The items below are the first.
   attestation_not_found`, with the attestation's hash in params.
 - **Handle-bearing** (item 60). In the four-key shape, Q's retirement of the internal controller → judged against the
   entry for the identifier, and applied at a contact holding that entry naming Q.
+- **An invoked `process_attestation` unbinds nothing** (item 59). A bound attestation whose carried signature is
+  absent, and `process_attestation` invoked on its path → `400 attestation_not_verified`, and it is still bound.
+  **Control:** the same after the signature is kept → `200`.
+- **A rotation's entitled signers, by sync** (§0, items 49 and 54). A recovery of h signed by K of the current set,
+  K of the cached publish's set where the two differ, and its `attested` key, reaching a contact only by sync with its
+  signatures carried → accepted, and the entry moves to the new key. **Control:** the same with the `attested` key's
+  signature not carried → accepted, and the entry does not move. The same for a handoff's two keys.
+- **Where a rotation is stored** (item 60). A recovery whose target is a handoff of a `public` controller cert → bound under
+  `public/cert/`.
+- **Driven across two peers** (items 49, 50, 54 and 58). These rows are satisfied only where the publish reaches
+  the reader by sync from the identity's peer, and the event arrives the same way. A wrong build of one of them hands
+  a handle to a party that does not own it, and an in-process row is the implementation's own reading of the item,
+  so it cannot show that reading is wrong. The rows for items 56, 59's dead entry and 60 are driven in-process (§3).
+
+## Cell disclosure
+
+**Read from:** `entity-core-keystone` `785ef691` `2026-11-06`, `tools/scope-cell-table.py` (146 cells; 12 collapsed; 134 live). The vector column is the table's own source read of check names, not an execution.
+
+**No cell:** the items say how an extension reads, verifies and keeps a signature and judges an attestation, quorum or identity statement. No cell names a signature, a pointer or a verifier. Items 44 and 45 apply the existing path check to a path an extension handler derives; they change which path is checked, not how a scope evaluates it.
 
 ## Amendment log
 
@@ -1407,3 +1481,52 @@ C. The items below are the first.
     request is the stored path.
   - **Item 60.** *Handle-bearing* is defined by function and path, and §4.2's table agrees with its four-key example.
   - **§3** closes this companion's scope and gains how a contact attributes an agent cert. **§4** gains six rows.
+- **DRAFT 17, 2026-11-05.** From three implementations' builds of DRAFTs 15 and 16. Adds no item. Each answer is a
+  reading of an item as written, made explicit.
+  - **Item 59.** An invoked `process_attestation` unbinds nothing. §6.3 phase 2a is for a binding that arrives;
+    otherwise a caller deletes an attestation waiting for its signatures.
+  - **Item 52.** A local create's phase 1 is `identity_verify_cert` in full, and no side effect runs until it passes.
+    Steps 1–4 alone would let a cert whose chain does not reach the quorum cause a grant. ATTESTATION §6.1 is
+    reconciled.
+  - **Item 58.** It orders the anchors and removes none: `trusts_quorum` decides at the agents for a named handle no
+    entry can key, so a top-level `internal` controller is retirable there.
+  - **Item 57.** A recovery does not remove its target from §9.2's confinement set, which refuses rather than confers.
+  - **Item 55.** The cost at a contact is stated for an internal controller. It costs nothing in the four-key shape,
+    because the identifier signs what contacts hold (§7.2).
+  - **Item 54.** Seeding is evaluated when the publish arrives, and a signature arriving alone fails closed.
+  - **§3** gains four entries for IDENTITY's next revision. **§4** gains item 59's row and states which rows are driven
+    across two peers.
+- **DRAFT 18, 2026-11-05.** From three implementations' builds of DRAFT 17. Adds no item.
+  - **§0.** A rotation's entitled signers are named. §0's sentence read as *the `attesting` party*, and a keeper built
+    to it discards the cached publish's signers and the `attested` key's signature, so items 49 and 54 could not be
+    met by sync. The term already said *every signer the type names*; the sentence now says so.
+  - **Item 60.** A rotation is stored at the tier of the cert its targets end at. `same_tier_path` read a `mode` a
+    rotation does not have.
+  - **§3.** The §9.2 entry is answered with §9.2's scope, which the reference implementation found, setting out to
+    build it, contradicts IDENTITY's three-key default. That is a pre-existing IDENTITY hole and goes where §3 sends one; it does not hold this companion.
+  - **§4** gains two rows.
+- **FOLDED 2026-11-06, with core `0.8.3.31`.** Folded at DRAFT 18 with item 18 amended (F206), into `EXTENSION-ATTESTATION` 1.6,
+  `-QUORUM` 1.3, `-IDENTITY` 3.12, `-GROUP` 1.5, `-ENCRYPTION` 1.4, `-REGISTRY` 1.28, `-ROUTE` 1.1, `-RELAY` 1.9,
+  `-NETWORK` 1.19, `-TREE` 4.15, `-SUBSTITUTE` 1.4, `-COMPUTE` 3.36, `-SUBSCRIPTION` 3.21, `-INBOX` 5.12,
+  `-HISTORY` 1.13, `-SIGNALING` 1.3, `-CONTINUATION` 1.30 and `-ROLE` 2.5, and `GUIDE-EXTENSION-DEVELOPMENT`,
+  `GUIDE-GC`, `GUIDE-ATTESTATION`, `GUIDE-QUORUM` and `GUIDE-IDENTITY`. **Made at the fold, and differing from the
+  text above:**
+  - **Item 16, the walk's visited set.** *"A visited set on `content_hash`"* read literally prunes an attestation first
+    reached near `max_depth` and later reachable at a smaller depth, so a chain within the bound can fail. Exploring
+    only the chain being walked fixes that and makes the walk exponential within `max_depth` over a graph any party
+    can bind into. Folded: an attestation is explored again only when a path reaches it at a smaller depth than any
+    earlier one. A node that failed with more steps remaining cannot succeed with fewer, so no chain within the bound
+    is lost, and each attestation is expanded at most `max_depth` times. The walk's order and result are unchanged.
+  - **Item 2, QUORUM's keeper.** *"(`quorum:create`) keeps the signatures of the statement's entitled signers"*: a
+    `system/quorum` entity is unsigned, so `:create` keeps nothing. Folded onto the operations that create a quorum
+    statement, `:update` and `:publish`, as §0 and §2a's *creating operation* already say.
+  - **Item 41, a publish that supersedes something that is not a publish.** Folded: such a publish continues no
+    chain. Without it, the walk could reach `current_signer_set` from inside the verifier, which item 43 says it never
+    does. This is a reading of §3.3's field shape, not a new design.
+  - **Items 20 and 25 reach two specifications the *Proposes* line does not name:** `EXTENSION-CONTINUATION` §3.2
+    step 5 (item 20) and `EXTENSION-ROLE` §5.1 (item 25). Both are folded.
+  - **Item 57's citation of IDENTITY §5.1.1** for a retired cert is folded as §5.4, where that rule lives.
+  - **Not folded, and carried to IDENTITY's revision** (`PROPOSAL-THE-IDENTITY-ATTESTATION-QUORUM-REPAIR-SET-AND-THE-UNSPECIFIED-ARRIVAL-PATH`
+    §8): item 58's *"a live cert by Q"* for a handle reached only through a handoff or a sub-controller's cert;
+    ATTESTATION's generic `:create` cannot learn a non-peer party's entitled signers; GROUP §5.6 still resolves
+    members *"at signature-verification time"*; ENCRYPTION §7.4's `signer` comment still names an identity-cert hash.
