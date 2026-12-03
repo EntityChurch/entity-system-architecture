@@ -5,7 +5,8 @@ build.** It lands as a guide when the files and application conventions fold, an
 that moves a part. *Amendment 1 (2026-11-11) follows `PROPOSAL-APP-CONVENTION-FILES` DRAFT 4: `pull` converges a
 folder's records and its bytes are a second leg; `pull` is one operation a host reaches, not three it assembles; the
 attachment is* versions*, which is `EXTENSION-REVISION`; and a folder's merge rule is the folder's. §12 lists the
-changes.*
+changes. Amendment 2 (2026-11-11) follows FILES DRAFT 5: a folder's rule is passed on the `pull`, never written as a
+peer-wide merge config; every version binds a delete. §12a.*
 
 **Proposes:** a new guide, `guides/GUIDE-APPLICATION-COMPOSITION.md` (`Kind`: `subject-guide`). The tier has a guide
 for authoring a convention (`GUIDE-APPLICATION-DEVELOPMENT`) and one for building an extension
@@ -152,13 +153,15 @@ version entries and their root trie nodes; the pull's `fetch-entities` rounds de
   device's choice, and a host never reports a pull's success as the folder being on this device (FILES F-14).
 
 **Deletes and conflicts are already specified.** A delete is a version binding the canonical deletion marker; mere
-absence is not deletion (`EXTENSION-REVISION` §4.4.4). Delete against edit is the `deletion_resolution`, and
-edit against edit the merge strategy, both set by `merge-config` (§2.3, §4.4.18). A deleted file is recoverable from
+absence is not deletion (`EXTENSION-REVISION` §4.4.4), and every version binds it, made by `commit` or by auto-version
+(§6.1). Delete against edit is the `deletion_resolution`, and edit against edit the merge strategy (§2.3). For a
+folder, both are passed on the `pull` itself (§4.4.8, 3.17 H-7): a `merge-config` (§4.4.18) is peer-wide and cannot
+name one folder. A deleted file is recoverable from
 any version kept before the delete (`checkout`, `revert`).
 
 **The merge rule is the folder's, not each device's.** A folder on one person's several devices has several writers
 and must converge, so it is a `shared` subject, and a shared subject's rule belongs to the subject (`PROPOSAL-KEEPING-A-COPY-CURRENT-IS-ONE-MECHANISM-AND-THE-ABSENCE-IT-MUST-EXPLAIN-IS-WHAT-SHAPES-IT`
-§6.5, §6.5.2). The folder record carries it, each host sets its `merge-config` from it, and a merge applies it only
+§6.5, §6.5.2). The folder record carries it, each host passes it on the `pull`, and a merge applies it only
 when both sides carry the same rule (FILES F-13).
 
 **A share grants what its policy entries grant, and following versions is a separate grant.** Reading a folder is `system/tree`
@@ -233,7 +236,7 @@ The scenarios are the tier's acceptance test. Each one is done when two independ
 | **S1** | connects two of their machines, over any transport | `EXTENSION-DISCOVERY` §2 (candidate, decision, grant), §5.5 (rendezvous) · `EXTENSION-SIGNALING` §3–§4 · `EXTENSION-NETWORK` §4, §6.5 (transport profiles) · `EXTENSION-RELAY` §4 · core capabilities V7 §6.2, connection `authenticate` · `EXTENSION-IDENTITY` §4.2, §11.3 | discovery's browser-side backends are still being found by building |
 | **S2** | keeps a folder the same on both | FILES F-1, F-11, F-13, F-14 · the authority axis: a folder on several devices is `shared` (DX §6.5.2) · `EXTENSION-REVISION` `config` §4.4.17, `pull` §4.4.8 · standing: `EXTENSION-SUBSCRIPTION` + `EXTENSION-INBOX` + `EXTENSION-CONTINUATION` (REVISION §6.3) · `EXTENSION-CONTENT` §2 | auto-version and follow on one prefix at once (FILES Q7) |
 | **S3** | edits on one, continues on the other | S2 · a write through the host↔app contract (§5) | the contract's normative text |
-| **S4** | deletes on one; gone on the other, recoverable | `EXTENSION-REVISION` §4.4.4 (marker), §2.3 `deletion_resolution`, §4.4.18 `merge-config`, `checkout` / `revert` · FILES F-13 | a retention bound (H-1 keeps every byte a kept version names; how long a version is kept is not specified) |
+| **S4** | deletes on one; gone on the other, recoverable | `EXTENSION-REVISION` §4.4.4 (marker), §2.3 `deletion_resolution`, §4.4.8 `pull` with the per-call rule (3.17 H-7), `checkout` / `revert` · FILES F-13 | a retention bound (H-1 keeps every byte a kept version names; how long a version is kept is not specified) |
 | **S5** | asks an app what a file looked like yesterday | `EXTENSION-REVISION` `log`, `checkout` · for *yesterday*: `EXTENSION-HISTORY` `query`, a separate audit each peer keeps for itself · `EXTENSION-CLOCK` | a *versions* verb in the contract; a version entry carries no time, so *yesterday* comes from HISTORY, which each peer keeps for itself |
 | **S6** | edits the same file on both while apart; both survive | FILES F-13 (the folder's rule; `three-way`, `keep-both`, `manual`) · the authority axis (DX §6.5) · `EXTENSION-REVISION` §2.3, §2.2 conflict entity, `resolve` §4.4.5 | whether keep-both is the files default (FILES Q6) |
 | **S7** | takes another person's app and runs it on their files | APPLICATION release, catalog, adoption · `EXTENSION-TREE` §3.3a (signed published root) · `EXTENSION-CONTENT` §6.4 · `EXTENSION-REGISTRY` (names) · §5's contract | app grants as capabilities (Q17); a publisher who is a person rather than one device |
@@ -306,3 +309,13 @@ A map that is not checked goes stale and keeps being believed. Three checks keep
   is used for itself: S5's *yesterday*, as a separate audit.
 - **S2:** the alternative road *"or `fetch` + `fetch-entities` + `merge`"* is removed; S2 and S6 cite the authority
   axis. S6's strategies are FILES F-13's.
+
+## §12a Amendment 2 — 2026-11-11
+
+Follows `PROPOSAL-APP-CONVENTION-FILES` DRAFT 5.
+
+- **§4 deletes and conflicts:** a folder's `strategy` and `deletion_resolution` are passed on the `pull`
+  (`EXTENSION-REVISION` §4.4.8, the 3.17 draft's H-7), not set by `merge-config`, which is peer-wide. Every version
+  binds a delete, by `commit` and by auto-version alike.
+- **§4 the merge rule:** *each host sets its `merge-config` from it* becomes *each host passes it on the `pull`*.
+- **§7 S4:** the row rests on `pull`'s per-call rule, not on `merge-config`.

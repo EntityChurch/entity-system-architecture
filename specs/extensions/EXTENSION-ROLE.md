@@ -1,6 +1,6 @@
 # Role Extension — Normative Specification
 
-**Version**: 2.8
+**Version**: 2.9
 **Status**: Draft
 **Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.32+)
 **Optional**: EXTENSION-SUBSCRIPTION.md (v3.10+) — reactive grant lifecycle
@@ -78,8 +78,9 @@ kind-ownership table (`EXTENSION-ATTESTATION.md` §3.2) — role authority is ca
 > **Known in this document:**
 > - a capability assigned to an IDENTITY handle cannot be exercised by that identity's agents, because the core requires the grantee to be the request's author (§1.5 RI2; `ENTITY-CORE-PROTOCOL.md` §5.2)
 > - revoking an IDENTITY controller does not reach role-derived capabilities (§5.1)
-> - excluding a delegate does not revoke a delegation stored at the delegate's own peer (§5.6, §6.5)
-> - §5.3 and §9.1 say a role-derived token's `parent` is the issuing handler's grant; §5.1 says it is `null`
+> - excluding a delegate does not revoke a delegation the delegator's peer minted, because the peer that verifies it holds no marker for it (§5.6, §6.5)
+> - the default delivery mechanism names a subtree that no lifecycle operation changes, so a role-derived capability has no specified path to its grantee (§5.5)
+> - revoking the capability an assigner presented does not reach the role-derived capabilities it caused (§5.1; `ENTITY-CORE-PROTOCOL.md` §6.2 *Mints at a caller's request*, rule 3)
 
 ## 1. Overview
 
@@ -128,7 +129,7 @@ The startup-time L0 path (§4.5, IA13) is the only path that legitimately writes
 
 ### 1.3a Framing clarifications
 
-Three architectural rules are absolute across the system; v1.5 violated them in places, which is what produced most of the spec drift the v1.6 batch fixes. These rules are explicit in v1.6 so future spec changes can be checked against them.
+Three architectural rules are absolute across the system. They are stated here so future spec changes can be checked against them.
 
 #### 1.3a.1 Encoding rule — Base58 PeerID has exactly one home
 
@@ -141,7 +142,7 @@ Three architectural rules are absolute across the system; v1.5 violated them in 
 
 In role v1.6, all `{peer_id}` segments under `system/role/.../` and `system/capability/grants/role-derived/.../` use lowercase hex of the assignee's `system/hash`, **derived under the ECFv1-SHA-256 floor regardless of any peer's home format**.
 
-> **The "content_hash of their `system/peer` entity" gloss is retired `[RULED 2026-08-10]`.** This section asserted two properties that cannot both hold: that `{peer_id_hex}` *is* the assignee's stored entity hash, and that **every** peer can construct it for **every other** peer. A home-format derivation makes the second false — peers A and B compute different `{peer_id_hex}` for the same third peer C, and their role assignments never meet, silently. **`{peer_id_hex}` is the floor-format identity hash**; it *coincides* with the stored `content_hash` exactly when that peer is SHA-256-home, and that coincidence is what made the contradiction invisible. A home format is not discoverable from a peer-id, so the constructing peer could never have known which to use. See `SPECIFICATION-FORMAT.md` §8.4.6 for the general rule; `IDENTITY` §5 and `QUORUM` §7 inherit it. Template-variable `{peer_id}` substitutes to the same form. Base58 PeerID does NOT appear in role-extension paths, body fields, or template substitutions. (v1.5 §3.2 told impls to use Base58 for non-root segments — that contradicted V7's universal-root-only rule; v1.6 corrects.)
+> **The "content_hash of their `system/peer` entity" gloss is retired.** This section asserted two properties that cannot both hold: that `{peer_id_hex}` *is* the assignee's stored entity hash, and that **every** peer can construct it for **every other** peer. A home-format derivation makes the second false — peers A and B compute different `{peer_id_hex}` for the same third peer C, and their role assignments never meet, silently. **`{peer_id_hex}` is the floor-format identity hash**; it *coincides* with the stored `content_hash` exactly when that peer is SHA-256-home, and that coincidence is what made the contradiction invisible. A home format is not discoverable from a peer-id, so the constructing peer could never have known which to use. See `SPECIFICATION-FORMAT.md` §8.4.6 for the general rule; `IDENTITY` §5 and `QUORUM` §7 inherit it. Template-variable `{peer_id}` substitutes to the same form. Base58 PeerID does NOT appear in role-extension paths, body fields, or template substitutions.
 
 #### 1.3a.2 No-kernel-rejection rule — capabilities govern writes
 
@@ -275,7 +276,7 @@ system/role/exclusion := {
 
 Stored at: `system/role/{context}/excluded/{peer_id_hex}` where `{peer_id_hex}` is lowercase hex of the excluded peer's `system/hash`, per §1.3a.1 / §3.1.
 
-The excluded peer's identity is fully determined by the path segment; **no body `peer_id` field is needed**. (Earlier drafts had a `peer_id: system/hash` body field; it was redundant with the path and induced divergent encoding across implementations during the v1.5 drift period — Python, Go, and Rust each invented a different representation. Removing the field eliminates the redundancy.)
+The excluded peer's identity is fully determined by the path segment; **no body `peer_id` field is needed**, and a second home for the same fact would be one an implementation could encode differently.
 
 An exclusion entity indicates that the identified peer SHOULD be denied access to resources within this context, regardless of any capability tokens the peer holds. The exclusion does not revoke tokens directly — it adds a context-level denial; the layer-1 sweep (§6.1) revokes the role-derived caps as a cascade.
 
@@ -352,7 +353,7 @@ Context names SHOULD use lowercase alphanumeric characters and hyphens. Forward 
 
 **Reserved role names (per R10).** The role names `assignment`, `excluded`, and `derived-tokens` are RESERVED and MUST be rejected by the `system/role:define` handler with **400 `reserved_role_name`**. These names collide with the namespace they share — `system/role/{context}/assignment/...`, `system/role/{context}/excluded/...`, and `system/role/{context}/derived-tokens/...` are dedicated subtrees for assignment, exclusion, and linkage entities respectively (per §2.3, §2.4, §3.1), so a role definition under any of those names would create a path collision. Any other role name is permitted. (This is handler-side parameter validation on `:define`, not a kernel-level write rejection — see §1.3a.2 for the no-kernel-rejection framing.)
 
-**Peer ID encoding in path templates (normative).** The `{peer_id}` substitution in template strings (e.g., for grant scopes inside role-definition `resources` / `handlers` patterns) substitutes to the **lowercase hex of the assignee's `system/hash`** — the same encoding used for non-root path segments per §3.1. The `{context}` substitution is the literal context-path segment as it appears in the role's location. Base58 PeerID is NOT used in role-extension templates or path segments. (v1.5 §3.2 incorrectly told impls to use Base58 for non-root segments; v1.6 corrects per V7's universal-root-only rule — see §1.3a.1.)
+**Peer ID encoding in path templates (normative).** The `{peer_id}` substitution in template strings (e.g., for grant scopes inside role-definition `resources` / `handlers` patterns) substitutes to the **lowercase hex of the assignee's `system/hash`** — the same encoding used for non-root path segments per §3.1. The `{context}` substitution is the literal context-path segment as it appears in the role's location. Base58 PeerID is NOT used in role-extension templates or path segments (§1.3a.1).
 
 **Closed-namespace ownership (normative).** The `system/role/...` subtree is owned by EXTENSION-ROLE. Role definitions, assignments, exclusions, and derived-token linkages bind under their respective documented paths within this subtree. Other extensions MUST NOT bind paths inside `system/role/...`. Extensions consuming role state (audit, notification, query indexes, etc.) MUST use their own top-level namespace, not nest under `system/role/{context}/`. Mirrors the closed-namespace invariant in `EXTENSION-ATTESTATION.md` §7 and `EXTENSION-QUORUM.md` §3.4.
 
@@ -615,7 +616,7 @@ handle_assign(ctx, params):
   ; Synthetic-cap construction (per SI-29 / §5.3 item 4). is_attenuated
   ; expects two capabilities (with .data.grants and .data.expires_at);
   ; derived_grants is a grant-list. The synthetic cap MUST be constructed
-  ; with expires_at = MIN(parent.expires_at, role.ttl, caller_cap.expires_at)
+  ; with expires_at = MIN(handler_grant.expires_at, role.ttl, caller_cap.expires_at)
   ; over the defined values (omit absent values from the minimum) so V7
   ; §5.6's nil-vs-finite rule does not spuriously fail when the caller has
   ; finite expiry and the synthetic cap would otherwise be null-expires.
@@ -692,7 +693,7 @@ Startup-time role assignments occur before the role handler is registered. They 
 
 Startup-time derivation is distinct from runtime derivation:
 
-- **Runtime derivation** (post-startup): dispatches to `system/role:assign` with a caller capability. RL2 enforces. Token's `parent` is the role handler's grant.
+- **Runtime derivation** (post-startup): dispatches to `system/role:assign` with a caller capability. RL2 enforces. Token's `parent: null`; granter is the local peer (§5.1).
 - **Startup-time derivation** (initial peer setup): pre-handler-registration; the peer-owner's L0 direct-store API provisions root caps directly. No RL2 (no caller cap). Token's `parent: null`. Granter is the local peer.
 
 Implementations MUST distinguish startup-time from runtime derivation. **Startup-time derivation MUST be callable only via the SDK's L0 direct-store API (peer-owner authority); runtime code paths MUST NOT invoke L0 derivation (per IA13).** The L0 API surface is for SDK-managed startup-time setup only; post-startup, all derivation is dispatched through `system/role:assign`. Leaving an L0 callable code path open at runtime is a soft privilege escalation surface (RL2 is bypassed by construction on the L0 path).
@@ -703,7 +704,7 @@ Implementations MUST distinguish startup-time from runtime derivation. **Startup
 
 This applies symmetrically to identity startup-time setup from `EXTENSION-IDENTITY.md §5.10`: the identity handler's `configure` operation is also called via L0 during startup. Same mechanism, different operation. (EXTENSION-IDENTITY currently uses "bootstrap" terminology for this same concept; a cross-extension terminology sweep is queued as a follow-up — not in v1.6 scope.)
 
-**Conformance test vector (linguistic-only enforcement, per SI-12).** Implementations MUST include a test vector demonstrating that calling the L0 derivation entry point AFTER `peer.handlers.register(...)` raises an implementation-specific exception (Python: `RuntimeError`; Go: panic or wrapped error; Rust: `Result::Err`). The exact exception type is implementation-defined; the observable behavior is "post-registration L0 invocation fails fast and does not produce a cap." Static-analysis enforcement (lints, lifetime annotations) is permitted as additional defense-in-depth but does not replace the runtime check.
+**Conformance test vector (linguistic-only enforcement, per SI-12).** Implementations MUST include a test vector demonstrating that calling the L0 derivation entry point AFTER `peer.handlers.register(...)` fails with an implementation-defined error. The error's form is implementation-defined; the observable behavior is "post-registration L0 invocation fails fast and does not produce a cap." Static-analysis enforcement (lints, lifetime annotations) is permitted as additional defense-in-depth but does not replace the runtime check.
 
 **L0 boundary semantics for general tree access (per PR-4; v2.0).** L0 access remains available to peer-owner code throughout the peer's lifetime, not just at startup. Peer-owner code holding the peer object can read or write the entity tree directly without role enforcement, exclusion enforcement, or capability checking. **This is intentional** — the peer process IS the trust boundary; role and exclusion are L1+ dispatched concerns; L0 is explicitly out of scope for both. The startup-time L0 derivation hardening described above (closing the L0 derivation entry point post-handler-registration) is specifically about role-derivation entry points, not about L0 tree access in general. Any code holding a peer object can bypass role enforcement by going through L0 directly; this is the deployment's trust assumption about its own process boundary.
 
@@ -843,7 +844,7 @@ Implementations that previously used `0x00 || SHA256(public_key)` as `grantee` (
 
 **Linkage entity (normative, per §2.4 + SI-5).** After issuing the cap, the handler MUST write a linkage entity at `system/role/{context}/derived-tokens/{peer_id_hex}/{role_name}` referencing the cap's content hash and the issuance timestamp. This is the bookkeeping that makes `unassign`, `re-derive`, and the exclusion sweep able to locate role-derived caps by (peer, role, context) tuple.
 
-**RL2 fail-closed (per IA10).** If the handler's capability does not cover any grant entry in the role definition, the assign MUST fail with **403 `scope_exceeds_authority`** (RL2 — see §4.3 Step 5; the core's code for a mint at a caller's request, `ENTITY-CORE-PROTOCOL.md` §6.2). Partial tokens are not minted. This reconciles §5.1 with §4.3: the v1.3 prose said "the entry MUST be omitted from the derived token," which contradicted §4.3's fail-closed framing and silently produced partial tokens that a low-authority caller didn't request. Fail-closed surfaces the authority gap to the caller rather than minting a token of unexpectedly narrow scope.
+**RL2 fail-closed (per IA10).** If the caller's capability does not cover any grant entry in the role definition, the assign MUST fail with **403 `scope_exceeds_authority`** (RL2 — see §4.3 Step 5; the core's code for a mint at a caller's request, `ENTITY-CORE-PROTOCOL.md` §6.2). Partial tokens are not minted. This reconciles §5.1 with §4.3: the v1.3 prose said "the entry MUST be omitted from the derived token," which contradicted §4.3's fail-closed framing and silently produced partial tokens that a low-authority caller didn't request. Fail-closed surfaces the authority gap to the caller rather than minting a token of unexpectedly narrow scope.
 
 ### 5.2 Template Resolution
 
@@ -872,18 +873,18 @@ Templates substitute into `handlers` and `resources` dimensions only (not `peers
 
 The derived capability token inherits lifetime constraints from:
 
-1. **The parent capability's expiry.** The derived token's `expires_at` MUST NOT exceed the parent's `expires_at` (core §5.6). The cap-chain `parent` of a role-derived token is the issuing handler's own grant (per §5.1), not the caller's capability — items 1 and 4 are distinct sources.
+1. **The issuing handler's own grant's expiry.** The derived token's `expires_at` MUST NOT exceed the `expires_at` of the role handler's own grant (§5.1's `MIN_DEFINED`). **This is a lifetime bound, not a chain link:** a role-derived token is a root, `parent: null` (§5.1), and the authority it is minted under is the caller's capability (item 4, RL2). Items 1 and 4 are distinct sources.
 2. **The handler's policy.** The issuing handler MAY set a shorter `expires_at` based on its own policy (e.g., group policy timeout, refresh cycle).
 3. **The role definition's metadata.** If the role definition includes a `ttl` in its metadata, the handler SHOULD use it as the default lifetime.
-4. **The caller capability's expiry (implicit upper bound, per SI-29).** RL2's `is_attenuated` check (§4.3 step 5) treats the caller capability as the structural parent of the synthetic cap built from `derived_grants`. Per ENTITY-CORE-PROTOCOL.md §5.6's nil-vs-finite rule (line 2047), if the caller cap has finite `expires_at` and the synthetic cap has `expires_at: null`, `is_attenuated` returns `false` and the assign fails 403 `scope_exceeds_authority`. Implementations MUST construct the synthetic cap such that this check passes when the caller's authority covers the role's grants — the conventional construction is `expires_at = MIN(parent.expires_at, role.ttl, caller_capability.expires_at)` taking only the defined values into the minimum (omit absent values from the minimum; result is `null` only if all three are absent).
+4. **The caller capability's expiry (implicit upper bound, per SI-29).** RL2's `is_attenuated` check (§4.3 step 5) treats the caller capability as the structural parent of the synthetic cap built from `derived_grants`. Per ENTITY-CORE-PROTOCOL.md §5.6's nil-vs-finite rule (line 2047), if the caller cap has finite `expires_at` and the synthetic cap has `expires_at: null`, `is_attenuated` returns `false` and the assign fails 403 `scope_exceeds_authority`. Implementations MUST construct the synthetic cap such that this check passes when the caller's authority covers the role's grants — the conventional construction is `expires_at = MIN(handler_grant.expires_at, role.ttl, caller_capability.expires_at)` taking only the defined values into the minimum (omit absent values from the minimum; result is `null` only if all three are absent).
 
-> **`role.ttl` is a duration, and an unrepresentable one is DROPPED — never saturated (normative).** This construction is `ENTITY-CORE-PROTOCOL.md` §5.6's shared `MIN_DEFINED`, so its rules bind here: `parent.expires_at` and `caller_capability.expires_at` are **absolute** timestamps and enter the minimum directly, while `role.ttl` is a **duration** and MUST be converted with `now_ms() +` first. If that conversion is not representable, the term is **absent** from the minimum. An implementation MUST NOT substitute a saturating add: saturation manufactures `expires_at == 2^64 − 1`, which is a finite bound no verifier can tell from a deliberate one, and a role definition carrying a near-maximal `metadata.ttl` with no parent or caller expiry to bind it is exactly the input that reaches it. A cap minted that way is also refused on ingest per §5.6's CAP-6a malformed-temporal-field rule, so the saturating path issues capabilities that conformant verifiers reject.
+> **`role.ttl` is a duration, and an unrepresentable one is DROPPED — never saturated (normative).** This construction is `ENTITY-CORE-PROTOCOL.md` §5.6's shared `MIN_DEFINED`, so its rules bind here: `handler_grant.expires_at` and `caller_capability.expires_at` are **absolute** timestamps and enter the minimum directly, while `role.ttl` is a **duration** and MUST be converted with `now_ms() +` first. If that conversion is not representable, the term is **absent** from the minimum. An implementation MUST NOT substitute a saturating add: saturation manufactures `expires_at == 2^64 − 1`, which is a finite bound no verifier can tell from a deliberate one, and a role definition carrying a near-maximal `metadata.ttl` with no handler-grant or caller expiry to bind it is exactly the input that reaches it. A cap minted that way is also refused on ingest per §5.6's CAP-6a malformed-temporal-field rule, so the saturating path issues capabilities that conformant verifiers reject.
 
-If no explicit lifetime is set, the token inherits the parent capability's lifetime. Handlers SHOULD set explicit lifetimes to enable grant refresh cycles.
+If none of the minimum's terms is defined, the token has no `expires_at`. Handlers SHOULD set explicit lifetimes to enable grant refresh cycles.
 
-**Vacuous parent constraint (normative, per SI-23).** When the parent capability has no `expires_at` (infinite), the "MUST NOT exceed parent's `expires_at`" constraint is vacuous; the child MAY have any `expires_at` (finite or none). This is the natural consequence of "infinity dominates" — no finite child can exceed an infinite parent. Deployments that want to bound infinite-parent children to a default lifetime do so via deployment policy, not via the spec.
+**Vacuous bound (normative, per SI-23).** When a bounding capability (item 1 or 4) has no `expires_at` (infinite), the "MUST NOT exceed its `expires_at`" constraint is vacuous for that term; with every term vacuous the token MAY have any `expires_at` (finite or none). This is the natural consequence of "infinity dominates" — no finite token can exceed an infinite bound. Deployments that want to bound such tokens to a default lifetime do so via deployment policy, not via the spec.
 
-**Why item 4 is the typical-case bound (informative).** In identity-aware deployments, the caller of `system/role:assign` is typically the operational key holding a finite-expires `local-peer→operational-key` cap (refresh-cycle hygiene per `EXTENSION-IDENTITY.md`). That finite caller cap propagates as an upper bound on every role-derived cap minted under it. Item 1 (cap-chain parent) is the issuing handler's grant, which may be infinite or finite depending on the handler's own provisioning; item 4 is the caller's authority, which is finite in operational-key-driven flows. Both fire; the MIN is what governs. v1.6 missed this distinction; v1.7 makes it explicit so impls converge on the same expiry source set rather than each picking a subset.
+**Why item 4 is the typical-case bound (informative).** In identity-aware deployments, the caller of `system/role:assign` is typically the operational key holding a finite-expires `local-peer→operational-key` cap (refresh-cycle hygiene per `EXTENSION-IDENTITY.md`). That finite caller cap propagates as an upper bound on every role-derived cap minted under it. Item 1 is the issuing handler's own grant — a lifetime bound, never a chain link — which may be infinite or finite depending on the handler's own provisioning; item 4 is the caller's authority, which is finite in operational-key-driven flows. Both fire; the MIN is what governs, so every implementation reads the same expiry source set.
 
 ### 5.4 When Derivation Happens
 
@@ -949,7 +950,7 @@ The `delegate` op (§4.1, §4.2) lets a member B delegate his role-authority wit
 **Lifecycle composition.**
 
 - **Exclusion of C in `context`.** Layer-1 sweep revokes the delegation cap found at `role-derived/{context}/{C_peer_id_hex}/...` by writing its marker; layer-2 prevents re-delegation via `delegate` (the op consults `is_excluded(context, delegate)` before issuing).
-- **Exclusion of B in `context`.** B's role assignment is removed; subsequent `delegate` ops by B fail (no role held). Existing delegation caps from B remain valid until they expire or are revoked through B's own role-derived cap chain (V7 `is_revoked` checks every link, so a marker on B's role-derived cap revokes every chain through it).
+- **Exclusion of B in `context`.** Exclusion removes no assignment (§2.3). Layer 1 revokes B's role-derived caps by marker at the peer that issued them (§6.1), and every delegation cap chained from one of them is refused there, **403 `capability_revoked`**, because the core checks revocation at every link (ENTITY-CORE-PROTOCOL.md §5.1).
 - **`unassign(B, role, context)`.** B's role-derived cap is revoked per §4.4; downstream delegation caps that chain from it are refused on next use, **403 `capability_revoked`** (ENTITY-CORE-PROTOCOL.md §5.1, 0.8.3.26 — revocation is checked at every link of the chain).
 - **`re-derive` of the role definition.** Re-derivation re-issues B's role cap; standard cascade applies — B's old cap is revoked, his outstanding delegation caps to C chain from the now-revoked parent and are refused, 403 `capability_revoked`. B MUST re-issue delegations after re-derive if continued coverage for C is required.
 - **`expires_at`.** When the delegation cap expires, the core's validity predicate refuses it on next use, **403 `capability_expired`** (ENTITY-CORE-PROTOCOL.md §5.5, 0.8.3.26). No handler-side cleanup is required.
@@ -970,7 +971,7 @@ The `delegate` op (§4.1, §4.2) lets a member B delegate his role-authority wit
 
 The protocol-layer dispatch check (ENTITY-CORE-PROTOCOL.md §5.2 `check_permission`) verifies that the caller cap covers the EXECUTE target before the role handler runs. A role-derived cap whose grants do not include `system/role:delegate` cannot satisfy this check; the EXECUTE is rejected with **403 `capability_denied`** at the dispatch layer, before the handler logic (RL2 attenuation; locality SI-19; etc.) runs. This makes delegate-ability a deliberate role-level policy choice rather than an implicit property of every role.
 
-In-process delegation tests that construct the handler context directly bypass the dispatch check and won't surface this requirement; wire-level fixtures will. Surfaced by Go's `acme_14_1_delegate_under_controller_cap` Tier 3 fixture; cross-impl test vector is TV-RD-DELEGATE-GRANT-REQUIRED in `VALIDATION-MATRIX-IDENTITY-FOUNDATIONS.md` §9.5.
+The check is a dispatch-level refusal, so it is observable only on the wire. Cross-impl test vector: TV-RD-DELEGATE-GRANT-REQUIRED.
 
 ---
 
@@ -1079,16 +1080,14 @@ The check-then-act pattern between the layer-2 `is_excluded` pre-check (§4.3 st
 
 Implementations MUST close this race by any of:
 
-- **(a)** Post-issue re-check + rollback on the three affected handler paths — `:assign`, `:re-derive` per-assignee leg, `:delegate` target. After the cap (and signature, linkage entity) `tree:put` completes, re-check `is_excluded`; if true, roll back the cap, signature, linkage entity, and (for `:assign`) the assignment entity, and return 403 to the caller.
+- **(a)** Post-issue re-check + revocation on the three affected handler paths — `:assign`, `:re-derive` per-assignee leg, `:delegate` target. After the cap (and signature, linkage entity) `tree:put` completes, re-check `is_excluded`; if true, **revoke the cap by writing its revocation marker** (ENTITY-CORE-PROTOCOL.md §5.1), unbind the cap, signature, linkage entity and (for `:assign`) the assignment entity as bookkeeping, and return 403 to the caller. The cap was bound and readable between the two steps, and unbinding it revokes nothing: a peer that fetched it holds a capability only a marker ends.
 - **(b)** Fine-grained locking around the (`is_excluded`, `tree:put`) compound operation.
 - **(c)** Optimistic concurrency with retry on conflict.
 - **(d)** Any other strategy producing the same observable outcome.
 
 Implementations with additional derivation entry points (e.g., a hypothetical `:re-derive-bulk` variant) MUST extend the same atomicity guarantee.
 
-**Reference benchmark (informative; Go).** `TestSEC2_AssignExcludeRace` in `entity-core-go/ext/role/security_test.go` runs 100 concurrent (`:assign`, `:exclude`) iterations × 5 outer runs = 500 race opportunities per execution. Pre-fix: 2/100 iterations leaked the race state. Post-fix (option a): 1000 race opportunities under `go test -race`, 0 leaks.
-
-**Race-detector guidance per impl (informative).** Cross-thread interleaving without a race detector is insufficient for this conformance category. Go uses `go test -race`. Rust impls SHOULD exercise this property under `miri` and/or `loom` (concurrency-sequence search). Python impls SHOULD exercise under their concurrency runtime's thread-safety harness (asyncio, threading). The benchmark "0 leaks across N iterations under the impl's race detector" is the conformance shape; N is impl-defined but SHOULD be ≥ the iteration counts that previously surfaced the race in any peer-impl pre-fix.
+**Race-detector guidance per impl (informative).** Cross-thread interleaving without a race detector is insufficient for this conformance category. Go uses `go test -race`. Rust impls SHOULD exercise this property under `miri` and/or `loom` (concurrency-sequence search). Python impls SHOULD exercise under their concurrency runtime's thread-safety harness (asyncio, threading). The conformance shape is "0 leaks across N iterations under the impl's race detector", where a leak is a cap that is **not revoked** — `is_revoked` false — while the exclusion is bound, never a cap whose path is still bound; N is impl-defined but SHOULD be ≥ the iteration counts that previously surfaced the race in any peer-impl pre-fix.
 
 **Conformance.** MUST. Cross-impl test vector: TV-RD-RACE-AE in `VALIDATION-MATRIX-IDENTITY-FOUNDATIONS.md` §9.
 
@@ -1111,7 +1110,7 @@ On new connection:
         (per §4.7) for the deployment's chosen handling of unknown peers.
   2. Read role definition: tree.get("system/role/{context}/{role_name}")
   3. Check for exclusion: tree.get("system/role/{context}/excluded/{peer_id_hex}")
-  4. If excluded: issue minimal initial grant only (system/type/*, system/handler/*)
+  4. If excluded: derive nothing (§4.7); the peer receives the core's floor alone (core §4.4)
   5. If not excluded: derive grants from role definition (§5.1)
   6. Include derived grants in AUTHENTICATE response (core §4.4)
 ```
@@ -1138,7 +1137,7 @@ This pattern supports public servers, social peers, and any scenario where read 
 
 The mechanism for connecting `system/role/initial-grant-policy` (per §4.7) and the §7.2 default-role lookup to the connection handler's grant resolution at AUTHENTICATE time is **implementation-defined**. SDK frameworks SHOULD provide a built-in role-aware resolver that reads the policy entity and consults the assignment / exclusion subtrees per the policy mode (`anonymous-allow` / `anonymous-deny` / `recognize-on-attestation`). Deployments without an SDK-provided resolver MUST configure their own resolver to realize the policy; otherwise the policy entity has no effect.
 
-The role spec defines the policy entity, the policy modes (§4.7), the layer-2 exclusion check ordering (per §4.7 + §6.1), and the default-role lookup (§7.2). It does NOT define where the resolver code lives or how the SDK exposes the registration hook. The SDK-side surface is specified separately (Rev 6, in flight) and applies when ratified.
+The role spec defines the policy entity, the policy modes (§4.7), the layer-2 exclusion check ordering (per §4.7 + §6.1), and the default-role lookup (§7.2). It does NOT define where the resolver code lives or how the SDK exposes the registration hook. The SDK-side surface is `SDK-EXTENSION-OPERATIONS.md`'s.
 
 This means: a deployment's `system/role/initial-grant-policy` entity has effect only if the SDK or deployment provides the resolver wiring. A peer with the policy entity present but no resolver registered will fall back to whatever default the connection handler ships (typically static configured grants or open-access in dev mode), regardless of the policy's `unknown_peer` mode. Implementations SHOULD log a warning at peer startup if the policy entity is present but no role-aware resolver is registered.
 
@@ -1148,7 +1147,7 @@ This means: a deployment's `system/role/initial-grant-policy` entity has effect 
 
 ### 8.1 Dispatch-Level Exclusion Checking
 
-Currently exclusion checking is handler-level (§5.3). If the dispatch layer (core §6.5) were to check exclusions, it would need to derive a context from the request:
+Currently exclusion checking is handler-level (§6.3). If the dispatch layer (core §6.5) were to check exclusions, it would need to derive a context from the request:
 
 - From resource path: `shared/team-alpha/doc.md` → context `group/team-alpha` (by convention or registration)
 - From handler pattern: `system/group` → context derived from resource field
@@ -1188,7 +1187,7 @@ When peer P holds multiple role-derived tokens for context X (one per assigned r
 
 ### 9.1 Attenuation Invariant
 
-Derived grants MUST satisfy the capability attenuation invariant (core §5.6). The issuing handler's capability is the parent. Each derived grant entry MUST be a subset of the parent's grants in all five dimensions. If a role definition contains grants that exceed the handler's own capability, the assign MUST fail with **403 `scope_exceeds_authority`** (RL2 fail-closed per §4.3 / §5.1, IA10) rather than silently minting a partial token.
+Derived grants MUST be an attenuation of the caller's presented capability — RL2 (§4.3 step 5), each side read in its own frame (ENTITY-CORE-PROTOCOL.md §5.5a surface 4; §6.2 *Mints at a caller's request*, rule 1). A role-derived token is a root and has no parent (§5.1); the role handler's own grant bounds only its lifetime (§5.3 item 1). If a role definition contains grants the caller's capability does not cover, the assign MUST fail with **403 `scope_exceeds_authority`** (RL2 fail-closed per §4.3 / §5.1, IA10) rather than silently minting a partial token.
 
 ### 9.2 Exclusion Is Defense-in-Depth
 
@@ -1200,7 +1199,7 @@ Between exclusion creation and sync propagation to all peers, some peers may not
 
 ### 9.4 Assignment Path Write Access
 
-Write access to `system/role/{context}/assignment/*` is equivalent to granting authority within that context. A peer that can write assignments can assign itself (or others) any role, including roles with broad grants. The handler issuing grants still enforces attenuation (the derived grants cannot exceed the handler's own capability), but the assignment itself should be write-restricted to authorized peers.
+Write access to `system/role/{context}/assignment/*` is equivalent to granting authority within that context. A peer that can write assignments can assign itself (or others) any role, including roles with broad grants. The handler issuing grants still enforces attenuation (RL2: the derived grants cannot exceed the assigner's capability, §4.3 step 5), but the assignment itself should be write-restricted to authorized peers.
 
 ### 9.5 Exclusion Path Write Access
 
@@ -1260,12 +1259,12 @@ system/role/admin/auditor → {
 }
 
 ; Assignments
-system/role/admin/assignment/{alice_id} → {
+system/role/admin/assignment/{alice_id}/operator → {
   type: "system/role/assignment",
   data: { role: "operator", assigned_by: <local_peer_id>, assigned_at: 1741700000000 }
 }
 
-system/role/admin/assignment/{bob_id} → {
+system/role/admin/assignment/{bob_id}/auditor → {
   type: "system/role/assignment",
   data: { role: "auditor", assigned_by: <local_peer_id>, assigned_at: 1741700000000 }
 }
@@ -1389,8 +1388,8 @@ system/role/social/friend → {
 }
 
 ; Friend list IS the assignment list
-system/role/social/assignment/{bob_id}   → { role: "friend", ... }
-system/role/social/assignment/{carol_id} → { role: "follower", ... }
+system/role/social/assignment/{bob_id}/friend     → { role: "friend", ... }
+system/role/social/assignment/{carol_id}/follower → { role: "follower", ... }
 
 ; Anonymous readers: no assignment, initial grant from public role (§7)
 ; Bob: assignment exists → friend grants on connect
@@ -1401,27 +1400,36 @@ system/role/social/assignment/{carol_id} → { role: "follower", ... }
 ### 10.5 Exclusion
 
 ```
-; Exclude a peer from the team-alpha group context
+; Exclude a peer from the team-alpha group context, through the handler
+EXECUTE system/role:exclude
+  resource: system/role/group/team-alpha/excluded/{dave_id}
+  params:   {}                                   ; empty-params shape (§4.2)
+
+; The handler binds the exclusion entity:
 system/role/group/team-alpha/excluded/{dave_id} → {
   type: "system/role/exclusion",
   data: {
-    peer_id: <dave_id>,
     excluded_by: <leader_id>,
     excluded_at: 1741700000000,
     reason: "evicted"
   }
 }
 
-; Dave's existing capability tokens for team-alpha still pass chain verification.
-; But any handler checking exclusion (§6.2) will deny Dave's requests.
-; The exclusion syncs to all peers syncing system/role/group/team-alpha/*.
-; Dave's assignment MAY be deleted as cleanup:
-;   tree.put("system/role/group/team-alpha/assignment/{dave_id}", null)
+; Layer 1 (§6.1): the handler writes a revocation marker for every cap at
+; system/capability/grants/role-derived/group/team-alpha/{dave_id}/..., so the
+; core refuses each on next use, 403 capability_revoked. Layer 2 refuses any new
+; derivation for Dave in this context. The exclusion syncs to every peer syncing
+; system/role/group/team-alpha/*, and each sweeps its own role-derived subtree (§6.5).
+; Dave's assignments MAY be removed as cleanup, through the handler:
+;   EXECUTE system/role:unassign  resource: system/role/group/team-alpha/assignment/{dave_id}
+; A direct tree:put of null at an assignment path writes no marker and revokes nothing.
 ```
 
 ---
 
 ## Document History
+
+**v2.9 — the text says one thing about a role-derived token's parent, its examples run, and build notes leave the normative sections** (§2.3, §1.3a, §3.2, §4.3, §4.5, §5.1, §5.3, §5.6, §6.6, §7.1, §7.4, §8.1, §9.1, §9.4, §10). A role-derived token is a root, and the role handler's own grant bounds its lifetime and is never its parent: §4.5, §5.1's RL2 paragraph, §5.3, §9.1 and §9.4 said otherwise, and a literal reading minted a chain the core cannot link. §6.6's option (a) revokes by marker, because unbinding a cap that was bound revokes nothing. An excluded peer at first contact receives the core's floor and nothing derived, as §4.7 says. Exclusion of a delegator is restated: it removes no assignment, and its layer-1 markers refuse the delegations chained from the delegator's caps. §10's examples carry the role segment, and §10.5 excludes and cleans up through the handler. The notice lists the delivery and assigner-revocation defects. No type, path, operation or error code changes.
 
 **v2.8 — the IDENTITY-consuming paths carry the cluster's notice.** A notice before §1 names the known defects in those paths and in delegation. No algorithm, type, path, operation or error code changes.
 

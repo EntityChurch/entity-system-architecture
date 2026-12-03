@@ -81,15 +81,15 @@ If you're using the core protocol + identity and want "Bob can read Alice's phot
            │   system/capability/grants/role-derived/                  │
            │     {context}/{peer_id}/{token_hash}                      │
            │                                                           │
-           │   - Standard caps. Granter = the runtime peer that signed │
-           │     them. Parent = the role handler's own grant.          │
+           │   - Standard caps, and roots. Granter = the peer that     │
+           │     signed them. Parent = none (null).                    │
            │   - Pinned storage path so revocation can find them.      │
            └───────────────────────────────────────────────────────────┘
 
            ┌──────────────────────────────────────────────────────────┐
            │ Exclusion (orthogonal to assignment)                      │
            │   system/role/{context}/excluded/{peer_id}                │
-           │   { peer_id, excluded_by, excluded_at, reason }           │
+           │   { excluded_by, excluded_at, reason }                    │
            │                                                           │
            │   - Created via system/role:exclude.                      │
            │   - Three-layer enforcement (§7).                         │
@@ -259,8 +259,7 @@ bob_runtime_peer.execute(
   "system/role", "delegate",
   resource: "system/capability/grants/role-derived/group/team-alpha/{Carol_id}/{token_hash}",
   params: {
-    delegator: Bob_id,
-    delegate:  Carol_id,
+    delegate:  Carol_id,                 ; the delegator is the request's author
     context:   "group/team-alpha",
     role:      "manager",
     scope:     [<grant-entry subset>],     ; MAY attenuate from manager's grants
@@ -974,8 +973,7 @@ bob_runtime_peer.execute(
   "system/role", "delegate",
   resource: "system/capability/grants/role-derived/{acme_id}/{Public_carol_id}/{token_hash}",
   params: {
-    delegator:  Public_bob_id,
-    delegate:   Public_carol_id,
+    delegate:   Public_carol_id,          ; the delegator is the request's author
     context:    "{acme_id}",
     role:       "manager",
     scope:      [<full manager grant set>],
@@ -1092,6 +1090,8 @@ Assignees (peers in the context)
 ---
 
 ## 16. Document history
+
+- **v0.5 — aligned with `EXTENSION-ROLE` v2.9:** §2's diagram says a role-derived cap is a root with no parent, and that an exclusion entity has no `peer_id` field; the two `delegate` examples drop the `delegator` field, because the delegator is the request's author.
 
 - **Draft, under redesign:** Status returns to Draft with the cluster, and a notice before §1 says why.
 

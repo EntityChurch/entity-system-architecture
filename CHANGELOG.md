@@ -9,6 +9,15 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 Development lands on `dev`; `master` carries the last release.
 
+### Fixed — ROLE says one thing about a role-derived token's parent, and its examples run
+
+- **`EXTENSION-ROLE` 2.9** (Draft). A role-derived token is a root; the role handler's own grant bounds its lifetime and
+  is never its parent. Five sections said otherwise, and a literal reading minted a chain the core cannot link. The
+  race mitigation in §6.6 revokes by marker, since unbinding a cap that was readable revokes nothing. An excluded peer at
+  first contact receives the core's floor and nothing derived. §10's examples carry the role segment, and §10.5
+  excludes and cleans up through the handler. The notice now also lists the delivery and assigner-revocation defects.
+  `GUIDE-ROLE` follows. No type, path, operation or error code changes.
+
 ### Changed — the identity cluster returns to Draft, and says what is known to be wrong with it
 
 `PROPOSAL-THE-IDENTITY-CLUSTER-RETURNS-TO-DRAFT-AND-SAYS-WHAT-IS-KNOWN-TO-BE-WRONG-WITH-IT`.

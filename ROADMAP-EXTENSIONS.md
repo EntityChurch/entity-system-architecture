@@ -61,7 +61,7 @@ categories / fixture corpus / GUIDE-CONFORMANCE §9). These are the shippable v1
 | `EXTENSION-ATTESTATION` | 1.9 | generic attestation edge substrate — **Draft, known security defects** (the spec's notice) |
 | `EXTENSION-QUORUM` | 1.6 | K-of-N quorum primitive — **Draft, known security defects** (the spec's notice) |
 | `EXTENSION-CLOCK` | 1.3 | logical/wall clock |
-| `EXTENSION-ROLE` | 2.8 | role assignment + delegation (M4→M5: v2.0 root-cap green round pending) |
+| `EXTENSION-ROLE` | 2.9 | role assignment + delegation (M4→M5: v2.0 root-cap green round pending) |
 
 > **How an extension attaches, which is not visible from a version column and which an implementer
 > needs before choosing an order.** Most extensions register a **new handler at a new pattern**

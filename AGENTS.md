@@ -159,11 +159,9 @@ receiving side and have opposite owners ⇒ **row it WHEN IT LANDS.**
 
 ### Cadence — routing is not how a session ends `[operator direction]`
 
-**Do not write a packet because a session is finishing.** Accumulate what is owed on
-`docs/COHORT-OPEN-ITEMS.md`; route when there is a body of rulings worth a seat's attention. **The
-ledger is the durable surface; a packet is a delivery event** — the row is created when a finding is
-**filed**, and **a ruling routed mid-arc gets re-routed.** Packets already written stay where they are.
-**The operator says when a body goes out.** ⚠ **Exception: a seat blocked *now*.**
+**Write the packet when the analysis that produces it concludes — never ask whether to** (`AGENTS-STANDARD.md`).
+The ledger `docs/COHORT-OPEN-ITEMS.md` gets the row when a finding is **filed**; **a ruling routed mid-arc gets
+re-routed.** Do not write one only because a session is ending.
 
 ## How we work here — tier **AUTHORING**
 

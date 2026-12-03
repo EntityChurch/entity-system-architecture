@@ -111,6 +111,10 @@ with an independent lifecycle. You are working inside one of them; see its `AGEN
 reads it.** There is no notification and no queue, so **a packet nobody enumerates is a
 packet nobody receives.**
 
+**Writing the packet is part of the work: never ask whether to.** When research or a review concludes,
+write up the results, write the packet for every seat they reach, commit both, and report them. *"Should I
+write a packet or handoff?"* is not a decision for the operator. It is the work, left undone.
+
 A routing packet lives in **`docs/outbox/`** — packets you have **sent**, and nothing else —
 named `ROUTING-<date>-<letter>-<recipient>-<slug>.md`. Once its recipients have acknowledged
 it, it moves to **`docs/archive/outbox/`**. **Never declare either in `CANONICAL-DOCS.toml`**:

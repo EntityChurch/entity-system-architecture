@@ -462,7 +462,7 @@ How identity, authority, and membership are managed above raw key-pair identity.
 | `EXTENSION-IDENTITY` | Draft v3.14 — known security defects, under redesign | Peer identity, controllers, rotation. |
 | `EXTENSION-ATTESTATION` | Draft v1.9 — known security defects | Substrate primitive *within the operational tier* — generic attestation graph consumed by IDENTITY, QUORUM, ROLE, GROUP. |
 | `EXTENSION-QUORUM` | Draft v1.6 — known security defects | K-of-N node primitive within the operational tier. |
-| `EXTENSION-ROLE` | Draft v2.8 | Role-based authority. |
+| `EXTENSION-ROLE` | Draft v2.9 | Role-based authority. |
 | `EXTENSION-GROUP` | Draft v1.6 — known security defects | Membership / registries. |
 
 ##### Tier 2b — Operational network

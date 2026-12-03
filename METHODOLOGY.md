@@ -374,6 +374,16 @@ fix without knowing the root cause.
 subtask (F0–F8 in miniature); the audit pauses at the fix proposal, the feature builds the
 surface, the audit resumes and verifies on top of it.
 
+**Audit → foundation.** Every audit can close honestly at A12 while the surface it fixes keeps
+producing holes, because the Audit Doctrine assumes the design is sound and §7.3 opens only
+*before* design. **So count, per surface:** switch to §7.3 when **a fix opens a hole** a second
+time, or when **three consecutive rounds** on one surface each find a new one. The next round
+then asks the design question before it proposes a fix: the holes grouped by class, which
+existing mechanism already answers that class and why it is not reused, and the nearest outside
+analogue. *(Two bites: a core seam rule rewritten round after round, and an identity cluster
+patched for five weeks in which every round found a hole in the last. Replayed, the count trips
+weeks before either was stopped.)*
+
 ---
 
 ## 8. The anti-pattern catalog

@@ -7,12 +7,14 @@ has a road to the bytes and not only to the records; (H-4) ⛔ **a security ruli
 delivered into the prefix, so a hash a reference names is never satisfied from bytes held for another reason; (H-5) a
 configured prefix auto-versions in whatever namespace it names, and a tracked root is stored by its absolute prefix; (H-6)
 §6.1's required excludes are paths in the local namespace, and a config covers them only as the runtime's own matcher reads
-its patterns, in the prefix's frame.
-**Status:** DRAFT 3 — 2026-11-07 (DRAFT 1 — 2026-11-06; DRAFT 2 adds H-5; DRAFT 3 adds H-6). **H-5 and H-6 are ready to build.** **H-1 and H-2 are ready to build. H-3 and H-4 are NOT**: their delivery rule (§2.2)
+its patterns, in the prefix's frame; (H-7) `pull` declares its params, and `pull` and `merge` take a per-call
+`deletion_resolution` beside the per-call `strategy`, so a caller that holds a prefix's rule can apply it to one merge
+without writing a peer-wide config.
+**Status:** DRAFT 4 — 2026-11-11 (DRAFT 1 — 2026-11-06; DRAFT 2 adds H-5; DRAFT 3 adds H-6; DRAFT 4 adds H-7). **H-5, H-6 and H-7 are ready to build.** **H-1 and H-2 are ready to build. H-3 and H-4 are NOT**: their delivery rule (§2.2)
 did not survive an independent review, which found that the binding primitives it rests on can bind a hash nobody
 supplied (§2.3); that floor is now its own proposal, `PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ`. Build H-1 and H-2. Do not build §2.2 as written.
 **Target:** `EXTENSION-REVISION` §4.4.4, §4.4.5, §4.4.7, §4.4.8, §4.4.9, §4.4.12, §4.4.15, §4.4.16, §4.4.17, §6.6, §7.3,
-§6.1, §8.6, new §8.6a, §11.2 (3.16 → 3.17) · `EXTENSION-REVISION` §2.4, §4.4.17 V2 and its worked example, §6.1 *Reentrancy*, §11 (H-6) · `GUIDE-REVISION` §2 (config examples) · `GUIDE-REVISION-AUTO-VERSION` §2 and its per-app examples (H-6) · `EXTENSION-TREE` §3.4.1, §3.4.1a (H-5) · `EXTENSION-TRANSACTION` §3 (`normalize_prefix_key`, H-5) · `EXTENSION-CONTENT` §6.6 items 2–3 · `GUIDE-GC` header, §1, §2.1 categories 5 and
+§6.1, §8.6, new §8.6a, §11.2 (3.16 → 3.17) · `EXTENSION-REVISION` §4.4.4 `merge-params`, §4.4.8 (new `pull-params`), §5.1, §11.2 *Cascade degradation* (H-7) · `EXTENSION-REVISION` §2.4, §4.4.17 V2 and its worked example, §6.1 *Reentrancy*, §11 (H-6) · `GUIDE-REVISION` §2 (config examples) · `GUIDE-REVISION-AUTO-VERSION` §2 and its per-app examples (H-6) · `EXTENSION-TREE` §3.4.1, §3.4.1a (H-5) · `EXTENSION-TRANSACTION` §3 (`normalize_prefix_key`, H-5) · `EXTENSION-CONTENT` §6.6 items 2–3 · `GUIDE-GC` header, §1, §2.1 categories 5 and
 7, §2.2, §3.2, §3.4, §4.2, §6.4, §7a, §9 items 2–3, §10 · `GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.2a (who can read a
 person's files).
 **Depends:** none.
@@ -47,6 +49,7 @@ collected reconstructs to nothing. H-2 blocks nothing and is the smaller item.
 | **H-3** | `fetch-entities` serves what is **delivered into the prefix**, blobs and chunks included | The authority to read a version is the authority to read what was delivered to reconstruct it | every implementation that serves `fetch-entities` |
 | **H-5** | auto-version matches a configured prefix in any namespace, sync-delivered writes included; a tracked root's storage key is derived from the **absolute** prefix; `normalize_prefix_key` is defined | A replica's versions are its local view; a path is absolute at every layer | implementations that skip a foreign prefix, and every implementation's storage key for a peer-relative prefix |
 | **H-6** | §6.1's required excludes name subtrees of the local namespace; a config covers one only when `glob_match` on the prefix-relative subject excludes every path under it; the shorthand and every example are restated in the prefix's frame | A validator that reads a pattern in a different frame from the runtime validates a config the runtime does not run | every implementation's validator under `/`; any whose version-root builder and validator disagree |
+| **H-7** | `pull` declares `system/revision/pull-params` (the fetch fields plus `strategy` and `deletion_resolution`, both optional) and forwards both to its `merge`; `merge-params` gains `deletion_resolution`; a per-call value outranks the whole §5.1 cascade for that one merge, and is validated by §2.3's rejection contract at call time | A rule a caller holds for one prefix must be applicable to that prefix's merge alone; a peer-wide config is the wrong scope for it | every implementation: no kernel measured forwards a per-call `strategy` from `pull` today |
 | **H-4** ⛔ | Every operation that binds from another party's version binds only content delivered into the prefix; what is not delivered is fetched from that party, or not bound | A hash names bytes; it does not deliver them | every implementation that skips a fetch for a hash it already holds, on any of the seven binding roads |
 
 ## §1 H-1 — a retained version is retained whole
@@ -456,11 +459,78 @@ excludes `your-app/system/…`, and an application prefix never encompasses engi
 
 `REV-REQEXCL-*` is hash-determining for the same reason §2.4's matcher is: the excluded set decides the version `root`.
 
+## §3c H-7 — a merge rule for one call: `pull` declares its params, and the delete half is per-call too
+
+### 3c.1 The defect
+
+**`pull` reads a field its params type does not declare.** §4.4.8's pseudocode passes `strategy: params.data.strategy`
+to its `merge`, but `pull` takes `system/revision/fetch-params` (§4.4.6), which has no `strategy`. Read at source in two independent
+implementations, neither forwards one: each builds its `merge` params from the prefix and the fetched head only. A caller
+can override the strategy of a `merge` and cannot override the strategy of a `pull`.
+
+**And the override has only half a rule.** §2.3 makes a merge rule two values: `strategy` for edit against edit, and
+`deletion_resolution` for delete against edit. `merge-params` carries the first only. §11.2 says the per-call `strategy`
+*"takes precedence over the cascade"*; there is no per-call form of the second at all.
+
+**Why it matters.** An application convention that carries a rule on the subject itself (`APP-CONVENTION-FILES` F-13: a
+folder's rule is on its folder record) has to apply that rule to that subject's merge. The only road today is a
+`merge-config` (§4.4.18), and §4.4.18 is GLOBAL: its `pattern` matches trie-relative paths under every prefix. Measured by
+a host building F-13: it writes a match-all config, pulls, and deletes it. While the config exists it governs every merge
+on the peer, and any more specific config outranks it under §5.1, so the subject's rule loses to a pattern
+that names a file type.
+
+### 3c.2 From first principles
+
+A rule that belongs to a subject has one home, the subject. A peer-wide config is a second, persistent home that has to
+be kept equal to the first and is the wrong scope while it exists. **A per-call value has no state and no scope beyond
+the call**, which is exactly the scope of the rule. So the substrate offers the per-call form for both halves, and
+declares the params that carry it. Prefix-scoped merge configs are not added: they would be the second home.
+
+### 3c.3 The change `[MUST]`
+
+1. **§4.4.8 declares `pull-params`:**
+
+   ```
+   system/revision/pull-params := {
+     fields: {
+       ; every field of system/revision/fetch-params (§4.4.6), with the same meaning
+       strategy:            {type_ref: "primitive/string", optional: true}
+       deletion_resolution: {type_ref: "primitive/string", optional: true}
+     }
+   }
+   ```
+
+   `handle_pull` passes both to its `merge`, unchanged. A value absent on `pull` is absent on the `merge`.
+2. **`merge-params` gains `deletion_resolution`** (`primitive/string`, optional).
+3. **Precedence.** A per-call `strategy` decides every edit-against-edit path of that merge, and a per-call
+   `deletion_resolution` every delete-against-edit path, above every step of §5.1's cascade. A half absent on the call
+   is resolved by the cascade as today. The values are read for that merge only and are never written.
+4. **Validation at call time.** A per-call `deletion_resolution` of `keep-both` or `lww`, or any value outside §2.3's
+   tables, answers `400 invalid_strategy` before anything is fetched or merged — the rejection §2.3 pins at
+   config-write time, at the moment a per-call value is written. A per-call `strategy` outside §2.3's table answers the
+   same.
+5. **§11.2's *Cascade degradation* paragraph** names both per-call fields, and the requirements table adds *Accept
+   per-call `strategy` and `deletion_resolution` on `pull` and `merge`* (MUST).
+
+### 3c.4 Conformance requirements
+
+| id | requirement | satisfaction mode |
+|---|---|---|
+| `REV-PULL-PER-CALL-RULE` | with a match-all `merge-config` of `deletion_resolution: preserve-on-conflict`, a `pull` carrying `deletion_resolution: deletion-wins` resolves a delete-against-edit as a delete; the next `pull` without it keeps the edit | wire-observable, two peers |
+| `REV-PER-CALL-OUTRANKS-PATH` | a `path` config on `*.md` with `strategy: manual`; a `merge` carrying `strategy: three-way` merges a non-conflicting `.md` change cleanly | wire-observable, one peer |
+| `REV-PER-CALL-REJECTS` | `pull` or `merge` with `deletion_resolution: keep-both` answers `400 invalid_strategy` and moves no head | wire-observable, one peer |
+| `REV-COMMIT-MARKS-DELETE` | *(an existing MUST, §6.1 Amendment 2; the cell is declared here because two kernels each missed one half)* unbind a tracked path and call `commit`: the new version binds it to the deletion marker. Unbind under `auto_version`: the same | wire-observable, one peer, both roads |
+
+`REV-COMMIT-MARKS-DELETE` changes no text. Each half was missing in one kernel: the explicit `commit` road in one, the
+auto-version road in the other. A peer pulling from either sees a successful merge that keeps a file the other side
+deleted, and nothing fails.
+
 ## §4 What builds against this draft
 
 **H-3** replaces one validation with a delivery index. **H-4** is the item expected to change behaviour in every
 implementation, because skipping a fetch for a held hash is the natural optimisation. It adds one refusal and widens
 `push`. **H-1** needs no wire change. An implementation that runs a collector makes it follow hash references, as §1.3
-states, and one with no collector already conforms. **H-2** adds one optional field to one params type and a delete-side validation table. **H-6** changes a validator and, in an implementation whose engines disagree, a version-root builder. It moves version hashes only for a config under `/` or inside a required subtree.
+states, and one with no collector already conforms. **H-2** adds one optional field to one params type and a delete-side validation table. **H-6** changes a validator and, in an implementation whose engines disagree, a version-root builder. It moves version hashes only for a config under `/` or inside a required subtree. **H-7** declares one params type, adds one
+field to another, and forwards two values from `pull` to `merge`; it moves no hash and no stored record.
 Implementations SHOULD build from this draft (proposal → build → validated → fold). The fold lands every item as
 `EXTENSION-REVISION` 3.17 and carries the `EXTENSION-CONTENT` and `GUIDE-GC` sentences in the same commit.

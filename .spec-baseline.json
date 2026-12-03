@@ -10,7 +10,7 @@
       "impl-team-ref",
       "proposal-citation"
     ],
-    "total": 463
+    "total": 461
   },
   "categories": {
     "specs/SYSTEM-COMPOSITION.md": "core-model-spec",
@@ -163,9 +163,7 @@
       "proposal-citation": 1
     },
     "specs/extensions/EXTENSION-ROLE.md": {
-      "date-in-body": 1,
       "document-history-section": 1,
-      "impl-team-ref": 1,
       "proposal-citation": 2
     },
     "specs/extensions/EXTENSION-ROUTE.md": {
