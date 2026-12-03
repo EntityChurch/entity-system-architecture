@@ -254,8 +254,7 @@ cause: **every instrument was scoped to one repository and each reported clean w
 `EXTENSION-REVISION` §10 is an entire version-control bridge that three passes reported absent. Search
 the register for the **FAMILY an artifact would JOIN**, never for the artifact.
 
-⛔ **`specs` AND `guides`, always** — a sweep scoped to `specs/` understated one population by six
-sites. **Counting across sibling trees: exclude build output AND vendored copies**, or one repo is
+⛔ **`specs` AND `guides`, always.** **Counting across sibling trees: exclude build output AND vendored copies**, or one repo is
 counted twice. **A gate's summary is not its
 findings** — readers elide (`... +170 more`), and **every reader here takes `--owed`.**
 
@@ -283,8 +282,7 @@ python3 <arch-tools>/spec-tool/cli.py check                                     
 SPEC_CORPUS=../entity-core-protocol python3 <arch-tools>/spec-tool/cli.py check  # the CORE corpus
 ```
 
-⛔ **`check` IS A TWO-CORPUS RUN and cwd never reaches the second one** — a real error stood in a core
-spec through every *"all gates green"* report. **We own three repos and default to grading one.**
+⛔ **`check` IS A TWO-CORPUS RUN and cwd never reaches the second one.** **We own three repos and default to grading one.**
 ⛔ **Exit codes: `0` clean · `1` violations · `2` COULD-NOT-LOOK** — a `2` scanned **nothing**; never
 read it as a pass. **Nine defects here were a scope set once and never re-read, printing
 byte-identically to a clean run.**
@@ -310,7 +308,7 @@ byte-identically to a clean run.**
 | touch a pseudocode refusal arm · a `check_*_path` call | `arms` — then **the prose enumeration of its class** · `frame` |
 | touch an `app/*` tag · move a proposal · add an exploration | `vocab` · `ledger` · `register` |
 | ask what installing a spec pulls in · touch a namespace | `deps` · `shape` (`--namespace-root`) |
-| revise a proposal | `coined <file> --landed-root` **both corpora** — a new word is a new concept: declare or drop |
+| ⭐ **open a spec section · rule on it · write or review a rule or proposal** | **BEFORE:** `glossary --doc <DOC> --section <N>` — *owed*: never invent its meaning; *also-in*: read this document's sense · **AFTER:** `coined`, **both corpora** — a new word is a new concept · **an entry found wrong is fixed that session; the home wins** |
 | push under `docs/proposals/` or `docs/research/explorations/` | `standards --scope published-narrative` — **they PUBLISH** |
 | cut a release · cite a commit in a canonical doc | `pins --root .` |
 | move your own packets | **the full set** — an exclusion keyed to the old home just stopped covering them |

@@ -40,6 +40,16 @@ title = "Status"
 blurb = "Current project status — where the project is, recent work, backlog, and what's next."
 group = "Overview"
 
+# The glossary: one document defining the words the core and the extensions use, each
+# sense pointing at the section that states the rule. Published because the specs are to
+# cite it and a reader outside the ecosystem is who it is for. Gated like the specs
+# (`standards` strict scope, `extra_roots`), not as narrative.
+[[doc]]
+path  = "glossary/GLOSSARY.md"
+title = "Glossary"
+blurb = "The words the core protocol and its extensions use, numbered by sense, each pointing to the section where its rule lives."
+group = "Overview"
+
 # ── Community health ──────────────────────────────────────────────────────────
 # K1, routed by meta 2026-08-24 and applied here. These five are ON public `master`
 # already and were declared NOWHERE, so a cut proposed to delete them: this manifest

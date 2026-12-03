@@ -1,8 +1,10 @@
 # PROPOSAL — `specs/GLOSSARY.md`: every technical term is defined in one glossary, and a new term is adopted on acceptance, not by declaring it
 
-**Status:** DRAFT 1 — 2026-11-14. For review. Nothing is built or changed by this draft.
-**Proposes:** a new `specs/GLOSSARY.md` in this corpus and in the core specification's repository; a *New vocabulary*
-section in every proposal; and a change to how the vocabulary check counts a term as defined.
+**Status:** DRAFT 2 — 2026-11-14. DRAFT 1 proposed two glossaries, one per specification; DRAFT 2 makes it **one
+glossary, its own document**, with a word's meanings numbered as a dictionary numbers them, and builds the triage and the first
+entries together. A first pass is under construction at `glossary/GLOSSARY.md`; it is not yet published.
+**Proposes:** one glossary document, `glossary/GLOSSARY.md`, separate from every specification and cited by them; a
+*New vocabulary* section in every proposal; and a change to how the vocabulary check counts a term as defined.
 **Tier:** process.
 **Requirement:** every technical term used in the core protocol, the extensions, the SDK documents and the guides is
 defined in one place a user, a developer or an implementer can look up. Where our meaning differs from what a reader
@@ -14,12 +16,15 @@ check by declaring them inside the draft, so a reader could not tell a new conce
 
 ## §1 What gets built
 
-Two glossaries in the same format, one per published specification, because each is published on its own:
+**One glossary, `glossary/GLOSSARY.md`, a document of its own.** It is not part of any specification: the core
+protocol, the native type system, the encoding, the channel documents, the extensions, the SDK documents, the
+application conventions and the guides each **cite** it, and none of them carries a copy. One document, because a word
+means one thing across all of them or its entry says how its meanings differ, and that cannot be checked across two
+files that never meet.
 
-| file | covers |
-|---|---|
-| the core specification's `specs/GLOSSARY.md` | every term the core protocol and the native type system use |
-| this corpus's `specs/GLOSSARY.md` | every term the extensions, SDK documents, application conventions and guides use. A core term is **listed with a pointer** to the core glossary, never redefined |
+**A word with several meanings is one entry with the meanings numbered**, as in a dictionary: each numbered meaning
+has its own home and tier. Splitting a meaning off under a new word is decided **case by case**, and a new word comes in as any new
+term does (§3).
 
 ## §2 One entry
 
@@ -29,6 +34,7 @@ Two glossaries in the same format, one per published specification, because each
 | **means** | one or two plain sentences, using no undefined word |
 | **home** | the section that states the rule, e.g. core §5.5 |
 | **not to be confused with** | where the ordinary or industry meaning differs (*root* is not a superuser; *child* is a token, not a process) |
+| **numbered meanings** | when the word has more than one meaning, each is numbered and carries its own *means*, *home*, *tier* and *status* |
 | **tier** | core · extension (which) · SDK · application convention · guide only |
 | **status** | defined in its home · used but not defined in its home (owed a definition) · retired (with what replaced it) |
 
@@ -45,11 +51,13 @@ Two glossaries in the same format, one per published specification, because each
 
 ## §4 How it is built
 
-1. **Inventory:** extract every candidate term from the published text of both specifications, and every term a
-   proposal declares.
-2. **Triage before writing:** keep and define, merge with another term, or retire. The list is accepted before entries
-   are written, because choosing the system's words is a design decision.
-3. **Write the entries**, core first.
+1. **Inventory:** extract every candidate term from the published text, and every term a proposal declares.
+2. **Triage and first entries together.** Whether a word earns an entry, folds into another, or is left out cannot be
+   judged without first stating what it means; so each word is triaged by writing its entry from its home section.
+   Every entry rests on a quoted sentence of landed text; where none states the meaning, that meaning is marked *owed* and
+   describes usage only. The triage record (what was kept, folded and left out, and why) is reviewed with the entries.
+3. **Order:** the core first; then the extensions in active use — tree, inbox, continuation, subscription, content,
+   compute, and those the application tier depends on; then the rest, the SDK documents and the guides.
 4. **Then the check:** a published term with no entry fails.
 
 ## §5 What it does not do
