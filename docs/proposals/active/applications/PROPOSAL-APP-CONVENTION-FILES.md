@@ -1,7 +1,9 @@
 # PROPOSAL — `APP-CONVENTION-FILES`: the person's files — a folder is an id with a label, a file is its bytes and nothing a disk observed, and every attachment hangs off the folder
 
-**Status:** DRAFT 5 — 2026-11-11. **A prototype specification: build against it, and it is refined by amendment as
-hosts build.** It folds once two independent hosts hold one folder between them through it. *DRAFT 5 corrects how
+**Status:** DRAFT 6 — 2026-11-13. **A prototype specification: build against it, and it is refined by amendment as
+hosts build.** It folds once two independent hosts hold one folder between them through it. *DRAFT 6 makes* keep both
+*the default for a folder (F-13, closing Q6): when two devices each change one file while out of touch, both end with both files, and a
+default folder never holds an open conflict. DRAFT 5 corrects how
 F-13 is applied: the host passes the agreed rule on the `pull` itself, never as a peer-wide merge config, because a merge
 config cannot name one folder; that rests on `EXTENSION-REVISION` 3.17 H-7. F-13 compares effective rules. F-11 says a
 delete travels from every version, made by `commit` or by auto-version alike. F-7 says a mount is a backing behind the
@@ -39,6 +41,7 @@ a `pull` carries a merge rule for that call).
 **Terms:** folder id — the opaque path segment that names a folder under `files/` and never changes (F-1)
 **Terms:** folder record — the `app/files/folder` entity at `files/{id}/.folder`, carrying the label (F-1)
 **Terms:** file record — the `app/files/file` entity bound at a file's path (F-2)
+**Terms:** kept copy — the second file a `keep-both` merge binds beside the first (F-13); the landed text names the binding, not the file
 **Terms:** attachment, attachments — a binding that hangs off a folder: a mount, a share, an app slot, versions, a publication (F-7)
 **Terms:** app slot — what `APP-CONVENTION-APPLICATION` §6.2 calls a mount slot: a standing grant over one folder, named by the app (F-7)
 **Terms:** folder, folders — `files/{id}/` with its folder record; the hub (F-1)
@@ -382,7 +385,7 @@ synced folder comes with that one road:
   `preserve-on-conflict`, keeps the edit.
 - **A deleted file is recoverable** from every retained version before the delete, and a retained version keeps every
   byte it names (H-1).
-- **Edit against edit** is the folder's merge strategy (§2.3, F-13).
+- **Edit against edit** is the folder's merge strategy (§2.3, F-13). The default, `keep-both`, keeps both files.
 
 **[MUST NOT]** A host keeps a folder current by either of two other roads:
 
@@ -427,6 +430,13 @@ another party grants it separately, and that grant is not this rule's.
   capability policy entries derived from it (`ENTITY-CORE-PROTOCOL` §6.2 `configure`). One act of the person is one
   record, from which the entries are derived. A host's private flag is not an expression of it, because another
   peer cannot read it.
+- ⭐ **[MUST] Letting another person keep a folder in sync both ways is letting their changes into the folder.** Two-way
+  sync is each side pulling the other (F-11), so a reader that publishes its copy back, and is followed, writes into
+  the person's folder through the person's own pull. No share carries a write grant. The authority is the person's choice to
+  follow the copy back. The sentence in front of the person says that their changes come back. **[MUST]** A host
+  follows a copy back only when the copy names a folder of the person's own, and the person's own records show that
+  folder shared with that reader with the versions grant (`APP-CONVENTION-SHARE`'s `copy_of`, an amendment owed). A
+  claim to be a copy of a folder the person never shared that way is ignored, and so is a claim naming another folder.
 - **A reader without the versions grant has a live view**, not a kept-current folder: it reads the counterpart's
   current files and re-reads on a change. F-11's *content mirror* paragraph applies to it.
 
@@ -456,9 +466,36 @@ app/files/merge-rule := {
 }
 ```
 
-- **[MUST] Absent `merge` means the convention's default**, `three-way` with `preserve-on-conflict`. *The default is a
+- **[MUST] Absent `merge` means the convention's default**, `keep-both` with `preserve-on-conflict`. *The default is a
   constant of this convention, never a host's setting*: a host that fills an absent rule from its own preference is the
   defect this rule removes. Q6 may change the constant; it stays one value for every host.
+- ⭐ **Why `keep-both` is the default (DRAFT 6).** Two devices that edited one file apart each hold a change the person
+  made. Every other value either picks one of them or holds the decision on one device:
+  - `three-way` cannot merge two file records whose bytes both changed, because `content` and `size` collide. The
+    collision becomes a conflict entity, and the path keeps whichever side is first in `deterministic` order, so the
+    choice is made by byte order. The conflict entity stays on the peer that merged (`EXTENSION-REVISION` §2.2), and a
+    version that looks settled then travels to the other device.
+  - `keep-both` keeps both changes as tree content: one at the path, the other beside it (§2.3). The version that
+    records it is settled, it travels as what it is, and after one round each device has both files.
+
+  With `preserve-on-conflict` (a delete against an edit keeps the edit, with no conflict entity), **a folder on the
+  default rule never holds an open conflict.** A person who wants to be asked sets `manual`. A person who wants
+  three-way sets `three-way`.
+  - *A file record loses nothing by skipping three-way.* §2.3's `keep-both` keeps both without trying three-way first.
+    For a file record that costs nothing: F-3 refuses a write that leaves the bytes as they were, so two sides that both changed a record
+    both changed its bytes, which is the case three-way cannot resolve.
+  - *A one-way share is not made to diverge by it.* A reader who edits its copy of a folder it does not publish back
+    has diverged from the owner by that edit, under every strategy. `keep-both` keeps both files present on that
+    reader, where `three-way` would keep one of them, chosen by hash, and hide the other in a conflict entity on the
+    reader alone.
+- **The kept copy's name is `EXTENSION-REVISION` §2.3's**, made by the merge identically on every device, so it
+  converges. **[MUST NOT]** A host renames a kept copy by a write of its own. *Owed:* the form that keeps the file's
+  extension, `{stem}.keep-both-{hex8}.{ext}`, is a §2.3 change that every kernel makes. It is scheduled for REVISION
+  3.17 and this rule will cite it. Until then a host MAY show a kept copy's original name next to it, as a display
+  concern.
+- **When each copy was written is the record's `modified_at`** (F-2), where its writer declared one, so a surface can
+  say which copy is newer. Whose device each copy came from is not on the record, because identical files are one
+  entity (F-2). A host that holds the history attachment MAY show the author of each write.
 - **[MUST] A host writes `merge` only by the person's act**, and never writes it to restate the default. An explicit
   default and an absent one are two different records of one folder (F-10).
 - **[MUST] The values are the ones above and no others.** *The two fields take different sets*: `keep-both` is a
@@ -558,6 +595,7 @@ some other way than its row builds a second answer, and two hosts that each did 
 | **versions** | the kept states of a folder, with their bytes (`EXTENSION-REVISION`) | a backup, which is a copy on another device; and not `EXTENSION-HISTORY`'s audit of who changed what |
 | **kept here** | a file whose bytes are in this device's own store (F-14) | *synced*: a pulled folder is synced and may keep none of its bytes here |
 | **import** | a subgraph staged under `imports/` until placed | anything the person made |
+| **kept copy** | the second file a `keep-both` merge binds beside the first, named by `EXTENSION-REVISION` §2.3 (F-13) | a conflict entity, and a duplicate the person chose to make: it is an ordinary file from then on, and travels like one |
 | **place** | a host's view over the tree (*My files*, *Saves*, *Offered*) | a container: a place shows records; it holds none |
 
 **Two words to keep off a surface.** *Sync folder* names either a mount or a share depending on who says it, so say which
@@ -627,8 +665,9 @@ Three sentences:
 | `FILES-DELETE-TRAVELS` | a file deleted in a folder on one of the person's devices is unbound on the other after a `pull`, and its bytes are readable from the version before the delete on both. Run twice: the deleting side versioned by an explicit `commit`, and by the versions attachment | two peers, each road. **The falsifier for F-11** |
 | `FILES-SHARE-NO-VERSIONS` ⛔ | a person shares a folder read-only with another person and does not grant versions: the reader lists, reads and watches what the folder holds now; its `system/revision:fetch` and `fetch-entities` on the prefix are refused; a file deleted before the share is unreachable through every road. With the versions grant, the same fetch succeeds | two peers. **The falsifier for F-12** |
 | `FILES-NAME-FLOOR` | a file whose name has a space, and one whose name has a character another domain's floor refuses but `ENTITY-CORE-PROTOCOL` §1.4 admits, travel between two hosts and are held by both | two peers. **The falsifier for F-4's floor** |
-| `FILES-EDIT-APART` | one device edits a file and the other deletes it while apart; after both pull, the edit survives under the default `deletion_resolution`, and both devices have one head hash | two independent hosts **whose local defaults differ** |
-| `FILES-RULE-OUTRANKS-CONFIG` | a peer holds a `merge-config` of `strategy: manual` on `*.md`; a folder with the default rule merges a non-conflicting `.md` edit cleanly, and no `merge-config` is written by the pull | one host. **The falsifier for F-13's per-call road** |
+| `FILES-EDIT-APART` | one device edits a file and the other deletes it while apart; after both pull, the edit survives under the default `deletion_resolution`, and both devices have one head hash | two independent hosts. *(DRAFT 5 asked for hosts whose local defaults differ; F-13 takes the decision away from local defaults, so that property no longer selects anything)* |
+| `FILES-RULE-OUTRANKS-CONFIG` | a peer holds a `merge-config` of `strategy: manual` on `*.md`. **Both sides change the same `.md` record in different fields** (a `media_type` against a `modified_at`; two byte edits collide on `content` and resolve under no rule). Pulled with the folder's rule, the collision resolves under that rule, with no conflict entity at the path (under `three-way` the merged record carries both changes; under the default `keep-both`, both records are bound), and no `merge-config` is written. **The same collision pulled with no rule passed resolves under the peer's config**, a conflict at the path. A strategy is consulted only where both sides changed a path, so a one-sided edit merges cleanly with or without the rule and discriminates nothing | one host, three arms; the third is what makes the second evidence. **The falsifier for F-13's per-call road** |
+| `FILES-KEEP-BOTH` | on the default rule, two devices each change one file while out of touch; after both pull, each has the file and its kept copy, with the same two content hashes, no conflict entity on either, and one head hash after one round | two independent hosts. **The falsifier for F-13's default** |
 | `FILES-RULE-TRAVELS` | the person sets `deletion-wins` on one device; after a pull, a delete-against-edit collision resolves as a delete on both, and both have one head hash | two independent hosts. **The falsifier for F-13** |
 | `FILES-RULE-IN-FLUX` | one device changes the rule while a collision with the other is pending; after both pull, the collision is a conflict entity on both, and both have one head hash | two independent hosts |
 | `FILES-BYTES-ELSEWHERE` | a pulled folder whose bytes are not kept on the follower, with the holder unreachable: each file is listed, said to be unavailable until the holder is reachable, and never said to be missing or deleted; once fetched, it opens with the holder unreachable | two peers. **The falsifier for F-14** |
@@ -643,8 +682,8 @@ Three sentences:
 | **Q3** | Whether a directory record survives its last file being removed | do two hosts disagree observably about an empty directory after a share? That is check `FILES-RECORD-PORTABLE`'s shape, applied to directories |
 | **Q4** | The folder id's form beyond its floor | does anything parse it? F-1 says nothing may |
 | **Q5** | Whether a share's direction belongs in a record of this convention or only in the grants | can a person's second device show *this folder is shared with X* from the grants alone? |
-| **Q6** | Whether *keep both* is the default when two devices edit one file apart | what people expect from file sync is two files, not a chosen winner. Does a merge strategy that keeps both exist in two hosts, and does it converge to one head? |
-| **Q7** | A folder auto-versioned by its own writes and kept current from another peer at once (F-11) | `FILES-DELETE-TRAVELS` and `FILES-EDIT-APART`, run between two hosts with auto-version on: one version or two per merge, and one head hash or a fork? **One-sided `FILES-DELETE-TRAVELS` converges on one kernel. On another, the follower's apply minted one auto-version per bound path on top of the fetched head, so the next pull was a three-way merge.** The count of follower versions per pull is the measurement that decides it, and `FILES-EDIT-APART` is still owed |
+| ~~**Q6**~~ | Whether *keep both* is the default when two devices edit one file apart | **ruled in DRAFT 6: yes** (F-13). `FILES-KEEP-BOTH` is the measurement that confirms it converges between two hosts. The extension-keeping name is owed in REVISION 3.17 |
+| **Q7** | A folder auto-versioned by its own writes and kept current from another peer at once (F-11) | `FILES-DELETE-TRAVELS` and `FILES-EDIT-APART`, run between two hosts with auto-version on: one version or two per merge, and one head hash or a fork? **One-sided `FILES-DELETE-TRAVELS` converges on one kernel. On another, the follower's apply minted one auto-version per bound path on top of the fetched head, so the next pull was a three-way merge.** The count of follower versions per pull is the measurement that decides it. **`FILES-EDIT-APART` is run at one kernel (11-12): +2 versions per pull on both sides at 5 and at 13 bound paths, flat in folder size, one head hash after one round.** The per-path minting seen on the other kernel is a REVISION defect in the text, not a FILES question: under auto-version a merge's intermediates assert deletions of paths it is still applying (A-153, filed against REVISION §4.4.4 and §6.1). Q7 stays open until two kernels are measured after that fix; a host may hold auto-version off around `pull` meanwhile |
 | ~~**Q8**~~ | ~~Where a folder's merge rule lives, so every device applies the same one~~ | **Ruled in F-13**, from the authority axis: on the folder record, applied only when both sides carry the same rule. `FILES-RULE-TRAVELS` and `FILES-RULE-IN-FLUX` falsify it |
 | **Q9** | Whether `merge` should compare the rule carried by the two heads it merges, closing F-13's race | an `EXTENSION-REVISION` question: is a merge rule carried inside the versioned prefix a general need, beyond files? |
 
@@ -661,7 +700,24 @@ Three sentences:
 - **The reference implementations**: nothing in this document. H-3 and H-4 are REVISION's, and the bridge's record
   change is the `DOMAIN-LOCAL-FILES` v1.6 proposal's (DRAFT 4).
 
-## §9 What changed from DRAFT 4
+## §9 What changed from DRAFT 5
+
+- **F-13: the default is `keep-both` with `preserve-on-conflict`** (Q6, closed). The reasons, a file record's
+  three-way, the one-way share, the kept copy's name (owed in REVISION 3.17) and when each copy was written are in F-13.
+- **F-11:** edit against edit names the default.
+- **F-12:** two-way sync with another person is letting their changes in, said to the person, and followed back only on
+  the person's own records (A-143's `copy_of`).
+- **§6:** `FILES-KEEP-BOTH`, new. `FILES-RULE-OUTRANKS-CONFIG`'s second arm holds under either resolving rule.
+- **§7:** Q6 closed.
+
+## Amendment 1 to DRAFT 5 (2026-11-13, kept for the record)
+
+- **§6 `FILES-RULE-OUTRANKS-CONFIG`** is a collision with three arms. As DRAFT 5 worded it, a host with no per-call rule
+  at all passed it: a merge consults a strategy only where both sides changed a path.
+- **§6 `FILES-EDIT-APART`** no longer selects hosts by differing local defaults, a property F-13 removed.
+- **§7 Q7** records the first one-kernel count and separates the other kernel's per-path minting out as a REVISION defect.
+
+## What changed from DRAFT 4 (kept for the record)
 
 - **F-13:** the agreed rule is passed on the `pull` as `strategy` and `deletion_resolution`, on every pull, never written
   as a `merge-config`. A merge config is peer-wide and its pattern is relative to the merging prefix, so DRAFT 4's

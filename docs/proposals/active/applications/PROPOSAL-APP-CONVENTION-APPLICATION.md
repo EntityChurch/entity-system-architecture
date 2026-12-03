@@ -1,6 +1,6 @@
 # PROPOSAL — `APP-CONVENTION-APPLICATION`: the app wrapper — release, catalog, datasets, requests, and the adoption record
 
-**Status:** DRAFT 7 — 2026-11-10. **A prototype specification: build against it, and it is refined by
+**Status:** DRAFT 7 — 2026-11-10, **amendment 1 2026-11-13** (`tags`, `derivation`, a file set dedups code). **A prototype specification: build against it, and it is refined by
 amendment as hosts and app publishers build.** It folds once two independent hosts exchange apps
 through it. *DRAFT 4 is DRAFT 3 after both hosts built it and the deployed suite's publisher read it cold:
 a `web-document` payload may be more than one file, so code a release ships is never assembled at run
@@ -150,7 +150,7 @@ release = {
   ? replaces:      content-hash,        ; the release this one succeeds (R6, §2.5)
   name:            tstr,
   ? description:   tstr,
-  ? category:      tstr,                ; presentation only: "game", "puzzle", "tool", "audio", … (§2.4)
+  ? tags:          [* tag],             ; presentation only: "puzzle", "developer", "maturity:labs", … (§2.4)
   ? glyph:         tstr,                ; one grapheme a host may show as the icon
   ? icon:          icon,                ; R14
   ? preferred_size: { ? width: uint, ? height: uint },   ; CSS px; an absent axis = fill
@@ -160,11 +160,20 @@ release = {
                                         ;   for web-document, one document or a file set (§5.2)
   ? datasets:      [* dataset],         ; §2.3
   ? source_dataset: dataset-name,       ; §2.3: which of `datasets` is this release's own source
+  ? derivation:    derivation,          ; §2.3: how its data and assets were made, and which of that is reproducible
   ? requests:      requests,            ; §6. Absent = asks for nothing (R5)
   ? saves:         { save_format: uint },               ; the app keeps saves, in this format version (R12)
 }
 
 app-id       = tstr .regexp "[a-z0-9]+(-[a-z0-9]+)*"
+tag          = tstr .regexp "([a-z]+:)?[a-z0-9]+(-[a-z0-9]+)*"     ; a word, or a reserved prefix and a word (§2.4)
+derivation   = { ? recipe: tstr, inputs: [* derivation-input] }
+derivation-input = {
+  name:         tstr,                   ; what the publisher calls it: "word frequencies", "station list"
+  reproducible: bool,                   ; false: a snapshot, a key, or a source that will not answer again
+  ? digest:     tstr,                   ; the upstream artifact's own digest, opaque here; never a content-hash
+  ? note:       tstr,
+}
 payload-kind = "web-document" / "compute-program" / "entity-peer" / tstr   ; tstr: future kinds (§5)
 requirement  = "eval" / "wasm" / "worker" / tstr                           ; §5.1
 icon         = { kind: "svg", body: tstr }                  ; further kinds MAY be added; unknown → ignored
@@ -236,6 +245,14 @@ holds for every other dataset. This one field is how a release says which datase
   (R1), and it inherits **no save, no grant and no signature** (R18, R13). Republishing someone else's release unchanged
   remains R7's explicit act, and is not a fork.
 
+**How the data was made.** `source_dataset` rebuilds the payload from the files it names. It cannot rebuild what made
+those files: a corpus scan, a live snapshot, a per-machine signing key, a pinned upstream address that will stop
+answering. `derivation` says so: the recipe, and each input with whether it can be made again. It carries no authority
+and a host enforces nothing from it. **It is there so a fork is honest:** a person forking a release with an input
+marked `reproducible: false` is forking that data, not its generator, and a host that offers *fork* says which.
+`digest` is the upstream artifact's own digest as its source publishes it, opaque to every reader here, and never
+resolved as a content hash.
+
 ### 2.4 `app/application/catalog` — a publisher's current list
 
 ```cddl
@@ -249,7 +266,7 @@ catalog-entry = {
   release:   content-hash,             ; the current release. AUTHORITATIVE (R3)
   ? name:    tstr,                     ; display copies, so a launcher renders without fetching every
   ? glyph:   tstr,                     ;   release. Where a held release disagrees, the release wins
-  ? category: tstr,
+  ? tags:    [* tag],
   ? description: tstr,
 }
 ```
@@ -263,9 +280,16 @@ catalog-entry = {
   publisher. **[MUST]** A reader that finds either mismatch treats that entry as a publisher error, as for a
   duplicate; two entries whose releases carry one `id` are a duplicate of that `id`.
 - **How a host groups apps is presentation, and the host's.** A launcher's shelves (*Games*, *Tools*) are
-  folded from `category` and anything else the host chooses. Two hosts may group one app differently and
+  folded from `tags` and anything else the host chooses. Two hosts may group one app differently and
   nothing breaks — **provided no durable state is keyed by the grouping** (R12). A publisher that wants an
-  app found among games says so in `category`.
+  app found among games says so in `tags`.
+- **`tags` are open words, and more than one may apply.** A host's filters come from the tags it holds, and a
+  person may combine them. A host may still fold well-known tags into shelves. **A word with a prefix is reserved:**
+  `maturity:` is the only prefix this draft defines, with the values `labs` (works, not finished) and `debug` (a
+  tool for developing apps). **[MUST]** A host marks an app tagged `maturity:labs` or `maturity:debug` as such
+  wherever it lists it; it MAY leave `maturity:debug` out of a default listing. **[MUST]** A tag with a prefix the host
+  does not know is ignored for presentation, never treated as a word. **[MUST NOT]** A host keys durable state by a tag
+  (R12).
 - **The catalog is the publisher's one mutable pointer, and everything below it is named by hash.** New code is a new
   payload hash, which is a new release hash, which changes the catalog's own bytes. **So a reader's refresh of the
   catalog is the liveness mechanism for every app the publisher lists**: a host that re-reads the catalog cannot keep
@@ -557,6 +581,10 @@ emulator's CPU module is a file, loaded by its address, and needs no `requires` 
   document reports `"null"`. Same-origin storage is a witness: it throws in an opaque origin and answers in a real
   one.
 - **A file set is author-bounded** (§2.7). One that would exceed a frame is not provided for in this draft.
+- *Informative.* **A file set is also how shipped code dedups.** Each file is its own blob in the content namespace, so
+  one module shipped byte-identical by many releases, or by many publishers vendoring one upstream release, is held
+  once. Code inlined into a single document is invisible to the store. A host never concatenates a payload's files into
+  a document the publisher did not sign: the entry document loads them by address.
 
 ---
 
@@ -772,7 +800,7 @@ origin  = tstr                         ; scheme "://" host [ ":" port ] — no p
 | `app/app-bundle` carrying the HTML as an inline text field | a **payload blob** named by the release, or a **file set** (§5.2) | frame budget; dedup; chunked transfer (R3); modules shipped as files |
 | bundle found by path convention (`bundles/{id}`) | found by hash from the release | a version must be pinned, not looked up |
 | `version` in the source manifest, not catalogued | **required** in the release | |
-| `type: canvas-game / tool / …`, also splitting games from apps | `category` (presentation) + `payload_kind` (runtime) | one field was doing two jobs |
+| `type: canvas-game / tool / …`, also splitting games from apps | `tags` (presentation; `category` until amendment 1) + `payload_kind` (runtime) | one field was doing two jobs |
 | `icon: {type, body}` | `icon: {kind, body}` | `type` is the entity's own field (§2.1) |
 | `x-assets: [names]` + `app/app-asset-index` (`key → {size, blob}`) | `datasets: [{name, supplier, index, bytes, raw_bytes}]` + `app/application/dataset-index` (`bytes` for `size`, `raw_bytes`, `keys`, pageable) | weight before the pull; the supplier |
 | `x-files: true`, `x-workspace: true` | `requests.files: true`, `requests.workspace: true` | no experimental prefix; one key per thing given |
@@ -782,7 +810,7 @@ origin  = tstr                         ; scheme "://" host [ ":" port ] — no p
 | `x-eval: true`, `x-wasm: true`, `x-worker: true`; `wasm` and `worker` granted to every app | `requires: ["eval" / "wasm" / "worker"]` | declared by the apps that need them, withheld from the rest (R5). A worker or worklet built from a `blob:` is `eval` until the module ships as a file (§5.1, §5.2) |
 | `reach` on a catalog entry, and origin tables in app source and a test harness | `requests.reach` on the release | the declaration moves to where a host can read it, on the thing that is signed |
 | `/{peer}/apps/{set}/…` (an undeclared top-level domain) | `/{peer}/app/application/…` (declared, §3) | a convention that pins a path declares it |
-| sets `games` / `apps` as path segments | **nothing** — a host's grouping, folded from `category` (§2.4) | presentation, not location. **State a host keyed by set is re-keyed by R12 where its publisher is a fact** — the host only ever held one source for it; otherwise it is unattributed (R12), never assigned from a catalog that happens to list the same `id` |
+| sets `games` / `apps` as path segments | **nothing** — a host's grouping, folded from `tags` (§2.4) | presentation, not location. **State a host keyed by set is re-keyed by R12 where its publisher is a fact** — the host only ever held one source for it; otherwise it is unattributed (R12), never assigned from a catalog that happens to list the same `id` |
 | saves and work files keyed by app id under one host's private space | keyed by `{publisher, id}` (R12); state with no recorded publisher is unattributed | two publishers, one id |
 
 **Not every row is a rename.** `x-assets` → `datasets` is a new subsystem (an index named by hash on the
@@ -894,6 +922,14 @@ descriptions.
   one yet. The worker-origin fact is measured; the rest of the browser binding's form is reasoned.
 
 ---
+
+## Amendment 1 to DRAFT 7 (2026-11-13)
+
+| change | why |
+|---|---|
+| **`tags` replaces `category`**, in the release and the catalog entry; `maturity:` is a reserved prefix (§2.4) | one free value per app fit poorly (a code editor is a developer tool and a productivity tool), and a maturity flag had no home |
+| **`derivation`**, new (§2.1, §2.3) | `source_dataset` covers the files a release is built from, and nothing said what made those files or whether it can be made again |
+| §5.2: **a file set is how shipped code dedups**, and a host never concatenates a payload | measured on a 64-app suite: 55% of the bytes of the one-document pages were copies, almost all code, and an ordered list of parts joined by the host was proposed in place of a file set |
 
 ## §12 What changed from DRAFT 6
 

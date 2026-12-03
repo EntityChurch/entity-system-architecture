@@ -315,7 +315,7 @@ from *"nobody has looked at this one."*
 | `NAMESPACE-SEGMENT-DISCIPLINE` | ~~top-level namespace discipline: one segment per owner~~ **[SUPERSEDED — rule folded]** | SUPERSEDED | ✓ |
 
 
-## 1. Active — 64 files (ext 35 · app 20 · process 8 · conformance 1 · core 0)
+## 1. Active — 65 files (ext 35 · app 20 · process 8 · conformance 1 · core 1)
 
 > **−5 on 2026-09-06, and none of them was new work.** A bearings sweep found **five `EXTENSION-REGISTRY` proposals fully folded and still filed `active/`** — at **v1.16** and **v1.17**, against a spec since at **v1.24**. `proposal-state-mismatch` reported **zero** the whole time and was right to: it reads a *declaration*, and every one of the five read exactly `**Status:** DRAFT`, declaring nothing. Every delta row was verified against the corpus before the move (**L3**), including three that read as unlanded to a token grep and were not — two withdrawal notices quoting their own withdrawn text, and a `did-key` that is a DID-method maturity row rather than the `backend_kind` token. **`spec ledger` now also reports `proposal-undated-status`**, the cheap rung under the state rule.
 
@@ -384,7 +384,7 @@ the strength of landed prose would be the exact mistake that rule exists to prev
 
 ### 1a. The active roster, by tier
 
-**`active/core/` — 0.**
+**`active/core/` — 1.** `PROPOSAL-GUIDE-CAPABILITIES-WHO-SIGNS-WHAT-HOW-AUTHORITY-MOVES-AND-HOW-TO-HAND-IT-OUT` — DRAFT 1, the guide companion to core `-H`; Part A is true at 0.8.3.33.
 
 **Filled and emptied the same day, 2026-09-09** — `PROPOSAL-THE-SYSTEM-PEER-HASHABLE-BASIS-IS-PUBLIC-KEY-AND-KEY-TYPE`
 **folded at `ENTITY-CORE-PROTOCOL` 0.8.2.15 + `EXTENSION-ROLE` v2.1**; now in `implemented/core/`.
