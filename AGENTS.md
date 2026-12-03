@@ -305,6 +305,7 @@ byte-identically to a clean run.**
 | bump a version · touch a rule | `roster` `charter` |
 | change a choice a peer makes | `docs/CONFIGURATION-SPACE.md` + a **Configuration space:** header line |
 | fold a core revision | ⭐ **`disclose --root ../entity-core-protocol --peer-root .`** — §5.3a, binding |
+| fold any revision | `carried <proposal> --backlog <tracker> --home <EXT> --gate` |
 | touch a pseudocode refusal arm · a `check_*_path` call | `arms` — then **the prose enumeration of its class** · `frame` |
 | touch an `app/*` tag · move a proposal · add an exploration | `vocab` · `ledger` · `register` |
 | ask what installing a spec pulls in · touch a namespace | `deps` · `shape` (`--namespace-root`) |

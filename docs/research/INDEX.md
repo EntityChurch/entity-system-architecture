@@ -10,7 +10,7 @@ this one describes the **inventory** (what exists). Both are needed and only the
 > you are about to explore has a row here, read that row's document first — and if it does not, add
 > the row when you write it.
 
-**`explorations/` — 109**
+**`explorations/` — 110**
 
 *(That count is gated: `spec ledger` compares it against the directory it names, the same rung that
 holds `docs/proposals/INDEX.md`. Run it after adding or moving a document.)*
@@ -205,6 +205,7 @@ unowned.** The index had rows for identity, rotation and freshness and none for 
 | Document | What it establishes |
 |---|---|
 | `EXPLORATION-L5-APP-HOSTING-UNIFICATION` | The entity app standard beyond JS iframes |
+| `EXPLORATION-THE-PERSON-S-FILES-AND-APPS-AS-ONE-SYSTEM-ONE-SYNC-ROAD-THREE-APP-KINDS-AND-THE-SEAMS-TO-GET-RIGHT` ⭐⭐ | **Start here for the application tier as one system a person uses** — the map above the transferable-unit, hosting, generic-host and swarm studies. Scenarios end to end; one word per thing; the layers and what each must not know; **one sync road** (a sync folder is a DAG-followed prefix, deletes are markers, a content mirror is not sync; auto-version + follow on one prefix is the open crux); files on the content network; an app sees handles and versions, never the entity system; grants toward capabilities; three app kinds (web document, entity-native program, machine — **the VM as the portability seam**); what XDG, Flatpak, the mobile sandboxes, Drive and Syncthing teach; the data-model family; the seams in order; the L5 guide outline. Proposals: `APP-CONVENTION-FILES`, `APP-CONVENTION-APPLICATION` |
 | `EXPLORATION-THE-APP-AS-A-TRANSFERABLE-UNIT-ONE-ENVELOPE-PER-PAYLOAD-PROFILE-AND-THE-THREE-THINGS-AN-APP-ASKS-FOR` ⭐⭐ | **Start here for apps, files and streams as one question.** An app is an envelope plus an opaque payload in a profile (web document · compute program · entity peer · native); distribution needs no new protocol; holding is not republishing; remove splits by owner; reach, host services and file access are declared, granted, enforced; a file is a record over a blob with its name in its path; finite streams are content, unbounded ones enter through a host port, segmented ones are feed-shaped. Proposal: `APP-CONVENTION-APPLICATION` |
 | `EXPLORATION-SPIKE-FILES-FOLDERS-AND-THE-SWARM-WHAT-A-SYNC-FOLDER-IS-AND-WHAT-BITTORRENT-ALREADY-MAPS-TO` | SPIKE. Four nouns (file · folder · sync folder · shared folder), only the first a new type; BitTorrent mapped row by row — the gaps are the tracker (provisional), the swarm (absent) and seeding (a decision here, not a side effect); multi-holder fetch is mostly local policy, one batch-presence operation is cross-peer |
 | `EXPLORATION-SPIKE-LIVE-STREAMS-AND-MULTIPLAYER-THE-HOUSE-RADIO-THE-CHESS-GAME-AND-THE-STREAM-THE-LEGACY-IMPLEMENTATION-HAD` | SPIKE. The legacy stream design (a request opened with `stream: true`, channels, capability inherited at open) and what carries forward; the house radio (segmented-as-content first, media track second); turn-based chess as chat's per-author-log shape; invitation-scoped app matching; a terminal into an environment |

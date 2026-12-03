@@ -73,7 +73,7 @@ Identity ops fall into two access-level classes per `SDK-OPERATIONS.md` §2.7. S
 
 ### 4.1 L0 bootstrap exemption (pre-controller-cap)
 
-The first `system/identity:configure` call on a new peer cannot go through dispatched EXECUTE because the local peer→controller cap doesn't exist yet — the cap that authorizes future identity ops is the OUTPUT of `:configure`, so it cannot be the INPUT. Per `EXTENSION-IDENTITY.md` §6.5 startup boundary:
+The first `system/identity:configure` call on a new peer cannot go through dispatched EXECUTE because the local peer→controller cap doesn't exist yet — the cap that authorizes future identity ops is the OUTPUT of `:configure`, so it cannot be the INPUT. Per `EXTENSION-IDENTITY.md` §6.0f startup boundary:
 
 > Startup is the period from peer instantiation through the first `system/identity:configure` call that succeeds and issues at least one local-peer→controller cap. During startup, operations that establish initial peer state (the first `:create_quorum`, the first `:create_attestation` calls producing top-level controller certs, the initial `:configure`) run via the SDK's L0 direct-store path — peer-owner authority, no dispatch authorization required (no authority chain has been provisioned yet). After startup completes, all dispatched EXECUTEs require capability validation per V7 §5.
 

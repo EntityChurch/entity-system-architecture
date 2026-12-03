@@ -420,9 +420,9 @@ than the caller. **This convention does not propose it.** It records that the L5
 **second** consumer for a deferral the core made on its own schedule — which is the evidence a future
 amendment would need.
 
-**Deferral pinned so it expires visibly:** `(ENTITY-CORE-PROTOCOL.md, §6.2 delegate — "cross-peer delegate
-is deferred alongside third-party grantee", entity-core-protocol@f83c256)`. **Re-check when that section
-moves.**
+**Deferral pinned so it expires visibly:** `(ENTITY-CORE-PROTOCOL.md, §3.6, the delegate note in the
+capability schema — "Cross-peer delegate is deferred alongside third-party grantee")`. **Re-check when that
+note moves.**
 
 ---
 

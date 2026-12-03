@@ -187,7 +187,7 @@ L0 (direct store access) is a well-defined access level — not a hack or debug 
 | Use case | L0 acceptable? | Why |
 |----------|---------------|-----|
 | Bootstrap (pre-handler tree writes) | Yes, required | No handlers exist yet to dispatch through |
-| Identity bootstrap (`:configure` first call, before local peer→controller cap exists) | Yes, **required** | Per `EXTENSION-IDENTITY.md` §6.5 startup boundary — no controller authority exists yet. SDK MUST route through the bootstrap helper library defined in `SDK-IDENTITY-INFRASTRUCTURE.md` §7. |
+| Identity bootstrap (`:configure` first call, before local peer→controller cap exists) | Yes, **required** | Per `EXTENSION-IDENTITY.md` §6.0f startup boundary — no controller authority exists yet. SDK MUST route through the bootstrap helper library defined in `SDK-IDENTITY-INFRASTRUCTURE.md` §7. |
 | Identity ops post-bootstrap (`:create_attestation`, `:supersede_attestation`, `:publish_attestation`, `:rotate_*`, etc.) | No | After local cap exists, dispatched EXECUTE under controller authority is the only conformant path. |
 | Peer-owner application code | Yes, explicit | Owner authority; naming discipline makes bypass visible |
 | Render-time reads (sync UI) | Yes, acceptable | Read-only; no security or semantic implications |

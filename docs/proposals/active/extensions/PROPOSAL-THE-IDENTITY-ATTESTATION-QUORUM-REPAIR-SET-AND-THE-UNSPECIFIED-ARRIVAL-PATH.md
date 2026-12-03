@@ -1,11 +1,11 @@
 # PROPOSAL — the identity / attestation / quorum repair set: 27 findings, and the one place the extension stack composes is the one place it is unspecified
 
 **Status:** DRAFT (2026-09-09) — **the vehicle for IDENTITY's next revision (§8, 2026-11-06)**; **§1.3 and four arrival-path readings reopened and ruled 2026-11-05 (§7.1–§7.5); §7.6 ruled
-2026-11-07; §7.6 item 4, §7.7 and §7.8 ruled 2026-11-09; §7.7 amended and §7.9 ruled 2026-11-09 (cut D's report); §7.7 and §7.9 amended and §7.10 ruled 2026-11-09 (cut E's report); §7.11 written 2026-11-09. **PARTIALLY FOLDED into `EXTENSION-IDENTITY` 3.13 (2026-11-09): §7.1–§7.9 (§9).** §7.4's *until*, §7.10, §7.11, §8.2 and §8.4 are not folded; the rest HELD.** The extension tier was deferred behind core convergence; this document exists so the repair
+2026-11-07; §7.6 item 4, §7.7 and §7.8 ruled 2026-11-09; §7.7 amended and §7.9 ruled 2026-11-09 (cut D's report); §7.7 and §7.9 amended and §7.10 ruled 2026-11-09 (cut E's report); §7.11 written 2026-11-09; §7.10 and §7.11 amended and §7.12, §7.13 ruled 2026-11-10 (cut F's report); §7.12 amended and §7.14 ruled 2026-11-10 (cut G's report). **PARTIALLY FOLDED into `EXTENSION-IDENTITY` 3.13 (2026-11-09): §7.1–§7.9 (§9).** §7.4's *until*, §7.10–§7.14, §8.2 and §8.4 are not folded; the rest HELD.** The extension tier was deferred behind core convergence; this document exists so the repair
 set is enumerated, sized and sequenced rather than re-derived when the tier reopens. **Nothing here is
 folded.** §7 is a draft to build from.
 **Target:** `EXTENSION-IDENTITY.md` (v3.12) · `EXTENSION-ATTESTATION.md` (v1.6) ·
-`EXTENSION-QUORUM.md` (v1.3), the versions the signature companion folded into.
+`EXTENSION-QUORUM.md` (v1.3), the versions the signature companion folded into; and `EXTENSION-ROLE.md` (v2.6) §4.7, for §7.14 item 5 alone.
 **Raised by:** a formal-methods track running machine-checked models against pinned copies of the
 three specifications, plus a source census of three independent implementations. **27 distinct
 decisions**, graded by the filing track into severity bands.
@@ -17,6 +17,13 @@ IDENTITY §6.3 phase 1; an item of the signature companion §7 names. Not terms 
 **Term:** current record, record link, record minted, tier path, next revision — plain words (§7.7, §7.9, §7.10): the
 `peer_config` bound now; a record's `minted_under`; what a record mints; the path §5.3 gives a statement in its tier;
 IDENTITY's revision after the one this document folds into. Not terms of the spec.
+**Term:** root, road, graceful roll, arrival effects, landed text, against landed, lockout — not new terms (§7.10–§7.13):
+a statement whose `attesting` is the quorum and that confers the function; the statements from a root forward to a
+holder; a key moved by a handoff; §6.3 phase 2's effects on an arrival; the published specification text; a defect
+against that text; a controller left with no capability that is still valid. Not terms of the spec.
+**Term:** counted next step, holds a function, presentable, the anchor's controller, this peer's anchor, cut's report —
+not new terms (§7.12–§7.14): a next step that counts under §7.12 rule 1; is a holder; still admitted where presented;
+a controller of `trusts_quorum`; `trusts_quorum`; the build report a cut's implementations filed. Not terms of the spec.
 
 ---
 
@@ -656,6 +663,22 @@ implementation. The rule covers them.
 **What a check set must drive:** a controller cert with `expires_at` T, configured as the peer's own act → the cap is
 admitted before T and refused after T. **Control:** the cert renewed before T → the new cap is admitted after T.
 
+**Amended 2026-11-10, after cut F (built at three implementations).**
+- **The bound is the holder's road, not one statement.** The cap ends no later than the earliest `expires_at` on the
+  road from the statement it is minted for back to its root (§7.12): a link that expires fails the chain (§3.6 step
+  5), so the key stops holding the function then. For a top-level cert and for a recovery, the road is the statement
+  itself, so **a recovery's cap is bounded by the recovery's own `expires_at`**, never its ended target's. That
+  reading was built at three implementations, and this sentence confirms it. For a handoff, the road includes the
+  cert it rotates.
+- **A controller cap only.** §6.3's `(identity-cert, agent) → maybe_issue_local_cap` row comes out (§7.13 item 2), so
+  *"a local cap"* is a controller cap. The agent half had nothing to bound: no implementation issues one, and no text
+  says what one grants.
+- **The check-set line is replaced.** A cap stays valid until the verifier's clock passes its end plus the allowed skew
+  (`ENTITY-CORE-PROTOCOL.md` §5.5, up to 300 s), so a row that waits past T measures the skew, not this rule. **What a
+  check set must drive:** the cap minted for a controller cert with `expires_at` T carries `expires_at` ≤ T.
+  **Control:** the cert renewed before T to T2 → a new cap, whose `expires_at` falls in (T, T2], is admitted. Refusal
+  at a cap's `expires_at` is §5.5's and has its own rows.
+
 ### 7.11 A controller cap exists for exactly the keys `configure` would mint for, and an ending marks it `[MUST]`
 
 *Added 2026-11-09. Ruled 2026-11-06 (backlog E-9, E-10), routed then as carried into this index, and missing from it
@@ -688,6 +711,229 @@ anchor. So:
 **Control:** the anchor's controller cert arrives → a cap is minted. A recovery of the anchor's controller arrives →
 the old key's caps are refused and the new key's cap is admitted.
 
+**Amended 2026-11-10, after cut F (built at three implementations).**
+- **Rule 1's list was incomplete.** *"A top-level controller cert, or a recovery of one"* leaves out the third
+  statement that confers `controller` under the anchor: a handoff (§4.3: *"the chain entry for `new_key`'s function is
+  the handoff itself"*). The rule's subject is the key that is a live controller of the anchor, and **§7.12 defines that
+  set once.** Rule 1 now reads: *the mint set is the keys §7.12 makes holders of `controller` under `trusts_quorum`.*
+- **Rule 2 reaches every holder an ending ends.** A recovery, retirement or revocation that ends a statement also ends
+  every handoff descending from it (§3.6 `identity_is_ended`), and the caps of each such key are marked. **A handoff
+  that §7.12 counts ends its target's key as a holder**, and that key's caps are marked too. The one exception is a key
+  that still holds `controller` by another holder statement under the same anchor: its cap stands, since the cap is per
+  key (§6.0a phase 3's de-duplication).
+- **Both effects are judged under this peer's anchor.** The cascade runs only for an ending whose root's `attesting`
+  is `trusts_quorum`, the mint's own condition. A contact's recovery moves a contacts entry (§9.4) and ends no
+  capability here. Without that condition a contact's quorum could end a cap this peer granted under its own anchor,
+  wherever the two identities share a key. That reading was built at three implementations, and this sentence
+  confirms it.
+
+### 7.12 A handoff moves the function: the holders of a function under a quorum are the heads of its rotation roads `[MUST]`
+
+*Ruled 2026-11-10, after cut F. Not built: it is a design change to every reader that asks who holds a function under
+a quorum now.* **The defect.** §4.3 makes a handoff's new key a holder of its target's function: *"the chain entry for
+`new_key`'s function is the handoff itself … No fresh `identity-cert` issuance is required."* The new key's certs verify
+at every reader. But every reader that asks **who holds the function under a quorum now** looks up statements whose
+`attesting` is the quorum, and a handoff's `attesting` is the old key (§4.3). So no such reader ever sees a handoff:
+- §6.0a phase 2 (`enumerate_live_controller_certs`), so `configure` mints nothing for the new key;
+- §6.3's arrival effects, which share phase 2's set (§7.11 rule 1), so the arrival mints nothing either;
+- §3.6 `walk_cert_chain_to_current_controller`, so the `identity-resolved` resolver (§6.1) keeps returning the old key;
+- §3.2 `resolve_controller_for_grants`;
+- §3.6 `identity_anchor_for`'s *certified* check, which is §8.4 item 58's handoff half.
+
+After a graceful roll, then, the new key signs certs that verify and holds no capability at the identity's own agents.
+The old key keeps its capability, stays the resolved controller, and keeps anchoring, with no end but time (§7.10). At
+the same moment a contact moves its entry to the new key (§9.4), so the identity's agents and its contacts disagree about
+who its controller is. `EXTENSION-QUORUM` already assumes the contacts' answer: it describes the snapshot after *"a
+member's controller rotates under `identity-resolved`"* (§4.2) and resolves a member at `as_of` so that a statement
+*"signed by an identity's prior controller"* still verifies (§5). Read from source at three implementations: none
+follows a handoff on any of these roads, as one of them reported it after reading all three. Not driven, and not
+re-read here.
+
+**Why the function moves, from the properties.** A handoff is signed by the key it rotates out, and that key is a live
+holder (§4.3: `attesting` equals the target's `attested`). **It moves that key's own authority, so nothing is
+created:** one key stops holding the function and one starts. Leaving the old key a holder makes a handoff *add* a
+key, and a roll whose old key still holds everything is not a roll. Refusing the new key makes the peer disagree with
+its own verifier. **What a handoff does not do is end the old key's past signatures:** certs it signed keep verifying
+through the cert it rotated, which stays a link (§4.3). That is the boundary between the two rotation kinds as §4.3 and
+§4.4 already draw it. **A handoff is for a key that is still trusted. A key that may be compromised is recovered**, and
+a recovery ends its target and every road descending from it (§3.6 `identity_is_ended`).
+
+**The rule.**
+1. **The holders are defined once.** For a quorum Q and a function F, a **root** is a statement whose `attesting` is Q
+   and that confers F (`identity_confers_function`): an `identity-cert` or an `identity-rotation-recovery`. From a
+   statement S, a **next step** is a handoff whose `properties.target_cert` is S, found through the `attesting` index
+   (its `attesting` equals S's `attested`, §4.3). A statement **counts** when `identity_admissible` holds for it, it is
+   live under that admissible, and it is not ended. **The holders are the counted statements reached from a counted root
+   by counted next steps that have no counted next step themselves.** A statement with a counted next step is a link,
+   not a holder. The walk is bounded by `EXTENSION-ATTESTATION` §9.1's `max_depth`, and it reads at the caller's
+   `as_of`, so `EXTENSION-QUORUM` §5's historical resolution falls out.
+2. **Every reader whose subject is "who holds F under Q now" reads that set, and no other.** That means §6.0a phase 2,
+   §6.3's arrival effects through §7.11 rule 1, `walk_cert_chain_to_current_controller` (the lowest `content_hash` among
+   the holders, as now), `resolve_controller_for_grants` (under `trusts_quorum`), and `identity_anchor_for`'s
+   *certified* check for `controller` and `identifier`. Two of these lookups also name the wrong index today. Phase 2
+   says `find_attestations_targeting`, which matches on `attested`, and no controller cert's `attested` is the quorum.
+   §10.1's *Index reliance* note says chain walks *"call `find_attestations_targeting` with predicates filtering by
+   `attesting`"*. A root is found with `find_attestations_by` (`EXTENSION-ATTESTATION` §5.5), and both sentences go.
+3. **A handoff's arrival, and its local create, have the effects of a controller statement.** §6.3's
+   `(identity-rotation-handoff, *)` row runs, for a handoff conferring `controller`, `maybe_issue_local_controller_cap`
+   for its `attested` key when that key is now a holder under `trusts_quorum`. It also runs
+   `revoke_local_caps_for_attested` for its `attesting` key when that key no longer holds `controller` by any holder
+   statement there (§7.11 rule 2). Both run at the write's fixed point, like every capability effect (§6.3). The cap
+   carries §7.10's bound over the handoff's road.
+4. **Two handoffs of one statement are two holders.** A key that signs two counted handoffs of one statement has
+   rotated into two keys. Both hold the function, as two concurrent controllers do (§11.6), and the resolver's
+   tie-break is unchanged. This is the shape a multi-controller identity already has, not a new one.
+
+**Reach.** Today a graceful roll leaves the old key holding authority it was meant to give up. This rule ends that
+authority and moves it to the new key, and it creates none. With today's handoff topology a key signs its own handoff,
+so a stolen controller key can move the controller cap to the thief's key. The thief already held that cap through the
+stolen key, so nothing is gained. The legitimate holder then loses the cap at once, where before both keys held it
+until a recovery. The remedy is the same in both cases: a recovery ends the handoff's road and marks every cap on it.
+**The handoff authority-parity proposal (`PROPOSAL-IDENTITY-ROTATION-AUTHORITY-PARITY`) is the fix for a stolen key
+signing a handoff at all.** This rule raises its value and does not depend on it.
+
+**What a check set must drive:**
+- the anchor's controller cert C for key k1, then a handoff H (k1 → k2, target C) arrives by sync → k2's cap is
+  admitted, and k1's cap is refused as revoked;
+- the same H created locally → the same result (§7.13 item 1);
+- `configure` after H → it mints for k2 and not for k1;
+- `walk_cert_chain_to_current_controller` (the `identity-resolved` resolver) after H → k2;
+- **Control:** a handoff of a contact's controller cert, under another quorum, arrives → no cap is minted and none is
+  marked.
+- **Control:** a recovery of C after H → k2's cap is refused, and the recovery's key's cap is admitted.
+- **Control:** k1 holds `controller` by a second live cert under the anchor, and H arrives → k1's cap stands.
+
+**Amended 2026-11-10, after cut G (built at three implementations).**
+- **Rule 1: an ended next step still makes its target a link.** Rule 1's last two sentences now read: *a statement is
+  a link when it has a next step that is admissible and live, whether or not that step is ended. The holders are the
+  counted statements reached from a counted root by counted next steps that have no such next step themselves.* As
+  first written, a recovery or a retirement of a handoff stopped the handoff counting, so the cert it rotated had no
+  counted next step and became a holder again. The key that handed the function off then held it once more, beside the
+  recovery's key. Three implementations built that reading as written, and each found that nothing mints a cap for the
+  revived key before the next `configure`.
+  - **Why not.** An ending is the quorum's statement about the road's current key: a recovery moves the function to
+    its own key, and a retirement ends it. Neither undoes the handoff, and neither names the key that handed off.
+    Reviving that key makes a recovery *add* a key, which is the defect this section removes. It also makes a
+    retirement of the current controller hand the function back to the key that gave it up.
+  - **And it defeats the recovery it rides on.** A quorum that does not know which key leaked recovers the road's
+    head. If the leak was the handed-off key, stolen and then used to sign the handoff, reviving it returns the
+    function to the thief through the statement meant to remove them.
+  - **A revocation of the handoff is a different statement.** It says the handoff does not count at all: the handoff
+    is not live, the road reads as though it was never made, and the cert it rotated is the head again. §3.6 already
+    separates *not live* from *ended*, and this keeps that line.
+  - The re-mint question for a revived key goes away, because nothing revives.
+- **Rule 2: `identity_anchor_for`'s certified check comes off the list.** Its subject is *whose* a handle is, not who
+  holds a function now (§7.14 item 2).
+- **What a check set must drive, added:** C for k1, H (k1 → k2), then the quorum's recovery of H to k3 → k3's cap is
+  admitted, k2's is refused, `configure` mints for k3 alone, and the resolver answers k3. **Control:** a retirement of
+  H in its place → `configure` mints for no key on that road. **Control:** k1's revocation of H in its place → C is the
+  head again: k2's cap is refused (§7.14 item 3), and `configure` mints for k1.
+
+### 7.13 Three text items for the same revision
+
+*Ruled 2026-11-10, after cut F.*
+1. **Phases 2 and 3 run on a local create, supersede and revoke `[MUST]`.** §6.3's first paragraph names those
+   operations among its sources, and its effects include issuing a capability. But the algorithm mentions the local
+   path only in phase 1's failure arm, so an implementation built from §6.3 alone reads a local create as phase 1
+   only, and two of three did. Under §7.10 that is a lockout: a renewal created locally leaves the controller with a cap
+   that ends at the first cert's expiry. **One sentence in §6.3:** a local `create_attestation`,
+   `supersede_attestation` or `revoke_attestation` that passes phase 1 runs phases 2 and 3 as an arrival does, at the
+   write's fixed point. Against landed text, so it is wording. The check-set row is §7.10's renewal control, created
+   locally.
+2. **§6.3's `(identity-cert, agent) → maybe_issue_local_cap` row comes out.** The text never says what such a capability
+   grants, to whom, or when the *maybe* holds, and no consumer reads one: the dispatch row is its only site in
+   `specs/` and `guides/`. A capability with no declared grant, grantee or condition is not a mechanism. No
+   implementation issues one, and no row has driven one. The minimal handler set becomes six. An agent capability that
+   a use case needs is a proposal of its own.
+3. **Phase 2's lookup and the *Index reliance* note** are corrected as §7.12 rule 2 says. That is wording, and every
+   implementation already uses `find_attestations_by`.
+
+### 7.14 Cut G's readings: five answers, and one cut to build them `[MUST]`
+
+*Ruled 2026-11-10, after cut G. Cut G built §7.12 at three implementations; its report carried five readings, each read
+from source and none driven.* Each ruling below is traced from the text and the properties, never from a count of
+implementations. Item 1 is §7.12's amendment above.
+
+1. **A recovery or retirement of a handoff does not revive the key that handed off.** §7.12 rule 1, amended.
+
+2. **`identity_anchor_for`'s certified check asks whose a handle is, and Q's recoveries are among its roots.** The
+   check decides whether the reader's own quorum judges an event about a handle, or a contacts entry does. That is a
+   question about authority over a handle, not about who holds a function now, so §7.12 rule 2 was wrong to list it.
+   The check reads **every key on Q's roads, heads and links alike**: from a root, a statement whose `attesting` is Q
+   and that confers `controller` or `identifier`, forward through next steps. Each statement on the road is admissible
+   and live. **No ended test is asked.**
+   - **No ended test.** A recovery is judged against this check, so asking `identity_is_ended` here loops through the
+     recovery's own verdict. An ended statement also leaves the question unchanged: Q certified that handle, and an
+     ending does not hand the handle's events to anyone else.
+   - **Links count.** After a handoff the old key's past signatures still verify (§4.3). If an event naming that key
+     fell to a contacts entry, an entry seeded by whoever stole the key would judge Q's own recovery at Q's own agents.
+     That is the case §8.4 item 58 closed.
+   - **Recoveries are roots.** A recovery is Q's own K-of-N statement conferring the function, as strong as a cert.
+     Leave it out, and at Q's own agents the recovered key is not Q's. Every later event naming that key then falls to
+     a contacts entry: a second recovery after a second compromise, a retirement, or a revocation of the recovery.
+     With no entry it finds no anchor, and the identity cannot recover its own controller at its own agents. With an
+     entry seeded by whoever holds the recovered key (seeding needs only the handle's own signature, §9.4), another
+     quorum judges it.
+   - **No circularity arises.** The predicate is the reader's own `trusts_quorum`, which configuration sets, never an
+     arriving recovery's `attesting`. One implementation kept recoveries out because it once shared this function with
+     contacts seeding. Seeding no longer reads it: under landed §9.4 (*How an entry is seeded*), an empty entry is seeded
+     only by a publish the handle itself signed.
+   - **What a check set must drive:** at an agent of Q, Q's recovery R of C to k3, then Q's recovery of R (`old_handle`
+     k3) to k4, with a contacts entry for k3 seeded by another quorum present → the second recovery is applied, and
+     k4's cap is admitted.
+
+3. **A revocation that arrives by sync ends a controller cap, as a local one does.** §6.4's convergence sentence is
+   right (*"a peer that has not yet observed it will cascade when the revocation arrives via sync"*), and §6.3's table
+   is incomplete. Three implementations run the cascade only inside `revoke_attestation`, so Q's revocation of the
+   anchor's controller cert, created at another of its agents, ends the cert and leaves the cap presentable. That is
+   the gap §7.11 rule 3 closes for the other endings. **§6.3 gains `(revocation, *) → revoke_local_caps_for_attested`**,
+   with §7.11 rule 2's reach:
+   - it marks every key that the revocation makes stop holding `controller` under `trusts_quorum`, which is the target's
+     key and the key of every handoff descending from it;
+   - it spares a key that still holds there;
+   - it runs only under this peer's anchor.
+
+   **It runs only for a revocation that counts** (§3.6 step 3: admissible, live, and by an authorized revoker or the
+   statement's own issuer). A revocation that does not count stays bound and counts toward nothing (§6.3, phase 2a), so
+   it marks nothing. Marking on one would make an unverifiable statement end a capability, and a marker is never
+   undone.
+   - **The obligation is on the outcome.** A controller cap stops being presentable no later than the fixed point of
+     the write at which a revocation of its road first counts. That write is usually the revocation's own arrival. It
+     can be a later one, such as the quorum update that lets the revocation verify. How a peer finds that moment is its
+     own.
+   - **What a check set must drive:** Q's revocation of C arrives by sync → k1's cap is refused. **Control:** after H, the
+     same revocation → k2's cap is refused too. **Control:** a revocation of C that does not verify arrives → k1's cap
+     is admitted.
+
+4. **`IdentityBindingChecker` (§12.3) is a different question, and its word is widened.** The hook asks whether a
+   local grantee's own binding is live, per key. It does not ask who holds a function under a quorum, so it is not a
+   §7.12 reader. As written it reads an *"identity-cert binding"*, so a key that holds by handoff or recovery has none.
+   The hook then reads it as a remote grantee and passes it silently.
+   - **That grants nothing.** The hook is a Layer 2 post-gate that MAY refuse and MUST NOT modulate Layer 1, and a
+     controller cap's end is carried by markers (§7.11 rule 2, §7.12 rule 3).
+   - **The wording still names the wrong kinds.** §12.3's binding becomes *a statement that confers a function on the
+     grantee (`identity_confers_function`: a cert, a handoff or a recovery), verified as its issuer's statement*.
+   - No row: the hook is a MAY.
+
+5. **ROLE's `recognize-on-attestation` (§4.7) is `identity_verify_cert`, and is not a §7.12 reader.** §4.7 says an agent
+   cert is recognized when it is *"signed by an identity the local peer recognizes"*, and it names no procedure. Three
+   implementations each wrote a walk that looks for a controller `identity-cert` whose `attested` is the agent cert's
+   signer. That walk misses a handoff's key, a recovery's key and a sub-controller, all of which `identity_verify_cert`
+   step 5 already follows (§4.3: *"the chain entry for `new_key`'s function is the handoff itself"*). Two conformant
+   peers that recognize different agents of one identity are a divergence across a peer boundary, so the rule is a MUST.
+   - **ROLE §4.7 gains one sentence:** an agent cert is recognized when `identity_verify_cert` passes for it and the
+     quorum link its chain walk ends at is the reader's own `trusts_quorum`, or is the quorum of a contacts entry the
+     reader holds for the identity (`EXTENSION-IDENTITY` §9.4).
+   - **The reach is the verifier's:** an agent cert the old key signed is still recognized after a handoff, as it still
+     verifies (§7.12, *"what a handoff does not do"*). An identity whose old key is not trusted recovers it.
+   - **What a check set must drive:** under `identity_required`, after H, an agent cert signed by k2 → recognized.
+     **Control:** an agent cert whose chain ends at a quorum the reader neither trusts nor holds an entry for → not
+     recognized.
+
+**Cut H** builds items 1, 2, 3 and 5 at every implementation, with item 4 as wording, and each check-set line above
+becomes a row. **The fold of `EXTENSION-IDENTITY` 3.14 and `EXTENSION-ROLE` 2.7 waits on cut H's three-implementation
+gate**, because item 1 changes §7.12 rule 1, and a fold before its build would be refolded.
+
 ## 8. Carried here when the signature companion folded (2026-11-06)
 
 The signature companion folded with core `0.8.3.31` and closed its scope at its DRAFT 16: anything that is not a
@@ -707,8 +953,10 @@ are not folded, and they fold with the rest of this revision. *(2026-11-09: they
 | 5 | §7.7: §3.6 step 5 is exponential, and the cheap fix drops step 3 | **ruled 2026-11-09** (§7.7), built at three implementations (cut D). **Amended after cut D:** a link gets every check but the walk, §9.2 included as step 4a, and a nested verification joins the outer one. |
 | 6 | §7.8: `create_quorum`'s `peer_config` seed | **ruled 2026-11-09** (§7.8). Removed: the trust anchor has one writer, `configure`. Built at three implementations (cut D). |
 | 7 | §7.9: a controller cap is tied to what it was minted under | **ruled 2026-11-09** (§7.9). The peer names every controller cap it granted, with its link. Both cascades read that, never the slots alone. Replacing the record revokes nothing by itself. `created_at` is the mint time. **Built at three implementations (cut E); amended after it** with four sentences, and a configure that narrows or moves the anchor withdraws nothing (rule 3, CAP-4). |
-| 8 | §7.10: a local cap ends no later than its cert | **ruled 2026-11-09, not built.** The first item of the next revision; it does not fold with this one. |
-| 9 | §7.11: the controller-cap mint set, and a recovery marks the old key's caps | **ruled 2026-11-06** (backlog E-9, E-10), **written here 2026-11-09**. Not built at every seat; folds with §7.10. |
+| 8 | §7.10: a local cap ends no later than its cert | **ruled 2026-11-09, built at three implementations (cut F).** **Amended 2026-11-10:** the bound is the holder's road, a controller cap only, and the check-set line drives `expires_at` plus the renewal control. Folds with §7.11–§7.13. |
+| 9 | §7.11: the controller-cap mint set, and a recovery marks the old key's caps | **ruled 2026-11-06** (backlog E-9, E-10), **written here 2026-11-09, built at three implementations (cut F).** **Amended 2026-11-10:** rule 1's set is §7.12's holders, and rule 2 reaches every holder an ending ends. Folds with §7.10, §7.12, §7.13. |
+| 10 | §7.12: a handoff moves the function | **ruled 2026-11-10, not built.** One definition of the holders, read by every reader whose subject it is. It holds the fold of §7.10 and §7.11, because §7.11's rule 1 now names it. |
+| 11 | §7.13: phases 2–3 on a local create; the agent row out; phase 2's lookup | **ruled 2026-11-10.** Item 1 is against landed text and is built at three implementations. Item 2 removes a row nothing built. Item 3 is wording. |
 
 ### 8.2 Open: IDENTITY, ATTESTATION and QUORUM text
 
@@ -744,6 +992,9 @@ are not folded, and they fold with the rest of this revision. *(2026-11-09: they
   authority outside the chain.
 - **Rows across two peers for the companion's revocation, retirement-at-a-dead-entry and handle-bearing rules.** They
   are driven in-process until this revision.
+- **A quorum's revocation of one of its own events has no stated home or sync road.** QUORUM §4.4 case 1 says how such a
+  revocation counts, and nothing says where it is stored or how a reader that did not see it written comes to hold it.
+  *(Carried 2026-11-10: it was homed to this index and was not in it.)*
 
 ### 8.3 Not this revision's, and where they went
 
@@ -759,7 +1010,8 @@ are not folded, and they fold with the rest of this revision. *(2026-11-09: they
 
 ### 8.4 Found while folding (2026-11-06)
 
-- **Item 58's *"a live cert by Q"*.** As folded, it is an attestation whose `attesting` is Q, that confers controller
+- **Item 58's *"a live cert by Q"*.** *(2026-11-10: the handoff half is closed by §7.12, and its roots by §7.14 item 2. A handle reached through a
+  handoff is a holder under Q. The sub-controller half stays open.)* As folded, it is an attestation whose `attesting` is Q, that confers controller
   or identifier, and that verifies and is live. A handle reached only through a handoff, whose `attesting` is the old
   key, or through a sub-controller's cert matches no Q cert, so the event falls back to a contacts entry and may not
   apply at the identity's own agents. Whether *"whatever the named handle is"* means more needs a ruling.
@@ -774,6 +1026,10 @@ are not folded, and they fold with the rest of this revision. *(2026-11-09: they
   `same_tier_path` unless the identifier cert was published.
 - **IDENTITY §5.4 and §6.4, and `GUIDE-IDENTITY` throughout**: sentences that name an implementation's fixtures, and
   version pointers (`v3.0`, `v3.3 §…`) that predate several revisions. Hygiene, for the same revision.
+- **`VALIDATION-MATRIX-IDENTITY-FOUNDATIONS.md` is cited from ten published documents and a public reader can reach none of
+  it.** It survives only in the pre-split design archive, and it consolidates vectors for ATTESTATION 1.0, QUORUM 1.0 and
+  IDENTITY 3.2, so it would be stale if it were reachable. Each site cites the current spec's own conformance section or
+  loses the citation. Hygiene, for the same revision. *(Carried 2026-11-10, as above.)*
 
 ## 9. Folded into `EXTENSION-IDENTITY` 3.13 (2026-11-09) — partial
 
@@ -806,6 +1062,10 @@ run against three implementations. Agreement on one check set is not independent
 - **Not driven anywhere:** §7.7's placement row (added after the gate); rule 4 of §7.7 (by injection at one
   implementation only); §7.9's one-millisecond edge driven in-process at each implementation and passing over the wire
   only by timing.
-- **The conformance anchor has run none of the rows for §7.6–§7.9.** Its scope table lists the IDENTITY cells as
-  named vector not driven, or no vector. The cells are the anchor's to drive.
+- **The conformance anchor has run none of the rows for §7.6–§7.9, and has no cells for them.** *(Corrected
+  2026-11-10. This bullet said the anchor's scope table lists the IDENTITY cells and that they are the anchor's to
+  drive. Both were false: the anchor's table is the core algebra, the rows that sentence rested on are the core fold's
+  cell disclosure, and the anchor hosts no extension.)* §7.6–§7.9's rows are driven by **one check set, at three
+  implementations, and by no second one.** That is one oracle, and one oracle cannot tell its own error from a peer's.
+  The disclosure is that, not coverage on its way.
 

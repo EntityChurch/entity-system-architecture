@@ -28,7 +28,7 @@ coherence" (GUIDE-EXTENSION-DEVELOPMENT §3.5).
 
 | artifact | version | hdr | maturity | role |
 |---|---|---|---|---|
-| `guides/GUIDE-APPLICATION-DEVELOPMENT` | 2.0 | Active | **M1** | the tier standard — what a convention must be, and which corpus-wide rules bind one |
+| `guides/GUIDE-APPLICATION-DEVELOPMENT` | 2.1 | Active | **M1** | the tier standard — what a convention must be, and which corpus-wide rules bind one |
 | `APP-CONVENTION-EMBED` | 0.2.3 | Draft | **M1→M2** | the generic rich-content typed-node primitive |
 | `APP-CONVENTION-SEMANTIC-CONTENT-SITE` | 0.5.2 | Draft | **M1→M2** | content sites built on Embed (the first consumer) |
 | `APP-CONVENTION-SHARE` | 0.2.2 | Draft | **M1** | the share record and its audience binding — a share is a titled grant |
@@ -40,6 +40,21 @@ SPACES and REPOS are named directions with **zero design** today. Distinguish pl
 spec-state when describing what ships.
 
 ## Stages / phases
+
+**Stage — the person's files and apps (IN FLIGHT, the tier's centre).** The upgrade of a familiar environment — files,
+folders, and apps that open them — to peers: a folder kept the same on a person's devices, apps run from the files in
+it, apps taken from other people's peers. **Four conventions are in draft and being built against**:
+
+- `APP-CONVENTION-APPLICATION` (the app wrapper: release, catalog, datasets, requests, adoption; draft 6);
+- `APP-CONVENTION-FILES` (the person's files: folders, file records, attachments, and how a folder is kept current;
+  draft 2);
+- `APP-CONVENTION-COMPUTE-PROGRAM` (entity-native programs for the generic host);
+- `APP-CONVENTION-CHAT`.
+
+The bridge to real disks is `DOMAIN-LOCAL-FILES`, and its next revision is in draft. **Still to write:** the
+web-document host↔app contract; grants as capabilities; machines (virtual-machine apps) as a payload kind. The map of
+how these fit is `docs/research/explorations/EXPLORATION-THE-PERSON-S-FILES-AND-APPS-AS-ONE-SYSTEM-ONE-SYNC-ROAD-THREE-APP-KINDS-AND-THE-SEAMS-TO-GET-RIGHT.md`.
+**Next phase:** two independent hosts hold one folder and exchange apps through these drafts; then fold.
 
 **Stage — Embed + SITE convergence (IN FLIGHT, the high-yield work).**
 `APP-CONVENTION-EMBED` (the rich-content typed node) and `APP-CONVENTION-SEMANTIC-CONTENT-SITE`
