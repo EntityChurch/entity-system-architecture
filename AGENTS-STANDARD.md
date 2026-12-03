@@ -166,6 +166,8 @@ closed.**
 
 - **Stable ids, never renumbered.** A closed ask keeps its id.
 - **An ask is one sentence naming what must be decided**, not a summary of the packet.
+- **An ask states the rule, then the classes of site it reaches** (every reader of X, every mint site): the
+  receiver's checklist. The sites you found are examples, not the boundary.
 - **"Filed, nothing owed back" is a real section.** Most documents belong there; a review sent
   for information is not an open ask.
 - **Say what state delivery is in.** *Filed* ≠ *routed* ≠ *answered*. Default to not

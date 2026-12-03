@@ -30,11 +30,12 @@ A request must match **all four** dimensions from a **single** entry. Splitting 
 - *Resource quotas, rate limits, fairness.* Those are implementation/policy concerns layered on top.
 - *Identity beyond the chain root.* The chain root is a peer; everything else is delegation. There is no separate "user" namespace.
 
-**Three things the system tracks alongside the token.**
+**Four things the system tracks alongside the token.**
 
 1. **Authority chain** — the linked list of `granter → parent` references terminating at a peer-identity entity. Validated by `verify_capability_chain` at every dispatch (V7 §5.5).
 2. **Revocation state** — whether any link of the chain has a revocation marker at `system/capability/revocations/{hex(hash)}`, checked at every link (V7 §5.1, 0.8.3.26). Markers are the only revocation authority. Cryptographic validity alone is not enough.
-3. **Storage location** — where the capability lives in the tree. It is an index: a missing or rebound path is evidence of nothing about revocation (V7 §5.1).
+3. **Storage location** — where the capability lives in the tree. It is an index, and **as to revocation** a missing or rebound path is evidence of nothing (V7 §5.1).
+4. **Issuance record** — the one path that is not an index. The issuing peer binds `system/capability/issued/{hex(h)}` to every root it signs, before the root leaves it, `request` tokens and handshake tokens included, and it honors a root only while it holds that record (V7 §5.1, §5.5). A missing record means *not issued here*, so the root is refused `403 capability_denied`; it never means *revoked*, and re-binding a record never un-revokes a root that has a marker. Children are not recorded: their chain's root is. This is what makes losing state safe: a peer that restarts without its tree holds no records, so it honors nothing it issued before, and its holders re-establish (V7 §5.1 *Across a restart*).
 
 ---
 
@@ -237,7 +238,7 @@ The system extension specs each carry a "Coherent Capability" sub-section near t
 
 **Grant pattern:** application-level callers (or admin tooling) get the role handler ops. They do not get `system/tree:put` on assignment or exclusion namespaces.
 
-**Storage path for derived tokens:** `system/capability/grants/role-derived/{context}/{peer_id}/{token_hash}`. `unassign` deletes the assignment and writes a revocation marker for each derived token; `is_revoked` finds the marker and rejects on the next dispatch (V7 §5.1, 0.8.3.26). (Role v1.2 R4.)
+**Storage path for derived tokens:** `system/capability/grants/role-derived/{context}/{peer_id}/{token_hash}`. `unassign` writes a revocation marker for each derived token, and only then removes the assignment and the token's indexes; `is_revoked` finds the marker and rejects on the next dispatch (V7 §5.1, 0.8.3.26). A marker that did not land fails the operation, and nothing is removed (V7 §5.1). Each derived token is a root the role handler's peer signs, so it carries its issuance record from the moment it is minted (V7 §5.1). (Role v1.2 R4.)
 
 **Three-layer exclusion:** (1) Token revocation is the primary mechanism — `unassign` and `exclude` write a revocation marker for each derived token, and V7 standard `is_revoked` rejects them at next dispatch. (2) Block new derivation — `assign`, `re-derive`, and the SDK L0 bootstrap path consult the exclusion subtree before minting tokens. (3) Optional handler-level checks — context-aware handlers MAY consult the exclusion subtree at request time. Exclusion is bounded by these three layers, not a magic universal denial. (Role v1.2 R7.)
 

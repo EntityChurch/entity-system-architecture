@@ -1,9 +1,9 @@
 # Identity Extension — Normative Specification
 
-**Version**: 3.14
+**Version**: 3.15
 
 **Status**: Draft
-**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+); EXTENSION-ATTESTATION.md (v1.7+); EXTENSION-QUORUM.md (v1.3+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.34+); EXTENSION-ATTESTATION.md (v1.7+); EXTENSION-QUORUM.md (v1.3+)
 **Related**: EXTENSION-ROLE.md (consumes the controller's authority via the local peer→controller cap), EXTENSION-NETWORK.md (sync conventions), EXTENSION-GROUP.md (consumes identity as a building block; group quorums use `signer_resolution: "identity-resolved"` mode registered by this extension), PLAN-REGISTRY-AND-DISCOVERY-LANDSCAPE.md (registry layer used for `public/` attestation broadcast)
 
 **The dependency contract** (per `GUIDE-EXTENSION-DEVELOPMENT.md` §3.3 — *"an implementer scanning
@@ -1248,14 +1248,23 @@ Phase 3: issue_local_caps
   - **The controller cap is this peer's grant to the controller `[MUST]`:**
     granter = the local peer, no `parent` and no `minted_under`, `created_at`
     the mint time (ENTITY-CORE-PROTOCOL.md §6.2 *Cross-cutting timestamp
-    convention*), and `expires_at` no later than the record's.
+    convention*), a 16-byte random `nonce` this peer chooses
+    (ENTITY-CORE-PROTOCOL.md §3.6, §5.1), and `expires_at` no later than the
+    record's.
+  - **The controller cap is recorded at mint `[MUST]`.** It is a root this
+    peer signs, so this phase writes its issuance record at
+    system/capability/issued/{hex(cap_hash)} before the cap leaves the peer
+    (ENTITY-CORE-PROTOCOL.md §5.1), as part of the operation and not under the
+    identity handler's grant. A failed write fails configure (500
+    storage_error / 507 storage_full) and binds nothing.
   - For each verified controller in distinct_controllers:
-      cap = mint local-peer→controller cap (V7 §5.5), or reuse the unmarked
-            cap §6.0e names for this controller under the same link with the
-            same terms; a mint whose bytes would be a cap this peer marked,
-            or one it names under another link, takes a later created_at
+      cap = mint local-peer→controller cap (V7 §5.5) with a fresh nonce, or
+            reuse the unmarked cap §6.0e names for this controller under the
+            same link with the same terms whose issuance record is held
       name cap with its grantee and the record's minted_under (§6.0e)
       sign cap.content_hash with local peer keypair
+      write cap's issuance record at system/capability/issued/{cap_hash_hex}
+        (ENTITY-CORE-PROTOCOL.md §5.1), unless reused with its record held
       hold cap under a retention, then keep the signature through
         system/signature:keep (ENTITY-CORE-PROTOCOL.md §6.2), which stores it at
         /{local_peer_id}/system/signature/{cap_content_hash_hex} (§6.0e)
@@ -1435,7 +1444,9 @@ where `{controller_hex}` is the lowercase hex of the controller's identity hash.
 
 **The controller caps this peer granted `[MUST]`.** A later mint for the same controller binds over the earlier cap at its slot, and binding over a cap does not revoke it (`ENTITY-CORE-PROTOCOL.md` §5.1). So **a slot is where a controller's cap is bound, not the index of what this peer granted.** This peer MUST be able to name every controller cap it has granted and not marked, with its grantee and the link it was minted under: the `minted_under` of the record it was minted from (§3.2), and none for a record the peer wrote as its own act. This is `ENTITY-CORE-PROTOCOL.md` §6.2 CAP-4's *"name the capability delivered"* for these caps, and the peer SHOULD expose them by grantee. The storage is the implementation's. A cap past its `expires_at` is dead and need not be named. **The peer keeps each link it names resolvable while a cap under it is named, from the moment the cap is named:** a link that cannot be read counts as revoked (§3.2), so a marker written between naming a cap and keeping its link would end the cap just minted.
 
-**Re-mint.** A controller cap's `created_at` is its mint time, so a re-mint with the same grants is new bytes. A mint whose bytes would be a cap this peer has marked, or a cap it names under another link (same millisecond, same terms), takes a later `created_at`. A cap it names under the same link with the same terms is the same grant and is reused. A controller cap minted with a fixed `created_at` is non-conformant.
+**Re-mint.** Every controller cap carries a 16-byte random `nonce` this peer chooses (ENTITY-CORE-PROTOCOL.md §3.6, §5.1), so a re-mint with the same grants is new bytes on any clock, including after a restart that lost the tree: it never reproduces a cap this peer has marked, nor one it names under another link. A cap it names under the same link with the same terms, unmarked and with its issuance record held, is the same grant and is reused. `created_at` is the mint time and is not stepped.
+
+**The names and the record are different things.** What this section names is an index: it is how the cascade (§6.4) and a withdrawal find the caps to mark. Root trust reads only the issuance record each controller cap gets at mint (§6.0a phase 3; ENTITY-CORE-PROTOCOL.md §5.1, §5.5). A peer that drops a cap's record ends every presentation of that cap here without revoking it, and the cap need not stay named once nothing would honor it.
 
 **A configure withdraws nothing already granted `[MUST]`.** Like a policy write (`ENTITY-CORE-PROTOCOL.md` §6.2, CAP-4), a `configure` governs later mints, whether it narrows `controller_grants` or moves `trusts_quorum`, and whether a caller requested it or the peer wrote it as its own act. A cap a replaced record minted ends with its own link, its controller, or its `expires_at`. A complete withdrawal is the `configure` plus `system/capability:revoke` of the caps this peer names for that grantee.
 
@@ -1593,7 +1604,7 @@ Retention is NOT synchronized across peers; controller-events are local-only (no
 
 ### 6.4 `:revoke_attestation` cap cascade (normative, per PI-13)
 
-When `system/identity:revoke_attestation` succeeds, the implementation MUST cascade cap revocation: for each controller cap this peer names (§6.0e) whose `grantee` matches the revoked controller's `attested`, write a `system/capability/revocation` marker at `system/capability/revocations/{hex(cap_hash)}`. **The cascade reads what §6.0e names, never the slots alone `[MUST]`**: a slot holds only the last cap minted for its controller. Markers are the only revocation authority (ENTITY-CORE-PROTOCOL.md §5.1): unbinding the cap at its slot MAY follow as bookkeeping but revokes nothing. No signature is removed — a verified signature binding is never displaced (ENTITY-CORE-PROTOCOL.md §3.5). A retirement's arrival marks the same set (§6.3).
+When `system/identity:revoke_attestation` succeeds, the implementation MUST cascade cap revocation: for each controller cap this peer names (§6.0e) whose `grantee` matches the revoked controller's `attested`, write a `system/capability/revocation` marker at `system/capability/revocations/{hex(cap_hash)}`. **Each marker is written before any index of its cap — the slot binding, the name §6.0e keeps — is removed `[MUST]`** (ENTITY-CORE-PROTOCOL.md §5.1, 0.8.3.34); a marker that did not land is `500 storage_error`, and that cap stays named and bound for the next pass. **The cascade reads what §6.0e names, never the slots alone `[MUST]`**: a slot holds only the last cap minted for its controller. Markers are the only revocation authority (ENTITY-CORE-PROTOCOL.md §5.1): unbinding the cap at its slot MAY follow as bookkeeping but revokes nothing. No signature is removed — a verified signature binding is never displaced (ENTITY-CORE-PROTOCOL.md §3.5). A retirement's arrival marks the same set (§6.3).
 
 **A record's link ends the caps minted from it `[MUST]`.** When the `minted_under` a controller cap was minted under no longer holds, expired, revoked, or below a revoked link (ENTITY-CORE-PROTOCOL.md §5.1, §5.5), this peer marks every cap it names under that link, **whichever `peer_config` is bound now**. A caller whose presented capability has no `expires_at` gives the record none and the caps none, so revocation, not time, ends them. The marker is this peer's: the presented chain is rooted here, so this peer holds every revocation that ends it. A marker this cascade writes is a revocation bound in this namespace and re-enters the cascade, so a record minted under a controller cap ends when that cap does.
 
@@ -1912,7 +1923,7 @@ V7 capabilities (chain-verified by `verify_capability_chain`); `system/attestati
 
 - **Scope (v3.8).** The hook applies only to caps whose grantee is a **local identity** — an identity whose binding is tracked in the local identity tree (an agent or sub-controller per §3, §6.3), where the lookup is a meaningful liveness/revocation check on that binding. It MUST NOT be applied to a **cross-peer dispatch capability** whose grantee is a remote peer (the dispatching host peer, `EXTENSION-CONTINUATION.md` §4.2): such a grantee's authenticity is established by the ENTITY-CORE-PROTOCOL.md §4.1 connection handshake and the signed capability chain, not by a local identity-cert binding — so rejecting it for lacking one would both defeat cross-peer dispatch and add no security.
 
-- **Determinism (v3.9, now per ENTITY-CORE-PROTOCOL.md §5.10).** The hook MUST NOT cause a peer to accept or reject a cross-peer-relevant cap chain differently than another conformant peer would. Identity revocation that must invalidate caps cross-peer propagates via the cap-layer revocation mechanism (ENTITY-CORE-PROTOCOL.md §5.5 reverse-index, visible to all peers), not via the local binding hook.
+- **Determinism (v3.9, now per ENTITY-CORE-PROTOCOL.md §5.10).** The hook MUST NOT cause a peer to accept or reject a cross-peer-relevant cap chain differently than another conformant peer would. Identity revocation that must invalidate caps cross-peer propagates via the cap-layer revocation mechanism (ENTITY-CORE-PROTOCOL.md §5.1 markers, read at a path constructed from each link's content hash, visible to all peers), not via the local binding hook.
 
 The hook remains a deployment **MAY** for purely-local enforcement (e.g. a fast-path refusal to wield its own local agent's cap after revoking that agent's binding). Its scope excludes cross-peer-relevant grantees and intermediates *regardless of policy*, so a peer that enforces the hook strictly and a peer that omits it interoperate. See `GUIDE-EXTENSION-DEVELOPMENT.md §4.8` for the worked `X→agent(local-to-X)→Y` example and the broader extension-author checklist.
 
@@ -2074,6 +2085,8 @@ Quorum self-events (`quorum-update`, `quorum-publish`) live in `EXTENSION-QUORUM
 ---
 
 ## 15. Document history
+
+- **v3.15 — controller caps are recorded at mint, carry a nonce, and the cascade marks before it unbinds** (header, §6.0a phase 3, §6.0e, §6.4; `ENTITY-CORE-PROTOCOL.md` §3.6, §5.1, §5.5, 0.8.3.34). §6.0a phase 3 writes each controller cap's issuance record before the cap leaves the peer, and a failed write fails `configure`; a reused cap must still have its record. Every controller cap carries a 16-byte random `nonce`, which replaces §6.0e's *takes a later `created_at`* stepping: a re-mint is new bytes on any clock. §6.0e says what it names is an index beside the record. §6.4's cascade writes each marker before removing any index of its cap. §12's determinism note no longer points at a §5.5 reverse index the core does not have: revocation is read from markers (§5.1). Core floor 0.8.3.34. No type, path, operation or error code changes.
 
 - **v3.14 — Draft, under redesign, with its known defects named:** Status returns to Draft, and a notice before §1 names the known defects. §9.5's opening and first two bullets, and §13.4 step 5, said that retiring an agent or a controller makes a contact's capability chain fail. Under `ENTITY-CORE-PROTOCOL.md` §5.10 it cannot, and they now say what does end such a cap. No algorithm, type, path, operation or error code changes.
 

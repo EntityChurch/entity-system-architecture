@@ -99,7 +99,7 @@ If you're using the core protocol + identity and want "Bob can read Alice's phot
 Three things to internalize:
 1. **A role definition produces no authority.** Authority comes from assignment plus the assigner's caller cap.
 2. **The derived cap is signed by the assigner's runtime peer.** The core protocol's rule that root capabilities must be granted by the local peer is unchanged — the role extension does not invent a new chain root.
-3. **Exclusion is a parallel control surface.** It deletes derived caps (layer 1), blocks future derivations (layer 2), and optionally surfaces at handler-level checks (layer 3). It does NOT touch caps that weren't role-derived.
+3. **Exclusion is a parallel control surface.** It revokes derived caps by marker (layer 1), blocks future derivations (layer 2), and optionally surfaces at handler-level checks (layer 3). It does NOT touch caps that weren't role-derived.
 
 ---
 
@@ -281,8 +281,8 @@ What happens:
 
 Delegation caps chain from the delegator's role-derived cap. The interactions:
 
-- **Carol excluded in `group/team-alpha`.** The layer-1 sweep deletes Carol's delegation cap from `role-derived/{context}/{Carol_id}/...`. Layer 2 prevents Bob from re-delegating (the `delegate` op consults the exclusion subtree).
-- **Bob excluded in `group/team-alpha`.** Bob's own role-derived cap is revoked (layer 1). Carol's delegation cap chains from Bob's now-missing parent — the standard `is_revoked` cascade rejects it on next use.
+- **Carol excluded in `group/team-alpha`.** The layer-1 sweep revokes Carol's delegation cap found at `role-derived/{context}/{Carol_id}/...` by writing its revocation marker. Layer 2 prevents Bob from re-delegating (the `delegate` op consults the exclusion subtree).
+- **Bob excluded in `group/team-alpha`.** Bob's own role-derived cap is revoked (layer 1). Carol's delegation cap chains from Bob's now-revoked parent — the core checks revocation at every link, so it is refused on next use, 403 `capability_revoked`.
 - **`unassign(Bob, manager, group/team-alpha)`.** Same cascade as exclusion-of-Bob.
 - **`re-derive` of `manager`.** Bob's manager cap is re-issued; his outstanding delegation caps to Carol chain from the now-revoked old parent and become unverifiable. Bob MUST re-issue delegations after re-derive if continued coverage is required.
 - **`expires_at`.** The chain verifier rejects the delegation cap on next use after expiry. No handler-side cleanup.
@@ -299,7 +299,7 @@ Exclusion is the strongest control surface in the role extension. It is also the
 
 ### 7.1 The three layers
 
-**Layer 1 (primary): Token revocation.** When `system/role:exclude` runs, the handler deletes the excluded peer's role-derived tokens from `system/capability/grants/role-derived/{context}/{peer_id}/...`. The standard `is_revoked` check sees the missing tokens and rejects them on next use. This is the foundational mechanism — no new role-extension machinery; just the protocol's existing primitives.
+**Layer 1 (primary): Token revocation.** When `system/role:exclude` runs, the handler revokes the excluded peer's role-derived tokens found at `system/capability/grants/role-derived/{context}/{peer_id}/...` by writing a revocation marker for each. The standard `is_revoked` check finds the marker and rejects the token on next use. Deleting a token's binding would revoke nothing: a storage path is an index, and **as to revocation** a missing or rebound path is evidence of nothing (`ENTITY-CORE-PROTOCOL.md` §5.1). The marker is written before any index of the token is removed, so a sweep that fails part-way leaves every token it did not mark still findable by the next one. This is the foundational mechanism — no new role-extension machinery; just the protocol's existing primitives.
 
 **Layer 2 (secondary): Block new derivation.** Before any path mints a new token for a peer, the exclusion subtree is consulted. If `system/role/{context}/excluded/{peer_id}` exists, derivation is rejected. This applies to:
 - Runtime `system/role:assign`.
@@ -321,7 +321,7 @@ Group handlers SHOULD check; service-role handlers MAY; the generic `system/tree
 
 ### 7.2 Fleet-wide reactive sweep
 
-When Alice excludes Bob from `group/team-alpha` on `alice_desktop`, the exclusion entity syncs to `alice_phone`, `alice_server`, etc. **Each runtime peer that receives the exclusion entity MUST sweep its own `system/capability/grants/role-derived/{context}/{peer_id}/...` subtree and delete any role-derived tokens it issued to the excluded peer.**
+When Alice excludes Bob from `group/team-alpha` on `alice_desktop`, the exclusion entity syncs to `alice_phone`, `alice_server`, etc. **Each runtime peer that receives the exclusion entity MUST sweep its own `system/capability/grants/role-derived/{context}/{peer_id}/...` subtree and revoke, by writing their markers, any role-derived tokens bound there for the excluded peer.**
 
 Without this reactive bridge, `alice_phone` would keep issuing/holding role-derived tokens for Bob even after `alice_desktop` excluded him, defeating fleet-wide exclusion. The sweep is local to each runtime peer's own subtree (peers don't sweep each other's subtrees); the synced exclusion entity is the trigger.
 
@@ -336,7 +336,7 @@ This is what makes layer 1 actually fleet-wide rather than just "the issuing pee
 | What's removed | One assignment entity at `assignment/{peer}/{role}` | Adds an entity at `excluded/{peer}` |
 | What's revoked | Tokens derived from that specific assignment | All role-derived tokens for the peer in the context |
 | What's blocked | Future tokens from that role | All future role-derived tokens for the peer |
-| Reversible | Yes — re-assign | Yes — `unexclude` (but tokens were deleted; re-assignment needed for fresh tokens) |
+| Reversible | Yes — re-assign | Yes — `unexclude` (but tokens were revoked; re-assignment needed for fresh tokens) |
 | Use case | "Bob is no longer the manager (but is still an engineer)" | "Bob has been evicted; deny everything within this context" |
 
 Both compose with the standard `is_revoked` check for downstream rejection. Both are parallel revocation flows with different triggers.
@@ -349,7 +349,7 @@ If you want exclusion to bite for a specific handler, that handler MUST check `i
 
 ### 7.5 Removing an exclusion does not auto-restore tokens
 
-Layer 1 deleted the role-derived tokens. `unexclude` removes the exclusion entity but does NOT re-mint tokens. Re-assignment (or `re-derive`) is required to issue fresh tokens.
+Layer 1 revoked the role-derived tokens. `unexclude` removes the exclusion entity but does NOT re-mint tokens. Re-assignment (or `re-derive`) is required to issue fresh tokens.
 
 ---
 
@@ -404,7 +404,11 @@ The two paths differ in **how authority is established at issue time**, not in t
 - **Bootstrap-derived (startup-time L0 path).** No caller capability exists yet — peer-owner has authority by being the peer-owner; no RL2 check.
 - **Runtime-derived (dispatched `:assign`).** Caller's capability runs through RL2 (the assigner-coverage check); RL2 must pass before the cap mints.
 
-Both paths produce structurally identical caps. There is no "parent points to handler's grant" link for runtime caps — that was the v1.x model, which conflated issue-time authority (caller cap) with use-time chain validation (parent cap) and broke on production-shaped peers (peers with attenuated self-grants — the natural production shape). v2.0 separates the two cleanly: issue-time authority lives in RL2; use-time validity lives in the cap signature + tree binding.
+Both paths produce structurally identical caps. There is no "parent points to handler's grant" link for runtime caps — that was the v1.x model, which conflated issue-time authority (caller cap) with use-time chain validation (parent cap) and broke on production-shaped peers (peers with attenuated self-grants — the natural production shape). v2.0 separates the two cleanly: issue-time authority lives in RL2; use-time validity lives in the cap signature, the absence of a revocation marker, and the issuing peer's issuance record of the cap.
+
+**Both paths write the issuance record at mint.** A role-derived cap is a root the local peer signs, so whichever path mints it binds `system/capability/issued/{hex(h)}` before the cap leaves the peer, and the peer honors the cap only while it holds that record (`ENTITY-CORE-PROTOCOL.md` §5.1, §5.5). If the record write fails, the mint fails and nothing is delivered. The pinned `role-derived/...` path and the linkage entity are still how the role handler *finds* a cap to revoke; they are indexes, and the record is not.
+
+**Every role-derived cap carries a random `nonce`.** Two caps minted with the same grants for the same assignee would otherwise be one entity with one hash, so a `re-derive` with an unchanged definition, or a mint after a restart that lost the tree, would reproduce bytes that were already revoked, and revive every delegation chained from them. The nonce (`ENTITY-CORE-PROTOCOL.md` §3.6, §5.1) makes every mint distinct on any clock, so there is nothing to step and nothing to wait for. A `:delegate` cap the delegator's own peer mints carries one too.
 
 Implementations MUST distinguish bootstrap from runtime derivation **at the entry-point level** (the bootstrap path runs only via L0; runtime via dispatched EXECUTE). The bootstrap path closes after handler registration — implementations MUST ensure the L0 derivation entry point is not reachable from any dispatched EXECUTE path or any code that runs after handler registration in the normal startup sequence.
 
@@ -564,7 +568,7 @@ Routes through the handler. The coverage check rejects any assignment whose role
 
 ### 13.2 Treating exclusion as universal denial
 
-Exclusion is three-layer (§7), not magic. Layer 1 deletes role-derived tokens (the standard `is_revoked` check rejects them). Layer 2 blocks future role derivations. Layer 3 is opt-in handler-level checks. **Non-role caps are not touched by exclusion.** A peer with a directly-issued cap (e.g., from a runtime peer to a friend, not derived from a role) keeps it across an exclusion event.
+Exclusion is three-layer (§7), not magic. Layer 1 revokes role-derived tokens by writing their markers (the standard `is_revoked` check rejects them). Layer 2 blocks future role derivations. Layer 3 is opt-in handler-level checks. **Non-role caps are not touched by exclusion.** A peer with a directly-issued cap (e.g., from a runtime peer to a friend, not derived from a role) keeps it across an exclusion event.
 
 If you want exclusion to bite for a specific handler, that handler MUST opt in (`is_excluded(context, author, ctx)` at request time).
 
@@ -592,7 +596,7 @@ Role-derived caps don't have a single chain in the way embedded caps do. They're
 
 When Alice excludes Bob on `alice_desktop`, the exclusion entity syncs to `alice_phone`. **`alice_phone` MUST sweep its own role-derived subtree.** Implementations that only revoke at the issuing peer leave stale tokens on other fleet members; cross-fleet attackers can use those tokens until they're independently revoked.
 
-This is a real cross-implementation test surface: an exclusion arrives on a non-issuing runtime peer; that peer sweeps its own role-derived subtree; the issuing-side tokens that have already synced to it are deleted.
+This is a real cross-implementation test surface: an exclusion arrives on a non-issuing runtime peer; that peer sweeps its own role-derived subtree; the issuing-side tokens that have already synced to it are revoked by marker.
 
 ### 13.8 Assuming multi-role tokens union at verification
 
@@ -907,7 +911,7 @@ resource: system/role/{acme_id}/excluded/{Public_dave_id}
 ```
 
 What happens:
-- Layer 1: all of Dave's role-derived tokens at `role-derived/{acme_id}/{Public_dave_id}/...` are deleted.
+- Layer 1: all of Dave's role-derived tokens at `role-derived/{acme_id}/{Public_dave_id}/...` are revoked by marker.
 - Layer 1 fleet-wide: the exclusion entity syncs to `alice_desktop`, `bob_laptop`, `carol_phone`, etc. Each of those peers sweeps its own `role-derived/{acme_id}/{Public_dave_id}/...` subtree.
 - Layer 2: future `assign` and `re-derive` for Dave in `acme_id` context are rejected.
 - Layer 3: any group-aware handler that opts in to the exclusion check rejects Dave's in-flight requests.
@@ -1003,7 +1007,7 @@ Bob's runtime peer is compromised. The attacker holds Bob's runtime peer's keypa
 
 - Mint role-derived caps for themselves (they're not in any assignment; layer-2 exclusion plus assignment-by-explicit-call blocks this).
 - Modify role definitions (the attacker's caps cover what *Bob* could do, not necessarily `system/role:define`).
-- Bypass exclusion (if Acme excludes Bob, the layer-1 sweep deletes the role-derived tokens on next sync; layer-2 prevents new derivations).
+- Bypass exclusion (if Acme excludes Bob, the layer-1 sweep revokes the role-derived tokens by marker on next sync; layer-2 prevents new derivations).
 
 **Compromise window:**
 
@@ -1034,7 +1038,7 @@ The architecture keeps the blast radius bounded; it does not eliminate the compr
 | `define` | Coverage check against the proposed grant set; admin-tier in practice | No | Create or mutate role definition; cascades through `re-derive` |
 | `assign` | Coverage check against `caller_capability`; layer-2 exclusion check; typically the operator key via local cap | No | Bind peer to role; mint derived caps |
 | `unassign` | Same authority as assign (SHOULD) | No | Remove specific assignment; revoke its derived tokens |
-| `exclude` | Caller's cap covers the context | No (with internal sync); fleet-wide reactive sweep | Add denial entity; layer-1 deletes role-derived tokens |
+| `exclude` | Caller's cap covers the context | No (with internal sync); fleet-wide reactive sweep | Add denial entity; layer-1 revokes role-derived tokens by marker |
 | `unexclude` | Same as exclude | No | Remove denial entity; tokens are NOT auto-restored |
 | `re-derive` | Caller authorizes against the role-definition path | Per-assignee independent flows | Re-issue tokens for all assignees on definition mutation; ordered writes |
 | `delegate` | Coverage check against the delegator's authority (not the operator's) | No | Member-to-member delegation; cap rooted at delegator's runtime peer |
@@ -1090,6 +1094,8 @@ Assignees (peers in the context)
 ---
 
 ## 16. Document history
+
+- **v0.6 — the issuance record and the nonce (`ENTITY-CORE-PROTOCOL.md` 0.8.3.34; aligned with `EXTENSION-ROLE` v2.10):** §9.2 says every role-derived cap is recorded at mint and carries a random nonce, and that the role-derived path and the linkage entity are indexes beside the record. §2, §6.2, §7, §13.2, §13.7, §14.1, §14.4 and §15.2 say exclusion **revokes by marker**: they said it deleted the tokens, which revokes nothing (`ENTITY-CORE-PROTOCOL.md` §5.1).
 
 - **v0.5 — aligned with `EXTENSION-ROLE` v2.9:** §2's diagram says a role-derived cap is a root with no parent, and that an exclusion entity has no `peer_id` field; the two `delegate` examples drop the `delegator` field, because the delegator is the request's author.
 

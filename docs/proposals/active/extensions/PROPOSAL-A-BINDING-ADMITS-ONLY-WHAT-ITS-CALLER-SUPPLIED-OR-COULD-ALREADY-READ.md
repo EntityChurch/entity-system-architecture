@@ -6,14 +6,14 @@ admitted only when the principal supplied it in the operation or may already rea
 exactly as a hash not held. The rule is the core's (`ENTITY-CORE-PROTOCOL` §6.2, by
 `PROPOSAL-POST-0.8.3.33-L-A-HASH-THE-CALLER-NAMES-IS-AUTHORITY-TO-NOTHING`). This document lists its instances, about
 thirty sites in nine documents, and gives each one's change.
-**Status:** DRAFT 3, **Amendment 2 — 2026-11-21 (§14)**: two of Amendment 1's rows corrected (a disclosure level that named a nonexistent operation; a staging site that named an undeclared field), eleven rows from three builds, and the wildcard check-set rule. DRAFT 3, Amendment 1 — 2026-11-20 (§12, §13): **the first pass.** §12 names the rows that build and fold now with the core
+**Status:** ⚠ **PARTIALLY FOLDED 2026-11-25 (§17)** — two instances landed with the core rule (`ENTITY-CORE-PROTOCOL` 0.8.3.35): `EXTENSION-REVISION` 3.17 §9.2 (§15.3's gate and per-path answers) and `EXTENSION-COMPUTE` 3.39 §4.2 (§15.4). Every other row stays here, and the document is not complete. DRAFT 3, **Amendment 4 — 2026-11-23 (§16): the LOCAL-FILES reverse write is a hole by §15.5's rule and closes before the tag**; one refusal code named; *readable* on a handler's own access. Amendment 3 — 2026-11-22 (§15). **Amendment 2 — 2026-11-21 (§14)**: two of Amendment 1's rows corrected (a disclosure level that named a nonexistent operation; a staging site that named an undeclared field), eleven rows from three builds, and the wildcard check-set rule. DRAFT 3, Amendment 1 — 2026-11-20 (§12, §13): **the first pass.** §12 names the rows that build and fold now with the core
 half, rules the review's eight questions, and adds seven rows. The rest of the class moves to
 `PROPOSAL-EVERY-OTHER-OPERATION-THAT-TAKES-A-HASH-IS-AN-INSTANCE-OF-THE-SAME-RULE` (a placeholder). DRAFT 2, Amendment 1 — 2026-11-19 (§11). **DRAFT 2 replaced DRAFT 1 in full.** DRAFT 1 put the rule at the binding, and it failed its
 independent review the same day (§9 keeps that review). DRAFT 2 states the rule once, at the dereference and in the
 core, and every site is an instance of it. **For build.** It folds with the core half, when two seats have built both and
 §7's rows agree.
 **Target:** `EXTENSION-TREE` §4.2, §5.1, §5.2, §5.4, §7.1–§7.2, Appendix A (4.15 → 4.16) · `EXTENSION-REVISION` §4.4.2,
-§4.4.4, §4.4.5, §4.4.8, §4.4.9, §4.4.10–§4.4.16, §4.4.19, §5.1, §5.3, §7.3, §9.5 (3.17 → 3.18) · `EXTENSION-TRANSACTION`
+§4.4.4, §4.4.5, §4.4.8, §4.4.9, §4.4.10–§4.4.16, §4.4.19, §5.1, §5.3, §7.3, §9.5 (3.18 → 3.19; §9.2 landed at 3.17) · `EXTENSION-TRANSACTION`
 §5.1 (0.3 → 0.4) · `EXTENSION-CONTENT` §4.4, §6.3, §6.4.2, §7.1–§7.2 (3.8 → 3.9) · `EXTENSION-CONTINUATION` §1.1, §3.2 ·
 `EXTENSION-SUBSCRIPTION` §1.1 · `EXTENSION-QUERY` §4.1 · `EXTENSION-NETWORK` §6.5.6 (one informative sentence) ·
 `DOMAIN-LOCAL-FILES` §4.3, §5.2–§5.3 (by the v1.6 proposal that already carries the fix).
@@ -91,7 +91,7 @@ has none, the change names one. A site that cannot name a readable path admits o
 | **REVISION §4.4.6 `fetch`, `remote_prefix`** | whose capability is presented at the remote is unstated | the principal's (core §6.8 row 1), never the peer's session capability. One sentence |
 | **CONTINUATION §1.1, §3.2 step 4; SUBSCRIPTION §1.1** | a direct `tree:put` to `system/continuation/suspended/*` or `system/subscription/*` *"is permitted but bypasses"* validation, and the engine later wields the capability hash the entry names | **the engine wields only authority its own validating operation stored** (install, subscribe), never authority named by hash in an entry it did not write. A direct-put entry is never armed. CONTINUATION's `404 dispatch_capability_not_found` and `403 embedded_cap_unauthorized` merge as core §6.5 already requires: a capability not carried is not presented |
 | **TREE §7.1–§7.2 view `create`, `capability`** | *"MUST reference a valid capability in the content store"* | **the capability is carried in the request and its leaf grantee is the author** (core §6.5: named only by hash is not presented). Otherwise `403 capability_denied`, and `capability_not_found` is retired |
-| **DOMAIN-LOCAL-FILES §5.2–§5.3 reverse write** | follows `file_entity.data.content` under the handler's grant | **carried by the v1.6 proposal** (§3.2 item 3: a chunk held locally stands in for a fetch only when a handler record in the same root references it). `-L`'s *a hash a principal placed is never made the peer's own act* is the rule it rests on |
+| **DOMAIN-LOCAL-FILES §5.2–§5.3 reverse write** | follows `file_entity.data.content` under the handler's grant | **§16.1 (Amendment 4), before the tag; the remote half stays with the v1.6 proposal.** Was: *carried by the v1.6 proposal* (§3.2 item 3: a chunk held locally stands in for a fetch only when a handler record in the same root references it). `-L`'s *a hash a principal placed is never made the peer's own act* is the rule it rests on |
 | **NETWORK §6.5.6 `published-set`** | serves the closure reachable from a published root | **no change; an informative sentence**: the published set is only as sound as admission upstream, which this proposal closes. `whole-store` serves every stored hash by declaration, so under it nothing is secret, and a deployment choosing it says so |
 
 ## §5 What A-K34-1 adds: what bounds the delegated merge
@@ -536,3 +536,135 @@ the loud answer is the one above: the anchor's `403`, decided by the capability 
 5. **The ledger.** As item 1.
 6. **Reduction.** None; two holes close.
 7. **Band.** A: authority invariants.
+
+## §16 Amendment 4 to DRAFT 3 (2026-11-23): the reverse write is §15.5's hole by another road
+
+From reading three reference kernels' `DOMAIN-LOCAL-FILES` reverse writes against §15.7's table, and from one kernel's
+recorded readings. **The first row is a hole that §15.7 omitted while saying it closed every known one.**
+
+### §16.1 ⛔ `DOMAIN-LOCAL-FILES` §5.2–§5.3: a reverse write reads a blob by a hash a tree writer placed `[MUST]`
+
+**The defect.** A tree write of a file entity under a mapped prefix makes the handler's reverse-write subscription
+reassemble `data.content` from the store and write the bytes to disk. The writer chose the hash. The handler reads
+the blob under its own grant, so **any blob the peer holds lands on disk at a path the writer holds, and is read back
+through that path.** Each of the three kernels loads the blob from its content store with no admission check.
+
+**It is §15.5's hole.** The precondition is a write grant under `local/files` (`system/tree:put` on a mapped prefix,
+which every sync peer holds, `DOMAIN-LOCAL-FILES` §7.3). The effect is a read of the store. §15.5 ruled that pair a
+hole for the content-mode `write`. §15.7 listed §15.5 and not this road, because §1's table had parked it as
+*"carried by the v1.6 proposal"*. That proposal names the same disclosure in its own words, and it has not folded.
+**The rule's subject is every road that turns a caller-named hash into bytes on disk, not the operation that carries
+the name `write`.**
+
+**The rule — the core rule, at one more site.** A reverse write writes a file only when its blob and every chunk the
+blob lists are admitted **for the principal whose tree write placed the binding**, by `-L` Amendment 5 item 3:
+supplied in that write, or bound and readable by that principal. A chunk referenced by this handler's own record for a
+path **in the same root** (the v1.6 proposal's §3.2 item 3) is also admitted. **Otherwise nothing is written,** the
+file on disk stays as it was, and the write waits for its bytes. That is the same as a blob not yet synced (`EXTENSION-CONTENT`
+`503 blob_pending_sync`).
+
+**What it costs.** The reverse write must know which principal's write placed the binding. That is the capability §6.8
+of the core propagates for attribution (*context propagation*); here it is read to decide the admission, exactly as the
+content-mode `write` reads its caller's. A kernel that cannot yet carry it MAY admit only by the handler's own record,
+which fails closed: a new file synced into a mapped folder then waits rather than being written. The v1.6 proposal's
+remote half — fetching the bytes from the peer that authored the write, through its `get-request` — stays with that
+proposal.
+
+### §16.2 §15.7, corrected
+
+| site | hole? | |
+|---|---|---|
+| **LOCAL-FILES §5.2–§5.3 reverse write** | **Yes** (§16.1) | **before** |
+
+The row joins §15.7's *before* rows. §1's table entry for the reverse write now reads *"§16.1; the remote half stays
+with the v1.6 proposal"*.
+
+### §16.3 A fetch round that receives nothing it asked for is answered `502 incomplete_fetch`
+
+§15.1 makes an incomplete transfer a refused operation that keeps nothing, and names no code. Two kernels already
+answer `502 incomplete_fetch`. **A remote caller of `pull` sees the code**, so two kernels that pick different codes
+diverge at a peer boundary. **The refusal is `502 incomplete_fetch` `[MUST]`**, the same family as `502
+incomplete_walk` (`EXTENSION-TREE` §3.8, *a node the walk needed and could not resolve*). It is named here and folds with §15.1.
+
+### §16.4 *Readable* on an access a handler makes on its own behalf
+
+`-L` §3 defines *readable* for a principal. Core §6.8's table has a second row: an access a handler makes **on its own
+behalf** is authorized by *"the executing handler's own grant, and only that"*. **For such an access, every predicate
+in this proposal that says *readable by the principal* is judged under the executing handler's own grant.** Admitting
+any bound blob is wider than that grant. Admitting nothing is narrower than it. A peer-root dispatch (row 3) is not
+checked, as §6.8 says. No new rule: this is §6.8 applied to this proposal's predicate, written down because two kernels
+read it two ways.
+
+### §16.5 Review — the seven questions, for the delta
+
+1. **Rules.** +1 MUST (§16.1, a road of §15.5's rule); one code named (§16.3); one reading stated (§16.4).
+2. **Remove-one.** Without §16.1 a `system/tree:put` grant on a mapped prefix is a read of the store. Without §16.3 a
+   remote caller's error handling depends on which kernel it reached.
+3. **Derivation.** `-L` Amendment 5 item 3; core §6.8; the v1.6 proposal's §3.2 item 3.
+4. **Defect first.** §16.1 was read in three kernels' reverse writes, not inferred.
+5. **The ledger.** As item 1.
+6. **Reduction.** *Already covered by* `-L` and §15.5: §16.1 is an instance, not a new rule. Searched: every
+   `DOMAIN-LOCAL-FILES` operation that turns a hash into bytes (`write` content mode, reverse write, `get-request`).
+7. **Band.** A: authority invariants.
+
+## §17 Partial fold (2026-11-25): what landed, what did not, and three holes at one kernel
+
+The core rule folded at `ENTITY-CORE-PROTOCOL` 0.8.3.35 (§6.8). **The test for an instance landing with it: built at two
+or more reference kernels, and driven by a check that runs across implementations.** Prose review does not validate a
+claim about what a route returns. A census of every row in §1–§4 and §12–§16, read in each kernel's source on 2026-11-25, found that most rows are built at two or three kernels and driven only by
+each kernel's own tests.
+
+### §17.1 Landed
+
+| row | landed as | driven by |
+|---|---|---|
+| §15.3 the history gate and per-path `diff`/`status` | `EXTENSION-REVISION` 3.17 §9.2 | `diff_answers_per_path_under_an_exclude`, `branch_list_needs_get_on_the_prefix` |
+| §15.4 COMPUTE Tier 1 | `EXTENSION-COMPUTE` 3.39 §4.2 | `tier1_held_literal_bound_only_where_excluded_is_not_found` |
+
+§15.3's remote-tracking bullet did not land with it. Remote-tracking references are written by `fetch`'s client mode
+(§14.1), which is built at one kernel.
+
+§15.5 (LOCAL-FILES content mode) is driven at all three (`write_content_mode_held_not_admitted`). It lands with the
+LOCAL-FILES v1.6 proposal that carries the bridge text, as §15.5 says.
+
+### §17.2 Built, not driven across implementations — stays here
+
+Each row is **authored, and not yet exercised across implementations**. A row for each is a requirement on the check
+set.
+- **Built at all three:** TREE `merge` leaves, `source`, conflict `existing_hash`, interior nodes, the withheld leaf; TREE
+  `diff`; REVISION version admission, `resolve`, `branch` and `tag` pointers, `diff`/`log`/`find-ancestor`, the parent
+  ladder, `fetch-diff` `base`, `fetch-entities` `snapshot`, `pull` node admission, one not-held code per object;
+  SUBSCRIPTION re-decided at load and lean notifications; COMPUTE N4 bindings; LOCAL-FILES reverse write (§16.1; at one
+  kernel the peer's own act admits the store, which §6.8's row 3 permits).
+- **Built at two:** CONTENT inline chunks; SUBSCRIPTION delivery liveness; REVISION every reachable version admitted
+  (§14.1); REVISION mixed node (§14.1); COMPUTE environment access; `502 incomplete_fetch` (§16.3); SIGNALING carriage end
+  state.
+- **Built at one, or at none:** TRANSACTION (no kernel has the extension); TREE view `create`; CONTENT handler-mediated
+  `get`, ingest and namespace binding; REVISION `fetch` client mode; the one-step persisted bound set; §15.1's incomplete
+  transfer keeping nothing.
+- **Placeholder or after, unchanged:** §15.7's rows, `additional_bindings`, the delegated merge result, QUERY pathless,
+  CONTINUATION direct-put arming.
+
+### §17.3 ⛔ Three holes at one kernel, read in its source — they ride the tag
+
+| row | what that kernel does | why it is a hole |
+|---|---|---|
+| §14.1 **a mixed node** | serves a trie node when any leaf below it is readable (`servable_node`: `readable or not unreadable`) | a principal whose `get` excludes a subtree receives the node, and with it the names and hashes bound under the excluded subtree |
+| §14.1 **every version a reference makes reachable is admitted** | walks only the received head's trie | a remote names, in a parent version, a root this peer holds for another principal; the reference then makes that parent readable |
+| §14.1 **`fetch` client mode** | authorizes it as `fetch` and keys `remotes/{remote}` on the caller's string | a read grant causes a reference write; and a caller can write the remote-tracking reference of a peer it is not |
+
+The other two kernels are correct on the first two rows. The third is built at one other kernel, correctly, and absent at
+the third. **No check in the frozen set drives any of them**, so a clean score on that set says nothing about them.
+
+### §17.4 Divergences that are not holes — triaged
+
+| row | the readings | triage |
+|---|---|---|
+| version anchors (§1, §15.3) | two kernels count `remotes/*` as an anchor; one excludes it | narrower, fail-closed. A gap only once that kernel has `fetch` client mode. Impl, after the tag |
+| §16.3 code | two answer `502 incomplete_fetch`; one answers `502 remote_fetch_failed` | §16.3 pins the code: impl bug, after the tag |
+| CONTENT §6.2 order | one kernel looks up the binding before the caller check | both answer *missing*. §15.6 rules the check first. Impl, after the tag |
+| COMPUTE environment code | two answer `scope_unreachable`; one `not_found` | §14.1 names `scope_unreachable`: impl, after the tag |
+| SIGNALING carriage | one kernel still resolves a grant named by reference from its ledger | not a hole (the grantee check and chain walk run, core `-L` Amendment 2 item 4); the end state is the carried grant |
+| supplied arms in version admission and `fetch-diff` `base` | two kernels add a supplied or carried arm | *supplied* admits by the core rule; the rows did not name it. Spec gap in the rows, closed by reading §6.8's *Supplied* |
+| delivery-liveness reasons | two kernels emit more reasons than the row's two | the `lost` marker's reason is `result.data.code`; extra codes are the codes. Not a divergence |
+| an own-behalf access (§16.4) | narrower at one, wider at one | the wider reading is §6.8 row 3, a peer-root act, which is unchecked. The narrower refuses. Both conformant to the landed text; a row is owed |

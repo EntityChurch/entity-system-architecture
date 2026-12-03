@@ -1,6 +1,6 @@
 # PROPOSAL — Discovery records a decision through its own operation, and the operation is where the identity check is enforced
 
-**Status:** DRAFT 1 (2026-11-10)
+**Status:** DRAFT 1 (2026-11-10), Amendment 1 (2026-11-25): a decision says whether the person admitted the peer as one of their own devices
 **Proposes:** the `system/discovery:decide` operation, its `decision-request` / `decision-result` types, where a decision is written, and the `discovery-decide` capability.
 **Target:** `specs/extensions/EXTENSION-DISCOVERY.md` 1.2 → 1.3 — header *Owned handler ops*; §2.1 (where a decision is written);
 §2.2 (sequencing); new §2.3 (`decide`); §4 (its capability); §7 (path); §8.1, §8.4 (the conformance rows move onto the
@@ -159,8 +159,58 @@ bytes.
   person's own peers is a grant outcome like any other. Whether its grant is filled from a standing per-person profile
   is the host's choice, inside step 5's constraint.
 
+## Amendment 1 (2026-11-25): a decision says whether the peer is one of the person's own devices
+
+**The hole.** `APP-CONVENTION-FILES` F-1 names this operation's decision as one of the two means by which a host knows a
+peer is *the person's own*: *"a DISCOVERY decision the person made admitting that peer as their device"*. Nothing in
+this draft can record that. The outcome vocabulary is `ignore` · `track` · `grant-limited` · `grant-more`, and Q3 says a
+device of the same person is *"a grant outcome like any other"*. So a host reading the standing decision about a peer
+cannot tell *my laptop* from *a friend I granted more to*. Searched: this draft, `EXTENSION-DISCOVERY` 1.2 §2–§2.2.1, for
+*device*, *own*, *mine*. The only device sentence is §0's note that a person's devices sync their admission history.
+
+**Measured where it bites.** A host that follows F-1 and has no such means gives every kept folder a new id, which is
+F-1's safe error. Then a folder kept on three of one person's peers is three folders, each following the one it came
+from, and two followers can never converge with each other. The cause is this record, not the folder convention.
+
+**The change.**
+
+```
+system/discovery/decision-request := {
+  candidate:  <system/hash, BARE>,
+  outcome:    "ignore" | "track" | "grant-limited" | "grant-more",
+  grant:      <system/hash, BARE>?,
+  own_device: <primitive/bool>?           ; Amendment 1: true iff the person admits this peer as one of
+                                          ; their own devices. Only with a grant outcome.
+}
+```
+
+The written `system/discovery/decision` carries `own_device` as the request did. Step 2 gains one refusal: **`own_device:
+true` with `ignore` or `track` is `400 unexpected_own_device`**. A peer the person admits as their device is admitted;
+a device that is only tracked is not one of the person's peers for anything that reads this field.
+
+- **The person's act, and nobody else's.** `own_device` is set only through `decide`, which only a holder of
+  `discovery-decide` dispatches (§4), at the receiving host, on the person's act in front of it. **The admitted peer
+  never asserts it**: no field the sender writes, at IDENTIFY or after, sets or implies it. That is the property F-1
+  needs, *a discriminator the sender does not choose and the receiver can verify*.
+- **It is standing like the decision.** The latest decision by `decided_at` for a chain is the standing one (§2). A
+  later decision without `own_device: true` ends it. Ending it changes no grant: a revocation stays the capability
+  handler's, and a host that ends a device's standing revokes its grant beside it.
+- **Absent is false.** A decision written before this amendment, or with the field absent, does not admit a peer as the
+  person's device.
+- **What it does not say.** It says the person admitted the peer as their device. It does not say the peer serves only
+  that person: F-1's named residual (a peer may serve more than one identity) stands, and a host SHOULD say so in the
+  admission dialogue when it knows.
+
+**Q3 is answered by it.** A device of the same person goes through `decide` as a grant outcome, with `own_device:
+true`. Whether its grant is filled from a standing per-person profile stays the host's choice, inside step 5.
+
+**§5 gains two rows.** `own_device: true` with `track` is refused `400 unexpected_own_device`. A decision with
+`own_device: true` written on one peer is read on a second with the same bytes, and a later decision without it is
+the standing one.
+
 ## Document history
 
 | draft | date | change |
 |---|---|---|
 | 1 | 2026-11-10 | first draft |
+| 1, Am. 1 | 2026-11-25 | a decision says whether the peer is one of the person's own devices (`own_device`); Q3 answered |

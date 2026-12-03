@@ -1,11 +1,16 @@
 # PROPOSAL — the publisher checks that the inbox's peer minted the deliver token, and the inbox decides what it covers
 
-**Status:** DRAFT 1 — 2026-11-19. For build. It folds when two hosts have built it and a cross-peer delivery row agrees
-in both directions between two kernels.
+**Status:** DRAFT 2 — 2026-11-24, **Amendments 1–2** (2026-11-24; three kernels built it in full). For build. It folds when two kernels have built it, a cross-peer delivery row agrees
+in both directions between two kernels, and a same-peer row (§2.4) is refused at both.
+**Draft 2:** DRAFT 1 moved coverage to *"the inbox's peer, on each arrival"* and left the same-peer shortcut standing,
+under which a local delivery presents no deliver token and so never arrives anywhere that checks one. **That is a hole
+in the landed text, and every kernel built it** (§2.4). DRAFT 2 withdraws the shortcut, in SUBSCRIPTION §4.2 and in
+INBOX §4.3, where it is stated for every delivery into a local inbox.
 **Tier:** extension.
 **Proposes:** edits to `specs/extensions/EXTENSION-SUBSCRIPTION.md` §1.2 (the table's *Validated by* cell), §3.1 (step 2
-of `handle_subscribe` and the prose after it), §4.7 (one sentence), and the summary list near the end that restates
-§3.1.
+of `handle_subscribe` and the prose after it), §4.2 (the same-peer branch and the paragraph after it), §4.7 (one
+sentence), and the summary list near the end that restates §3.1; and to `specs/extensions/EXTENSION-INBOX.md` §4.3 and
+§9.3–§9.4.
 **Configuration space:** adds none.
 **Rests on:** core §1.4 PD-2 as amended by
 `PROPOSAL-POST-0.8.3.33-I-THE-SENDER-CHECKS-THAT-THE-TARGET-MINTED-A-PRESENTED-CREDENTIAL-AND-THE-TARGET-DECIDES-WHAT-IT-COVERS`
@@ -96,6 +101,38 @@ assurance reconciles as §5.5 says. **What it does not add, deliberately:** a de
 read its own markers. That changes what the publisher discloses, and it is §7.4's privacy question, with degrees of
 freedom this proposal does not settle (§5, open).
 
+### 2.4 A same-peer delivery is checked like any other (DRAFT 2)
+
+**The invariant, once.** A delivery into an inbox is authorized by a credential **the inbox's peer** verifies when the
+delivery arrives: chain, root trust, coverage of the resolved handler, path and operation, expiry and revocation (core
+§5.2, §5.5, §6.5). **When the inbox is on the delivering peer, that peer is the inbox's peer**, and nothing about the
+delivery being local changes who must check or what.
+
+**What the landed text says instead.** SUBSCRIPTION §4.2's same-peer branch dispatches *"using its own handler grant for
+system/inbox … The deliver token is not used at dispatch time — it served its authorization purpose during subscription
+creation"*, and INBOX §4.3 lets every same-peer delivery present *"the server's own handler grant for the inbox handler
+rather than the caller's deliver token"*. **The subscribe-time check never established what the shortcut assumes.** It
+establishes that the *subscriber* authorized the delivery (§1.1's in-chain check), which is the inbox owner's
+authorization only when the subscriber owns the inbox. **For a remote subscriber naming a path on the publisher's own
+peer, the two come apart:** the subscriber mints a token itself, rooted at itself, covering that path. It passes
+`grants_access` (which reads only the token's own scopes) and the in-chain check, and every notification is then written
+into the named inbox under the publisher's authority. An inbox advances a continuation bound at its path, so the
+subscriber drives another principal's continuation, with its own notification as the result.
+
+**Its preconditions:** `subscribe` on any pattern that changes. **It is built that way in every kernel**: each checks
+scope and the in-chain property at subscribe, and each delivers locally under an authority of its own (a handler grant,
+or the peer's own), never the token. **The same shape exists wherever a request names a local `deliver_to`**, because
+INBOX §4.3 is the general statement of the shortcut.
+
+**The change:**
+- **A delivery into a local inbox presents the deliver token through the local dispatch chain `[MUST]`**, exactly as
+  a remote one is presented at its inbox's peer. The deliverer's own handler grant confines what it may *send* (core
+  §6.8); it never authorizes the arrival.
+- **The provenance check of §2 then has its intended reach:** for a local delivery uri, *the peer the delivery uri names*
+  is this peer, so a token rooted anywhere else is refused at subscribe, `403 deliver_token_insufficient`.
+- **Nothing legitimate is lost.** A local principal's own deliver token roots at this peer (it was granted its inbox
+  under this peer's authority), and passes both checks.
+
 ## 3. Proposed text
 
 **§1.2, the table, *Subscription deliver_token* row, *Validated by*.** Replace *"Subscribe handler (`grants_access` +
@@ -143,7 +180,36 @@ with:
 granter anywhere in…"*). Add a line before it: *"Subscribe handler MUST check the deliver token's provenance (§3.1
 step 2) and MUST NOT refuse it on what it covers."*
 
-**Version.** EXTENSION-SUBSCRIPTION 3.21 → 3.22.
+**§4.2, the pseudocode's capability choice (DRAFT 2).** Replace the comment block's *Same-peer* paragraph and the
+`if is_local(deliver_uri)` branch with one path:
+
+```
+  ; The deliver token authorizes the delivery wherever the inbox is. Its
+  ; peer checks it on arrival (§2.4); for a local deliver_uri that peer is
+  ; this one, through its own dispatch chain.
+  delivery_capability = content_store.get(subscription.data.deliver_token)
+  capability_chain = resolve_delegation_chain(delivery_capability)
+```
+
+**§4.2, the paragraph *"Same-peer delivery shortcut"*.** Replace it with:
+
+> **A same-peer delivery presents the deliver token `[MUST]` (v3.23).** When the delivery uri is on this peer, the
+> delivery is dispatched locally and presents the stored deliver token, and the local dispatch chain checks it as it
+> checks any arriving request (`ENTITY-CORE-PROTOCOL.md` §5.2, §6.5). The engine's own handler grant confines what it
+> may send (§6.8) and never authorizes the arrival. A subscriber's authorization of a delivery is the inbox owner's
+> only when the subscriber owns the inbox; the token's root is what says who does.
+
+**§4.2, *"Capability scoping for notification delivery uses the `deliver_token` … The resource target's authorization role
+is defense-in-depth"*.** Replace with: *"Notification delivery is authorized by the `deliver_token`, checked at the inbox's
+peer against the resolved handler and `deliver_uri` on every arrival, local or remote."*
+
+**INBOX §4.3, the sentence *"For same-peer dispatch, the capability used MAY be the server's own handler grant for the
+inbox handler rather than the caller's deliver token."*** Replace with: *"A delivery into a local inbox presents the
+deliver token and is checked by the local dispatch chain, as a remote one is at its inbox's peer `[MUST]` (v5.16). A
+deliverer's own grant never authorizes an arrival."* **§9.3:** strike *"Local dispatch optimization for same-peer
+deliveries (§4.3)"*. **§9.4:** strike *"Internal deliver token generation for same-peer chain dispatch"*.
+
+**Version.** EXTENSION-SUBSCRIPTION 3.22 → 3.23; EXTENSION-INBOX 5.15 → 5.16.
 
 ## 4. The checks this moves
 
@@ -156,6 +222,9 @@ step 2) and MUST NOT refuse it on what it covers."*
 | deliver token rooted at a peer other than the one the delivery uri names | refused | **unchanged**, now by provenance |
 | deliver token whose leaf `grantee` is not the publisher | refused at arrival | **refused at subscribe** |
 | subscriber not a granter in the token's chain | `403` (step 2a) | **unchanged** |
+| **a remote subscriber names a path on the publisher's own peer, with a token rooted at itself** (DRAFT 2) | **accepted; every notification written into that inbox under the publisher's authority** | **`403 deliver_token_insufficient` at subscribe** (provenance: the uri names this peer) |
+| **a token rooted at this peer, covering inbox X, with the delivery uri naming local inbox Y** (DRAFT 2) | accepted; delivered to Y | accepted at subscribe; **refused on local arrival**, and a `lost` marker |
+| **a request's `deliver_to` naming a local inbox, with a token that does not cover it** (DRAFT 2, INBOX §4.3) | delivered under the deliverer's grant | **refused on local arrival** |
 
 **Write the delivery row both ways between two kernels**: publisher on one kernel and inbox on the other, then
 reversed. A row with both ends in one kernel passes either reading, which is how this stayed hidden (every two-peer
@@ -179,6 +248,7 @@ test at the host that found it ran one kernel at both ends).
 | the publisher checks provenance at subscribe | step 2's `grants_access(...)` coverage check | **reversal** of a coverage check to a provenance check (§1 argues it) |
 | the subscribe handler MUST NOT refuse on coverage, validity or revocation | none | addition; it is `-I`'s rule restated at the one handler that applies it later |
 | the `lost` marker is the only record; no report to the subscriber | none | addition, informative in force (it states what the authority model already prevents) |
+| **a local delivery presents the deliver token and is checked on arrival** (DRAFT 2) | SUBSCRIPTION §4.2's same-peer branch; INBOX §4.3's MAY | **reversal**: a shortcut that let a deliverer's own grant authorize an arrival (§2.4) |
 
 **2. Remove-one.** Without the provenance check, the publisher stores any well-formed token and relaxes its handler
 grant's Dimension 4 toward any peer (the property core §1.4 keeps). Without the MUST NOT, kernels keep their own
@@ -200,3 +270,69 @@ INBOX §4.1's accepting handler stores the token and makes no coverage check).
 
 **7. Band and regime.** Band A: the authority model decides which peer can evaluate which input. No convention or
 preference is negotiated here except §5.1, which is left open for that reason.
+
+## Amendment 1 to DRAFT 2 (2026-11-24)
+
+**No rule changes.** One kernel built DRAFT 2 in full and measured it against a check set. Two things it found belong in
+§4, because each is a row a check set must get right.
+
+**1. A same-peer row that passes today can be asserting the shortcut.** A deliver token minted by the subscriber, whose
+resource is written peer-relative (`system/inbox/x`), names **the subscriber's own inbox**: core §5.5a canonicalizes a
+capability's patterns in its granter's frame. Delivered into the *publisher's* `system/inbox/x`, it arrives only because
+the shortcut never presents it. Under §2.4 it is refused on arrival, as it should be. **A check set that expects such a
+delivery to succeed is measuring the hole.** The token that ought to deliver names the inbox in the inbox's peer's frame
+(`/{inbox peer}/system/inbox/x`, or `entity://` form) and is rooted at that peer. A subscribe-time check that compares
+such a token's resources as written refuses it, and is non-conformant to §5.5a (§2.1). §3.1's MUST NOT removes that check.
+
+**2. A leaf in its granter's frame cannot carry a root's authority elsewhere.** The inbox's peer grants S `receive` on
+`/S/system/inbox/*`. S delegates a leaf naming bare `system/inbox/*`, which in S's frame is the same set, so the leaf
+attenuates. S then names the inbox's peer's own `system/inbox/y` as `deliver_to`. Any check that matches the leaf's
+spelling against the delivery uri without canonicalizing passes it. The arrival check of §2.4 does not: it canonicalizes
+every link in its granter's frame (§5.5a), and the root covers nothing under the inbox's peer's own `system/inbox/`.
+
+| row | today | under this proposal |
+|---|---|---|
+| a subscriber's own token, resource peer-relative, delivery naming the publisher's same-named inbox | delivered (the shortcut) | **refused on arrival**; a `lost` marker |
+| a token rooted at the inbox's peer, resource in that peer's frame, delivery local to it | refused at subscribe by a kernel that compares as written | **accepted; delivered** |
+| a root covering `/S/system/inbox/*`, a leaf in S's frame, delivery naming the inbox peer's own `system/inbox/y` | delivered | **refused on arrival** |
+
+## Amendment 2 to DRAFT 2 (2026-11-24)
+
+**No rule is added.** Three kernels built DRAFT 2 in full and passed one check set. Their builds found one unreachable
+arm, one sentence of §2.3 that one kernel read as narrowing a landed MUST, one misleading row label, and one refusal no
+row drove.
+
+**1. Step 2 subsumes step 2a's `404 chain_unreachable`.** Step 2 verifies the chain's structure first. A chain that does
+not resolve cannot verify, so step 2 refuses it `403 deliver_token_insufficient` and step 2a's `ChainUnreachable` arm
+has no input left. **§3 gains one edit:** in §3.1 step 2a, strike the `if err == ChainUnreachable` arm and its
+`return`. A peer that keeps the arm keeps dead code; it changes no answer. One state has one refusal, and the
+subscriber's correction is the same either way: present the chain.
+
+**2. The publisher binds §4.7's marker for every terminal failure it observes, wherever the refusal was made.** §4.7
+as landed already says so: a *capability rejection* binds a `lost` marker, with `{reason}` = the `code` from the
+responding handler's error appendix. For a remote delivery, the responding handler is at the inbox's peer. §2.3's
+first bullet is about **telling the subscriber's application**, which is the inbox peer's business. It does not
+exempt the publisher from recording its own failed act, and a kernel that read it that way records a remote refusal
+nowhere: the silent burn §4.7 exists to make observable. **§3's §4.7 sentence is replaced** by:
+
+> The publisher binds the marker for every terminal failure it observes, whether its own gate, the transport, or the
+> inbox's peer refused the delivery. For a delivery refused before it reached the inbox's peer, the marker is the only
+> record. The publisher does not report it to the subscriber: the authority it holds to reach the subscriber's inbox
+> is the delivery that failed. A subscriber reads its markers at the publisher under a grant the publisher issues, and
+> otherwise detects the gap as §5.5 says.
+
+**3. Amendment 1's first row is relabelled.** *"A subscriber's own token"* reads as a token rooted at the subscriber,
+which provenance refuses at subscribe. The row means **a leaf the subscriber signs under a root the inbox's peer
+issued, with its resource written peer-relative**. Provenance holds for it, so its refusal belongs on arrival. The row
+reads: *"a leaf the subscriber signs under the inbox peer's root, resource peer-relative, delivery naming the
+publisher's same-named inbox"*.
+
+**4. Two rows §4 lacked.**
+
+| row | today | under this proposal |
+|---|---|---|
+| a token the inbox's peer issued to a **different** principal, leafed to the publisher and presented by a subscriber outside its chain | `403 embedded_cap_unauthorized` (step 2a) | **unchanged**, and it must be driven **past** provenance: with provenance first, a row that fails provenance never reaches step 2a. Its control is the chain's own principal subscribing with the same token, accepted |
+| a remote inbox's peer refuses an arrival | refused; recorded by some kernels | refused; **a `lost` marker at the publisher**, `{reason}` = the refusal's `code` |
+
+The first row restores coverage that ordering provenance first removed: step 2a's refusal is the spam case §1.1 closes.
+The second is item 2's requirement.

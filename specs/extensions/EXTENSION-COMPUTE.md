@@ -1,8 +1,8 @@
 # Compute Extension — Normative Specification
 
-**Version**: 3.38
+**Version**: 3.39
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.35+)
 
 **The dependency contract** (per `GUIDE-EXTENSION-DEVELOPMENT.md` §3.3 — *"an implementer scanning
 the spec should be able to answer 'what does installing this extension touch' from the header
@@ -1789,8 +1789,15 @@ validate_compute_resolvable(entity, hash, ctx):
   ; Tier 0: content_store_access allowance bypasses all checks
   if ctx.has_content_store_access:
     return entity
-  ; Tier 1: expression subgraph membership
-  if is_compute_type(entity):
+  ; Tier 1: membership in the expression the caller supplied (v3.39). Being a
+  ; compute type admits nothing by itself: compute/literal carries arbitrary
+  ; data and compute/result another principal's result (ENTITY-CORE-PROTOCOL.md
+  ; §6.8, a hash the request names). A compute-typed entity resolves when it
+  ; was supplied in the request's included, created by this evaluation (N4),
+  ; or reached through a tree path the principal may get. Otherwise it is
+  ; unresolved, the same answer as not held.
+  if is_compute_type(entity) and
+     (supplied(hash, ctx) or created_by_evaluation(hash, ctx) or reached_readable(hash, ctx)):
     return entity
   ; Tier 2: sealed set — installed subgraph authorized data (v3.7, D5)
   ; The authorized_data_hashes set is populated at install time (§3.3 Phase 2b)
@@ -2589,7 +2596,7 @@ These peer-wide defaults apply when the capability's `constraints["system/comput
 - Eval handler `is_compute_expression` pre-check for non-null entities (§3.2)
 - `capture_scope` MUST call `ctx.mark_encountered` after content store write (§4.4)
 - `load_scope` MUST use direct content store access for `closure.data.env` hash, MUST mark encountered, MUST return error if missing (§4.3)
-- `resolve()` MUST validate resolved entities via `validate_compute_resolvable` — Tier 0 (`content_store_access`) and Tier 1 (`is_compute_type`) (§4.2)
+- `resolve()` MUST validate resolved entities via `validate_compute_resolvable` — Tier 0 (`content_store_access`) and Tier 1 (a compute-typed entity supplied, created by this evaluation, or reached through a readable path — never a compute type alone, v3.39) (§4.2)
 - `is_compute_type` function — includes `compute/lookup/hash` (§4.2)
 - Encountered-during-read minimum resolution guarantee — scoped to `system/hash`-typed fields and compute-typed entities (§4.2)
 - `compute/lookup/hash` evaluation: resolve hash, return non-expressions as values (§4.1)
@@ -2809,6 +2816,8 @@ conformance ledger for the residual coverage items.)*
 ---
 
 ## Document History
+
+**v3.39 — Tier 1 is membership in the expression the caller supplied, not a compute type** (§4.2). A held compute-typed entity named by hash resolved for any caller, so Tier 1 was a by-hash read of every `compute/literal` and `compute/result` the peer held. It now resolves only when supplied, created by this evaluation, sealed (Tier 2), or reached through a path the principal may `get`. An instance of ENTITY-CORE-PROTOCOL.md §6.8 (0.8.3.35).
 
 **v3.38 — the dependency index must be current after a restart; how is the implementation's** (§7.1, §10.2). §7.1 required a rebuild by scanning, which fixed the method where a caller observes only whether the index is current. The scan stays as one way to meet it; persisting the index with the subgraphs is another (`SYSTEM-COMPOSITION` §6.7.4.1).
 

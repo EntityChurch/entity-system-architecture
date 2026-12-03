@@ -1,8 +1,8 @@
 # Role Extension — Normative Specification
 
-**Version**: 2.9
+**Version**: 2.10
 **Status**: Draft
-**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.32+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.34+)
 **Optional**: EXTENSION-SUBSCRIPTION.md (v3.10+) — reactive grant lifecycle
 **Optional**: EXTENSION-CONTINUATION.md (v1.7+) — automated grant issuance and exclusion cascade
 **Related**: EXTENSION-GROUP.md — consumes role types for group membership permissions
@@ -155,7 +155,8 @@ The role extension is a **mapping layer**. It maps users (peer IDs in V7-only de
 - **Cap chain verification** is V7's `verify_capability_chain` (ENTITY-CORE-PROTOCOL.md §5.5).
 - **Attenuation checks** (parent ≤ child) are V7's `is_attenuated` / `grant_subset` / `scope_subset` (ENTITY-CORE-PROTOCOL.md §5.6).
 - **Pattern matching** for handlers, resources, operations, peers, excludes — uniform across all dimensions including `*` wildcard support — is V7's `matches_pattern` / `matches_scope` (ENTITY-CORE-PROTOCOL.md §5.4 / §5.2).
-- **Revocation checks** are V7's `is_revoked` against the revocation markers at `system/capability/revocations/`, at every link of the chain (ENTITY-CORE-PROTOCOL.md §5.1, 0.8.3.26). A capability's storage path is an index; a missing or rebound path is evidence of nothing.
+- **Revocation checks** are V7's `is_revoked` against the revocation markers at `system/capability/revocations/`, at every link of the chain (ENTITY-CORE-PROTOCOL.md §5.1, 0.8.3.26). A capability's storage path is an index, and **as to revocation** a missing or rebound path is evidence of nothing.
+- **Root trust** is V7's: a root the local peer signed is honored only while the local peer holds its issuance record at `system/capability/issued/{hex(h)}` (ENTITY-CORE-PROTOCOL.md §5.1, §5.5). The record is the one capability path that is not an index. Role writes it for every root it mints (§4.5, §5.1) and never reads it.
 
 Role's contribution is upstream of all of this: produce a capability-token entity (with grants populated by template resolution), persist it at the role-derived storage path, and let V7 take over. RL2 is the **only** check role does — and even RL2 just calls V7's `is_attenuated` (ENTITY-CORE-PROTOCOL.md §5.6) on the proposed grants vs the caller's authority. If a future role-spec change introduces text that re-litigates V7 verification, attenuation, or pattern matching, that text should be removed and replaced with a reference to the V7 section.
 
@@ -670,9 +671,9 @@ All three operations read their target path from **`effective_targets(ctx.resour
 
 **Unassign token-revocation mechanism (per IA12).** On `unassign(peer, role, context)`, the handler MUST:
 
-1. Remove the assignment entity at `assignment/{peer_id_hex}/{role_name}`.
-2. Read the linkage entity at `system/role/{context}/derived-tokens/{peer_id_hex}/{role_name}` (per §2.4) to recover the content hash of the role-derived cap. If multiple linkage entities exist (re-derive overlap; rare with grace=0 default), iterate all.
-3. Mark each linked cap revoked (ENTITY-CORE-PROTOCOL.md §5.1, 0.8.3.26 — write a `system/capability/revocation` marker at `system/capability/revocations/{hex(token_hash)}`). The handler MAY also unbind the token at `system/capability/grants/role-derived/{context}/{peer_id_hex}/{token_hash}` as bookkeeping; the unbinding revokes nothing.
+1. Read the linkage entity at `system/role/{context}/derived-tokens/{peer_id_hex}/{role_name}` (per §2.4) to recover the content hash of the role-derived cap. If multiple linkage entities exist (re-derive overlap; rare with grace=0 default), iterate all.
+2. Mark each linked cap revoked (ENTITY-CORE-PROTOCOL.md §5.1, 0.8.3.26 — write a `system/capability/revocation` marker at `system/capability/revocations/{hex(token_hash)}`). **Every marker is written before any index of its token is removed** (ENTITY-CORE-PROTOCOL.md §5.1, 0.8.3.34): a marker that did not land fails the operation with **500 `storage_error`** before steps 3–4 run, so the assignment, the token's binding and the linkage entity all stay where the next `unassign` finds them.
+3. Remove the assignment entity at `assignment/{peer_id_hex}/{role_name}`. The handler MAY also unbind the token at `system/capability/grants/role-derived/{context}/{peer_id_hex}/{token_hash}` as bookkeeping; the unbinding revokes nothing.
 4. Remove the linkage entity at `derived-tokens/{peer_id_hex}/{role_name}`.
 
 This makes `unassign` and `exclude` parallel revocation flows with different triggers; see §6.4.1 for the explicit unassign flow alongside the exclusion flow.
@@ -690,6 +691,8 @@ Concurrent `system/role:assign` and `system/role:unassign` interleavings resolve
 ### 4.5 Startup-time L0 access (peer-owner-only path)
 
 Startup-time role assignments occur before the role handler is registered. They are written via direct tree:put under the startup administrative context. **Startup-derived tokens have `parent: null` and `granter: local_peer_id`** (ENTITY-CORE-PROTOCOL.md §5.5 line 1968 root-cap convention). RL2 does not apply at startup time (no caller capability exists yet — the peer-owner is acting via L0 direct-store).
+
+**Startup-derived tokens are recorded at mint `[MUST]`.** A startup-derived token is a root the local peer signs, so the L0 path writes its issuance record at `system/capability/issued/{hex(h)}` before the token leaves the peer, exactly as the runtime path does (§5.1; ENTITY-CORE-PROTOCOL.md §5.1). Until the record is bound the peer refuses the token, `403 capability_denied` (ENTITY-CORE-PROTOCOL.md §5.5). A startup-derived token carries a `nonce` as a runtime one does (§5.1), unless the peer re-issues it from its own configuration at every start, where ENTITY-CORE-PROTOCOL.md §5.1 lets it omit one.
 
 Startup-time derivation is distinct from runtime derivation:
 
@@ -804,10 +807,16 @@ derive_grants(context, peer_id_hex, role_name):
       grantee:    bytes_from_hex(peer_id_hex),
       parent:     null,                                 ; v2.0 PR-1: root cap (was: handler_capability_hash)
       created_at: now_ms(),
+      nonce:      random_bytes(16),                     ; ENTITY-CORE-PROTOCOL.md §3.6, §5.1: chosen here,
+                                                        ; never taken from the request
       expires_at: MIN_DEFINED(handler_grant.expires_at, role_def.ttl, caller_cap.expires_at)
     }
   }
   ; Sign token with local peer's signing key.
+  ; Write its issuance record: bind system/capability/issued/{hex(token_hash)} to the token
+  ; (ENTITY-CORE-PROTOCOL.md §5.1), as part of this operation and not under the role
+  ; handler's grant, before the token leaves the peer. A failed write fails the operation
+  ; (500 storage_error / 507 storage_full) and nothing is returned or persisted below.
   ; Persist at system/capability/grants/role-derived/{context}/{peer_id_hex}/{token_hash}.
   ; Then keep the signature (system/signature:keep, ENTITY-CORE-PROTOCOL.md §6.2) at the
   ; local peer's absolute invariant pointer for the token (§3.5): a role-derived cap is a
@@ -828,7 +837,7 @@ derive_grants(context, peer_id_hex, role_name):
   return [token]
 ```
 
-**v2.0 root-cap shape (per PR-1).** Runtime role-derived caps are root caps: `parent: null`, `granter = local_peer_identity.content_hash`. Structurally identical to the startup-time L0 derivation path per §4.5. The runtime authority check is RL2 at issue time (§4.3 step 5 — caller's capability covers the proposed grants); the use-time chain-walk (ENTITY-CORE-PROTOCOL.md §5.5) terminates at the role-derived cap because there is no `parent` to walk further. The previous "handler grant as cap-chain parent" model (v1.x) conflated issue-time authority (caller cap) with use-time chain validation (parent cap), which broke on production-shaped peers where the role handler's own grant is too narrow to cover what the role would mint. v2.0 separates the two cleanly: issue-time authority lives in RL2; use-time validity lives in the cap signature + tree binding.
+**v2.0 root-cap shape (per PR-1).** Runtime role-derived caps are root caps: `parent: null`, `granter = local_peer_identity.content_hash`. Structurally identical to the startup-time L0 derivation path per §4.5. The runtime authority check is RL2 at issue time (§4.3 step 5 — caller's capability covers the proposed grants); the use-time chain-walk (ENTITY-CORE-PROTOCOL.md §5.5) terminates at the role-derived cap because there is no `parent` to walk further. The previous "handler grant as cap-chain parent" model (v1.x) conflated issue-time authority (caller cap) with use-time chain validation (parent cap), which broke on production-shaped peers where the role handler's own grant is too narrow to cover what the role would mint. v2.0 separates the two cleanly: issue-time authority lives in RL2; use-time validity lives in the cap signature, the absence of a marker, and the local peer's issuance record of the cap (ENTITY-CORE-PROTOCOL.md §5.1, §5.5) — never in the binding at the role-derived path, which is an index.
 
 **Side benefit — §10.2 op-key rotation invariance is structural.** Under v2.0, a role-derived cap has no chain above itself **when wielded as a root by the assignee** (the assignment use case); for that use the §10.2 invariance becomes structural rather than a cap-shape constraint — there is no link above it that could reference the operator key. **Scope of the claim (normative):** this "no chain above" property is *use-relative*, not absolute. Under `system/role:delegate` (§5.6) the role-derived cap becomes the **parent** of the delegate's cap — i.e. an interior link in a chain transported to and re-verified at the delegate's (and any third) peer. As a chain-participating capability it MUST therefore have its signature discoverable at the V7 invariant pointer path per `ENTITY-CORE-PROTOCOL.md` §3.5 (v7.44); it is a registered cross-peer chain-construction site per ENTITY-CORE-PROTOCOL.md §5.8. The structural rotation-invariance argument above applies to the assignee-root use; it does not exempt the `:delegate` interior-link use from the §3.5 / §5.8 obligations.
 
@@ -843,6 +852,8 @@ The handler does not need to "look up" the assignee's identity entity to constru
 Implementations that previously used `0x00 || SHA256(public_key)` as `grantee` (re-tagging the peer-id-derived digest with the system/hash format byte) MUST migrate to the identity-entity content_hash. Caps issued under the old scheme cannot be verified cross-peer because the `grantee` does not resolve to any real identity entity in `included` lookups (ENTITY-CORE-PROTOCOL.md §5.5 line 1965).
 
 **Linkage entity (normative, per §2.4 + SI-5).** After issuing the cap, the handler MUST write a linkage entity at `system/role/{context}/derived-tokens/{peer_id_hex}/{role_name}` referencing the cap's content hash and the issuance timestamp. This is the bookkeeping that makes `unassign`, `re-derive`, and the exclusion sweep able to locate role-derived caps by (peer, role, context) tuple.
+
+**Issuance record and nonce (normative).** Every role-derived cap is a root the local peer signs, so its issuance record is written at mint, before the cap leaves the peer (ENTITY-CORE-PROTOCOL.md §5.1), and the peer honors the cap only while it holds that record (§5.5 there). The linkage entity and the role-derived path are indexes beside the record: they are how this handler finds a cap to revoke, and neither is read by root trust. Every role-derived cap carries a 16-byte random `nonce` the handler chooses (ENTITY-CORE-PROTOCOL.md §3.6, §5.1), so two caps minted with the same grants for the same assignee are two tokens with two records. That is what keeps a `re-derive` of an unchanged definition, or a mint after a restart that lost the tree, from reproducing the bytes of a cap already revoked and reviving every delegation chained from it. No `created_at` is stepped and no mint waits on the clock to make caps distinct; `created_at` is the mint time.
 
 **RL2 fail-closed (per IA10).** If the caller's capability does not cover any grant entry in the role definition, the assign MUST fail with **403 `scope_exceeds_authority`** (RL2 — see §4.3 Step 5; the core's code for a mint at a caller's request, `ENTITY-CORE-PROTOCOL.md` §6.2). Partial tokens are not minted. This reconciles §5.1 with §4.3: the v1.3 prose said "the entry MUST be omitted from the derived token," which contradicted §4.3's fail-closed framing and silently produced partial tokens that a low-authority caller didn't request. Fail-closed surfaces the authority gap to the caller rather than minting a token of unexpectedly narrow scope.
 
@@ -923,6 +934,8 @@ v1.3 left the lifecycle underspecified — no atomicity story, no grace window, 
 
   Implementations MUST document which mechanism they use in their conformance report. Implementations MAY support both (deployment-configurable per role context) provided each named mechanism satisfies the lifecycle invariants below; selection is operational, not protocol-level.
 
+- **T_new is never T_old.** T_new carries its own nonce (§5.1), so it differs from T_old even when the resolved grants are unchanged, and T_old's marker never reaches it.
+
 - **In-flight EXECUTE semantics.** EXECUTEs in flight using T_old during re-derive return **403 `capability_revoked`** (fail-fast); the client retries with T_new. This is the expected client retry pattern.
 
 **Multi-operational concurrent re-derive (per IA9).** With concurrent multi-operational deployments (per `EXTENSION-IDENTITY.md` §11.6 — multiple operational keys live concurrently under the same quorum), two operational keys may both trigger `re-derive` for the same role context concurrently. Each re-derive runs its own per-assignee ordered-write flow independently. Tree CAS resolves at the assignment-entity level (last-write-wins on the assignment metadata if both operational keys update the same path). Resulting tokens are independent — both may be issued; the assignee receives whichever delivers first; both pass RL2 if either operational key's authority covers the role definition. Implementations MUST NOT serialize concurrent re-derives across operational keys; doing so would block multi-operational concurrency.
@@ -944,7 +957,7 @@ The `delegate` op (§4.1, §4.2) lets a member B delegate his role-authority wit
 3. **Scope literal-only (normative, per SI-20).** The `scope` parameter MUST be literal — no template variables. The handler rejects `scope` containing `{context}` or `{peer_id}` substrings (or any other template variable) with **400 `scope_must_be_literal`**. Only the role-definition's grants undergo template resolution: the role def's grants are re-resolved with `{peer_id: B_peer_id_hex}` for the RL2 coverage check (verifying the delegator B's authority covers the scope), and again with `{peer_id: C_peer_id_hex}` for the issued delegation cap (binding the cap to recipient C). The `scope` parameter is the literal subset B is delegating to C.
 4. **RL2 attenuation check applies to the delegator's authority, not the operational key's**: the `scope` MUST be an attenuation of the role's grants as held by B. A member can only delegate authorities they hold; they MAY attenuate to a subset.
 5. **Parent selection (normative, per SI-22).** The handler resolves the delegation cap's `parent` field by reading B's linkage entity at `system/role/{context}/derived-tokens/{B_peer_id_hex}/{role}` (per §2.4 + §3.1). The parent is the role-derived cap referenced by the linkage entity for B's role assignment. If multiple linkage entities exist for the same (B, role, context) tuple (re-derive overlap; rare with grace=0 default), tie-break by the linked cap's `issued_at` field descending — the most recently-issued parent.
-6. The handler resolves templates (`{context}`, `{peer_id: C_peer_id_hex}`) per §5.2, applies `scope` as the attenuating filter, and issues a delegation cap with `granter: B_runtime_peer`, `grantee: C_identity_hash`, `parent: <selected role-derived cap hash>`. The cap is rooted at B's runtime peer (not at the role handler's grant — this is what makes it "member-to-member"), and signed by B's runtime peer.
+6. The handler resolves templates (`{context}`, `{peer_id: C_peer_id_hex}`) per §5.2, applies `scope` as the attenuating filter, and issues a delegation cap with `granter: B_runtime_peer`, `grantee: C_identity_hash`, `parent: <selected role-derived cap hash>`, and a 16-byte random `nonce` it chooses (ENTITY-CORE-PROTOCOL.md §3.6, §5.1: every token the peer mints at runtime, a child it delegates itself included). The delegation cap is a child, so it has no issuance record of its own: its chain's root does. The cap is rooted at B's runtime peer (not at the role handler's grant — this is what makes it "member-to-member"), and signed by B's runtime peer.
 7. The delegation cap is persisted at `system/capability/grants/role-derived/{context}/{C_peer_id_hex}/{token_hash}` so layer-1 exclusion sweep (§6.1) and `unassign` revocation (§4.4) reach it like any other role-derived cap.
 
 **Lifecycle composition.**
@@ -981,7 +994,7 @@ The check is a dispatch-level refusal, so it is observable only on the wire. Cro
 
 ### 6.1 The three layers
 
-**Layer 1 (primary): Token revocation.** When `exclude` is invoked, the handler revokes the excluded peer's role-derived tokens found at `system/capability/grants/role-derived/{context}/{peer_id_hex}/...` (per R4 storage path) by writing a revocation marker for each at `system/capability/revocations/{hex(token_hash)}`. V7's standard `is_revoked` check (ENTITY-CORE-PROTOCOL.md §5.1, 0.8.3.26) reads the marker and rejects the cap on next use. This is the foundational mechanism — it works through V7's existing primitives without any new role-extension machinery.
+**Layer 1 (primary): Token revocation.** When `exclude` is invoked, the handler revokes the excluded peer's role-derived tokens found at `system/capability/grants/role-derived/{context}/{peer_id_hex}/...` (per R4 storage path) by writing a revocation marker for each at `system/capability/revocations/{hex(token_hash)}`, before it removes any index of the token (ENTITY-CORE-PROTOCOL.md §5.1, 0.8.3.34). V7's standard `is_revoked` check (ENTITY-CORE-PROTOCOL.md §5.1, 0.8.3.26) reads the marker and rejects the cap on next use. This is the foundational mechanism — it works through V7's existing primitives without any new role-extension machinery.
 
 **Layer 2 (secondary): Block new derivation.** Before any derivation path mints a new token for a peer, the exclusion subtree at `system/role/{context}/excluded/{peer_id_hex}` is consulted; if an exclusion entity is present, derivation is rejected. This applies to:
 
@@ -1039,12 +1052,12 @@ The honest scoping: exclusion is a strong context-level signal, but the strength
 `unassign` and `exclude` are parallel revocation flows with different triggers. The unassign flow:
 
 1. **Trigger.** `system/role:unassign` is dispatched against `system/role/{context}/assignment/{peer_id_hex}/{role_name}` (or the role-omitted form for all roles in the context).
-2. **Remove assignment.** The handler removes the assignment entity at the resource path (§4.4).
-3. **Locate role-derived tokens via the linkage entity (per SI-5 + §2.4).** The handler reads `system/role/{context}/derived-tokens/{peer_id_hex}/{role_name}` to recover the content hash of the role-derived cap issued for this (peer, role, context) tuple. Multiple linkage entities may exist if re-derive overlap leaves more than one live cap; iterate all and revoke each.
-4. **Mark revoked.** Each identified token is revoked via ENTITY-CORE-PROTOCOL.md §5.1's standard mechanism (0.8.3.26) — a `system/capability/revocation` marker is written at `system/capability/revocations/{hex(token_hash)}`. The handler MAY also unbind the token at `system/capability/grants/role-derived/{context}/{peer_id_hex}/{token_hash}` as bookkeeping; the unbinding revokes nothing. V7's `is_revoked` check reads the marker on next use and rejects.
+2. **Locate role-derived tokens via the linkage entity (per SI-5 + §2.4).** The handler reads `system/role/{context}/derived-tokens/{peer_id_hex}/{role_name}` to recover the content hash of the role-derived cap issued for this (peer, role, context) tuple. Multiple linkage entities may exist if re-derive overlap leaves more than one live cap; iterate all and revoke each.
+3. **Mark revoked.** Each identified token is revoked via ENTITY-CORE-PROTOCOL.md §5.1's standard mechanism (0.8.3.26) — a `system/capability/revocation` marker is written at `system/capability/revocations/{hex(token_hash)}`. V7's `is_revoked` check reads the marker on next use and rejects. **The marker is written before any index of the token is removed** (ENTITY-CORE-PROTOCOL.md §5.1, 0.8.3.34); a marker that did not land is **500 `storage_error`**, before steps 4–5 run.
+4. **Remove assignment.** The handler removes the assignment entity at the resource path (§4.4). It MAY also unbind the token at `system/capability/grants/role-derived/{context}/{peer_id_hex}/{token_hash}` as bookkeeping; the unbinding revokes nothing.
 5. **Remove the linkage entity.** The handler removes the linkage entity at `derived-tokens/{peer_id_hex}/{role_name}` after the tokens it referenced are revoked.
 
-The exclusion flow (§6.1 layer 1) does the same step 3-5 sweep, but it is triggered by an exclusion entity rather than an assignment removal. Both flows converge on V7's standard `is_revoked` mechanism for downstream rejection. Specifying both explicitly avoids the v1.3 ambiguity where `unassign` was described as "revokes derived tokens (mechanism per §6.4)" while §6.4 only documented the exclusion flow.
+The exclusion flow (§6.1 layer 1) does the same steps 2, 3 and 5, but it is triggered by an exclusion entity rather than an assignment removal. Both flows converge on V7's standard `is_revoked` mechanism for downstream rejection. Specifying both explicitly avoids the v1.3 ambiguity where `unassign` was described as "revokes derived tokens (mechanism per §6.4)" while §6.4 only documented the exclusion flow.
 
 ### 6.5 Exclusion Propagation
 
@@ -1058,7 +1071,7 @@ Exclusion entities are regular tree entities. They propagate through the standar
 
 Propagation latency depends on sync topology. During the propagation window, some peers may not yet have the exclusion. This is the same consistency model as all tree data — eventually consistent via sync.
 
-**Fleet-wide reactive sweep (per IA8 — MUST).** A runtime peer that receives an exclusion entity for `system/role/{context}/excluded/{peer_id_hex}` via tree-sync MUST sweep its local `system/capability/grants/role-derived/{context}/{peer_id_hex}/...` subtree and revoke, by writing their revocation markers, **any capability tokens bound at that subtree on this peer (regardless of which peer in the fleet originally issued them).** This makes layer-1 enforcement (§6.1) actually fleet-wide, matching the design intent: when Alice excludes Bob from context X **on `alice_desktop`**, the exclusion entity syncs to `alice_phone` and `alice_phone` MUST then sweep its own role-derived subtree for Bob — not just `alice_desktop`'s.
+**Fleet-wide reactive sweep (per IA8 — MUST).** A runtime peer that receives an exclusion entity for `system/role/{context}/excluded/{peer_id_hex}` via tree-sync MUST sweep its local `system/capability/grants/role-derived/{context}/{peer_id_hex}/...` subtree and revoke, by writing their revocation markers, **any capability tokens bound at that subtree on this peer (regardless of which peer in the fleet originally issued them).** Each marker is written before the sweep removes any index of its token (ENTITY-CORE-PROTOCOL.md §5.1, 0.8.3.34), so a sweep that fails part-way leaves every token it did not mark bound where the next sweep finds it. This makes layer-1 enforcement (§6.1) actually fleet-wide, matching the design intent: when Alice excludes Bob from context X **on `alice_desktop`**, the exclusion entity syncs to `alice_phone` and `alice_phone` MUST then sweep its own role-derived subtree for Bob — not just `alice_desktop`'s.
 
 Without this reactive bridge, `alice_phone` would keep issuing/holding role-derived tokens for Bob even after `alice_desktop` excluded him, defeating fleet-wide exclusion. The sweep is local to each runtime peer's own role-derived subtree (peers do not sweep one another's subtrees); the synced exclusion entity is the trigger.
 
@@ -1080,7 +1093,7 @@ The check-then-act pattern between the layer-2 `is_excluded` pre-check (§4.3 st
 
 Implementations MUST close this race by any of:
 
-- **(a)** Post-issue re-check + revocation on the three affected handler paths — `:assign`, `:re-derive` per-assignee leg, `:delegate` target. After the cap (and signature, linkage entity) `tree:put` completes, re-check `is_excluded`; if true, **revoke the cap by writing its revocation marker** (ENTITY-CORE-PROTOCOL.md §5.1), unbind the cap, signature, linkage entity and (for `:assign`) the assignment entity as bookkeeping, and return 403 to the caller. The cap was bound and readable between the two steps, and unbinding it revokes nothing: a peer that fetched it holds a capability only a marker ends.
+- **(a)** Post-issue re-check + revocation on the three affected handler paths — `:assign`, `:re-derive` per-assignee leg, `:delegate` target. After the cap (and signature, linkage entity) `tree:put` completes, re-check `is_excluded`; if true, **revoke the cap by writing its revocation marker** (ENTITY-CORE-PROTOCOL.md §5.1), then, once the marker has landed, unbind the cap, signature, linkage entity and (for `:assign`) the assignment entity as bookkeeping, and return 403 to the caller. The cap was bound and readable between the two steps, and unbinding it revokes nothing: a peer that fetched it holds a capability only a marker ends.
 - **(b)** Fine-grained locking around the (`is_excluded`, `tree:put`) compound operation.
 - **(c)** Optimistic concurrency with retry on conflict.
 - **(d)** Any other strategy producing the same observable outcome.
@@ -1428,6 +1441,8 @@ system/role/group/team-alpha/excluded/{dave_id} → {
 ---
 
 ## Document History
+
+**v2.10 — every role-derived root is recorded at mint, every mint carries a nonce, and a revoking sweep marks before it unbinds** (header, §1.3a.3, §4.4, §4.5, §5.1, §5.5, §5.6, §6.1, §6.4.1, §6.5, §6.6; `ENTITY-CORE-PROTOCOL.md` §3.6, §5.1, §5.5, 0.8.3.34). Role-derived roots, at runtime and at startup, write their issuance record before they leave the peer, and the peer honors one only while it holds that record; the role-derived path and the linkage entity are indexes beside it. §1.3a.3's *"evidence of nothing"* is narrowed to revocation. Every role-derived cap, and every delegation cap the delegator's own peer mints, carries a 16-byte random `nonce`, so a re-derive of an unchanged definition or a mint after a restart never reproduces revoked bytes; caps are not made distinct by `created_at`. `unassign`, exclusion's layer-1 sweep, the fleet-wide sweep and §6.6 option (a) write every marker before removing any index of its token, and a marker that does not land is `500 storage_error` with nothing removed; `unassign` now removes the assignment after the markers. Core floor 0.8.3.34. No type, path, operation or error code changes.
 
 **v2.9 — the text says one thing about a role-derived token's parent, its examples run, and build notes leave the normative sections** (§2.3, §1.3a, §3.2, §4.3, §4.5, §5.1, §5.3, §5.6, §6.6, §7.1, §7.4, §8.1, §9.1, §9.4, §10). A role-derived token is a root, and the role handler's own grant bounds its lifetime and is never its parent: §4.5, §5.1's RL2 paragraph, §5.3, §9.1 and §9.4 said otherwise, and a literal reading minted a chain the core cannot link. §6.6's option (a) revokes by marker, because unbinding a cap that was bound revokes nothing. An excluded peer at first contact receives the core's floor and nothing derived, as §4.7 says. Exclusion of a delegator is restated: it removes no assignment, and its layer-1 markers refuse the delegations chained from the delegator's caps. §10's examples carry the role segment, and §10.5 excludes and cleans up through the handler. The notice lists the delivery and assigner-revocation defects. No type, path, operation or error code changes.
 

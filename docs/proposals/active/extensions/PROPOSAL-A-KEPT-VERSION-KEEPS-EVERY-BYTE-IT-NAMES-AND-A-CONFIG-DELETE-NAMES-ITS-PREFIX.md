@@ -10,11 +10,12 @@ configured prefix auto-versions in whatever namespace it names, and a tracked ro
 its patterns, in the prefix's frame; (H-7) `pull` declares its params, and `pull` and `merge` take a per-call
 `deletion_resolution` beside the per-call `strategy`, so a caller that holds a prefix's rule can apply it to one merge
 without writing a peer-wide config.
+**Retargeted 2026-11-25: this draft now folds as `EXTENSION-REVISION` 3.18.** Landed 3.17 is a different revision (§9.2, the history gate). Wherever the corpus says *REVISION 3.17* and an H-item, it means this draft.
 **Status:** DRAFT 4 — 2026-11-11 (DRAFT 1 — 2026-11-06; DRAFT 2 adds H-5; DRAFT 3 adds H-6; DRAFT 4 adds H-7; amended 2026-11-19 with H-8; amended 2026-11-20 with H-9 to H-12, from an application host's three findings and one gap of ours; **amended 2026-11-21 (§3f): H-10 withdrawn and replaced, H-11 and H-12 sharpened, H-13 added**). **H-5 to H-13 are ready to build.** **H-1 and H-2 are ready to build. H-3 and H-4 are NOT**: their delivery rule (§2.2)
 did not survive an independent review, which found that the binding primitives it rests on can bind a hash nobody
 supplied (§2.3); that floor is now its own proposal, `PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ`. Build H-1 and H-2. Do not build §2.2 as written.
 **Target:** `EXTENSION-REVISION` §4.4.4, §4.4.5, §4.4.7, §4.4.8, §4.4.9, §4.4.12, §4.4.15, §4.4.16, §4.4.17, §6.6, §7.3,
-§6.1, §8.6, new §8.6a, §11.2 (3.16 → 3.17) · `EXTENSION-REVISION` §4.4.4 `merge-params`, §4.4.8 (new `pull-params`), §5.1, §11.2 *Cascade degradation* (H-7) · `EXTENSION-REVISION` §2.4, §4.4.17 V2 and its worked example, §6.1 *Reentrancy*, §11 (H-6) · `GUIDE-REVISION` §2 (config examples) · `GUIDE-REVISION-AUTO-VERSION` §2 and its per-app examples (H-6) · `EXTENSION-TREE` §3.4.1, §3.4.1a (H-5) · `EXTENSION-TRANSACTION` §3 (`normalize_prefix_key`, H-5) · `EXTENSION-CONTENT` §6.6 items 2–3 · `GUIDE-GC` header, §1, §2.1 categories 5 and
+§6.1, §8.6, new §8.6a, §11.2 (3.17 → 3.18) · `EXTENSION-REVISION` §4.4.4 `merge-params`, §4.4.8 (new `pull-params`), §5.1, §11.2 *Cascade degradation* (H-7) · `EXTENSION-REVISION` §2.4, §4.4.17 V2 and its worked example, §6.1 *Reentrancy*, §11 (H-6) · `GUIDE-REVISION` §2 (config examples) · `GUIDE-REVISION-AUTO-VERSION` §2 and its per-app examples (H-6) · `EXTENSION-TREE` §3.4.1, §3.4.1a (H-5) · `EXTENSION-TRANSACTION` §3 (`normalize_prefix_key`, H-5) · `EXTENSION-CONTENT` §6.6 items 2–3 · `GUIDE-GC` header, §1, §2.1 categories 5 and
 7, §2.2, §3.2, §3.4, §4.2, §6.4, §7a, §9 items 2–3, §10 · `GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.2a (who can read a
 person's files).
 **Depends:** none.

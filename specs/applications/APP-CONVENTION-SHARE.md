@@ -1,10 +1,11 @@
-# APP-CONVENTION-SHARE — the share record, its audience binding, and the audience-less publication — v0.2.2 DRAFT
+# APP-CONVENTION-SHARE — the share record, its audience binding, and the audience-less publication — v0.3.0 DRAFT
 
-**Version**: 0.2.2
+**Version**: 0.3.0
 **Status**: Draft
 **Kind**: normative-spec · **Authority**: binding · **Governed-by**: `guides/GUIDE-APPLICATION-DEVELOPMENT.md` — FORMAT-only (§2.1).
 **Depends:** `ENTITY-CORE-PROTOCOL.md` §3.6 / §5.2 / §5.4 (grant structure, `check_permission`,
-pattern matching) · `EXTENSION-TREE.md` §3.3a (`published-root`) · `APP-CONVENTION-EMBED.md` §3
+pattern matching) · §4.4 / §5.1 / §6.2 (`renew`, revocation markers and issuance records, `configure` /
+`request` / `revoke`) · `EXTENSION-TREE.md` §3.3a (`published-root`) · `APP-CONVENTION-EMBED.md` §3
 (`content-hash` atom).
 
 > **What this document is.** A share is **not a new mechanism.** It is a titled capability grant plus a
@@ -26,7 +27,7 @@ enumerable.
 | *How may it be touched?* | the grant's `handlers` + `operations` scopes | §3.6 |
 | **Who is the audience?** | **the minted token's `grantee`** — or equivalently the `{peer_pattern}` key of a `system/capability/policy` entry | §5.2 step 3 hard-DENYs unless `hash_equals(capability.data.grantee, execute.data.author)`. The grantee is the *wielder* |
 | *Which peers may this be used against?* | the grant's `peers` scope — **OMITTED for a share** | §3.6: absent → `{include: [local_peer_id]}`, which is already correct for "my content, on my peer" |
-| *What is withdrawal?* | **for an `app/share/record`** — a real revocation, not an unlisting. **For an `app/share/publication` there is no grant to revoke, so withdrawal is UNLISTING and nothing else — §2.5** | §5.1 revocation markers; §2.5 |
+| *What is withdrawal?* | For an `app/share/record`: the policy write plus a `revoke` of every token the sharer issued to the member that carries the withdrawn grant (§3.1). For an `app/share/publication` there is no grant to revoke, so withdrawal is UNLISTING and nothing else (§2.5). | §5.1 revocation markers and issuance records; §3.1; §2.5 |
 
 > **This table is written in `app/share/record`'s terms**, because every slot in it is a slot on a
 > **grant** and an `app/share/publication` has none. Read it as the answer for the audience-bearing
@@ -321,20 +322,20 @@ removal as deletion). What this section and §2.5 add is the *second* lever and 
 §7.5 governs what a party already holding the bytes can do, and nothing here changes that answer for
 either type.
 
-**Removing a member takes two operations, and the two mint paths behave differently.**
+**Removing a member is a complete withdrawal `[MUST]`, and it takes two operations.**
 
-| Path | Recallable? | Bound |
-|---|---|---|
-| `system/capability:request`-minted | **No.** Returned inline with no tree write, so the granter never holds the token hash and `revoke` — keyed by hash — cannot name it | the token's own `expires_at` |
-| The §4.4 authenticate-response capability | **Yes.** Recorded per-peer at mint time, so the granter can name and `revoke` it immediately | immediate on revoke |
+1. **The policy write.** Remove or empty the member's policy entry (`ENTITY-CORE-PROTOCOL` §6.2). Every later `request` then fails subset-validation with `403 scope_exceeds_authority`, and every later handshake delivers no grant from it.
+2. **The revoke.** `revoke` every root the sharer's peer issued to the member, and has not revoked, whose grants carry any grant the write removed. The issuance records (`ENTITY-CORE-PROTOCOL` §5.1) are where they are found: each record holds its token, and the token names its grantee. This covers the §4.4 handshake token and every `request`-minted token alike. The grants the write removed are the member's policy entry as read immediately before the write, less the grants the write leaves. The sharer **[MUST]** record that set durably before it writes, and a withdrawal resumed after a crash reads it from that record. **A key gets a step whenever its entry as read differs from the write.** Withdrawing the audience's last share is a write of the empty set, and it is a step like any other. A sharer that cannot read a member's entry **[MUST NOT]** write it until it can.
 
-**A complete withdrawal is the policy write (removing or emptying the member's policy entry, which makes
-every subsequent `request` fail subset-validation with `403 scope_exceeds_authority`) PLUS a `revoke` of
-that peer's delivered capability.** No step is added to the check path.
+**The withdrawal's scope is the keys a live share or the sharer's own record names.** An entry that neither names is not the sharer's to withdraw.
 
-**A conformant implementation MUST NOT present withdrawal as ending existing access on the `request` path.**
-A UI MAY say *"access ended"* for a connected peer once the revoke is issued; for tokens already requested
-it MAY say only *"no new access."*
+**A root is revoked whole.** If it also carried a grant the member keeps, the member gets it back through `renew` (`ENTITY-CORE-PROTOCOL` §4.4) or `request`, which mint from policy as it now stands. That is the cost of the withdrawal, and it is intended: policy is the authority and a token is one instance of it.
+
+**Run the policy write first.** A revoke that runs before the write can be undone by a renew that mints from the old policy.
+
+**What a UI may say.** *"Access ended"* only once every revoke in step 2 has been answered. Until then, or if any of them was refused or failed, it MAY say only *"no new access"*, and it MUST NOT present the withdrawal as complete. A host SHOULD return the outcome of both steps to the surface that asked, as a typed value. The sentence is part of the conformance contract, not wording.
+
+**Dropping an issuance record is not a withdrawal.** It ends the token too (`ENTITY-CORE-PROTOCOL` §5.1), but it is not durable intent: nothing records that it was meant. Revoke.
 
 > **This document MUST NOT quote a withdrawal latency.** Nothing in `ENTITY-CORE-PROTOCOL` §6.2 currently
 > bounds a `request`-minted token's lifetime by the policy entry's `ttl_ms` or by the caller's own
@@ -400,6 +401,8 @@ is not in question — progress is meaningful to any reader.
 **Rendering, share UX, front-end wiring** — GUIDE-APPLICATION-DEVELOPMENT §2.2: format is the contract; presentation is per
 front-end and lives in the application. **When enforcement tightens** — nothing here says when a
 development-mode open-grants shortcut comes off; that is the consumer's call.
+**The person's view of every grant they hold**, by entry, whoever wrote it. A grant standing in an entry no
+share names (§3.1) is a real exposure, and that view is its remedy; it is not this convention.
 
 ## 6. Floor (SPECIFICATION-FORMAT §8.6)
 
@@ -442,19 +445,25 @@ The cases this document names:
 | SHARE-3 | a record whose grant omits `peers`, presented cross-peer → **200** | §1.1, the correct shape |
 | SHARE-4 | the same grant with `peers: {include: [grantee_id]}` → **403 `capability_denied`** | §1.1, the defect made observable — **the vector that makes the silent failure loud** |
 | SHARE-5 | `content-hash` under a non-SHA-256 format code round-trips | SPECIFICATION-FORMAT §8.4.5, no fixed width |
-| SHARE-6 | policy-entry removal → subsequent `request` yields `403 scope_exceeds_authority`; a previously `request`-minted token still verifies | §3.1, both halves of the withdrawal claim |
+| SHARE-6 | the member holds a handshake token and a `request`-minted token, both carrying the shared grant. The sharer withdraws. Then: a later `request` → **403 `scope_exceeds_authority`**, and **each** prior token presented → **403 `capability_revoked`** | §3.1, both operations and both mint paths |
 | SHARE-7 | `app/share/record` with an **empty** `audience` → read as **self-only**, never as public | §2.2, the state the split exists to keep distinct |
 | SHARE-8 | `app/share/publication` carrying an `audience` field → **rejected as invalid**; one with a `prefix-target` → **accepted as ordinary** | §2.5, both directions of the new type's shape |
 | SHARE-9 | a consumer fetching a publication presents **no token** and is **not refused for lacking one**; an `app/share/follow` naming a publication is **rejected** | §2.5 / §2.4, the pull-only posture and the silent-empty mistake made loud |
 | SHARE-10 | on a peer with **no** policy entry, a peer holding no entry of its own issues a `request` the caller's own cap covers → **succeeds**; a publication is then published and its read authority authored; **the same `request` still succeeds**, and the publication is fetchable with no token | §2.5's `[SHOULD]` — that keeping the publication promise did not narrow the request path. **Both halves are required**: a run asserting only the fetch reports success while the regression is live |
+| SHARE-11 | the member's token carries the withdrawn grant and a kept one. After the withdrawal that token → **403 `capability_revoked`**, and after `renew` the kept grant reads **200** while the withdrawn one reads **403** | §3.1, *revoked whole* and the road back |
+| SHARE-12 | the member's entry carries a grant the sharer has no record of writing (written before the sharer's record, or by another host), and the member holds a root carrying it. The sharer withdraws. That root → **403 `capability_revoked`** | §3.1, the removed set read from the tree, not from the host's own memory |
 
 **SHARE-4, SHARE-6 and SHARE-9 are the three that matter** — they are the assertions that fail loudly if an
 implementation adopts the intuitive-but-wrong reading. **`SHARE-10` is the one that fails QUIETLY**, which is
 why it is named separately: everything it guards keeps working from the publisher's side.
 
+**`SHARE-6` is the one that fails quietly at the sharer.** A host that skips step 2 sees its own later `request` refused and reports success. Only the member's prior token, presented, shows the difference.
+
 ---
 
 ## Document History
+
+**v0.3.0:** §3.1's withdrawal is a complete withdrawal `[MUST]`: the policy write, then a `revoke` of every root the sharer issued to the member that carries a removed grant, found through the issuance records `ENTITY-CORE-PROTOCOL.md` §5.1 now keeps for every root, `request`-minted tokens included. The removed set is read from the tree before the write and recorded durably; an entry the sharer cannot read is not written. The *"not recallable"* row is removed: it was made false by the core's issuance record (0.8.3.34). §1's withdrawal row follows. `SHARE-6` is rewritten and `SHARE-11` and `SHARE-12` are added. Per the stopping-a-share-revokes-what-it-delivered proposal, with its Amendments 1 and 2.
 
 **v0.2.2:** §1.1's quotation of `check_permission` passes `matches_scope` its `dimension_type`, as ENTITY-CORE-PROTOCOL.md §5.2 does. Wording only.
 

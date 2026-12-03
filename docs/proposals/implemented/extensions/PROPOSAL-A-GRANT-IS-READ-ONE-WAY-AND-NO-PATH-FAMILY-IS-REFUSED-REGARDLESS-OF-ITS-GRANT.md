@@ -2,8 +2,9 @@
 
 **Proposes:** removing every rule in `EXTENSION-INBOX`, `EXTENSION-CONTINUATION`, `EXTENSION-SUBSCRIPTION`,
 `EXTENSION-REVISION`, `GUIDE-CAPABILITIES` and `GUIDE-INSPECTABILITY` that refuses a path family to a grant that covers it.
-**Status:** DRAFT 1 — 2026-11-22. **For fold the same day:** it removes rules and adds none, and the one build it
-undoes has been measured (§4).
+**Status:** **FOLDED 2026-11-22** into EXTENSION-INBOX 5.15, EXTENSION-CONTINUATION 1.32, EXTENSION-SUBSCRIPTION 3.22,
+EXTENSION-REVISION §12 (stays 3.16), `GUIDE-CAPABILITIES` §10 and `GUIDE-INSPECTABILITY` §3.4.1 and §9 #7. It removed rules
+and added none, and the one build it undid had been measured (§4). It is now a design record.
 **Tier:** extensions + guides. **Core:** untouched. Core §3.6 already gives every grant dimension `{include, exclude}`,
 and nothing here needs a core sentence.
 **Moves:** `EXTENSION-INBOX` §11 · `EXTENSION-CONTINUATION` §6.5 · `EXTENSION-SUBSCRIPTION` §7.4 ·

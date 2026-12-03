@@ -14,7 +14,7 @@ In scope:
 - The three-layer mental model — configuration directory, per-peer state, runtime state in the tree.
 - Platform mappings for the configuration directory (Linux / macOS / Windows / Godot).
 - Storage backend selection (memory / SQLite / future).
-- What survives restart vs what's recomputed.
+- What survives restart vs what's recomputed, and what a restart does to authority.
 - Identity-aware vs V7-only modes.
 - Application state on disk — there isn't any direct representation.
 - Application startup sequence including handler re-registration.
@@ -24,7 +24,7 @@ Out of scope:
 - **Redefining the on-disk layout.** SDK-OPERATIONS §15 is normative; this guide reads it back.
 - Specific SQLite schema design (implementation detail of `core/store/sqlite.rs`).
 - Cross-peer sync at startup (handled by sync engines).
-- Backup / disaster recovery beyond a one-line "back up the configuration directory."
+- Backup / disaster recovery beyond "back up the configuration directory" and what a restore does to authority (§4a).
 - Cross-impl entity-tree exchange formats (covered by V7 wire-format).
 
 ---
@@ -59,7 +59,7 @@ If a user runs multiple impls of the same conceptual application (Go workbench, 
 
 ### 1.3 Runtime state lives in the tree, not on disk
 
-Once a peer is up, its operational state — known peers, transports, configuration parameters, peer aliases, active connections — lives **in its own tree** as entities under `system/transport/*`, `system/config/*`, `system/peer/*`, `system/connection/*` (per `proposals/PROPOSAL-OPERATIONAL-STATE-TYPES.md`). A handler that needs the keepalive interval reads `system/config/connection`. On crash restart, the peer reads its own tree to recover known peers and their transports — **the tree is the recovery mechanism.**
+Once a peer is up, its operational state — known peers, transports, configuration parameters, peer aliases, active connections — lives **in its own tree** as entities under `system/transport/*`, `system/config/*`, `system/peer/*`, `system/connection/*` (per `proposals/PROPOSAL-OPERATIONAL-STATE-TYPES.md`). Active connections are the exception to recovery: a `system/connection` entry lives exactly as long as its session and is never persisted (ENTITY-CORE-PROTOCOL.md §3.13), so it is swept at boot (§4b). A handler that needs the keepalive interval reads `system/config/connection`. On crash restart, the peer reads its own tree to recover known peers and their transports — **the tree is the recovery mechanism.**
 
 What's on disk, then, is:
 
@@ -92,7 +92,7 @@ The default `~/.entity/` is fine for development; production deployments overrid
 
 | Backend | When | Caveats |
 |---|---|---|
-| **In-memory** | Tests, ephemeral workers, library embedding where the host owns persistence. | Lost on shutdown. |
+| **In-memory** | Tests, ephemeral workers, library embedding where the host owns persistence. | Lost on shutdown, and with it every issuance record: after a restart the peer honors nothing it issued before, and its holders re-establish (§4a). |
 | **SQLite** | Native desktop apps, server peers, anything user-persistent. | Single-process write access; WAL mode handles concurrent readers. Recommended `store.db` filename. |
 | **Future backends** | (Reserved) — RocksDB, FoundationDB, browser IndexedDB for WASM, custom. | The store trait is normative; backends are implementation-defined per SDK-OPERATIONS §16.4. |
 
@@ -116,7 +116,9 @@ Decision flow:
 | Keypair | Yes (file in `peers/{name}/keypair`) | Independent of the tree's storage backend. |
 | Identity bundle | Yes (files in `identities/{name}/...`) | Per SDK-IDENTITY-INFRASTRUCTURE §8.4. |
 | Bootstrap config | Yes (`peers/{name}/config.toml`) | What's needed to start the peer; not the same as runtime `system/config/*` entities. |
-| Runtime operational state (`system/transport/*`, `system/config/*`, `system/peer/*`, `system/connection/*`) | Yes (lives in the tree) | Per PROPOSAL-OPERATIONAL-STATE-TYPES; recovered on restart by reading the tree. |
+| Runtime operational state (`system/transport/*`, `system/config/*`, `system/peer/*`) | Yes (lives in the tree) | Per PROPOSAL-OPERATIONAL-STATE-TYPES; recovered on restart by reading the tree. |
+| Active connections (`system/connection/*`) | **No** | Never persisted; a durable store that still holds an entry after a crash is swept at boot (ENTITY-CORE-PROTOCOL.md §3.13; §4b). |
+| Issuance records (`system/capability/issued/*`) and revocation markers (`system/capability/revocations/*`) | With the tree — but see §4a | Which of the two restart readings a peer is in decides what it may keep. |
 | Query indexes | Implementation-defined per EXTENSION-QUERY | Some persist, some always-rebuild. |
 | Subscription state | No | `subscribe()` is per-process; re-establish at startup. |
 | `watch()` sessions | No | L0 watch is in-memory pattern matching. |
@@ -125,6 +127,35 @@ Decision flow:
 | TCP listeners / sync engines | No | Re-established by peer construction. |
 
 The dispatch-index row is the callout: **register your handlers in your startup path**, not just at install. The manifest in the tree is the *declaration* (handler exists, this op, this grant); the language-native callable that actually runs is held in the dispatch index in memory and is gone at restart.
+
+### 4a. What a restart does to authority
+
+Most state is **positive**: a policy entry, a stored grant, an issuance record. Losing it narrows what the peer honors. Two things are **stored negatives**, whose presence refuses: revocation markers (ENTITY-CORE-PROTOCOL.md §5.1) and `once` records (core §4.2b). Losing one of those would widen what the peer honors, and the core rules that losing state never widens it (core §1.12 P-12).
+
+The rule that keeps that true is ENTITY-CORE-PROTOCOL.md §5.1 *Across a restart, one of two*: **either every revocation marker the peer wrote survives the restart, or none of the authority a marker can end does** — no issuance record, and no stored entry carrying `minted_under` (core §6.2). It works because a peer honors a root it signed only while it holds that root's issuance record at `system/capability/issued/{hex(h)}` (core §5.1, §5.5). A peer with no records honors nothing it issued before, so a lost marker has nothing left to protect. `once` has the same shape (core §4.2b item 5): every admitted record survives, or the peer waits out the quiet period.
+
+How each kind of store reads it:
+
+| Store | Branch | What the peer does at start |
+|---|---|---|
+| **Memory-only** | the second, by construction | Nothing. It starts with no records, so it honors nothing it issued before the restart, and its holders re-establish: a handshake token is re-minted at the next `authenticate`; a longer-lived root, or a delegated chain under one, has to be issued again. Every token it mints carries a fresh random `nonce` (core §3.6, §5.1), so nothing minted after the start reproduces a token minted before it, whatever the clock reads. |
+| **Durable**, every write on its medium when acknowledged (SQLite with a synchronous commit, for example) | the first | Nothing for authority. Records and markers are in one store, and a marker that was acknowledged is still there. |
+| **Mirrored** — a memory store serving, a durable mirror behind it | the first only if it can show that every marker write completed at the mirror | Otherwise the second branch (below). A mirror that halted answers the write `207` (core §6.10), which is exactly the case where it cannot show it. |
+| **Acknowledges before the write is on its medium** — write-behind, a relaxed-durability commit, a browser store such as IndexedDB or OPFS that buffers | treated as mirrored | The same as mirrored. Committing records and markers in order in one store is not enough: a record is written at mint and its marker later, so losing the unflushed tail loses the marker and keeps the record. |
+
+**The second branch, at start.** Before the peer accepts external EXECUTEs, it holds no issuance record and no stored entry carrying `minted_under`: it removes every binding under `system/capability/issued/`, and every policy entry or handler grant minted at a caller's request (core §6.2 *Mints at a caller's request*). It keeps whatever markers it has; they only refuse. Authority the peer derives from its own configuration at every start — the seed policy (core §6.9a), the handlers it installs itself — is issued again by that act, under new records. Holders of anything else re-establish.
+
+**Restore from an earlier state is a restart.** A backup, a snapshot or a rolled-back volume comes back with markers only as of its own point. A root issued before that point and revoked after it returns with its record and without its marker. So *survives* is measured against every marker the peer **wrote**, never against the markers in the state it restored, and restoring records and markers together does not by itself meet the first branch (core §5.1). The procedure:
+
+1. **Show what was written after the restored point.** The peer may take the first branch only if it can show that no marker it wrote was lost: that it wrote none after the restored point, or that every one it wrote then is in the restored state. That evidence has to come from somewhere the snapshot does not hold — a marker-write log kept on another medium, for example. A snapshot cannot vouch for what happened after it.
+2. **Otherwise take the second branch** as above: no issuance records, no stored `minted_under` entries, markers kept, configured authority issued again, holders re-establish.
+3. **`once` the same way** (core §4.2b item 5): unless every record it admitted survived, refuse `once` requests through the quiet period.
+
+Whether a deployment offers restore at all is its own choice. What a restored peer may keep is not.
+
+### 4b. The boot sweep of `system/connection/*`
+
+A `system/connection` entry is a record of a session, and it lives exactly as long as its session (ENTITY-CORE-PROTOCOL.md §3.13). It is never persisted: **a peer holds no `system/connection` entry at boot.** A clean shutdown closes every session and removes its entry. A crash runs no close, so a durable store can come back holding entries for sessions that no longer exist. Remove every entry under `system/connection/` at start, before the peer accepts connections or EXECUTEs, so nothing reads a stale session as live. No session survives a restart; a remote peer re-authenticates.
 
 ---
 
@@ -183,11 +214,13 @@ Keypair files **MUST** be `0600` (existing convention; user-private). DB files: 
 
 Simple form: back up `~/.entity/` (or whatever the configuration directory resolves to). Restore by copying back; preserve the `0600` permissions on keypair files. Don't back up while the peer is live unless the storage backend supports hot backups (SQLite WAL mode does support this with the right flags; consult backend documentation).
 
+**A restore is a restart**, and the peer comes back up under §4a's restore procedure: unless it can show that no revocation marker it wrote after the backup's point was lost, it starts with no issuance records and no stored `minted_under` entries, and its holders re-establish.
+
 Richer backup tooling (incremental backup, encrypted backup, off-machine custody) is operator territory and not specified here.
 
 ### 8.3 Web (entity-browser-rust) persistence
 
-The configuration-directory abstraction maps to IndexedDB / OPFS / LocalStorage on browser WASM rather than a filesystem path. SDK-IDENTITY-INFRASTRUCTURE §8.0 covers the computation/I/O separation for identity bundles; the same pattern applies to the tree's storage backend — pure logic + platform-specific persistence layer. Specific WASM persistence specifics land when an impl commits to an approach.
+The configuration-directory abstraction maps to IndexedDB / OPFS / LocalStorage on browser WASM rather than a filesystem path. SDK-IDENTITY-INFRASTRUCTURE §8.0 covers the computation/I/O separation for identity bundles; the same pattern applies to the tree's storage backend — pure logic + platform-specific persistence layer. Specific WASM persistence specifics land when an impl commits to an approach. Browser stores commonly acknowledge a write before it is on the medium, so a browser peer reads §4a's restart rule as the mirrored case.
 
 ### 8.4 Multi-peer per app
 

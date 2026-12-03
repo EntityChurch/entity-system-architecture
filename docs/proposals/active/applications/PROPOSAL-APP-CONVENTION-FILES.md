@@ -1,6 +1,6 @@
 # PROPOSAL — `APP-CONVENTION-FILES`: the person's files — a folder is an id with a label, a file is its bytes and nothing a disk observed, and every attachment hangs off the folder
 
-**Status:** DRAFT 6 — 2026-11-13, **amended 2026-11-19** (Amendment 1 to DRAFT 6: A-D6-5, A-D6-6, A-D6-7), **2026-11-21** (Amendment 4: a versions grant alone admits nothing; F-12's byte grant names a resource no grant can hold) **and 2026-11-20** (Amendment 2: A-D6-5 waits for L-1, the order is redrawn each round, the order field is not bounded by a clock. Amendment 3: F-1's means named, *My files* removed, content merge by file type is a named hole, a shared space is a folder). **A prototype specification: build against it, and it is refined by amendment as
+**Status:** DRAFT 6 — 2026-11-13, **amended 2026-11-19** (Amendment 1 to DRAFT 6: A-D6-5, A-D6-6, A-D6-7), **2026-11-21** (Amendment 4: a versions grant alone admits nothing; F-12's byte grant names a resource no grant can hold), **2026-11-23** (Amendment 5: a folder's bytes are read through the folder, at one named handler), **2026-11-25** (Amendment 6: a folder on three or more of the person's peers is one folder with no origin) **and 2026-11-20** (Amendment 2: A-D6-5 waits for L-1, the order is redrawn each round, the order field is not bounded by a clock. Amendment 3: F-1's means named, *My files* removed, content merge by file type is a named hole, a shared space is a folder). **A prototype specification: build against it, and it is refined by amendment as
 hosts build.** It folds once two independent hosts hold one folder between them through it. *DRAFT 6 makes* keep both
 *the default for a folder (F-13, closing Q6): when two devices each change one file while out of touch, both end with both files, and a
 default folder never holds an open conflict. DRAFT 5 corrects how
@@ -13,7 +13,7 @@ when both sides hold the same one (F-13, closing Q8). Which file bytes a device 
 surface says per file whether they are here (F-14). And the attachment DRAFT 3 called* history *is* versions*: its
 mechanism is `EXTENSION-REVISION`, never `EXTENSION-HISTORY`. §9 lists every change.*
 
-**Tier:** applications (`specs/applications/`). **Format only.** It defines no handler and no operation. **Every rule
+**Tier:** applications (`specs/applications/`). **Format, and one named handler.** It defines no operation: the one handler it names, `app/files`, answers `EXTENSION-CONTENT` §4.2's existing `get-request` convention (Amendment 5). **Every rule
 that names a mechanism rests on operations the substrate already specifies, and §2a lists them** — a host builds those
 rules from §2a, not from this document's prose (`PROPOSAL-GUIDE-APPLICATION-COMPOSITION` §0).
 
@@ -571,13 +571,13 @@ some other way than its row builds a second answer, and two hosts that each did 
 | F-3 unchanged bytes | the writer compares content hashes before `put`; no operation |
 | F-4 names | the record's shape · the core's path rules (`ENTITY-CORE-PROTOCOL` §1.4) |
 | F-5 directories | core tree `get` on a path ending `/`, which returns a listing (`ENTITY-CORE-PROTOCOL` §6.3) |
-| F-6 delivered bytes | `EXTENSION-REVISION` §8.6a · the open binding-admission proposal |
+| F-6 delivered bytes | `EXTENSION-REVISION` §8.6a · the open binding-admission proposal · **at `app/files`: A5-2's admission by the principal that placed the record** |
 | F-7 attachments | each attachment's own document: `DOMAIN-LOCAL-FILES` §4 (`read`, `write`, `list`, `delete`, `watch`) for a mount; F-11 and F-12 for a share; `APP-CONVENTION-APPLICATION` §6.2, §6.4 for an app slot; `EXTENSION-REVISION` `config` (§4.4.17) with `auto_version` for versions |
 | F-8 type check | the reader checks `type` before decoding; `EXTENSION-TYPE` `validate` where a host validates |
 | F-11 kept current | **on demand:** `system/revision:pull` (§4.4.8), which is `fetch` (§4.4.6) → `fetch-entities` (§4.4.7) → `merge` (§4.4.4) · **standing:** `system/subscription:subscribe` (§3.1) on the other side's `system/revision/{H}/head` → `system/inbox:receive` (§3.1) → a `system/continuation:install`ed continuation (§3.1) that runs the pull (`EXTENSION-REVISION` §6.3) · **deletes:** the deletion marker (§4.4.4) · **conflicts:** the folder's rule passed on `pull` as `strategy` and `deletion_resolution` (§4.4.8, 3.17 H-7; F-13); `resolve` (§4.4.5) · **recovery:** `checkout`, `revert` |
-| F-12 a share's grants | core `system/capability` `configure` (`ENTITY-CORE-PROTOCOL` §6.2) writing policy entries derived from the share record · read: `system/tree` `get` (a path, or the prefix as a listing); `system/content` `get` · watch: `system/subscription` `subscribe`, `unsubscribe`, and the follower's grant back to the granter to deliver (`system/inbox:receive`) · versions: `system/revision` `fetch`, `fetch-entities` |
+| F-12 a share's grants | core `system/capability` `configure` (`ENTITY-CORE-PROTOCOL` §6.2) writing policy entries derived from the share record · read: `system/tree` `get` (a path, or the prefix as a listing); `app/files` `get-request` on the prefix (A5-1) · watch: `system/subscription` `subscribe`, `unsubscribe`, and the follower's grant back to the granter to deliver (`system/inbox:receive`) · versions: `system/revision` `fetch`, `fetch-entities` |
 | F-13 the merge rule | the folder record, read with core tree `get` on the own and the counterpart's `.folder` · `EXTENSION-REVISION` `pull` (§4.4.8) carrying the agreed rule as `strategy` and `deletion_resolution` (3.17 H-7), never `merge-config` · `merge_order` `deterministic`, the default (§2.4) · `resolve` (§4.4.5) for a conflict entity |
-| F-14 the second leg | `EXTENSION-REVISION` `fetch-entities` (§4.4.7) under H-3, or `EXTENSION-CONTENT` `get` (§6.2), by the hash a file record names · the content store's own presence, for *kept here* |
+| F-14 the second leg | **`app/files` `get-request` (`EXTENSION-CONTENT` §4.1, §4.2, §4.4), resource = the file's path, under the read grant on that path; admitted by core `-L`'s *Readable* anchored at that path (A5-1)** · `EXTENSION-REVISION` `fetch-entities` (§4.4.7) under H-3, for versions · the content store's own presence, for *kept here* |
 | admitting a device or a person before any share | `EXTENSION-DISCOVERY` §2: a `system/discovery/decision` whose grant names a core capability grant |
 
 ## §3 The glossary — one set of words for every host
@@ -710,6 +710,142 @@ Three sentences:
   the person's own records (A-143's `copy_of`).
 - **§6:** `FILES-KEEP-BOTH`, new. `FILES-RULE-OUTRANKS-CONFIG`'s second arm holds under either resolving rule.
 - **§7:** Q6 closed.
+
+## Amendment 6 to DRAFT 6 (2026-11-25): a folder on three or more of the person's peers is one folder, with no origin
+
+From one reference kernel's question: which model this convention specifies for three or more
+peers, one shared identity or a star.
+
+**The rules already answer it, and the answer is not a star.** Walked by `PROPOSAL-GUIDE-APPLICATION-COMPOSITION` §0:
+
+| step | what it rests on | rung |
+|---|---|---|
+| the same folder at every member | F-1: a copy arriving from another of the person's peers **keeps its id** | 4, this convention's format |
+| kept current | F-11: `EXTENSION-REVISION` `pull` on the folder's prefix (§4.4.8) | 1, an operation |
+| standing | `EXTENSION-REVISION` §6.3: a subscription on the other member's head, and a continuation that pulls | 2, a composition |
+| any member from any member | §6.3 (*"any number of followers"*; bidirectional sync is each side's own subscription) and §7.2 (one head hash once every head has been merged) | 1 and 2 |
+| one rule at every member | F-13: the rule travels on the folder record, and both sides compare it before each pull | 4 |
+| who is a member | F-1's means: a peer the host has established as one of the person's own | 1, `EXTENSION-DISCOVERY` (see the hole) |
+| the bytes | F-14 and A5-1: by hash, through `app/files` | 1 |
+
+**A6-1 — one folder, no origin.** A folder held on three or more of the person's peers is **one** folder, `files/{id}/`
+at each of them. Every member may pull it from every other member, and none of them is its origin: the peer that
+created it holds no authority over it that the others lack. **A member names the folder at another member by that
+member's peer and the same id**, the prefix `files/{id}/` read in that member's namespace. Nothing else is needed. In
+particular a record naming which member a copy came from is not needed among the person's own peers, and a host that
+keeps one keeps it off the folder (F-14's rule: what may differ per device is never under the prefix).
+
+**A6-2 — what produces a star, and why it is safe.** A host that cannot establish a sender as one of the person's own
+gives the arriving folder a new id (F-1). That is the correct error. A new id can never graft a history onto an
+unrelated folder (`EXTENSION-REVISION` §8.7.3). But it makes the folder one per keeper, and two keepers of one folder
+can never converge with each other. **A star is therefore what F-1 produces when its means is missing**, not a model
+this convention specifies.
+
+**The hole, named: the means.** F-1 names a DISCOVERY decision *"admitting that peer as their device"*, and the
+decision record could not say that: its outcomes were `ignore`, `track`, `grant-limited` and `grant-more`. It is closed
+by `PROPOSAL-DISCOVERY-RECORDS-A-DECISION-THROUGH-ITS-OWN-OPERATION-AND-THE-OPERATION-IS-WHERE-THE-IDENTITY-CHECK-IS-ENFORCED`
+Amendment 1 (`own_device`). F-1's second means, an agent certificate under the person's identity, is unchanged.
+
+**A6-3 — what is not ruled.** **Two people's copies of one folder.** By F-1, a folder that A shares with two other
+people, B and C, has a new id at each of them. Whether B and C may keep each other's copies current, and how one of
+them would name the other's copy as the same folder, is open. It needs a discriminator that neither sender chooses, so
+that no sender can graft onto a recipient's folder. Not needed for one person's peers, and not ruled here.
+
+**A6-4 — Q7 is not a three-peer question.** Q7 (auto-versioning and `pull` on one folder) is already the two-device case
+(F-11), and it gates two members exactly as it gates five. A third member adds no rule. It adds a measurement: a merge
+of two heads whose histories cross can find a different common ancestor at each member (`EXTENSION-REVISION` §3.3,
+*Non-uniqueness*). §7.2 says that converges on a later merge, and only a check that runs three members shows how many
+rounds it costs.
+
+**§6 gains two requirements:**
+
+| id | requirement | mode |
+|---|---|---|
+| `FILES-THREE-MEMBERS` | three of the person's peers hold one folder. Each edits a different file while apart, then each pulls from one other member in a ring. After the members pull in turn, every member has all three edits and one head hash, with no conflict entity. Run again with two members editing one file: both kept copies are on every member | three peers, two independent hosts among them |
+| `FILES-ADOPTED-ID` | a folder kept from a peer the host admitted as the person's device keeps its id. Kept from a peer admitted without `own_device`, it gets a new id | two peers. **The falsifier for F-1's means** |
+
+## Amendment 5 to DRAFT 6 (2026-11-23): a folder's bytes are read through the folder, at one named handler
+
+From two hosts that each built Amendment 4's interim, a content namespace per folder, and named it two different ways,
+so a folder shared from one could not be read by the other. One host then replaced the interim with the road below and
+measured it on two peers. The other supports it, and retires its namespace. **The namespace was the wrong repair:** it is
+a second authority for a fact the folder's read grant already decides, and the cost of two authorities is the cases
+where they disagree. `DOMAIN-LOCAL-FILES` v1.6 §3.2 rejects it for a mount on the same ground.
+
+**The ladder, walked** (`PROPOSAL-GUIDE-APPLICATION-COMPOSITION` §0). *Step 1:* no extension operation serves a blob
+because the record at a tree path names it. `system/content` `get` is scoped to a content namespace, never to a path
+(A4-2), and `system/tree` `get` answers the record, not its bytes. *Step 2:* `EXTENSION-CONTENT` §4.1 already specifies
+the road. A client with a capability for a handler's path reaches the content that handler manages, and §4.2's
+`get-request` is the convention for serving it. Core `-L`'s *Readable* admits a blob that an entity bound at the path
+the operation names references. **So nothing is designed except the handler's name**, and a name is what two hosts must
+agree on.
+
+### A5-1 — the byte road `[MUST]`
+
+> **A folder's file bytes are served by the handler `app/files`, operation `get-request`** (`EXTENSION-CONTENT` §4.2:
+> `{blob_hash, hashes}` → `system/content/content-response`). **The resource is the file's path**, `files/{id}/…`, and
+> the dispatch checks the caller's grant on that path before the body runs. The body serves only what the record at
+> that path says:
+>
+> 1. **No `app/files/file` bound at the path:** `404 not_found`, the answer a tree `get` of the path gives. The caller
+>    may read the path, so this discloses nothing about the store.
+> 2. **The record's `content` is not `blob_hash`, or a requested hash is neither that blob nor one of its chunks:**
+>    that hash is **inadmissible**, and it is answered **exactly as a hash not held**, in `missing` (core `-L` L2). The
+>    request is not an error.
+> 3. **Otherwise** the blob and the requested chunks are admitted under *Readable*, anchored at the path the request
+>    names, and served as `found`, subject to A5-2.
+>
+> **It serves what the folder holds now.** A version the folder has moved past is not served through the path. That
+> is the versions grant's, through `fetch-entities` (F-14, H-3).
+
+**F-12 and A4-2 are amended.** A share that reads a folder grants `system/tree` `get` on `files/{id}/*` (a listing is a `get` of a trailing-slash path; the tree handler has no `list` operation, `EXTENSION-TREE` §1)
+**and `app/files` `get-request` on `files/{id}/*`**, and **no `system/content` entry**. A4-2's interim (*a content
+namespace that holds only that folder's bytes*) is withdrawn. The namespace a host stores bytes in is storage and
+decides nothing. A host MUST NOT write a `system/content` grant for another person in order to share a folder.
+
+**Why the handler has this name.** The record types are `app/files/*`, and a handler beside its types is the core's own
+shape (`system/tree` beside `system/tree/*`). It names no host and no app. **Any host that keeps the person's `files/`
+domain registers it.** A host that registers no `app/files` serves no folder bytes to another party, and says so.
+
+| name | kind | operations | resource |
+|---|---|---|---|
+| `app/files` | handler | `get-request` (`EXTENSION-CONTENT` §4.2) | a file's path, `files/{id}/…` |
+
+### A5-2 — F-6 at the handler: whose record it is `[MUST]`
+
+**The record at a path names a blob, and whoever bound the record chose the hash.** A party with `put` under a folder
+could bind a record naming a blob the peer holds for another folder, and the handler would serve it. That is
+binding-admission §16.1's reverse-write shape, with a reader instead of a disk. **Same rule:**
+
+> **The handler serves a blob only when it is admitted for the principal whose write placed the record**: supplied in
+> that write, or readable by that principal at the time of the write. A host MAY instead admit by its own record of
+> what it placed. Otherwise the blob is not delivered, the record is F-6's kind 2, and the handler answers its hashes
+> as not held.
+
+**When the bound record is enough.** On a single-person peer where **no grant the host writes allows a write under
+`files/`**, every record there was placed by the person, who reads every blob they placed, so checking the bound
+record *is* admitting by the placing principal. A host that relies on this **MUST enforce the condition**: no
+share, slot or device grant it writes may name `put` under `files/`. A host checks its own grant writer against it.
+**The day it writes such a grant, it admits by the placing principal or by its own record.** It does not need to keep
+its own record from the start.
+
+### A5-3 — §6 is amended
+
+- **`FILES-SHARE-LEAST-GRANT`'s negative half**: remove the `app/files` `get-request` entry and no bytes arrive; the
+  read grant without it lists the folder and serves no bytes. **The byte-namespace arm is withdrawn** with A4-2's interim.
+- **New, `FILES-READ-THROUGH-THE-FOLDER`** ⛔: a reader granted one folder asks for a file in an unshared folder by its
+  hash, through every road: `system/content` `get` on any namespace, `app/files` `get-request` at the unshared path
+  (`403` at dispatch), and at a shared path naming the other blob (its hashes `missing`). **No road returns its bytes.**
+  Run between two independent hosts, each serving the other.
+- **`FILES-BARE-HASH`** now names `app/files` `get-request` among its roads.
+
+### A5-4 — `system/content` `get` grants, wherever they are still written
+
+**A grant of `system/content` `get` on a namespace `N` needs both `N` and `N/*`.** The bare form is the dispatch's
+resource, and each blob is checked at `N/{hex(H)}`. A grant of `N` alone dispatches and admits nothing, and reads as
+correct. This is not a new rule; it is the consequence of `EXTENSION-CONTENT` §6.4.2 and core `-L`. **At the fold,
+every sentence that grants `system/content` `get` states both**, and the three sentences that grant it for a folder
+(F-12's read grant, F-14's second leg, §2a's F-12 row) are replaced by A5-1's road.
 
 ## Amendment 4 to DRAFT 6 (2026-11-21): a versions grant alone admits nothing, and F-12's byte grant names a resource no grant can hold
 
@@ -981,3 +1117,13 @@ applies the same one. Filed with a lean; nothing in F-1–F-12 changes until two
 - **§6:** `FILES-DELETE-TRAVELS` and `FILES-EDIT-APART`.
 - **§7:** Q6 (*keep both*) and Q7 (auto-version and kept current at once).
 - **Terms and Configuration space** updated to match.
+
+### A5-5 — two corrections (2026-11-24)
+
+- **The read grant names `get` only.** A5-1 named `system/tree` `get` and `list`. The tree handler has two operations,
+  `get` and `put`, and a listing is a `get` of a trailing-slash path (`EXTENSION-TREE` §1). A `list` entry authorizes
+  nothing. It is harmless beside `get`, and a grant naming `list` alone reads nothing. A5-1 is corrected in place.
+- **Why the byte namespace was retired, kept as rationale.** A namespace that cannot be granted separately is not a
+  boundary. A4-2's interim was right to keep folder bytes out of `system/content/`, and retiring it keeps that property
+  in a stronger form: the folder's read grant **is** the byte grant, so no separately grantable namespace exists for
+  anyone to grant by mistake.

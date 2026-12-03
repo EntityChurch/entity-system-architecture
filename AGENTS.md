@@ -30,11 +30,11 @@ instruction is how a peer report becomes a work order.
    first principles — the security properties, the invariants, what breaks when the rule is broken.
    **Any hint of a security issue gets the full analysis and a ruling — not a cut — in the same
    session.** A validated proposal folds; do not ask. **Bring to the operator only what fundamentals
-   cannot settle:** release numbers, facts nobody holds, priorities — ⛔ **a real defect is FILED; working
+   cannot settle:** facts nobody holds, priorities. **Never release numbers or the cut; what lands is negotiated** — ⛔ **a real defect is FILED; working
    it opens a track, and that is the operator's**. A peer's
    operational notes stay with the peer — **the peers manage their own agents.**
 
-**Versioning.** Extension versions are ordinary work — bump as authoring requires.
+**Versioning.** Extension versions are ordinary work.
 `ENTITY-CORE-PROTOCOL` carries **four** components: `MAJOR.MINOR.PATCH` is the **operator's release number
 and is never yours**; the **fourth is arch-managed** and is yours to increment, one per landed change, so
 **the peers can see that core text moved** without arch inventing a release. **The operator strips the
@@ -290,7 +290,7 @@ byte-identically to a clean run.**
 
 ### ⭐ The trigger table — WHICH gate, WHEN. Invocations and histories: **`docs/agents/GATES.md`**
 
-**Session start: `inbound --since 7d`, `expiry`. Close: `inbound` (a packet read with no 📥 row stays owed) · `asks --gate`: an item for the operator is `[release]` `[fact]` `[priority]` `[track]` `[asked]`, or ruled.**
+**Session start: `inbound --since 7d`, `expiry`. Close: `inbound` (a packet read with no 📥 row stays owed) · `asks --gate`: an item for the operator is `[fact]` `[priority]` `[track]` `[asked]`, or ruled.**
 
 | When you… | Run |
 |---|---|

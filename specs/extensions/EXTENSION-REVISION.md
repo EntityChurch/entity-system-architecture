@@ -1,8 +1,8 @@
 # System Revision Extension
 
-**Version**: 3.16
+**Version**: 3.17
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (v7.26+), EXTENSION-TREE.md (v3.3+), SYSTEM-COMPOSITION.md (v1.5+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.35+), EXTENSION-TREE.md (v3.3+), SYSTEM-COMPOSITION.md (v1.5+)
 **Optional**: EXTENSION-HISTORY.md (v1.0+) — enriches versioning with per-path detail
 **Optional**: EXTENSION-SUBSCRIPTION.md (v3.4+) — cross-peer version following (see §6.3)
 **Optional**: EXTENSION-CONTINUATION.md (v1.2+) — cross-peer version following (see §6.3)
@@ -3926,6 +3926,14 @@ Version operations require a grant covering `system/revision` with the requested
 
 Commit, log, and status operations access tree state at the requested prefix. The caller needs read capability for the prefix (for log/status) or write capability (for commit, merge, resolve).
 
+**A history is readable only to a principal whose `get` of the history's prefix passes `check_caller_path` `[MUST]` (3.17).** A version entity is metadata about the whole prefix: its time, its parents, and a root over every path. So a principal with `get` only under a subtree would otherwise learn that a commit touching only paths it cannot read happened. A principal with `get` under a subtree reads that subtree's states through a history anchored there.
+
+- **The refusal is `403 capability_denied`, decided by the caller's capability alone, before anything is read.** It is the same answer whether or not the history exists, so it discloses nothing.
+- **It gates every operation that reads a history's references or walks from them**: `log`, `fetch`, `fetch-diff`, `diff`, `find-ancestor`, `status`, and `branch` and `tag` `list`, which disclose version hashes.
+- **Within an admitted history, `diff` and `status` answer per path `[MUST]`.** A version's binding at `{prefix}/x` is readable to a principal exactly when a `get` of `{prefix}/x` by that principal passes `check_caller_path` now. A path the caller cannot `get` does not appear in `added`, `removed`, `changed` or `unchanged`. A capability for this handler's own operations decides whether an operation may be dispatched; it never makes a byte readable.
+
+These are instances of the core rule that a hash the request names is authority to nothing (ENTITY-CORE-PROTOCOL.md §6.8).
+
 ### 9.3 View Tree Versioning
 
 The revision extension operates on view trees (tree extension §8). A peer syncing with a remote only sees paths their capability allows. Snapshots, diffs, and merges are computed on the view tree — out-of-scope paths are invisible.
@@ -4170,5 +4178,7 @@ Chain-error markers bound on `revision:fetch-diff` chain-dispatch failures per �
 ---
 
 ## Document History
+
+**v3.17 — a history is readable only with `get` on its prefix, and `diff` and `status` answer per path** (§9.2). The refusal is `403 capability_denied`, decided by capability alone, for every operation that reads or walks a history's references. Within an admitted history a path the caller cannot `get` is absent from `diff` and `status`. Instances of ENTITY-CORE-PROTOCOL.md §6.8 (0.8.3.35).
 
 **v3.13:** `pull` against a remote with no versions at the prefix is a `200` with `merge-result.status = "remote_empty"`, not a `500`. Nothing failed internally, and the declared result type carries the outcome.

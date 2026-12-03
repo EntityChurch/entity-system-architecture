@@ -6035,6 +6035,15 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *See also:* [exclusion](#exclusion), [three-layer exclusion model](#three-layer-exclusion-model)
 
+<a id="issuance-record"></a>
+### issuance record
+
+*(core)* The binding `system/capability/issued/{hex(h)}` → `h` by which a peer holds that it signed root `h`. Every presentable root the local key signs is recorded before it leaves the peer, and root trust honors a root only while its record is held, checked as its own step after revocation. A record is not authority and never un-revokes; a peer may drop one at any time, which refuses every presentation of those bytes without revoking anything. — **Home:** core §5.1, §5.5.
+
+*Not to be confused with:* a revocation marker, which is the only revocation authority. Losing a record narrows what a peer honors; losing a marker would widen it.
+
+*See also:* [admission](#admission)
+
 <a id="issuer"></a>
 ### issuer
 
