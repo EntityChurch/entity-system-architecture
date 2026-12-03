@@ -1,6 +1,6 @@
 # Compute Extension — Normative Specification
 
-**Version**: 3.32
+**Version**: 3.34
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.33+)
 
@@ -197,7 +197,7 @@ The `resource` field carries the resource target for the dispatched EXECUTE, mir
 
 > **Why rejection, and not "ignore them as harmless."** The dual-check can only ever **narrow** — a provided capability is honored *and* `ctx.capability` must still cover the target. So a caller supplying one is asking for the operation to be **more** constrained than ambient authority. **Silently dropping that request grants a wider operation than the caller asked for**, and the builtin it matters for is `store` — the one impure builtin (§6.2), writing to a caller-specified path. Ignoring is therefore the one disposition that fails quietly in the dangerous direction.
 >
-> **Nothing legitimate is lost.** §6.2 already fixes the authority for `store`: the caller's capability on the explicit-eval path, or the installation grant on the reactive path, checked with `check_path_permission("put", path, capability, "system/tree", local_peer_id)` — **never a field on the expression.** A caller wanting an attenuated `store` attenuates the capability it evaluates under. And rejecting keeps §3.5's alias result **hash-identical to the inline form** for every legal builtin apply, which falling back to handler dispatch would not.
+> **Nothing legitimate is lost.** §6.2 already fixes the authority for `store`: the caller's capability on the explicit-eval path, or the installation grant on the reactive path, checked with `check_caller_path("put", path, capability, ctx.serve_bound, "system/tree", local_peer_id)` against the compute handler's serve bound (§6.2) — **never a field on the expression.** A caller wanting an attenuated `store` attenuates the capability it evaluates under. And rejecting keeps §3.5's alias result **hash-identical to the inline form** for every legal builtin apply, which falling back to handler dispatch would not.
 >
 > **The rejection is a SHAPE check and runs before any field is resolved or evaluated `[MUST]`.** It depends only on `path` and on the **presence** of the fields, never on their values. Rejecting after evaluation would make the outcome depend on a value the expression is not allowed to carry: an error-valued `resource` would short-circuit to **that** error instead of `invalid_expression`, so two conformant implementations would answer one malformed expression with different codes. It would also perform tree reads on the strength of an expression already known to be invalid.
 >
@@ -751,8 +751,8 @@ handle_install(ctx, params):
 
   ; Phase 2: Verify caller's capability covers all impure operations
   for path in impure_ops.read_paths:
-    if not check_path_permission("get", path, ctx.caller_capability, "system/tree", ctx.local_peer_id):
-      return error(403, "permission_denied",
+    if not check_caller_path("get", path, ctx.caller_capability, ctx.serve_bound, "system/tree", ctx.local_peer_id):
+      return error(403, "capability_denied",
         "Caller capability does not cover read: " + path)
   for target in impure_ops.handler_targets:
     ; Pre-flight check using core helper from V7 §5.2 (grant-probe without a
@@ -763,15 +763,15 @@ handle_install(ctx, params):
     ; are checked at runtime via the §4.1 dual-check or via the dispatch chain.
     if check_grant_covers(target.path, target.operation, target.resource,
                           ctx.caller_capability, ctx.local_peer_id) == DENY:
-      return error(403, "permission_denied",
+      return error(403, "capability_denied",
         "Caller capability does not cover handler: " + target.path + "." + target.operation)
   result_path = params.result_path or root_path + "/result"
-  if not check_path_permission("put", result_path, ctx.caller_capability, "system/tree", ctx.local_peer_id):
-    return error(403, "permission_denied",
+  if not check_caller_path("put", result_path, ctx.caller_capability, ctx.serve_bound, "system/tree", ctx.local_peer_id):
+    return error(403, "capability_denied",
       "Caller capability does not cover result write: " + result_path)
   for path in impure_ops.write_paths:
-    if not check_path_permission("put", path, ctx.caller_capability, "system/tree", ctx.local_peer_id):
-      return error(403, "permission_denied",
+    if not check_caller_path("put", path, ctx.caller_capability, ctx.serve_bound, "system/tree", ctx.local_peer_id):
+      return error(403, "capability_denied",
         "Caller capability does not cover write: " + path)
 
   ; Phase 2b: Validate compute/lookup/hash data references (v3.7, D5/D6)
@@ -786,9 +786,9 @@ handle_install(ctx, params):
         return error(400, "hash_mismatch",
           "Entity at " + entry.path + " has hash " + content_hash(tree_entity)
           + ", expression references " + entry.hash)
-      if not check_path_permission("get", entry.path, ctx.caller_capability,
-                                    "system/tree", ctx.local_peer_id):
-        return error(403, "permission_denied",
+      if not check_caller_path("get", entry.path, ctx.caller_capability, ctx.serve_bound,
+                               "system/tree", ctx.local_peer_id):
+        return error(403, "capability_denied",
           "Caller grant does not cover tree GET at: " + entry.path)
       authorized_data_hashes.add(entry.hash)
     else:
@@ -902,7 +902,7 @@ audit_walk(entity, read_paths, handler_targets, write_paths, data_hashes, visite
     ; Run BEFORE F3 resource-coverage check — chain-root is cheaper (chain walk
     ; vs scope-coverage) and more fundamental (an unauthorized embedded cap
     ; should be rejected before reasoning about whether its scope covers the
-    ; target). Distinct error codes (embedded_cap_unauthorized vs permission_denied)
+    ; target). Distinct error codes (embedded_cap_unauthorized vs capability_denied)
     ; let callers distinguish the two failure modes.
     if entity.data.capability is not null:
       cap_ref = resolve(entity.data.capability, ctx)
@@ -1330,7 +1330,7 @@ evaluate_inner(entity, scope, budget, ctx):
       else:
         path = canonicalize(path, ctx.local_peer_id)   ; V7 §5.4 — peer-relative -> /{local_peer_id}/path; absolute used as-is
       ; Capability check — ctx.capability must cover the tree read (v3.9, §7.2)
-      if not check_path_permission("get", path, ctx.capability, "system/tree", ctx.local_peer_id):
+      if not check_caller_path("get", path, ctx.capability, ctx.serve_bound, "system/tree", ctx.local_peer_id):
         return error("permission_denied", "Capability does not cover tree read: " + path)
       ; Tree lookup — impure
       ctx.register_dependency(path)               ; For reactive mode (§7.1)
@@ -1394,6 +1394,7 @@ evaluate_inner(entity, scope, budget, ctx):
         ;   - Explicit eval: the external caller (their cap authorizes the expression)
         ;   - Entity-native dispatch: the handler (handler grant authorizes the expression)
         ;   - Reactive: the reactive engine (installation grant, autonomous)
+        ; ctx.serve_bound is the serve bound of the handler whose authority the evaluation runs under — compute's for explicit eval and reactive, the entity-native handler's own for entity-native dispatch.
         ;
         ; dispatch_execute MUST propagate the full execution context (author,
         ; caller_capability, chain_id) alongside the dispatch capability, per V7 §6.8
@@ -1441,7 +1442,7 @@ evaluate_inner(entity, scope, budget, ctx):
           provided_cap = evaluate(cap_ref, scope, budget, ctx)
           if is_error(provided_cap): return provided_cap
 
-          ; DUAL CHECK: ctx.capability (handler grant) must also cover the target
+          ; DUAL CHECK: ctx.capability (the capability the evaluation runs under — §4.1 mode comment above) must also cover the target
           ; INCLUDING the resource. Without the resource here, an admin caller's
           ; broader capability could escape the handler's declared scope by
           ; targeting paths outside internal_scope.
@@ -2097,9 +2098,9 @@ An expression is pure if it and all its subexpressions are pure. A pure expressi
 
 ### 6.2 Capability Requirements
 
-Compute applies **ENTITY-CORE-PROTOCOL.md §6.8's caller-specified-paths rule** to its impure operations: any operation whose target is determined by caller-supplied expression data MUST be authorized against the caller's capability (explicit eval path) or the installation grant (reactive path) using canonical core helpers (`check_path_permission` per ENTITY-CORE-PROTOCOL.md §6.3 for path-level probes, `check_grant_covers` per ENTITY-CORE-PROTOCOL.md §5.2 for handler+operation probes). The compute handler does not perform compute-specific capability verification — it calls the canonical core helpers for the actual checks, and follows the same handler-authorship pattern as other handlers (e.g., the history extension §4.2).
+Compute applies **ENTITY-CORE-PROTOCOL.md §6.8's caller-specified-paths rule** to its impure operations: any operation whose target is determined by caller-supplied expression data MUST be authorized against the caller's capability (explicit eval path) or the installation grant (reactive path), with the compute handler's serve bound as the ceiling, using canonical core helpers (`check_caller_path` per ENTITY-CORE-PROTOCOL.md §6.3 for path-level probes, `check_grant_covers` per ENTITY-CORE-PROTOCOL.md §5.2 for handler+operation probes). The compute handler does not perform compute-specific capability verification — it calls the canonical core helpers for the actual checks, and follows the same handler-authorship pattern as other handlers (e.g., the history extension §4.2).
 
-The compute handler **MUST** verify the caller's capability before executing impure operations:
+The compute handler **MUST** verify the caller's capability — within its serve bound — before executing impure operations:
 
 | Operation | Required Access |
 |---|---|
@@ -2109,7 +2110,7 @@ The compute handler **MUST** verify the caller's capability before executing imp
 
 `compute/lookup/scope` never requires a capability check — scope bindings are local to the evaluation and do not access any external state.
 
-The compute handler **MUST** reject impure operations when the caller's capability does not cover the target resource. Without this check, computation becomes a capability bypass vector.
+The compute handler **MUST** reject impure operations when the caller's capability or its serve bound does not cover the target resource. Without this check, computation becomes a capability bypass vector.
 
 **Narrow compute handler grant.** The compute handler's own grant (issued at registration per ENTITY-CORE-PROTOCOL.md §6.2) MUST cover only:
 - Operations on `system/compute/*` — the handler's operations (`eval`, `install`, `uninstall`) and the builtin dispatch namespace
@@ -2117,7 +2118,9 @@ The compute handler **MUST** reject impure operations when the caller's capabili
 
 The compute handler MUST NOT hold a wildcard resource grant. All writes outside `system/compute/processes/*` (including reactive result writes to user-specified `result_path` locations and store builtin writes to arbitrary paths) MUST be authorized by the installation grant or caller capability per §6.3, NOT by the handler's own grant. The no-silent-escalation principle (ENTITY-CORE-PROTOCOL.md §6.8) forbids the handler from substituting its own grant for impure operations targeting caller-owned paths.
 
-**`store` builtin and no-silent-escalation.** The `store` builtin writes to a tree path specified by the compute expression. The compute handler MUST verify the caller's capability (EXECUTE path) or installation grant (reactive path) covers the write path using `check_path_permission("put", path, capability, "system/tree", local_peer_id)`. The compute handler MUST NOT substitute its own grant to authorize a `store` write. This follows the no-silent-escalation principle (ENTITY-CORE-PROTOCOL.md §6.8).
+**Serve bound (`max_scope`).** Explicit-eval `store`, lookups and reactive result writes reach wherever the principal directs, so the compute handler's manifest MUST declare `max_scope` (ENTITY-CORE-PROTOCOL.md §3.7): `[{handlers: {include: ["system/tree"]}, resources: {include: ["/*/*"]}, operations: {include: ["get", "put"]}}]`. The own grant stays narrow. The bound only narrows and never authorizes: the principal's capability — the caller's on the explicit path, the installation grant on the reactive path — must also cover each path (ENTITY-CORE-PROTOCOL.md §6.8 row 1).
+
+**`store` builtin and no-silent-escalation.** The `store` builtin writes to a tree path specified by the compute expression. The compute handler MUST verify the caller's capability (EXECUTE path) or installation grant (reactive path), with the handler's serve bound as the ceiling, covers the write path using `check_caller_path("put", path, capability, ctx.serve_bound, "system/tree", local_peer_id)`. The compute handler MUST NOT substitute its own grant to authorize a `store` write. This follows the no-silent-escalation principle (ENTITY-CORE-PROTOCOL.md §6.8).
 
 If the capability does not cover the write path, the `store` operation MUST return a `compute/error` with code `permission_denied`.
 
@@ -2135,7 +2138,7 @@ Compute operations produce tree writes in multiple authorization modes. The comp
 | reactive result write | `subgraph.result_path` | Installation grant | Installation grant |
 | reactive handler dispatch | Target handler's writes | Installation grant | Installation grant |
 
-**Caller-authorized writes** (store builtin): The compute handler MUST verify the caller's capability covers the write path using `check_path_permission("put", path, capability, "system/tree", local_peer_id)`. The handler MUST NOT substitute its own grant (no-silent-escalation principle, ENTITY-CORE-PROTOCOL.md §6.8).
+**Caller-authorized writes** (store builtin): The compute handler MUST verify the caller's capability, with the handler's serve bound as the ceiling, covers the write path using `check_caller_path("put", path, capability, ctx.serve_bound, "system/tree", local_peer_id)`. The handler MUST NOT substitute its own grant (no-silent-escalation principle, ENTITY-CORE-PROTOCOL.md §6.8).
 
 **Handler-authorized writes** (subgraph metadata at `system/compute/*`): The handler's own grant covers its managed namespace.
 
@@ -2583,7 +2586,7 @@ These peer-wide defaults apply when the capability's `constraints["system/comput
 - `compute/lookup/tree` MUST support optional `relative` field; relative paths resolve against `ctx.subgraph_root` via `clean_path` (§2.1, §4.1)
 - `compute/lookup/hash` path hint MUST support optional `relative` field (§2.1)
 - Install audit and dependency walker MUST resolve relative paths **and canonicalize peer-relative paths to `/{local_peer_id}/…` (ENTITY-CORE-PROTOCOL.md §5.4)** before collecting/registering, so dependencies key on the absolute-at-rest path tree writes notify on (§3.3, §7.1)
-- `compute/lookup/tree` MUST check `ctx.capability` covers the target path before reading (§4.1)
+- `compute/lookup/tree` MUST check `ctx.capability` and `ctx.serve_bound` cover the target path before reading (`check_caller_path`, §4.1)
 - `compute/apply` handler mode with `capability` field MUST dual-check: `ctx.capability` must cover the target — including the resource — before dispatching with the provided capability (§4.1) (v3.10 — F2 full-resolution)
 - `compute/apply` MUST support optional `resource` field carrying a `system/hash` reference resolving to a `system/protocol/resource-target` (§2.1) (v3.10 — F1)
 - When `compute/apply.capability` is present, `compute/apply.resource` MUST also be present; absent → `invalid_expression` at both eval-time (§4.1) and install-time audit (§3.3) (v3.10 — F5)
@@ -2790,6 +2793,8 @@ conformance ledger for the residual coverage items.)*
 ---
 
 ## Document History
+
+**v3.34 — an uncovered caller at install is `capability_denied`** (§3.3). The five install refusals for a caller whose capability does not cover an impure operation answered `403 permission_denied`. The core status table names that failure `capability_denied`, and defines `permission_denied` for a different one — the executing handler's own grant missing or invalid — whose remedy is the operator's, not the caller's. The `compute/error` value code `permission_denied` (§9.1) is compute's own vocabulary for an in-evaluation denial and is unchanged.
 
 **v3.31 — the subject is the EFFECTIVE resource set.** Every operation here resolved its target by indexing `ctx.resource.targets[0]`, while `ENTITY-CORE-PROTOCOL` §5.2's dispatch-level authorizer skips every target covered by the caller's **own** `exclude`. Two layers deriving different sets from one field, with the caller choosing the difference: name a path, exclude the same path, clear the resource check vacuously, and be acted upon. Operations now resolve through **`effective_targets(ctx.resource, ctx.local_peer_id)`** (`ENTITY-CORE-PROTOCOL` §5.2, `0.8.2.20`) and act on `effective[0]`; arity answers on the effective list per §3.3's 400 row, and a single pattern target where a concrete path is required answers `400 malformed_resource`. **The arity check alone does not close it** — `targets:[P,Q] exclude:[P]` with `Q` in-grant has effective size one, so the count passes while `targets[0]` is still `P`. The selection carries the authority.
 

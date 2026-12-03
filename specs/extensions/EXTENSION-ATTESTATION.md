@@ -1,6 +1,6 @@
 # Attestation Extension — Normative Specification
 
-**Version**: 1.3
+**Version**: 1.4
 
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.40+)
@@ -235,13 +235,15 @@ Implementations MAY expose these as a single context object (Python-style) or as
 find_signature_by_signer(target_hash, signer_hash, ctx) → signature_entity or null
   ; Looks up the signature at the V7 invariant pointer path:
   ;   /{signer_peer_id}/system/signature/{hex(target_hash)}
-  ; where signer_peer_id is recovered from the system/peer entity at signer_hash
-  ; (via resolve_peer).
+  ; where signer_peer_id is DERIVED from the system/peer entity at signer_hash
+  ; (via resolve_peer) with ENTITY-CORE-PROTOCOL.md §7.4's peer_id_of — the same
+  ; derivation §6.5 binds with. A system/peer carries no peer_id field.
   ; Returns null when no signature is bound at that path.
 
   signer_peer = resolve_peer(signer_hash, ctx)
   if signer_peer is null: return null
-  signer_peer_id = signer_peer.peer_id
+  signer_peer_id = peer_id_of(signer_peer)          ; ENTITY-CORE-PROTOCOL.md §7.4
+  if signer_peer_id is null: return null            ; unallocated key_type
   path = "/" + signer_peer_id + "/system/signature/" + hex(target_hash)
   return ctx.entity_tree.get(path)
 

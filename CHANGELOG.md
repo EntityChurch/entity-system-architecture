@@ -9,6 +9,39 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 Development lands on `dev`; `master` carries the last release.
 
+### Changed — handlers that serve callers beyond their own work declare how far
+
+The core protocol (`0.8.3.1`–`0.8.3.3`) gives the caller-path check an algorithm, `check_caller_path`:
+the caller's capability **and** the handler's **serve bound** — its manifest `max_scope` when declared,
+its own grant otherwise. The extension specifications follow:
+
+- **`EXTENSION-COMPUTE` 3.33, `-TRANSACTION` 0.3, `-REVISION` 3.15, `-SUBSCRIPTION` 3.20 declare a
+  serve bound.** Each serves callers well beyond its own bookkeeping, and each keeps its own grant
+  narrow; the bound only narrows the caller's capability and never authorizes on its own.
+- **Every handler-level check on a caller-serving path uses `check_caller_path`** — `EXTENSION-TREE`
+  4.13 (merge, the operation mapping, and view-tree scope compilation, whose effective grants are now
+  the caller's capability intersected with the serve bound), `-CONTENT` 3.8, `-HISTORY` 1.12, `-QUERY`
+  1.9, and the four above.
+- **`EXTENSION-CONTINUATION` 1.26:** an advance's path checks run against its `dispatch_capability` as
+  the principal's capability, with the target handler's serve bound as the ceiling.
+- **`EXTENSION-NETWORK` 1.10:** the static serving surface evaluates its published capability as the
+  sole authority; no handler runs there, so no serve bound applies.
+- The handler-level path check is no longer described as defense-in-depth anywhere; it is the
+  enforcement for the path the handler touches.
+- **`EXTENSION-REVISION` 3.16:** the write-authorization table listed `push` as writing bindings into
+  the local tree. Push's algorithm makes one local write, the remote-tracking pointer under
+  `system/revision/`, and the table now says so.
+
+### Fixed
+
+- **`EXTENSION-ATTESTATION` 1.4 — `find_signature_by_signer` read a `peer_id` field a `system/peer`
+  does not have.** It now derives the signer's `peer_id` with the core protocol's `peer_id_of`
+  (`ENTITY-CORE-PROTOCOL` §7.4, `0.8.3.1`), the same derivation the core's signature ingestion binds
+  with. A lookup that derives differently from the binding misses silently. No behaviour change for
+  an implementation that already derives.
+- **`GUIDE-CONFORMANCE` §5.3a.1** states how a core change that touches no cell of the conformance
+  scope table discloses that: a sourced `No cell:` statement in place of the rows.
+
 ## [0.9.0] — 2026-09-21
 
 **Measured against the published tree on 2026-09-20: 91 of the 217 published paths differ.**

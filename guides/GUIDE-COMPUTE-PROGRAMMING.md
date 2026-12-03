@@ -378,7 +378,7 @@ The `caller_capability` scope binding is provided by the dispatcher when invokin
 
 Dynamic capability values — `compute/apply.capability` set to a `lookup/scope("caller_capability")` or some other runtime expression — can't be checked at install time. They go through the runtime dual-check at eval time instead. Both paths converge on the same security guarantee; see GUIDE-CAPABILITIES §3.3.
 
-**Check ordering.** Chain-root runs before resource-coverage at install time (cheaper, more fundamental). The error codes differ (`embedded_cap_unauthorized` vs `permission_denied`) so you can tell from the response which check failed.
+**Check ordering.** Chain-root runs before resource-coverage at install time (cheaper, more fundamental). The error codes differ (`embedded_cap_unauthorized` vs `capability_denied`) so you can tell from the response which check failed.
 
 ### 5.4 What this means for your code
 

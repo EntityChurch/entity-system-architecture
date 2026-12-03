@@ -1,6 +1,6 @@
 # System Tree Extension
 
-**Version**: 4.12
+**Version**: 4.13
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.3+)
 **Encoding**: ENTITY-CBOR-ENCODING.md (ECF)
@@ -1075,7 +1075,9 @@ No prefix mismatch is possible — the snapshot has no prefix to mismatch.
 ### 5.4 Algorithm
 
 ```
-execute_merge(params, target_tree, capability, local_peer_id):
+execute_merge(params, target_tree, capability, ceiling, local_peer_id):
+  ; capability: the caller's verified capability; ceiling: the tree handler's
+  ; serve bound (ENTITY-CORE-PROTOCOL.md §6.3 serve_bound).
   ; Resolve source: either direct hash or from envelope
   if params.source_envelope is not null:
     envelope = params.source_envelope
@@ -1109,7 +1111,7 @@ execute_merge(params, target_tree, capability, local_peer_id):
   ; Pre-check: verify put authorization on all target paths (atomic)
   for (relative_path, hash) in bindings:
     target_path = apply_prefix(relative_path, source_prefix, target_prefix)
-    if check_path_permission("put", target_path, capability, "system/tree", local_peer_id) == DENY:
+    if check_caller_path("put", target_path, capability, ceiling, "system/tree", local_peer_id) == DENY:
       return error("capability_denied", 403)
 
   for (relative_path, hash) in bindings:
@@ -1429,9 +1431,7 @@ A view tree is a filtered projection of a source tree, scoped by the effective g
 
 A capability defines a scope. That scope IS a tree. When a request is dispatched to a handler, the system creates (or reuses) a view tree filtered to the effective grants. The handler receives the view tree's `tree_id` and interacts with it using standard tree operations. The handler cannot tell it's operating on a view.
 
-The **effective grants** are determined by:
-- If the handler has no `max_scope` (ENTITY-CORE-PROTOCOL.md §3.7): the request capability's grants.
-- If the handler has `max_scope`: the intersection of the request capability's grants and the handler's `max_scope`. The handler cannot exceed either bound.
+The **effective grants** are the intersection of the request capability's grants and the handler's **serve bound** — its manifest `max_scope` (ENTITY-CORE-PROTOCOL.md §3.7) when declared, otherwise the handler's own grant (ENTITY-CORE-PROTOCOL.md §6.3 `serve_bound`, §6.8 row 1). The handler cannot exceed either bound.
 
 ```
 Request arrives with capability:
@@ -1511,27 +1511,27 @@ A snapshot of a view tree captures exactly what the handler is authorized to see
 At dispatch time, the system compiles the effective scope for the two tree operations:
 
 ```
-compile_scope(capability, handler, local_peer_id):
+compile_scope(capability, handler, handler_grant, local_peer_id):
   ; Compile request capability grants.
   request_entries = compile_grant_entries(capability.data.grants, handler.data.pattern, local_peer_id)
 
-  ; Compile handler max_scope if present.
-  handler_entries = null
-  if handler.data.max_scope is not null:
-    handler_entries = compile_grant_entries(handler.data.max_scope, handler.data.pattern, local_peer_id)
+  ; Compile the handler's serve bound: max_scope when declared, else the
+  ; handler's own grant (ENTITY-CORE-PROTOCOL.md §6.3 serve_bound). Never absent.
+  bound = serve_bound(handler, handler_grant)
+  handler_entries = compile_grant_entries(bound.data.grants, handler.data.pattern, local_peer_id)
 
   ; Scope checks BOTH grant sets. A path is allowed only if the request
-  ; capability allows it AND (if max_scope exists) the handler allows it.
+  ; capability allows it AND the serve bound allows it.
   return scope {
     can_get(path):
       p = canonicalize(path, local_peer_id)
       if not check_scope(p, "get", request_entries, local_peer_id): return false
-      if handler_entries is not null and not check_scope(p, "get", handler_entries, local_peer_id): return false
+      if not check_scope(p, "get", handler_entries, local_peer_id): return false
       return true
     can_put(path):
       p = canonicalize(path, local_peer_id)
       if not check_scope(p, "put", request_entries, local_peer_id): return false
-      if handler_entries is not null and not check_scope(p, "put", handler_entries, local_peer_id): return false
+      if not check_scope(p, "put", handler_entries, local_peer_id): return false
       return true
   }
 
@@ -1582,9 +1582,7 @@ check_scope(canonical_path, operation, grant_entries, local_peer_id):
 
 `get` covers both entity reads and listings; `put` covers both writes and removals. Pattern matching uses ENTITY-CORE-PROTOCOL.md §5.4 rules. All paths and patterns are canonicalized (§5.4) before matching. Compilation happens once per request dispatch. The compiled scope is a fast check (prefix matching) on every tree operation.
 
-When `max_scope` is absent, the dual-check reduces to the single request capability check — no overhead for handlers without max_scope.
-
-> **This reduction is scoped to `max_scope`, and it does NOT reduce `ENTITY-CORE-PROTOCOL.md` §6.8 row 1 `[MUST]`.** That row's ceiling is **the executing handler's own grant**, which is mandatory at every dispatch (§6.8's dispatch-time grant validation: a missing or invalid grant is `permission_denied`, and the dispatcher MUST NOT fall back to the caller's capability). `max_scope` is the optional **view-tree** field; the handler grant is not optional, so the intersection §6.8 requires on a path serving a caller's request is always owed. A view tree is one mechanism for enforcing that intersection structurally — it is not the condition under which the intersection applies.
+When `max_scope` is absent, the serve bound is the handler's own grant, which is mandatory at every dispatch — so the dual check never reduces to a single request capability check `[MUST]`. A handler whose own grant is a wildcard pays no practical cost for the second check.
 
 Handler filtering in `compile_grant_entries` ensures that only grants relevant to the tree handler (matching the `handlers` field) contribute to the compiled scope. Grants for other handlers are skipped.
 
@@ -1687,7 +1685,7 @@ ENTITY-CORE-PROTOCOL.md §6.3 defines the two-level capability model for tree op
 
 1. **Handler scope**: The dispatch chain (ENTITY-CORE-PROTOCOL.md §6.5) checks the EXECUTE's literal operation name against `operations` in grants where `handlers` matches the tree handler pattern. When the EXECUTE includes a `resource` field (`system/protocol/resource-target`), `check_permission` also verifies the resource targets against the grant's `resources` scope. Capabilities MUST list the specific operation names they authorize — e.g., `{handlers: {include: ["system/tree"]}, operations: {include: ["get", "snapshot", "extract"]}, resources: {include: [...]}}`.
 
-2. **Path scope** (defense-in-depth): The tree handler maps extension operations to two base permissions (`get` and `put`) for path-level checks via `check_path_permission` (ENTITY-CORE-PROTOCOL.md §6.3). When `resource` is present on the EXECUTE, `check_path_permission` is defense-in-depth (dispatch already verified resource scope). When `resource` is absent, `check_path_permission` is the sole path-level enforcement. The `resources` scope in matching grants determines which paths are accessible.
+2. **Path scope**: The tree handler maps extension operations to two base permissions (`get` and `put`) for path-level checks via `check_caller_path` (ENTITY-CORE-PROTOCOL.md §6.3) — the caller's capability **and** the tree handler's serve bound, both of which MUST pass. This check is the enforcement for the path the handler is about to touch and is **not** a secondary check (ENTITY-CORE-PROTOCOL.md §5.2, §6.3): when `resource` is absent it is the sole path-level enforcement, and when `resource` is present it authorizes the path actually touched. The `resources` scope in matching grants determines which paths are accessible.
 
 | Operation | Path Permission | Scope |
 |-----------|----------------|-------|
@@ -1697,15 +1695,16 @@ ENTITY-CORE-PROTOCOL.md §6.3 defines the two-level capability model for tree op
 | `merge` | `put` | Each target path (after remapping) |
 | `create`/`destroy` | — | Handler scope only; tree handler manages its own internal paths |
 
-**Operation mapping.** The tree handler maps extension operation names to base permissions before calling `check_path_permission`. This mapping is performed by the handler, not by `check_permission` or `check_path_permission` — those functions receive the already-mapped permission name.
+**Operation mapping.** The tree handler maps extension operation names to base permissions before calling `check_caller_path`. This mapping is performed by the handler, not by `check_permission` or `check_caller_path` — those functions receive the already-mapped permission name.
 
 ```
-tree_handler_path_permission(operation, path, capability, local_peer_id):
-  ; Map extension operation to base permission for path-level check
+tree_handler_path_permission(operation, path, capability, ceiling, local_peer_id):
+  ; Map extension operation to base permission for path-level check.
+  ; ceiling: the tree handler's serve bound (ENTITY-CORE-PROTOCOL.md §6.3).
   base_permission = map_operation(operation)
   if base_permission is null:
     return ALLOW                  ; No path-level check needed (diff, create, destroy)
-  return check_path_permission(base_permission, path, capability, "system/tree", local_peer_id)
+  return check_caller_path(base_permission, path, capability, ceiling, "system/tree", local_peer_id)
 
 map_operation(operation):
   if operation in ["get", "snapshot", "extract"]:  return "get"
@@ -1715,7 +1714,7 @@ map_operation(operation):
 
 ⭐ **This block is also the authority for §2.2a's third column value (v4.12).** An operation for which `map_operation` returns `null` **targets no entity binding** — ENTITY-CORE-PROTOCOL.md §3.3's carve-out — so it neither requires a `resource` nor owes a BROAD/OPTIONAL-FILTER declaration. §2.2a reads that classification off this function rather than restating it; **an operation added to or removed from this `null` arm changes §2.2a with it, and the two MUST NOT be edited independently.**
 
-The grant's `operations.include` array lists the literal extension operation names (e.g., `"snapshot"`, `"merge"`). `check_permission` (ENTITY-CORE-PROTOCOL.md §5.2) uses `matches_scope` to check these at dispatch time. The handler then maps to base permissions for `check_path_permission`. Both checks use the same grant entries — `check_permission` uses `operations` and `handlers` scopes, `check_path_permission` uses the mapped permission against the `resources` scope (including `resources.exclude`).
+The grant's `operations.include` array lists the literal extension operation names (e.g., `"snapshot"`, `"merge"`). `check_permission` (ENTITY-CORE-PROTOCOL.md §5.2) uses `matches_scope` to check these at dispatch time. The handler then maps to base permissions for `check_caller_path`. `check_permission` uses the capability's `operations` and `handlers` scopes; `check_caller_path` uses the mapped permission against the `resources` scope (including `resources.exclude`) of the capability's grant entries **and** of the tree handler's serve bound.
 
 Merge requires `put` authorization on every path it writes. The handler **MUST** verify authorization before applying any writes. If any path is denied, the entire operation **MUST** fail with `capability_denied` (403) — merges are atomic. Implementations MAY optimize by checking a covering prefix when one exists (e.g., `target_prefix` when remapping is active), falling back to per-path checks otherwise.
 
@@ -1768,7 +1767,7 @@ Merge requires `put` authorization on every path it writes. The handler **MUST**
 - Extract operation with `paths` filter support (§6)
 - View trees for handler isolation (§8). When view trees are implemented, the following are MUST:
   - Scope compilation from capability grants (§8.5)
-  - Handler `max_scope` enforcement via dual-check in scope compilation (§8.5)
+  - Handler serve-bound enforcement (`max_scope` when declared, else the handler's own grant) via dual-check in scope compilation (§8.5)
   - Information hiding: out-of-scope reads return `not_found`, indistinguishable from non-existent paths (§8.2)
 
 ### 12.3 MAY

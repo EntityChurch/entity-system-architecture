@@ -433,15 +433,15 @@ Irreducible add-ons — a peer fundamentally needs these to run. Together with T
 
 | Member | Status | Role |
 |---|---|---|
-| `EXTENSION-TREE` | Draft v4.12 | Snapshots / diffs / merges / view-trees over the core-protocol tree. (Top-level in `specs/`, not nested under `extensions/` — a placement choice reflecting its tight coupling to V7's tree handler.) |
-| `EXTENSION-CONTENT` | Draft v3.7 | Content store ingestion. |
+| `EXTENSION-TREE` | Draft v4.13 | Snapshots / diffs / merges / view-trees over the core-protocol tree. (Top-level in `specs/`, not nested under `extensions/` — a placement choice reflecting its tight coupling to V7's tree handler.) |
+| `EXTENSION-CONTENT` | Draft v3.8 | Content store ingestion. |
 | `EXTENSION-INBOX` | Draft v5.9 | Async delivery handler. |
-| `EXTENSION-SUBSCRIPTION` | Draft v3.19 | Publish-subscribe / cross-peer reactivity. |
-| `EXTENSION-CONTINUATION` | Draft v1.25 | Chained execution / cross-peer dispatch. |
-| `EXTENSION-COMPUTE` | Draft v3.32 | Embedded expression language; programs-as-entities; the standard-IR floor (nav primitives, MUST collection stdlib, pinned integer model). Foundational for entity-native compute. |
-| `EXTENSION-QUERY` | Draft v1.8 | Query operations over the tree. |
-| `EXTENSION-REVISION` | Draft v3.14 | Versioning + three-way merge / cross-peer merge convergence. |
-| `EXTENSION-HISTORY` | Draft v1.11 | Path-level transition recording. |
+| `EXTENSION-SUBSCRIPTION` | Draft v3.20 | Publish-subscribe / cross-peer reactivity. |
+| `EXTENSION-CONTINUATION` | Draft v1.26 | Chained execution / cross-peer dispatch. |
+| `EXTENSION-COMPUTE` | Draft v3.34 | Embedded expression language; programs-as-entities; the standard-IR floor (nav primitives, MUST collection stdlib, pinned integer model). Foundational for entity-native compute. |
+| `EXTENSION-QUERY` | Draft v1.9 | Query operations over the tree. |
+| `EXTENSION-REVISION` | Draft v3.16 | Versioning + three-way merge / cross-peer merge convergence. |
+| `EXTENSION-HISTORY` | Draft v1.12 | Path-level transition recording. |
 | `EXTENSION-TYPE` | Draft v1.3 | Value-level constraints layered above the Tier 0 type system. Currently deferred in implementation because the team is close enough to the ground to enforce manually; the proper-form-of-types in the system needs it. |
 | `EXTENSION-CLOCK` | Draft v1.3 | System time — wall-clock primarily; logical / vector / HLC sub-pieces are reference research, kept in the spec. |
 | `EXTENSION-SUBSTITUTE` | Active v1.3 | Ordered substitute-source chain consulted on CONTENT's local-miss path, plus the HTTP-as-storage-transport convention. **Placement is the spec's own declaration** (*"Tier 1, CDN release v1 critical path"*) and is the looser fit in this tier: installing it is additive and not installing it leaves CONTENT's 404 unchanged, which is Tier-2 shaped. Its own header says *"Operational — Tier 1"*, which is the ambiguity rather than a resolution of it. |
@@ -459,7 +459,7 @@ How identity, authority, and membership are managed above raw key-pair identity.
 | Member | Status | Role |
 |---|---|---|
 | `EXTENSION-IDENTITY` | Stable v3.10 | Peer identity, controllers, rotation. |
-| `EXTENSION-ATTESTATION` | Stable v1.3 | Substrate primitive *within the operational tier* — generic attestation graph consumed by IDENTITY, QUORUM, ROLE, GROUP. |
+| `EXTENSION-ATTESTATION` | Stable v1.4 | Substrate primitive *within the operational tier* — generic attestation graph consumed by IDENTITY, QUORUM, ROLE, GROUP. |
 | `EXTENSION-QUORUM` | Stable v1.2 | K-of-N node primitive within the operational tier. |
 | `EXTENSION-ROLE` | Draft v2.3 | Role-based authority. |
 | `EXTENSION-GROUP` | Stable v1.4 | Membership / registries. |
@@ -470,7 +470,7 @@ Cross-peer connection, sync, discovery, relay. Architecturally established for s
 
 | Member | Status | Role |
 |---|---|---|
-| `EXTENSION-NETWORK` | Draft v1.9 | Sync, peer connection, bootstrap conventions. |
+| `EXTENSION-NETWORK` | Draft v1.11 | Sync, peer connection, bootstrap conventions. |
 | `EXTENSION-DISCOVERY` | Active v1.2 | Peer discovery beyond ad-hoc connection (mDNS / local + registry-assisted resolution). Authored as a normative extension. |
 | `EXTENSION-RELAY` | Active v1.5 | Peer-to-peer message relay through intermediaries — four canonical modes (Forward / Store-and-poll ship in v1; Aggregate / Circuit named-but-deferred). Reauthored against the v7-substrate model. |
 | `EXTENSION-REGISTRY` | Active v1.26 | Name → target bindings, the peer-local resolver chain and its backend vocabulary, supersession and revocation. **Placement is the spec's own declaration.** |
@@ -507,7 +507,7 @@ Major CS concepts the community will expect. May converge or diverge as the comm
 
 | Member | Status | Role |
 |---|---|---|
-| `EXTENSION-TRANSACTION` | Draft v0.2 (pre-review) | Atomic multi-binding writes + observation boundary. The isolation-level apparatus (`snapshot` / `serializable`) is RDBMS pattern-matching and is a narrow-candidate; the extension itself is real anti-fragmentation work that bridges toward the eventual Raft / consensus roadmap. |
+| `EXTENSION-TRANSACTION` | Draft v0.3 (pre-review) | Atomic multi-binding writes + observation boundary. The isolation-level apparatus (`snapshot` / `serializable`) is RDBMS pattern-matching and is a narrow-candidate; the extension itself is real anti-fragmentation work that bridges toward the eventual Raft / consensus roadmap. |
 | Future extras may emerge | — | If a major CS concept surfaces with expected community demand and no existing-extension coverage, it lands here. |
 
 May never freeze in this repo — converge through community use.

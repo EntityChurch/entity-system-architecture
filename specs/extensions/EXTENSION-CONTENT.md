@@ -1,6 +1,6 @@
 # Content Extension — Normative Specification
 
-**Version**: 3.7
+**Version**: 3.8
 **Status**: Active
 **Conformance grade:** Draft (per `GUIDE-EXTENSION-DEVELOPMENT.md` §9). No cross-impl validation pass yet. Reference impls pending.
 
@@ -1004,7 +1004,7 @@ entity://peer/system/content/shared      ; "shared" namespace
 Namespace scoping requires a two-level capability check, following the same pattern as the tree handler (ENTITY-CORE-PROTOCOL.md §6.3):
 
 1. **Handler scope** (system-level): The capability **MUST** include a grant with `handlers: {include: ["system/content/*"]}` (or a covering pattern) and `operations: {include: ["get"]}`. When the EXECUTE includes a `resource` field (`system/protocol/resource-target`), `check_permission` also verifies the resource targets against the grant's `resources` scope. Checked by `check_permission` (ENTITY-CORE-PROTOCOL.md §5.2) before the handler is called.
-2. **Path scope** (handler-level, defense-in-depth): The handler checks whether the capability grants `get` on the specific namespace path via the `resources` scope using `check_path_permission`. When `resource` is present on the EXECUTE, this is defense-in-depth (dispatch already verified resource scope). When `resource` is absent, this is the sole path-level enforcement.
+2. **Path scope** (handler-level): The handler checks whether the capability — and the content handler's serve bound — grant `get` on the specific namespace path via the `resources` scope using `check_caller_path` (ENTITY-CORE-PROTOCOL.md §6.3). This check is the enforcement for the path the handler touches and is **not** a secondary check (ENTITY-CORE-PROTOCOL.md §5.2, §6.3): when `resource` is absent it is the sole path-level enforcement.
 
 ```
 ; Trusted peer: full content store access (single-trust-domain topology only)
@@ -1025,7 +1025,7 @@ handle_get(params, ctx, request_uri, capability):
   ; Handler scope already verified by check_permission (§5.2)
 
   ; Path-scope check (handler-level)
-  if not check_path_permission("get", request_uri_path, capability, "system/content", local_peer_id):
+  if not check_caller_path("get", request_uri_path, capability, ctx.serve_bound, "system/content", local_peer_id):
     return error(403, "capability_denied")
 
   ; Proceed with hash lookups scoped to this namespace
@@ -1426,7 +1426,7 @@ before this handler runs, so a copy here would be a second home for a rule this 
 | `get` | `blob_not_found` | 404 | The requested blob hash is not in the content store and could not be fetched (§3.4, §7.1). A domain 404 — the handler is registered and the operation ran; the addressed content is absent (`ENTITY-CORE-PROTOCOL` §3.3's 404 row) |
 | `get` | `blob_pending_sync` | 503 | The blob entity is present but one or more of its chunks has not yet arrived, **and the peer has sync-state visibility for it** — an active subscription on the blob's namespace and a delivery path feeding the content store (§3.4). **Without that visibility the condition is terminal and the code is `blob_not_found`**, not this row: a peer with no upstream sync is not waiting for anything, and answering *"not yet — retry"* to a caller whose content will never arrive makes it retry forever. **Distinct from `blob_not_found`, and the distinction is the caller's remedy:** 404 says *this content is not here*, 503 says *not yet — retry*. The same 400-vs-409 split `EXTENSION-TREE` Appendix A draws for `hash_mismatch` |
 
-**Core codes this handler also emits, defined by `ENTITY-CORE-PROTOCOL` §3.3 and not by this table:** `capability_denied` (403 — the handler-level `check_path_permission` refused the request's namespace, §6.4) · `path_required` (400 — no `resource` on a directly-callable op, §6.2/§6.3). **Named here so an implementer knows which arise, defined there so there is one home.**
+**Core codes this handler also emits, defined by `ENTITY-CORE-PROTOCOL` §3.3 and not by this table:** `capability_denied` (403 — the handler-level `check_caller_path` refused the request's namespace, §6.4) · `path_required` (400 — no `resource` on a directly-callable op, §6.2/§6.3). **Named here so an implementer knows which arise, defined there so there is one home.**
 
 **Three pseudocode returns in §3.3 are not wire codes.** `verify_content`'s `missing_chunk`,
 `empty_chunk` and `size_mismatch` are the return values of an **internal predicate** over locally

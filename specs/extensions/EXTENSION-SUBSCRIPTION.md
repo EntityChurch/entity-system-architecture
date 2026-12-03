@@ -1,6 +1,6 @@
 # Subscription Extension — Normative Specification
 
-**Version**: 3.19
+**Version**: 3.20
 
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.31+), EXTENSION-INBOX.md (v5.0+)
@@ -214,7 +214,7 @@ system/subscription/request := {
 ; If limits is absent, server applies its own defaults.
 ```
 
-**`include_payload` requires read authorization (normative).** Subscribing is a *distinct* capability from reading. The subscribe check (§4.x dispatch) verifies the caller's capability grants the `subscribe` operation on `system/subscription` for the resource — it does **not** by itself grant read access to the entity content at those paths (that is the `get` operation on `system/tree`). A caller may legitimately hold `subscribe` without `get` — e.g. cache-invalidation or coordination subscribers that react to the *fact* of a change without reading its content. Therefore, when `include_payload` is set, the subscribe handler MUST additionally verify the caller's capability covers the tree read — `check_path_permission("get", resource_path, caller_capability, "system/tree", local_peer_id)` — and MUST reject the subscribe with **403 `payload_unauthorized`** if it does not. `include_payload` does **not** bypass read authorization; it moves enforcement from a subscriber-side `tree:get` pull (which the caller would otherwise need `get` to perform) to a server-side check *before* the content is pushed — the net authorization is identical. A caller with `subscribe` but not `get` still receives lean (hashes-only) notifications by omitting `include_payload`.
+**`include_payload` requires read authorization (normative).** Subscribing is a *distinct* capability from reading. The subscribe check (§4.x dispatch) verifies the caller's capability grants the `subscribe` operation on `system/subscription` for the resource — it does **not** by itself grant read access to the entity content at those paths (that is the `get` operation on `system/tree`). A caller may legitimately hold `subscribe` without `get` — e.g. cache-invalidation or coordination subscribers that react to the *fact* of a change without reading its content. Therefore, when `include_payload` is set, the subscribe handler MUST additionally verify the caller's capability, with the handler's serve bound as the ceiling, covers the tree read — `check_caller_path("get", resource_path, caller_capability, ctx.serve_bound, "system/tree", local_peer_id)` (ENTITY-CORE-PROTOCOL.md §6.3) — and MUST reject the subscribe with **403 `payload_unauthorized`** if it does not. `include_payload` does **not** bypass read authorization; it moves enforcement from a subscriber-side `tree:get` pull (which the caller would otherwise need `get` to perform) to a server-side check *before* the content is pushed — the net authorization is identical. A caller with `subscribe` but not `get` still receives lean (hashes-only) notifications by omitting `include_payload`.
 
 The `deliver_token` field carries the content hash of a `system/capability/token` authorizing the server to deliver notifications to the inbox URI. The token entity MUST be in the envelope's `included` map — this follows the general rule in ENTITY-CORE-PROTOCOL.md §3.1 / §3.2: all entities referenced by hash from the EXECUTE's `data` fields must be present in the envelope's `included` map. This is the standard deliver token from EXTENSION-INBOX.md §5. It is distinct from the EXECUTE-level `deliver_token` defined in EXTENSION-INBOX.md §2.3 — that field is for immediate async inbox delivery, while this field is in the subscribe request params for the server to store with the subscription entity.
 
@@ -417,8 +417,8 @@ handle_subscribe(ctx, params):
   ; 3b. include_payload read-authorization (§2.3): content delivery requires
   ;     read access — the subscribe grant alone does not authorize it.
   if params.include_payload:
-    if not check_path_permission("get", pattern, ctx.caller_capability,
-                                 "system/tree", ctx.local_peer_id):
+    if not check_caller_path("get", pattern, ctx.caller_capability, ctx.serve_bound,
+                             "system/tree", ctx.local_peer_id):
       return error(403, "payload_unauthorized",
                    "include_payload requires tree:get on the subscribed resource")
 
@@ -984,6 +984,8 @@ All subscription handler tree writes are to the handler's managed namespace (`sy
 
 The caller's capability authorizes *calling the subscription handler with the subscribe operation* (validated at dispatch, ENTITY-CORE-PROTOCOL.md §6.5). The tree write that stores the subscription entity is authorized by the handler's own grant.
 
+**Serve bound (`max_scope`).** Payload reads (`include_payload`, §2.3) serve the subscriber at paths beyond the handler's own grant, so the subscription handler's manifest MUST declare `max_scope` (ENTITY-CORE-PROTOCOL.md §3.7): `[{handlers: {include: ["system/tree"]}, resources: {include: ["/*/*"]}, operations: {include: ["get"]}}]`. The own grant stays narrow. The bound only narrows and never authorizes: the subscriber's capability must also cover each path (ENTITY-CORE-PROTOCOL.md §6.8 row 1).
+
 **Delivery authorization.** When the subscription engine delivers notifications:
 
 - **Same-peer delivery**: The subscription engine constructs a delivery EXECUTE using the inbox handler grant (resolved from `system/capability/grants/system/inbox`). This is autonomous — no external caller.
@@ -1007,7 +1009,7 @@ See ENTITY-CORE-PROTOCOL.md §6.8 for the general write authorization model.
 - Deliver token validation before each notification delivery (§5.4)
 - Subscription deletion on deliver token expiry (§5.4)
 - Subscribe handler MUST verify the EXECUTE author's identity appears **as a granter anywhere in** the deliver_token's authority chain via `check_creator_authority` (ENTITY-CORE-PROTOCOL.md §5.5 — in-chain, *not* rooted-at-author; see §1.1); reject with 403 `embedded_cap_unauthorized` when it does not (§3.1, SB1)
-- When `include_payload` is set, the subscribe handler MUST verify the caller's capability covers tree `get` on the resource (`check_path_permission("get", resource_path, caller_capability, "system/tree", local_peer_id)`); reject with 403 `payload_unauthorized` if not. `subscribe` permission alone does NOT authorize payload delivery — content delivery requires read access (§2.3, v3.13)
+- When `include_payload` is set, the subscribe handler MUST verify the caller's capability, with the handler's serve bound as the ceiling, covers tree `get` on the resource (`check_caller_path("get", resource_path, caller_capability, ctx.serve_bound, "system/tree", local_peer_id)`); reject with 403 `payload_unauthorized` if not. `subscribe` permission alone does NOT authorize payload delivery — content delivery requires read access (§2.3, v3.13)
 - Subscribe handler MUST persist the deliver_token and its full authority chain to local content store after the in-chain check succeeds (§3.1)
 - Generalized rule: any handler accepting a `deliver_token` (or equivalent embedded delivery cap) in its EXECUTE input AND that **stores, persists, or forwards** the token for later use MUST validate the token's authority chain against the EXECUTE author's identity at the time of receipt (GR1). Inbox `receive` is out of scope — the deliver_token serving as the dispatch capability on a delivery EXECUTE is validated by ENTITY-CORE-PROTOCOL.md §5.2 dispatch chain; no separate GR1 check is required at receive.
 - `max_events` enforcement — terminate subscription at limit (§4.6)

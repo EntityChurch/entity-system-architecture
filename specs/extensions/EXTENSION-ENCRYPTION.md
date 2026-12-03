@@ -104,7 +104,7 @@ The user direction for v1: **storage encryption and basic relay-encrypted sendin
 
 **OUT entirely (different problem, not this extension's domain):**
 - Searchable encryption / structured queries on encrypted content (separate research direction; tied to query extension, not encryption).
-- Transport-level frame encryption (V7 §4.5, already exists).
+- Transport-level frame encryption (V7 §4.5 names the negotiated `encryption` field; the frame-encryption mechanism itself is not yet specified).
 
 The v1 cipher-suite floor is: `enc_key_type=0x01` (X25519) + `aead_id=0x01` (XChaCha20-Poly1305) + `kdf_id=0x01` (HKDF-SHA-256). Every conformant peer MUST support this suite for every mode it implements; other suites are negotiated per encryption-key cert.
 
@@ -1058,7 +1058,7 @@ Inherits V7 §4.10 floor:
 ### §13.1 Frame-level (V7 §4.5) vs entity-level (this extension)
 
 Orthogonal layers. Both MAY be active simultaneously (defense in depth):
-- **Frame-level** secures the link against passive wire observation. Negotiated per V7 §4.5 `encryption` field (single-active-value per v7.69).
+- **Frame-level** secures the link against passive wire observation. Selected through V7 §4.5's `encryption` negotiation field (single active value); the core names the field and does not yet specify a frame-encryption mechanism.
 - **Entity-level** secures the entity against everyone except the intended decryptor — including the relay, the storage layer, and any intermediate handler.
 
 Neither replaces the other. Frame-level disabled is acceptable when transport is already encrypted (TLS at the transport layer below); entity-level disabled is acceptable when content is genuinely public.
@@ -1316,7 +1316,7 @@ This extension owns a coherent design space. v1.0 ships a subset; the rest carri
 | Session encryption (Signal/Noise/MLS) | **SIBLING EXTENSION SCOPE** — `EXTENSION-ENCRYPTED-SESSION`, planned | §20 |
 | Group-PFS / TreeKEM / MLS groups | **SIBLING EXTENSION SCOPE** — covered by ENCRYPTED-SESSION's MLS surface | §20.2.c |
 | Searchable encryption | **OUT — different extension's domain** (query extension territory) | n/a |
-| Transport-level frame encryption | **OUT — V7 §4.5 already exists** | V7 §4.5 |
+| Transport-level frame encryption | **OUT — the core's concern** (V7 §4.5 names the negotiation field; no mechanism is specified yet) | V7 §4.5 |
 
 The four DESIGNED-NOT-IMPLEMENTED items in §19 carry enough design pressure that a future impl team is following a sketch, not starting from scratch. The ENCRYPTED-SESSION sibling in §20 establishes the boundary so impls do not accidentally start encoding session-shape state into this extension's wrappers.
 

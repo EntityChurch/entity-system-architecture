@@ -251,7 +251,7 @@ The system extension specs each carry a "Coherent Capability" sub-section near t
 
 **Grant pattern:** application-level callers get `system/compute:install` and `system/compute:eval`. They do not get `system/tree:put` on compute process paths.
 
-**Check ordering:** the in-chain check runs before resource-coverage (cheaper, more fundamental). The error codes differ (`embedded_cap_unauthorized` vs `permission_denied`), so callers can tell why a request was rejected.
+**Check ordering:** the in-chain check runs before resource-coverage (cheaper, more fundamental). The error codes differ (`embedded_cap_unauthorized` vs `capability_denied`), so callers can tell why a request was rejected.
 
 ### 5.5 Other extensions
 
@@ -417,7 +417,8 @@ L0 is the peer-owner's prerogative within the local process. It's not a way to a
 |---|---|
 | 200 | Operation succeeded |
 | 400 | Malformed request, missing required fields |
-| 403 `permission_denied` | Capability scope does not cover the request |
+| 403 `capability_denied` | Capability scope does not cover the request |
+| 403 `permission_denied` | The executing handler's own grant is missing or invalid — the operator's to fix, not the caller's |
 | 403 `embedded_cap_unauthorized` | R1 in-chain check failed (writer not a granter anywhere in the cap's authority chain) |
 | 403 `assigner_authority_insufficient` | RL2 — assigner's cap doesn't cover role-derived grants |
 | 403 `deliver_token_insufficient` | Subscription deliver_token scope doesn't cover the inbox URI |

@@ -1,6 +1,6 @@
 # Query Extension — Normative Specification
 
-**Version**: 1.8
+**Version**: 1.9
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.9+), ENTITY-NATIVE-TYPE-SYSTEM.md (v4.0+), EXTENSION-SUBSCRIPTION.md (v3.5+, for tree change event semantics)
 
@@ -413,7 +413,7 @@ system/query/expression := {
 
 Field-present-with-empty-value (`path_prefix: ""`) is a legitimate filter and is NOT subject to the `empty_query` gate (§5.4). The empty_query gate triggers only when **no filter fields are present at all**.
 
-**Per-result capability filtering applies regardless of `path_prefix` breadth.** The `path_prefix` scopes the *scan*; the per-result capability check (ENTITY-CORE-PROTOCOL.md §6.6) scopes the *visibility*. Results blocked by the caller's capability scope MUST NOT appear in the result set, even under the `"/"` cross-peer wildcard. This mirrors the membership principle stated for `discover_handlers` conformance (SDK-OPERATIONS §9.3) and applies uniformly to `find` and `count`. Cross-peer wildcard scans are bounded by the dispatcher's per-entity capability gate, not by `path_prefix` itself.
+**Per-result capability filtering applies regardless of `path_prefix` breadth.** The `path_prefix` scopes the *scan*; the per-result capability check (ENTITY-CORE-PROTOCOL.md §6.6) scopes the *visibility*. Results blocked by the caller's capability scope or by the query handler's serve bound MUST NOT appear in the result set, even under the `"/"` cross-peer wildcard. This mirrors the membership principle stated for `discover_handlers` conformance (SDK-OPERATIONS §9.3) and applies uniformly to `find` and `count`. Cross-peer wildcard scans are bounded by the dispatcher's per-entity capability gate, not by `path_prefix` itself.
 
 **Validation rules:**
 - `type_filter` MUST be present when `field_filters` is non-empty (status 400 if absent). Fields are type-scoped; a field predicate without a type is semantically undefined.
@@ -598,14 +598,14 @@ handle_find(ctx, expression):
     if scope == "tree":
       ; Tree scope: every result MUST have a path, MUST pass path check
       if candidate.path is null: continue
-      if not check_path_permission("get", candidate.path, ctx.capability,
-                                    "system/tree", ctx.local_peer_id): continue
+      if not check_caller_path("get", candidate.path, ctx.capability, ctx.serve_bound,
+                               "system/tree", ctx.local_peer_id): continue
     else:  ; content_store
       ; Content store scope: path check for entities that HAVE paths,
       ; pathless entities authorized by type_scope (checked in 6a)
       if candidate.path is not null:
-        if not check_path_permission("get", candidate.path, ctx.capability,
-                                      "system/tree", ctx.local_peer_id): continue
+        if not check_caller_path("get", candidate.path, ctx.capability, ctx.serve_bound,
+                                 "system/tree", ctx.local_peer_id): continue
       ; Pathless entities: if we reach here, type_scope passed (6a) — authorized
 
     filtered.add(candidate)
@@ -744,14 +744,14 @@ system/query/allowances := {
 
 #### 5.5.2 Two Query Scopes
 
-**Tree scope (default).** No `allowances`, or `allowances.scope` absent. Query results are restricted to entities bound in the tree at paths the caller's `resources` scope covers. Every result has a non-null `path`. Capability filtering uses `check_path_permission` per result, as tree listing is.
+**Tree scope (default).** No `allowances`, or `allowances.scope` absent. Query results are restricted to entities bound in the tree at paths the caller's `resources` scope covers. Every result has a non-null `path`. Capability filtering uses `check_caller_path` (ENTITY-CORE-PROTOCOL.md §6.3) per result — the caller's capability and the query handler's serve bound — as tree listing is.
 
 **Content store scope.** `allowances.scope: "content_store"`. Query results can include entities from the content store regardless of tree binding. Results for entities not bound in the tree have `path: null`. `type_scope` is REQUIRED on the constraints — the granter must explicitly declare which types are accessible without path filtering.
 
 | Aspect | Tree scope | Content store scope |
 |--------|-----------|-------------------|
 | Results | Tree-bound entities only | All entities (including unbound) |
-| Path filtering | Per-result `check_path_permission` | Applied to entities with paths; pathless entities pass if type authorized |
+| Path filtering | Per-result `check_caller_path` | Applied to entities with paths; pathless entities pass if type authorized |
 | Type filtering | Optional (via `type_scope`) | Required (via `type_scope`) |
 | Default | Yes (no allowances needed) | No (explicit `scope` allowance required) |
 | `path_prefix` | Restricts to subtree | Restricts tree-bound results; unbound results unaffected |

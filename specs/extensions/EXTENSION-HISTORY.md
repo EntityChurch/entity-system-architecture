@@ -1,6 +1,6 @@
 # System History Extension
 
-**Version**: 1.11
+**Version**: 1.12
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.19+)
 **Encoding**: ENTITY-CBOR-ENCODING.md (ECF)
@@ -402,10 +402,11 @@ History operations require **two** authorization checks:
 1. **History handler capability** — caller must have a grant covering `system/history` with the requested operation
 2. **Target path capability** — caller must have capability to access the target path
 
-This prevents using the history system to access data the caller couldn't otherwise read. The history handler validates target access by checking the caller's capability against the target path (using `check_path_permission` from ENTITY-CORE-PROTOCOL.md §6.3).
+This prevents using the history system to access data the caller couldn't otherwise read. The history handler validates target access by checking the caller's capability, with the history handler's serve bound as the ceiling, against the target path (using `check_caller_path` from ENTITY-CORE-PROTOCOL.md §6.3).
 
 ```
-check_history_access(capability, operation, target_path, handler_pattern, local_peer_id):
+check_history_access(capability, ceiling, operation, target_path, handler_pattern, local_peer_id):
+  ; ceiling: the history handler's serve bound (ENTITY-CORE-PROTOCOL.md §6.3 serve_bound)
   ; Check 1: can caller use the history handler?
   if not check_permission(execute, capability, handler_pattern, local_peer_id):
     return DENY
@@ -414,7 +415,7 @@ check_history_access(capability, operation, target_path, handler_pattern, local_
   target_operation = "get"   ; history requires at minimum read access to the target
   if operation == "rollback":
     target_operation = "put"  ; rollback requires write access
-  if not check_path_permission(target_operation, target_path, capability, "system/tree", local_peer_id):
+  if not check_caller_path(target_operation, target_path, capability, ceiling, "system/tree", local_peer_id):
     return DENY
 
   return ALLOW
@@ -445,7 +446,7 @@ handle_query(ctx, params):
   path = canonicalize(params.data.path, local_peer_id)
 
   ; Dual capability check
-  if not check_history_access(ctx.capability, "query", path, ...):
+  if not check_history_access(ctx.capability, ctx.serve_bound, "query", path, ...):
     return error(403, "capability_denied")
 
   head_hash = tree.get("system/history/head/" + path)
@@ -521,7 +522,7 @@ handle_rollback(ctx, params):
   target_hash = params.data.target_hash
 
   ; Dual capability check (needs write access to target path)
-  if not check_history_access(ctx.capability, "rollback", path, ...):
+  if not check_history_access(ctx.capability, ctx.serve_bound, "rollback", path, ...):
     return error(403, "capability_denied")
 
   ; Verify target_hash is in this path's history (prevents restoring arbitrary content)

@@ -1,6 +1,6 @@
 # System Revision Extension
 
-**Version**: 3.14
+**Version**: 3.16
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.26+), EXTENSION-TREE.md (v3.3+), SYSTEM-COMPOSITION.md (v1.5+)
 **Optional**: EXTENSION-HISTORY.md (v1.0+) — enriches versioning with per-path detail
@@ -3956,14 +3956,16 @@ Revision operations produce tree writes in two authorization modes. Writes to th
 | checkout (head pointer) | `system/revision/{H}/head` | Handler grant | Handler grant |
 | branch | `system/revision/{H}/branches/{name}` | Handler grant | Handler grant |
 | tag | `system/revision/{H}/tags/{name}` | Handler grant | Handler grant |
-| push (local cache update) | `{prefix}/{path}` per binding (local tree) | Handler grant | Handler grant |
+| push (remote-tracking pointer) | `system/revision/{H}/remotes/{peer_id}` | Handler grant | Handler grant |
 | resolve | `system/revision/{H}/conflicts/{path}` | Handler grant | Handler grant |
 | cherry-pick (bindings) | `{prefix}/{path}` per applied binding | Caller capability | Caller capability |
 | revert (bindings) | `{prefix}/{path}` per reverted binding | Caller capability | Caller capability |
 
-**Caller-authorized writes** (binding writes to data namespace): The handler MUST verify the caller's capability covers each write path using `check_path_permission("put", path, capability, "system/tree", local_peer_id)`. If any path is denied, the entire operation MUST fail — no partial writes (§4.4).
+**Caller-authorized writes** (binding writes to data namespace): The handler MUST verify the caller's capability covers each write path, with the handler's serve bound as the ceiling, using `check_caller_path("put", path, capability, ctx.serve_bound, "system/tree", local_peer_id)` (ENTITY-CORE-PROTOCOL.md §6.3). If any path is denied, the entire operation MUST fail — no partial writes (§4.4).
 
 **Handler-authorized writes** (revision metadata at `system/revision/*`): The handler's own grant covers its managed namespace. These writes cannot fail authorization — the handler grant is issued at registration with scope covering `system/revision/*`.
+
+**Serve bound (`max_scope`).** Caller-authorized binding reads and writes reach wherever the caller directs, beyond the handler's own grant, so the revision handler's manifest MUST declare `max_scope` (ENTITY-CORE-PROTOCOL.md §3.7): `[{handlers: {include: ["system/tree"]}, resources: {include: ["/*/*"]}, operations: {include: ["get", "put"]}}]`. The own grant stays narrow. The bound only narrows and never authorizes: the caller's capability must also cover each path (ENTITY-CORE-PROTOCOL.md §6.8 row 1).
 
 See ENTITY-CORE-PROTOCOL.md §6.8 for the general write authorization model. See EXTENSION-TREE.md §11 for the tree handler's equivalent documentation.
 

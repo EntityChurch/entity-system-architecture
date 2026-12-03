@@ -542,6 +542,8 @@ The disclosure is a section of the proposal, titled **`Cell disclosure`**, carry
 | `<cell id>` | `no vector` | requirement on the check set |
 ```
 
+**A fold that touches no cell of the table says so.** Where the fold changes a surface the scope table does not enumerate, the section carries the same sourced `Read from:` line and, in place of the rows, one statement beginning **`No cell:`** naming what the fold changes and why no cell covers it. The table still had to be read to know that, which is why the line is still required. An empty section is not this statement.
+
 #### §5.3a.2 Four rules that decide what the disclosure means
 
 - **The drive state is read from the anchor's table, never asserted from the spec side.** The party that authors the specification does not run the checks and cannot observe coverage; the scope table and its summary are the conformance anchor's artifact, and they are the source. Verification on the specification side stops at the shape — **that a disclosed state is TRUE is verifiable only by the party that owns the table**, and this rule says so rather than implying otherwise.
@@ -923,7 +925,7 @@ The conformance gate proved wire-correctness but never drove the **§6.11 concur
 |---|---|---|---|
 | **T1.1** demux | N=16 concurrent EXECUTEs / one conn | **demux correlation = hard gate**; **ratio = informational/WARN** (per `RULINGS-CONCURRENCY-GATE-7b-...` #3 — parallel *speedup* is NOT a §6.11 MUST; a single-threaded cooperative-async runtime that demuxes + passes T1.3 is conformant). The §6.11 serialization MUST is enforced by T1.3 + demux, not the ratio. | N=16, ratio 0.7× (WARN-only), 50 ms noise floor |
 | **T1.2** reentry-under-load | M=8 concurrent reentrant `dispatch-outbound` | bidirectional-reentry deadlock (the F-WB28 class), cross-impl | M=8 (raise for sharper stress) |
-| **T1.3** head-of-line | slow+fast concurrent | fast gated behind slow (§6.11(a)) | trials=10, headroom 4× |
+| **T1.3** head-of-line | slow+fast concurrent | fast gated behind slow (§6.11(a)). **The slow request MUST fit the peer's §4.10(a) maximum** — any finite declared bound is conformant, so the probe discovers it from a `413 payload_too_large` on staging and sizes below it; a 413 on staging is a sizing input, never a SKIP | trials=10, headroom 4× |
 | **T2.1** sustained load | 16 workers × 10k reqs | drops, crashes, latency runaway | p50 ratio 4× |
 | **T2.2** connection churn | 100× connect→1 req→close | per-connection resource leak (black-box) | 100 cycles (→1000 if late-cycle degradation) |
 
@@ -1197,7 +1199,7 @@ peer in the cohort is in today.
 ### §7d.4 Both controls are mandatory
 
 A gate is validated in **both** directions before it is trusted, and both runs are recorded in the
-check's own message — the `core_register_reserved_*` family already does this:
+check's own message:
 
 - **Negative.** A harness mutated to skip §11.6.1's step 4 — tree writes performed, dispatch index not
   bound — **MUST go RED**. Without this control the check passes on a peer that only writes the tree.

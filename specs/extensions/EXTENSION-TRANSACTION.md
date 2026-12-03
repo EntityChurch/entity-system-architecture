@@ -1,6 +1,6 @@
 # Transaction Extension — Normative Specification
 
-**Version**: 0.2
+**Version**: 0.3
 **Status**: Draft
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.26+), EXTENSION-TREE.md (v3.3+)
 **Optional**: EXTENSION-REVISION.md (v2.5+) — continuation-pipeline versioning (see §7)
@@ -293,9 +293,11 @@ Manifest at pattern path `system/transaction`. Index entry at `system/handler/sy
 
 ### 4.3 Capability Model
 
-Transaction operations require capability for the `system/transaction` handler. The transaction handler checks the caller's capability against each binding's path before applying — the caller must have `put` permission on every path in the intent.
+Transaction operations require capability for the `system/transaction` handler. The transaction handler checks each binding's path before applying with `check_caller_path` (ENTITY-CORE-PROTOCOL.md §6.3) — the caller's capability **and** the handler's serve bound must both grant `put` on every path in the intent.
 
 The transaction handler's own grant covers `system/transaction/*` (pending, committed, rolled-back paths). The handler writes to these paths under its own authority.
+
+**Serve bound (`max_scope`).** Bindings and transactional reads reach wherever the caller directs, beyond the handler's own grant, so the transaction handler's manifest MUST declare `max_scope` (ENTITY-CORE-PROTOCOL.md §3.7): `[{handlers: {include: ["system/tree"]}, resources: {include: ["/*/*"]}, operations: {include: ["get", "put"]}}]`. The own grant stays narrow. The bound only narrows and never authorizes: the caller's capability must also cover each path (ENTITY-CORE-PROTOCOL.md §6.8 row 1).
 
 ---
 
@@ -321,7 +323,7 @@ handle_execute(ctx, intent):
 
   ; V1: Capability check on all paths
   for binding in intent.bindings:
-    if not check_path_permission("put", binding.path, ctx.capability, "system/tree", ctx.local_peer_id):
+    if not check_caller_path("put", binding.path, ctx.capability, ctx.serve_bound, "system/tree", ctx.local_peer_id):
       return error(403, "transaction/capability-denied", {
         path: binding.path
       })
@@ -577,7 +579,7 @@ system/transaction/read-result := {
 Read resolution:
 
 1. Check staged bindings in the transaction's intent. If the path has a staged binding, return it (`source: "staged"`).
-2. For snapshot/serializable isolation: the transaction handler resolves the path against its captured `snapshot_root` by walking the trie internally via `content_store.get`. The handler holds the prefix (from the transaction state) and performs capability checking against the full tree path (`prefix + relative_path`) using the caller's capability. Return the result (`source: "snapshot"`).
+2. For snapshot/serializable isolation: the transaction handler resolves the path against its captured `snapshot_root` by walking the trie internally via `content_store.get`. The handler holds the prefix (from the transaction state) and performs capability checking against the full tree path (`prefix + relative_path`) using the caller's capability and the handler's serve bound (`check_caller_path`, ENTITY-CORE-PROTOCOL.md §6.3). Return the result (`source: "snapshot"`).
 3. For read-committed: delegate to `tree.get` — reads from the live location index (`source: "live"`).
 4. For serializable: also add the path to the `read_set` for commit-time validation.
 

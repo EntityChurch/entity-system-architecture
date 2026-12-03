@@ -92,7 +92,12 @@ first. **Until then this is an authoring rule with a manual sweep behind it, and
 
 ## §6 Open
 
-1. **`permission_denied` ×5 is the first thing to open** — five occurrences of a word that is either a
-   domain refusal or a synonym for the core code, and the two readings have opposite fixes.
+1. ~~**`permission_denied` ×5 is the first thing to open**~~ — ✅ **OPENED AND RESOLVED 2026-09-30.** The
+   five wire sites were `EXTENSION-COMPUTE` §3.3's install refusals for an uncovered **caller** — a
+   synonym of `capability_denied`, and moved to it (`EXTENSION-COMPUTE` 3.34). The word itself was core's
+   own, undefined: §6.1/§6.8 required it for the executing handler's grant. `ENTITY-CORE-PROTOCOL`
+   `0.8.3.6` defined it in §3.3's 403 row for that failure only, and `0.8.3.7` states it is not a member of
+   this proposal's closed set — a §6.8 refusal, not a §5.2 DENY of the caller. `compute/error`'s
+   `permission_denied` is a value code inside a `200` and outside this proposal's scope.
 2. **Whether `CD-3`'s declaration gets a machine-readable form** or stays prose. Prose first; a gate
    when the population is known.

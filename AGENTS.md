@@ -307,7 +307,7 @@ byte-identically to a clean run.**
 | edit an `EXTENSION-*` schema · an extension header · a `## N. Conformance` section | `sdksync` · `declare` · `inventory` |
 | bump a version · touch a rule | `roster` `charter` |
 | fold a core revision | ⭐ **`disclose --root ../entity-core-protocol --peer-root .`** — §5.3a, binding |
-| touch a pseudocode refusal arm | `arms` — then **check the prose enumeration of its class** |
+| touch a pseudocode refusal arm · a `check_*_path` call | `arms` — then **the prose enumeration of its class** · `frame` |
 | touch an `app/*` tag · move a proposal · add an exploration | `vocab` · `ledger` · `register` |
 | ask what installing a spec pulls in · touch a namespace | `deps` · `shape` (`--namespace-root`) |
 | push under `docs/proposals/` or `docs/research/explorations/` | `standards --scope published-narrative` — **those PUBLISH** |

@@ -1,6 +1,6 @@
 # Network Extension — Normative Specification
 
-**Version**: 1.9
+**Version**: 1.11
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.9+), EXTENSION-INBOX.md (v5.0+), EXTENSION-CONTINUATION.md (v1.2+), EXTENSION-SUBSCRIPTION.md (v3.3+)
 **Optional**: EXTENSION-REVISION.md (v2.0+) — reconnection catch-up via revision pull
@@ -475,7 +475,7 @@ The handler:
 4. Creates lifecycle continuations (when `reconnect: true`):
    - Continuation at `system/inbox/network/{peer_id}/on-disconnect` → dispatches reconnection
    - Continuation at `system/inbox/network/{peer_id}/on-reconnect` → dispatches subscription restoration
-5. Starts keepalive (§5)
+5. Ensures the §5.0 keepalive loop is running for the connection — it already is if the connection is pooled, whichever side dialed it
 6. Returns session info
 
 ```
@@ -745,6 +745,22 @@ handle_close(ctx, params):
 
 Application-level keepalive detects connection liveness independent of transport-level mechanisms.
 
+### 5.0 Both ends run the loop `[MUST]`
+
+**A peer MUST run §5.4's keepalive loop for every connection it holds in its pool, from the moment the
+connection is established, whichever side dialed it.** `system/peer/status/{peer}` is each peer's own
+view, and an end that runs no loop has no way to notice, at idle, a counterpart that is transport-alive
+and protocol-unresponsive — its view stays `connected`, §5.4a's escalation is never opened, and §4.1's
+reconnect never fires. §7.4 (*"the responder detects connection loss via keepalive failure"*) relies on
+this.
+
+**This costs nothing on a healthy link.** An inbound keepalive ping that this peer answers is a
+successful message exchange under §5.4's adaptive suppression, so while one end pings at its interval
+the other end's loop observes activity and sends nothing. It pings only once the other end falls silent.
+
+This is the **liveness view**, not §10.3 obligation 2's mapping: a substrate that keeps a punched mapping
+open discharges that obligation and writes no `system/peer/status`.
+
 ### 5.1 Mechanism
 
 The keepalive is an EXECUTE/EXECUTE_RESPONSE exchange on the connection handler:
@@ -850,7 +866,7 @@ escalate_after_grace(peer_id, timeout_ms):
   ; → continuation handles reconnection (§4.1)
 ```
 
-**Adaptive pinging.** When the connection is actively exchanging messages, keepalive pings are suppressed. Any successful message exchange resets the missed counter. Keepalive only fires during idle periods.
+**Adaptive pinging.** When the connection is actively exchanging messages, keepalive pings are suppressed. Any successful message exchange resets the missed counter — **including an inbound keepalive ping this peer answered** (§5.0). Keepalive only fires during idle periods.
 
 #### 5.4.1 `system/peer/status` is transition-written; per-tick freshness is implementation-internal `[MUST]`
 
@@ -1490,7 +1506,7 @@ A live peer MAY expose `http-poll` content/tree/manifest routes from its own sto
 
 - **Route demux (G2) — literal-or-peer-id-parse (MUST; Amendment 5).** One listener. Demux the first path segment **in order** (this is NOT a length threshold — there is a 9–45-char gap between the reserved words and a peer-id; the *check* is literal-then-parse): (1) literal `content` → `GET {content-prefix}/{hex(H)}` content-by-hash; (2) literal `manifest` → `MANIFEST_GET`; (3) literal `peers{tree_listing_suffix}` (`peers.list`) → all-peers (universal-tree-root) listing — bare `peers` ⇒ `404`; (4) else **parse as a peer-id** — success → `TREE_GET {tree-prefix}/{peer_id}/{path}{suffix}` (leaf **hash-pointer** or listing by suffix, §6.5.3.1 — the leaf-suffix route returns the bound `system/hash`, NOT the dereferenced entity, identically to the static surface so consumers have one code path; Amendment 6); (5) `POST {http-path}` → EXECUTE; (6) else `404`. **Tree has no reserved word** — a parseable-peer-id first segment *is* the tree signal (co-located drops the `tree/` segment). The reserved literals `{content, manifest, peers}` can't collide with a peer-id (a peer-id parse of those short strings fails). No separate HTTP server is required.
 - **`serve_scope` exposes the local view (grounding — ENTITY-CORE-PROTOCOL.md §1.4).** A serving peer publishes a scoped projection of its **local view of the universal tree** (ENTITY-CORE-PROTOCOL.md §1.4 *Local view* + *Authority layers*): paths under `/{any_pid}/...` it holds — its own authoritative namespace and any cached/mirrored remote namespaces. `serve_scope` declares *which slice of that local view* this listener answers for; it is not a claim of cross-peer authority (the keyholder for `{pid}` remains canonical — ENTITY-CORE-PROTOCOL.md §1.4 layer 2). A `peers.list` enumerating multiple peer-ids is the **normal universal-tree-root view** (every peer's root is a set of peer-ids it holds), not a multi-tenant feature. The cross-layer discipline that every path-taking layer be peer-id-agnostic — and its conformance guard — lives in `GUIDE-SERVING-MODE.md` (the model itself is ENTITY-CORE-PROTOCOL.md §1.4, not restated here).
-- **Served-set scope (`serve_scope`) — a capability token (Amendment 5).** The read routes carry **no request auth** (the client may not speak the protocol) — hash-knowledge (content) / path-presence (tree) is the read authority. The security lever is **which entities the routes answer for**, and `serve_scope` is a literal `system/capability` token the publisher generates, evaluated by **the same cap evaluator the live-EXECUTE surface uses** (`check_permission` / `check_path_permission`). Because the request is unauthenticated, the **published `serve_scope.cap` IS the effective cap** passed to the evaluator: where the live surface asks "does the connection's cap-set permit `get(path)`?", the serving surface asks "does `serve_scope.cap` permit `get(path)`?" — one ACL machinery, no drift. Impls MUST pass the published cap as the effective cap (MUST NOT reach into capability internals or synthesize a connection context). The published-set / whole-store distinction below is expressible as cap shapes, in EXTENSION-CONTENT.md §6.4.1 topology terms:
+- **Served-set scope (`serve_scope`) — a capability token (Amendment 5).** The read routes carry **no request auth** (the client may not speak the protocol) — hash-knowledge (content) / path-presence (tree) is the read authority. The security lever is **which entities the routes answer for**, and `serve_scope` is a literal `system/capability` token the publisher generates, evaluated by **the same cap evaluator the live-EXECUTE surface uses** (`check_permission` / `check_path_permission`), with the published cap as the **sole** authority — no handler runs on this surface, so there is no serve bound and ENTITY-CORE-PROTOCOL.md §6.8's rows do not apply. Because the request is unauthenticated, the **published `serve_scope.cap` IS the effective cap** passed to the evaluator: where the live surface asks "does the connection's cap-set permit `get(path)`?", the serving surface asks "does `serve_scope.cap` permit `get(path)`?" — one ACL machinery, no drift. Impls MUST pass the published cap as the effective cap (MUST NOT reach into capability internals or synthesize a connection context). The published-set / whole-store distinction below is expressible as cap shapes, in EXTENSION-CONTENT.md §6.4.1 topology terms:
   - **`published-set` (SHOULD default)** = EXTENSION-CONTENT.md §6.4.1 namespace-scoped topology. A `CONTENT_GET(H)` resolves iff EXTENSION-CONTENT.md §6.4.2 Hash Tree Presence holds (`tree:get({namespace}/{hex(H)}) ≠ null`). Populate by binding shareable hashes under a content namespace (`system/content/{ns}/{hex(H)}`) and/or the closure of a published subtree.
     - **Signed-root closure (MUST when `signed_pointer` advertised; Amendment 10).** A publisher that advertises a `signed_pointer` (i.e. participates in the §6.5.3 / `EXTENSION-TREE.md` §3.3a walk-from-signed-root threat model) MUST also resolve, under the same `serve_scope`, the **transitive trie-node closure reachable by hash-link from `published-root.root_hash`** — the CHAMP trie root node + all interior nodes + all leaf-bound content hashes + the `published-root` entity + its `system/signature` entity at the ENTITY-CORE-PROTOCOL.md §5.2 invariant-pointer path. Trie nodes are hash-linked, not path-bound (ENTITY-CORE-PROTOCOL.md §1.7), so the bare path-binding check above does not reach them; without the closure, `CONTENT_GET(H)` 404s on interior trie nodes and the hash-chain walk from `root_hash` cannot complete — the `signed_pointer` machinery is non-functional in its premised security model. Mechanism is impl choice (precompute closure at publish time and stamp into the served-set, or compute lazily via a `trie_reachable_from(root_hash, H)` check); the contract is "MUST resolve." A publisher who serves `published-set` WITHOUT advertising `signed_pointer` (content-only mirror, no signed-root walk) retains the path-bound-only shape — unchanged. `whole-store` trivially covers this case.
       - **Evaluation timing — the closure tracks the current signed root, it is not a startup snapshot `[MUST; ruling 2026-08-07, from `entity-core-go`'s first full-coverage cross-impl run]`.** The served closure is the closure of **`published-root.root_hash` as it stands now**. When the publisher republishes the signed root, the served set is the **new** root's closure, and entities bound since the previous publish become servable **at that republish**. Two readings were live across the cohort — *recompute-on-root-change* vs *evaluate-once-per-publish/startup* — and **recompute-on-root-change is the ruling**. The spec already forces it and the proof is one line up: `whole-store` is stated to "trivially cover this case," and `whole-store` serves any *stored* hash **including one stored after startup** — which a startup-frozen closure would not. A live serving peer whose served set could never grow without a restart would also contradict §6.5.6's own premise (a *live* peer collapsing the "live peer + separate CDN" story into one box). **The trigger is the root republishing, not the bare `tree:put`.** An entity written into the local trie but not yet carried into a re-signed `published-root` is outside the closure under **both** readings — so a conformance check that binds and then probes **without** an intervening republish is asserting something this rule does not grant, whichever way the ruling went. (No timing rule is needed for the non-`signed_pointer` path-bound shape: path-binding is checked per request and is live by construction.)
@@ -2054,7 +2070,7 @@ See ENTITY-CORE-PROTOCOL.md §6.8 for the general write authorization model.
 ### 12.1 MUST Implement
 
 - Handler at `system/network` with `maintain-peer`, `release-peer`, `status`, `close` operations (§3, §4)
-- Keepalive ping/pong exchange (§5)
+- Keepalive ping/pong exchange (§5) — **run at both ends of every pooled connection, whichever side dialed (§5.0)**
 - **`suspect → disconnected` escalation survives connection eviction (§5.4a)** — the escalation is owed by the failure episode, not the connection; it fires whether the episode opened at an idle keepalive miss or at the Amendment 12 §A1 transport seam, and carries the episode's originating `reason`. Both halves are vectored (`NET-LIVENESS-ESCALATE-AFTER-EVICTION-1` + `NET-LIVENESS-NO-ESCALATION-WITHOUT-EPISODE-1`); the negative half is not optional, because escalating on *any* unbound peer rather than any `suspect` peer satisfies the positive vector and breaks the §A1 seam scope. **The negative half is wire-driven where an evict-without-demote path is installed and in-process with a declared exclusion otherwise — see §5.4a**; what is never acceptable is reporting an in-process result as a cross-impl vector pass.
 - Peer status tracking via `system/peer/status/*` entities (v7.9 §3.13)
 - Connection state tracking via `system/connection/*` entities (v7.9 §3.13)
@@ -2216,6 +2232,9 @@ Browser peers (running in WASM environments) differ from native peers in several
 ---
 
 ## Document History
+
+> **1.11 — both ends of a connection run the keepalive loop (§5.0, §5.4, §4.1 step 5, §12.1).** The loop was started only by `maintain-peer`, which is the side that dialed, while §7.4 assumed the accepting side detects loss through it. On a WebRTC link the dialer is whichever end took the signaling initiator role, so one end of every link was blind at idle, chosen per connection. §5.0 makes the loop a property of every pooled connection; an answered inbound ping is activity, so the end that did not dial sends nothing while the other end is alive.
+>
 
 > **Amendment 12 — partial fold: the §A1/§5.4 join (new §5.4a; §5.4 pseudocode corrected; §12.1 bullet; two new vectors) `[2026-08-12]`.** Amendment 12 remains **ratified but not folded** as a whole; this folds the one part a cohort implementation proved was load-bearing, ahead of the rest. `entity-core-go` found that the §A1 transport-error eviction **destroyed the keepalive loop that owes the §5.4 `suspect → disconnected` escalation, at the moment it became owed** — so the peer stayed `suspect` forever, §4.1 reconnect never fired, and the §A3 consumer latency contract was silently unmet on every transport-error-first path (the *common* path — a transport error is how a dead peer is usually noticed first). **Root cause is a fold gap made worse by this spec's own pseudocode:** §A1 lives only in the proposal, §5.4 lives here, nothing owned the composition — and §5.4's reference pseudocode put the escalation *inside* the ping loop, so the defect was a faithful implementation of what this section said. **The pseudocode is corrected, not merely annotated** (the §8.3 containment lesson: when pseudocode and prose disagree, implementations follow the pseudocode). §5.4a states the join as a MUST, pins the `suspect`-guard scope so §10.2 fallback and RELAY terminal-hop evictions still MUST NOT demote, orders the grace `sleep` before the status read, and **rules `reason` preservation** — the escalation carries the episode's *originating* reason (`transport-error` on the seam path, `keepalive-miss` on the idle path), because re-stamping asserts pings that were never sent and destroys the only signal distinguishing the path that was broken. Both halves vectored; the negative half is required, since escalating on any *unbound* peer rather than any *`suspect`* peer passes the positive vector and breaks the §A1 seam scope. **Second gap of this exact shape in two cycles** (after the §5.5a granter frame): a reachable state all impls agree on by construction that **no vector visits**, so conformance-green said nothing about it — found by an implementation, not by prose review, both times. *(Observed: `entity-core-go`, source-read at `b55101f`, 2026-08-12.)*
 >

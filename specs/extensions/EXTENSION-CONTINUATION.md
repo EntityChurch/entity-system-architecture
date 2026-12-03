@@ -1,6 +1,6 @@
 # Continuation Extension — Normative Specification
 
-**Version**: 1.25
+**Version**: 1.26
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.33+)
 
@@ -1009,7 +1009,7 @@ execute_dispatch(continuation, raw_result):
   ; Revocation is handled automatically by dispatch-layer verify_request
   ; (ENTITY-CORE-PROTOCOL.md §5.2 step 4, per V3 C2): if the stored
   ; dispatch_capability has been revoked since the continuation was created,
-  ; the dispatched EXECUTE fails with permission_denied, and the error flows
+  ; the dispatched EXECUTE is refused under §5.2a, and the error flows
   ; back through the continuation's error handling path (§17 — error
   ; continuation). No continuation-specific revocation check is needed.
   if continuation.data.dispatch_capability == null:
@@ -1113,10 +1113,11 @@ the wrong value.
 - **Level 1 — the dispatch gate.** Decided on the executing handler's grant, never on a propagated
   caller capability (ENTITY-CORE-PROTOCOL.md §6.8, "Propagated caller capability is not a dispatch
   gate").
-- **Level 2 — the handler's own path check** (`check_path_permission`, ENTITY-CORE-PROTOCOL.md §6.3;
-  sole enforcement when `resource` is absent). It consults the caller capability **of the chain the
-  handler is executing in**. For a continuation advance that is the `dispatch_capability` set at Step 5,
-  because the advance **is a new chain root**: the continuation was armed at install with a stated
+- **Level 2 — the target handler's path check** — `check_caller_path` (ENTITY-CORE-PROTOCOL.md §6.3;
+  sole enforcement when `resource` is absent), with the advance's `dispatch_capability` as the principal
+  capability — a standing capability the arming principal stated — and the target handler's serve bound
+  as the ceiling. The principal capability is the one **of the chain the handler is executing in**: the
+  `dispatch_capability` set at Step 5, because the advance **is a new chain root**: the continuation was armed at install with a stated
   authority, and the delivery that woke it is a trigger, not a caller.
 - **An implementation MUST NOT let the advance's onward dispatch run under the authority of the delivery
   that triggered it `[MUST]`.** That is the confused-deputy escalation ENTITY-CORE-PROTOCOL.md §6.8
