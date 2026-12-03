@@ -1,6 +1,6 @@
 # Inbox Extension — Normative Specification
 
-**Version**: 5.15
+**Version**: 5.16
 
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+)
@@ -314,7 +314,7 @@ Crash at any point leaves consistent state:
 2. `now ≥ expires_at + S` (ENTITY-CORE-PROTOCOL.md §5.5's `now` and `S`, 0.8.3.26) → **403 `request_expired`**: this `expires_at` is the author's deadline (§2.4), the fact ENTITY-CORE-PROTOCOL.md §3.2 gives that code, and never a capability's lifetime (v5.13). `expires_at` later than now plus the inbox's declared `carried_horizon_ms` → **400 `invalid_request`**.
 3. The carried entity's content hash already in the admission record → **409 `duplicate_request_id`**.
 4. Write the record, `system/inbox/admitted/{hex(hash)}`, kept until `expires_at + S`.
-5. Dispatch the EXECUTE as its author's, verified as the core verifies a carried request: every step of ENTITY-CORE-PROTOCOL.md §5.2's `verify_request` order, its own `expires_at` and, if it carries `once`, ENTITY-CORE-PROTOCOL.md §4.2b's at-most-once step included (v5.11). It runs under its own `capability` and never under the depositor's (ENTITY-CORE-PROTOCOL.md §4.2a). Its response is delivered by the EXECUTE's `deliver_to`, never on the depositor's session, **and a refusal is a response `[MUST]`** (v5.13): a step of `verify_request` that refuses the EXECUTE is delivered once, as a `system/inbox/delivery` whose `status` is the refusal's and whose `result` is its `system/protocol/error` (ENTITY-CORE-PROTOCOL.md §4.2a *The response to a carried request*: the author receives it *"by `deliver_to`"*). Steps 1–4 answer the depositor and deliver nothing; they run before the EXECUTE is authenticated as its author's, so nothing they refuse can choose where a delivery goes.
+5. Dispatch the EXECUTE as its author's, verified as the core verifies a carried request: every step of ENTITY-CORE-PROTOCOL.md §5.2's `verify_request` order, its own `expires_at` included (v5.11). It runs under its own `capability` and never under the depositor's (ENTITY-CORE-PROTOCOL.md §4.2a). Its response is delivered by the EXECUTE's `deliver_to`, never on the depositor's session, **and a refusal is a response `[MUST]`** (v5.13): a step of `verify_request` that refuses the EXECUTE is delivered once, as a `system/inbox/delivery` whose `status` is the refusal's and whose `result` is its `system/protocol/error` (ENTITY-CORE-PROTOCOL.md §4.2a *The response to a carried request*: the author receives it *"by `deliver_to`"*). Steps 1–4 answer the depositor and deliver nothing; they run before the EXECUTE is authenticated as its author's, so nothing they refuse can choose where a delivery goes.
 
 **`carried_horizon_ms`** is declared in the inbox-relay declaration (`EXTENSION-RELAY.md` §3.5). It bounds how long a record is kept, and with the depositor's grant, how many exist.
 

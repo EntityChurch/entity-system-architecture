@@ -43,7 +43,7 @@ a `pull` carries a merge rule for that call).
 **Terms:** file record — the `app/files/file` entity bound at a file's path (F-2)
 **Terms:** kept copy — the second file a `keep-both` merge binds beside the first (F-13); the landed text names the binding, not the file
 **Terms:** attachment, attachments — a binding that hangs off a folder: a mount, a share, an app slot, versions, a publication (F-7)
-**Terms:** app slot — what `APP-CONVENTION-APPLICATION` §6.2 calls a mount slot: a standing grant over one folder, named by the app (F-7)
+**Terms:** app slot — what `APP-CONVENTION-APPLICATION` §6.2 calls an app slot: a standing grant over one folder, named by the app (F-7)
 **Terms:** folder, folders — `files/{id}/` with its folder record; the hub (F-1)
 **Terms:** folder prefix — the tree prefix `files/{id}/`, to which every attachment is bound (F-7)
 **Terms:** mounted — a folder with one or more mounts; a mounted file is a file under one (F-7)
@@ -588,7 +588,7 @@ some other way than its row builds a second answer, and two hosts that each did 
 | **file** | a file record at a path in a folder | a disk file (that is the bridge's), and not an app's projection of a file (`{slot}:/path` and a version) |
 | **folder** | `files/{id}/`, with its label | a root mapping, a directory on a disk, or a *place* in a window |
 | **directory** | a path inside a folder that has paths below it, or an empty-directory record | a folder: nothing attaches to a directory by identity |
-| **mount** | a folder bound to a host directory | an **app slot**. ⚠ `APP-CONVENTION-APPLICATION`'s key `mounts` declares app slots; in this glossary *mount* unqualified is always the disk binding, never a descriptor a compute host loads |
+| **mount** | a folder bound to a host directory | an **app slot**. ⚠ `APP-CONVENTION-APPLICATION`'s key `slots` declares app slots; in this glossary *mount* unqualified is always the disk binding, never a descriptor a compute host loads |
 | **this device** | the disk of the machine in front of the person | the person's files that happen to be stored on this machine. A surface that says *this device* for a place in the tree tells the person their files are on a disk they can take away |
 | **device** | a person's word for one of their own peers (*my laptop*) | a host's facts about the machine it runs on |
 | **workspace** | an app's own storage, outside the entity system (`APP-CONVENTION-APPLICATION` R17) | anything under `files/`. **Never a word for a folder** |
@@ -640,8 +640,15 @@ is pulled into the receiver's.
 ### 5.2 `APP-CONVENTION-APPLICATION` (its DRAFT 5)
 
 §6.2 and §6.4 say that the folder a slot is bound to is a folder of this convention, and that the grant's `resources` is
-its prefix. **The manifest key `mounts` stands**: it is wire surface that hosts and publishers are adopting, and §3 of
-this document names the noun it declares.
+its prefix. **The manifest key is `slots`** (`APP-CONVENTION-APPLICATION` Amendment 5), which agrees with the noun §3 of
+this document names.
+
+> **Withdrawn, and the withdrawal is the lesson.** This section read *"the manifest key `mounts` stands: it is wire
+> surface that hosts and publishers are adopting."* **Measured 2026-11-28: zero declarers, in both the publishing seat
+> and the host that built the request surface.** The sentence was a build-state claim, it was plausible, nothing
+> contradicted it — and it was the only argument for keeping a key that three separate passages had to disclaim. A
+> build-state claim inside a normative document is re-read as a rule and outlives its truth; this one nearly bought a
+> permanent name.
 
 ### 5.3 `GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.2a
 

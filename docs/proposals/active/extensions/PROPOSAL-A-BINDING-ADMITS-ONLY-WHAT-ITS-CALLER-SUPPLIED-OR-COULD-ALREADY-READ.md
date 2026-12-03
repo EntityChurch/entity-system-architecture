@@ -6,7 +6,7 @@ admitted only when the principal supplied it in the operation or may already rea
 exactly as a hash not held. The rule is the core's (`ENTITY-CORE-PROTOCOL` §6.2, by
 `PROPOSAL-POST-0.8.3.33-L-A-HASH-THE-CALLER-NAMES-IS-AUTHORITY-TO-NOTHING`). This document lists its instances, about
 thirty sites in nine documents, and gives each one's change.
-**Status:** ⚠ **PARTIALLY FOLDED 2026-11-25 (§17)** — two instances landed with the core rule (`ENTITY-CORE-PROTOCOL` 0.8.3.35): `EXTENSION-REVISION` 3.17 §9.2 (§15.3's gate and per-path answers) and `EXTENSION-COMPUTE` 3.39 §4.2 (§15.4). Every other row stays here, and the document is not complete. DRAFT 3, **Amendment 4 — 2026-11-23 (§16): the LOCAL-FILES reverse write is a hole by §15.5's rule and closes before the tag**; one refusal code named; *readable* on a handler's own access. Amendment 3 — 2026-11-22 (§15). **Amendment 2 — 2026-11-21 (§14)**: two of Amendment 1's rows corrected (a disclosure level that named a nonexistent operation; a staging site that named an undeclared field), eleven rows from three builds, and the wildcard check-set rule. DRAFT 3, Amendment 1 — 2026-11-20 (§12, §13): **the first pass.** §12 names the rows that build and fold now with the core
+**Status:** ⚠ **PARTIALLY FOLDED 2026-11-25 (§17)** — two instances landed with the core rule (`ENTITY-CORE-PROTOCOL` 0.8.3.35): `EXTENSION-REVISION` 3.17 §9.2 (§15.3's gate and per-path answers) and `EXTENSION-COMPUTE` 3.39 §4.2 (§15.4). Every other row stays here, and the document is not complete. **Amendment 5 — 2026-11-30 (§18): a liveness check that could not complete is not a verdict; it withholds and ends nothing.** DRAFT 3, **Amendment 4 — 2026-11-23 (§16): the LOCAL-FILES reverse write is a hole by §15.5's rule and closes before the tag**; one refusal code named; *readable* on a handler's own access. Amendment 3 — 2026-11-22 (§15). **Amendment 2 — 2026-11-21 (§14)**: two of Amendment 1's rows corrected (a disclosure level that named a nonexistent operation; a staging site that named an undeclared field), eleven rows from three builds, and the wildcard check-set rule. DRAFT 3, Amendment 1 — 2026-11-20 (§12, §13): **the first pass.** §12 names the rows that build and fold now with the core
 half, rules the review's eight questions, and adds seven rows. The rest of the class moves to
 `PROPOSAL-EVERY-OTHER-OPERATION-THAT-TAKES-A-HASH-IS-AN-INSTANCE-OF-THE-SAME-RULE` (a placeholder). DRAFT 2, Amendment 1 — 2026-11-19 (§11). **DRAFT 2 replaced DRAFT 1 in full.** DRAFT 1 put the rule at the binding, and it failed its
 independent review the same day (§9 keeps that review). DRAFT 2 states the rule once, at the dereference and in the
@@ -668,3 +668,66 @@ the third. **No check in the frozen set drives any of them**, so a clean score o
 | supplied arms in version admission and `fetch-diff` `base` | two kernels add a supplied or carried arm | *supplied* admits by the core rule; the rows did not name it. Spec gap in the rows, closed by reading §6.8's *Supplied* |
 | delivery-liveness reasons | two kernels emit more reasons than the row's two | the `lost` marker's reason is `result.data.code`; extra codes are the codes. Not a divergence |
 | an own-behalf access (§16.4) | narrower at one, wider at one | the wider reading is §6.8 row 3, a peer-root act, which is unchecked. The narrower refuses. Both conformant to the landed text; a row is owed |
+
+### §17.5 The third kernel's delivery liveness, measured from an application (2026-11-28)
+
+§17.2 lists SUBSCRIPTION delivery liveness as *built at two*. The third kernel was measured missing it by an
+application host, not by a check. A peer takes back a folder share and revokes the reader's tokens. The reader's own
+`tree:get` of the folder then answers `403`, and the peer still delivers the reader's head subscription on the next
+edit. The kernel's delivery path checks the deliver token's expiry and nothing about the stored subscriber capability.
+A second host measured the other kernel, whose subscription survives the revoke, is never delivered on again, and is
+terminated at the next event, binding §4.7's `lost` marker. That is §13.1's row and §14.1's *liveness end* exactly.
+
+**Triage: an implementation hole against this row, not a gap in the text.** The text that answers it is here and not
+yet in `EXTENSION-SUBSCRIPTION` §5.4, so a reader of the landed extension who looks for a termination trigger finds
+none. That is the cost of a partial fold, and it is why §5.4's row is the first SUBSCRIPTION site to fold. With
+`include_payload` the hole discloses content, not only when and where a change happened, so it is the same class as
+§17.3's rows.
+
+**A precondition worth stating to every host:** the check can fire only if the withdrawal revokes the token
+(`APP-CONVENTION-SHARE` §3.1 Amendment 1, both steps). A host whose take-back only rewrites a policy row sees every
+kernel keep delivering, and would attribute it to the kernel.
+
+## §18 Amendment 5 to DRAFT 3 (2026-11-30): a liveness check that could not complete is not a verdict
+
+**The question.** §13.1's *SUBSCRIPTION, delivery* row ends a subscription when its stored capability *"is not"* live,
+and §14.1's *liveness end* binds `lost` with *"the code the failed check answers"*. Both name a verdict. Neither says
+what happens when the check cannot be completed, because a store read it needs fails. Two implementations withhold the
+notification and keep the subscription; a third ends it.
+
+**The rule `[MUST]`.** **Only a verdict ends a subscription.** The verdicts are the ones §14.1 names: the capability is
+revoked, or expired, or its record is not held. A check that could not be completed, because a read it needs failed, is
+not a verdict. The engine **withholds that notification**, payload included, **binds §4.7's `lost` marker with `{reason}`
+`storage_error`**, and **does not end the subscription**; the next delivery checks again. The same holds at load
+(§14.1's *re-decided* row): a record whose check could not be completed is not armed and is not destroyed.
+
+**Why.**
+1. **Withholding is the property.** §13.1 exists so that a reader who is no longer entitled receives no hash and no body.
+   A withheld notification discloses nothing, so ending the subscription adds no protection on a failed read.
+2. **An end is justified by what the check says about the capability.** Revoked, expired and *record not held* are
+   answers about the capability. A failed read is not an answer about anything, and the next read may succeed. Ending
+   on it destroys a subscription whose capability may be fully live, and the subscriber must notice and re-subscribe
+   before any later change reaches it.
+3. **The core already draws this line.** `ENTITY-CORE-PROTOCOL` §5.1: *"A store failure reading a marker fails the
+   operation with `500 storage_error`; it is never read as a marker that is absent."* Reading a failure as a refusal is
+   the same move in the other direction: one predicate would answer two ways depending on who called it.
+4. **The gap is still visible.** One `lost` marker per withheld event is the record of what was not delivered, and the
+   subscriber reconciles by reading, as §5.5 says. A fault that persists produces one marker per event, which is that
+   record.
+
+**Homes, by subject:** §13.1's delivery row, §14.1's *liveness end* row and §14.1's load row. All three fold together:
+the delivery and end rows into `EXTENSION-SUBSCRIPTION` §4.7 and §5.4, the load sentence with the load row. **No new vocabulary:** `storage_error` is the core's code, and
+§4.7's marker already takes a code as its reason.
+
+**The check this moves.** It cannot be driven across implementations, since no check set can make a peer's store fail
+on demand. Each implementation keeps its own row: the capability's body made unreadable, a write delivers nothing and
+binds `lost` with `storage_error`, the subscription record stays, and once the store reads again the next write is
+delivered. **Mutation-red** against an engine that ends the subscription on the failed read.
+
+**The seven questions.** (1) Added: one sentence, deciding an input the rows leave open. (2) Remove it, and two
+conformant engines answer one fault two ways: one subscriber keeps receiving changes after the fault clears and the
+other has lost them. (3) Derived from §5.1's store-failure rule and §4.7's marker; no new mechanism, field or code.
+(4) The divergence was read from three implementations' own reports. (5) Ledger: +1 normative sentence, applied at
+three rows. (6) Reduction: §5.1 already governs marker reads; this extends it to the engine's own decision about the
+subscription. Searched: `EXTENSION-SUBSCRIPTION`, this proposal's §13–§17, and core §5.1. (7) Band A: an
+authorization-adjacent lifecycle rule; disclosure is unchanged.

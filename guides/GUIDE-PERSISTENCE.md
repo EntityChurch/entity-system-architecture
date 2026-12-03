@@ -130,9 +130,9 @@ The dispatch-index row is the callout: **register your handlers in your startup 
 
 ### 4a. What a restart does to authority
 
-Most state is **positive**: a policy entry, a stored grant, an issuance record. Losing it narrows what the peer honors. Two things are **stored negatives**, whose presence refuses: revocation markers (ENTITY-CORE-PROTOCOL.md §5.1) and `once` records (core §4.2b). Losing one of those would widen what the peer honors, and the core rules that losing state never widens it (core §1.12 P-12).
+Most state is **positive**: a policy entry, a stored grant, an issuance record. Losing it narrows what the peer honors. The core has one **stored negative**, whose presence refuses: revocation markers (ENTITY-CORE-PROTOCOL.md §5.1). A peer that installs `EXTENSION-ONCE` holds a second, its records (EXTENSION-ONCE §4.2). Losing either would widen what the peer honors, and the core rules that losing state never widens it (core §1.12 P-12).
 
-The rule that keeps that true is ENTITY-CORE-PROTOCOL.md §5.1 *Across a restart, one of two*: **either every revocation marker the peer wrote survives the restart, or none of the authority a marker can end does** — no issuance record, and no stored entry carrying `minted_under` (core §6.2). It works because a peer honors a root it signed only while it holds that root's issuance record at `system/capability/issued/{hex(h)}` (core §5.1, §5.5). A peer with no records honors nothing it issued before, so a lost marker has nothing left to protect. `once` has the same shape (core §4.2b item 5): every admitted record survives, or the peer waits out the quiet period.
+The rule that keeps that true is ENTITY-CORE-PROTOCOL.md §5.1 *Across a restart, one of two*: **either every revocation marker the peer wrote survives the restart, or none of the authority a marker can end does** — no issuance record, and no stored entry carrying `minted_under` (core §6.2). It works because a peer honors a root it signed only while it holds that root's issuance record at `system/capability/issued/{hex(h)}` (core §5.1, §5.5). A peer with no records honors nothing it issued before, so a lost marker has nothing left to protect. `EXTENSION-ONCE`'s records have the same shape, at a peer that installs it (EXTENSION-ONCE §4.5): every admitted record survives, or the peer waits out the quiet period.
 
 How each kind of store reads it:
 
@@ -149,7 +149,7 @@ How each kind of store reads it:
 
 1. **Show what was written after the restored point.** The peer may take the first branch only if it can show that no marker it wrote was lost: that it wrote none after the restored point, or that every one it wrote then is in the restored state. That evidence has to come from somewhere the snapshot does not hold — a marker-write log kept on another medium, for example. A snapshot cannot vouch for what happened after it.
 2. **Otherwise take the second branch** as above: no issuance records, no stored `minted_under` entries, markers kept, configured authority issued again, holders re-establish.
-3. **`once` the same way** (core §4.2b item 5): unless every record it admitted survived, refuse `once` requests through the quiet period.
+3. **`EXTENSION-ONCE`'s records the same way** (EXTENSION-ONCE §4.5), at a peer that installs it: unless every record it admitted survived, refuse `execute` through the quiet period.
 
 Whether a deployment offers restore at all is its own choice. What a restored peer may keep is not.
 

@@ -1,6 +1,6 @@
 # PROPOSAL — `APP-CONVENTION-APPLICATION`: the app wrapper — release, catalog, datasets, requests, and the adoption record
 
-**Status:** DRAFT 7 — 2026-11-10, **amendment 1 2026-11-13** (`tags`, `derivation`, a file set dedups code), **amendment 2 2026-11-20** (*the same app* is the same code and the same ask; holding is not claiming; a release hash shown for comparison is 64 bits), **amendment 4 2026-11-27** (a release's closure is named, and *installed* means adopted and holding it). **A prototype specification: build against it, and it is refined by
+**Status:** DRAFT 7 — 2026-11-10, **amendment 1 2026-11-13** (`tags`, `derivation`, a file set dedups code), **amendment 2 2026-11-20** (*the same app* is the same code and the same ask; holding is not claiming; a release hash shown for comparison is 64 bits), **amendment 4 2026-11-27** (a release's closure is named, and *installed* means adopted and holding it), **amendment 5 2026-11-28** (the request key is `slots`, the term is *app slot*, and an app slot is not a mount). **A prototype specification: build against it, and it is refined by
 amendment as hosts and app publishers build.** It folds once two independent hosts exchange apps
 through it. *DRAFT 4 is DRAFT 3 after both hosts built it and the deployed suite's publisher read it cold:
 a `web-document` payload may be more than one file, so code a release ships is never assembled at run
@@ -27,7 +27,7 @@ this proposal answers its §5.1 — *one shared wrapper, per-payload documents*)
 
 **Depends on:** `APP-CONVENTION-REFERENCE` §2.1 (the `pinned-ref` / `live-ref` atom, `content-hash`,
 `peer-id`) · `EXTENSION-CONTENT` §6.4 (namespace-scoped content reads) · `EXTENSION-TREE` ·
-`DOMAIN-LOCAL-FILES` §2.1–§2.3 and §7.1 (the file record and the grant a mount is) ·
+`DOMAIN-LOCAL-FILES` §2.1–§2.3 and §7.1 (the file record, and the grant an app slot binds to) ·
 `PROPOSAL-APP-CONVENTION-FILES` (the folder a slot or a picked folder is, and where a fork's source lands) · `SYSTEM-DATA-EXCHANGE`
 §2 (republication and its evidence) · `GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.1b (the namespace it
 declares). **No core change, no extension change.** The `DOMAIN-LOCAL-FILES` items an app-facing file
@@ -51,7 +51,7 @@ is an ordinary entity or content blob, so apps move by the machinery peers alrea
 
 **What it pins:** five entity types (§2, §5.2), one published tree namespace and one content namespace per
 publisher (§3), eighteen rules (§4), the payload kinds and the `requires` vocabulary (§5), and the
-request vocabulary — files, workspace, mount slots, a picked folder, what an app opens, and reach (§6–§7).
+request vocabulary — files, workspace, app slots, a picked folder, what an app opens, and reach (§6–§7).
 
 **What it deliberately does not pin:** any UI (launcher, manager, consent, update prompt); the message
 contract between a running app and its host (each payload kind's own document, §5); payload formats; how
@@ -63,7 +63,7 @@ choice expressible and attributable, and prefers none.
 | layer | what | where |
 |---|---|---|
 | what an app **is** and how it moves | release, catalog, adoption | here — the same for every payload kind |
-| what an app **asks for** | files, workspace, mount slots, a picked folder, opens, reach, `requires` | here — the same for every payload kind |
+| what an app **asks for** | files, workspace, app slots, a picked folder, opens, reach, `requires` | here — the same for every payload kind |
 | how each kind is **wired** to what it was granted | messages over a channel; ports; real grants; a process and an IPC channel | each payload kind's document (§5) |
 | how the host **stores** things | the tree, a browser store, a real disk through `DOMAIN-LOCAL-FILES` | the host's. **An app never sees it** |
 
@@ -79,8 +79,8 @@ choice expressible and attributable, and prefers none.
 | **payload** | the opaque thing a host runs |
 | **payload kind** | what sort of payload, and so what sort of host can run it (§5) |
 | **dataset** | a named set of keyed data blobs an app reads, described by a dataset index |
-| **request** | something an app asks the person to grant: files, workspace, a mount slot, a picked folder, what it opens, or reach (§6, §7) |
-| **mount slot** | a named place an app requests — *music, read-only* — that the person fills with a folder of theirs (§6.2) |
+| **request** | something an app asks the person to grant: files, workspace, a app slot, a picked folder, what it opens, or reach (§6, §7) |
+| **app slot** | a named place an app requests — *music, read-only* — that the person fills with a folder of theirs (§6.2) |
 | **picked folder** | a folder the person chooses while the app runs, for that use unless the pick is kept (§6.4) |
 | **kept pick** | a file or folder the person picked that stays granted across runs, because the release declared `keep_picks` and the person accepted (§6.4) |
 | **opens entry** | a kind of file an app can open — by media type, extension or both — and whether it can write the file back (§6.3) |
@@ -96,7 +96,7 @@ choice expressible and attributable, and prefers none.
 **Terms:** catalog entry — one app's row in a publisher's catalog, naming its current release (§2.4)
 **Terms:** private state — what a host keeps for one app on the person's behalf: saves, workspace, adoption, grants (R12)
 **Term:** script source, run-time — a source expression in a frame policy's `script-src` (CSP's own term); *run-time* code is code a payload assembles while running, as opposed to code the release contains (§5.1)
-**Terms:** mount slot — a named place an app requests, filled by the person with a folder of theirs (§6.2)
+**Terms:** app slot — a named place an app requests, filled by the person with a folder of theirs (§6.2)
 **Terms:** opens entry — a kind of file an app opens, by media type or extension, with a read or write mode (§6.3)
 **Terms:** picked folder — a folder the person chooses while an app runs, for one use unless kept (§6.4)
 **Terms:** picker — the host's own window in which the person chooses a file, a folder or a destination; never the app's (§6.1, §6.4)
@@ -112,7 +112,7 @@ choice expressible and attributable, and prefers none.
 **Terms:** publishers apps — two publishers' apps, as in R1; plain usage
 **Terms:** app saves, publisher error — an app's saves, its private state keyed by R12 (R18); a defect in what a publisher published, which a reader reports against that publisher and that entry only (R9, §2.4)
 **Terms:** workspace — an app's own bulk storage outside the entity system, never synced or published (§6.1, R17)
-**Terms:** mount slots — plural of mount slot (§6.2)
+**Terms:** app slots — plural of app slot (§6.2)
 **Terms:** reach kind — one of `connect`, `media`, `image`, `links`: the mechanism a request uses (§7)
 **Terms:** live road, static road — the two ways a reader reaches a publisher's bytes: a peer answering under grants, or a static publication anyone can read (§3, R16)
 **Terms:** road — a way a reader reaches bytes; the live road and the static road (§3)
@@ -130,7 +130,8 @@ choice expressible and attributable, and prefers none.
 **manifest** (the blob manifest and a wire constant), **bundle** (a site's closure-complete artifact),
 **import** (the `imports/` staging domain and a compute program's capability imports), **envelope** (the
 core frame envelope), **mount** as a noun for the grant itself (`DOMAIN-LOCAL-FILES` mounts a root; a slot
-is what an app asks for).*
+is what an app asks for — **and as of Amendment 5 the request key is `slots`, so the avoided word is no
+longer the key's own name**).*
 
 ---
 
@@ -400,19 +401,19 @@ would exceed a frame is split into pages chained by `next`.**
 | **R2** | A release is immutable. **[MUST NOT]** A publisher binds different bytes at an existing `releases/{id}/{release-hex}` path. **[MUST NOT]** Removing an app from the catalog unbinds its release paths. | an adoption record pins a hash, and a person who pinned a release must still be able to fetch it |
 | **R3** | **[MUST]** The payload is a `content-hash`, never inline bytes. **[MUST]** A reader holding a release treats it as authoritative over a catalog entry's display copies. | an inline payload exceeds a frame and defeats dedup; a display copy that won would let a catalog show one app and ship another |
 | **R4** | **[MUST NOT]** A host rejects a release because its `payload_kind` is unknown or not runnable there; it **[MUST NOT]** run it either, and it **[MAY]** hold, show and serve it. **[MUST NOT]** A host runs a release with a `requires` entry it does not understand or will not meet. | a host that cannot run a kind is still a full participant in distribution; `requires` is a restriction and fails closed (core §2.10) |
-| **R5** | **Nothing is ambient.** **[MUST NOT]** A host provides files, workspace, a mount, a picked folder, an opens entry, reach, or a `requires` capability that the release did not declare — and, for everything in `requests`, that the person did not grant. **Two exceptions, both narrower than any grant:** reads of the app's own datasets and of its own payload files (implied by declaring them, §5.2), and a single file the person chooses for a single use — picked from inside the app, or opened with it from outside (§6). **Keeping a pick past its use is not this exception**: it is the `keep_picks` request (§6.4). | the only safe default. A capability given to every app because nothing could declare it is the failure the field exists to end |
+| **R5** | **Nothing is ambient.** **[MUST NOT]** A host provides files, workspace, an app slot, a picked folder, an opens entry, reach, or a `requires` capability that the release did not declare — and, for everything in `requests`, that the person did not grant. **Two exceptions, both narrower than any grant:** reads of the app's own datasets and of its own payload files (implied by declaring them, §5.2), and a single file the person chooses for a single use — picked from inside the app, or opened with it from outside (§6). **Keeping a pick past its use is not this exception**: it is the `keep_picks` request (§6.4). | the only safe default. A capability given to every app because nothing could declare it is the failure the field exists to end |
 | **R6** | **[MUST]** Anything a release requests that the adoption record's `granted` does not cover is asked before it is provided. A grant is never widened by an update. | an update is the classic route to widening an app's authority unseen |
 | **R7** | **[MUST NOT]** A host lists or binds an app it holds under its **own** `app/application/` namespace, or binds its blobs in its own published content namespace, as a side effect of fetching, caching, previewing or adopting it. Republishing is an explicit act; a republished release is byte-identical and carries its publisher's signature (R13). **Whether a holder answers other peers' reads of the publisher's paths from its cache is its grant posture**, not this convention's. A host **[SHOULD]** make that posture visible to the person. | without it every reader becomes a silent distributor under its own name; the cache itself is governed by grants, like all cached data |
-| **R8** | **The person's files are not part of the app.** Anything an app saved to the person's files, handed to the person, or wrote through an opens entry, a mount or a picked folder belongs to the person. **[MUST NOT]** Removing an adoption removes any of it, or is presented as removing it. An app's saves and workspace are its private state, and **[MUST NOT]** a host removes them as an unannounced side effect of removing the adoption. | the publisher's bytes can be fetched again; the person's cannot. And an app's own state is not the person's files — the line is drawn by the act of saving to them (R17) |
+| **R8** | **The person's files are not part of the app.** Anything an app saved to the person's files, handed to the person, or wrote through an opens entry, an app slot or a picked folder belongs to the person. **[MUST NOT]** Removing an adoption removes any of it, or is presented as removing it. An app's saves and workspace are its private state, and **[MUST NOT]** a host removes them as an unannounced side effect of removing the adoption. | the publisher's bytes can be fetched again; the person's cannot. And an app's own state is not the person's files — the line is drawn by the act of saving to them (R17) |
 | **R9** | A dataset with `supplier: "publisher"` **[MUST]** carry `index`; any other supplier **[MUST NOT]**. **[MUST]** A reader refuses a release that breaks either half, as a publisher error. A non-publisher dataset that is missing when it is used is not an error. | the supplier field is what keeps *who published this data* answerable |
 | **R10** | **[MUST]** A host treats the payload as opaque beyond what its payload kind's document defines. | the host is blind to the payload |
 | **R11** | Withdrawing an app from a catalog is **unlisting**, never erasure (`APP-CONVENTION-FEED` §7.5). Holders keep what they pinned, and R2 keeps it fetchable. | a published claim set is monotone |
-| **R12** | **[MUST]** Wherever a host keys per-app private state (saves, workspace, adoption, grants — including a mount's folder binding and every kept pick), the key is the full identity `{publisher, id}`, never `id` alone, **and never anything that can change while the app stays the same app** — a release hash, a version, or a host's grouping of apps (§2.4). **The key segment is `{id}-{h}`, where `h` is the lowercase hex of the first 8 bytes of SHA-256 over the UTF-8 bytes of the release's `publisher` field** — the canonical Base58 peer-id text, exactly as it appears in the release (core §1.5 gives each identity one such string). **Private state a host holds that records no publisher is UNATTRIBUTED:** **[MUST NOT]** a host assigns it to a publisher by assumption, and it keeps it (R8). A host that knows the publisher as a fact — it only ever held one source — re-keys it; otherwise it **[MAY]** let the person assign it. | id-keyed private state merges two publishers' apps of the same name; two readings of the input give two keys, and a guessed publisher hands one app's saves to another |
+| **R12** | **[MUST]** Wherever a host keys per-app private state (saves, workspace, adoption, grants — including an app slot's folder binding and every kept pick), the key is the full identity `{publisher, id}`, never `id` alone, **and never anything that can change while the app stays the same app** — a release hash, a version, or a host's grouping of apps (§2.4). **The key segment is `{id}-{h}`, where `h` is the lowercase hex of the first 8 bytes of SHA-256 over the UTF-8 bytes of the release's `publisher` field** — the canonical Base58 peer-id text, exactly as it appears in the release (core §1.5 gives each identity one such string). **Private state a host holds that records no publisher is UNATTRIBUTED:** **[MUST NOT]** a host assigns it to a publisher by assumption, and it keeps it (R8). A host that knows the publisher as a fact — it only ever held one source — re-keys it; otherwise it **[MAY]** let the person assign it. | id-keyed private state merges two publishers' apps of the same name; two readings of the input give two keys, and a guessed publisher hands one app's saves to another |
 | **R13** | **[MUST]** A publisher publishes a detached signature over each listed release at `/{publisher}/system/signature/{hex}` (`SYSTEM-DATA-EXCHANGE` §2.2.1). **The signature's target is the release entity's hash** — not the publisher's published root, which is a different signature over a different thing. **[MUST]** A host verifies it before adopting a release, and before presenting any held or republished release as attributed to its publisher. A host **[MAY]** list a catalog without verifying each release. | otherwise a held or republished release cannot be presented as attributed (`SYSTEM-DATA-EXCHANGE` §2.2); verifying at listing time costs a catalog of N apps N fetches before anything renders, and adoption is where it matters |
 | **R14** | **[MUST]** A host renders an `svg` icon as an inert image: no script, no external reference, no event handler. | it is publisher-authored markup drawn in the host's own interface |
 | **R15** | `publisher_name` is the publisher's **claim** about itself, exactly as trustworthy as the rest of its catalog. **[MUST NOT]** A host presents it as verified. **[MUST]** Where two held publishers' apps would be shown with the same name, a host distinguishes them by something the publishers do not assert — the person's own name for a publisher, or **the publisher's fingerprint: R12's `h`, all 16 hex characters**. **[MUST NOT]** A host displays a shorter fingerprint, or one derived another way. ⛔ **The length is a security parameter**: the distinguisher exists against an impersonator, who can generate keys until a prefix matches, and 32 bits falls to that in hours on one machine. **At least 64 bits**, and R12's `h` is exactly 64. It is a **display value, never a key**: R12 keys state, and nothing is looked up by it. | anyone can call themselves Acme; R1 keeps two same-named apps apart in storage, and without this a launcher shows two identical tiles, one of which is an impersonation. Derived from `h`, two hosts and two devices show one string for one publisher |
 | **R16** | **A static publication has no reader to grant, so nothing reachable from one is private.** `content_namespace` names the live road's namespace. **[MUST NOT]** A reader infers confidentiality from a namespace being declared. **[MUST NOT]** A host describes anything as private while its blob is reachable from a static publication. | on the dominant road the content store is a world-readable directory keyed by hash; a privacy claim built on a namespace there is false for everyone |
-| **R17** | **Workspace is outside the entity system.** It is never content-addressed, synced or published, it has a per-app quota the person can set, and an app that exceeds it is refused with `quota` (in the payload kind's document). **[MUST NOT]** A host describes workspace as synced, backed up or shared. **The only road from workspace into the entity system is a write to the person's files** — a save, a file written back through an opens entry, a mount, a picked folder — and that write is what makes the bytes the person's (R8). | an app's scratch storage is bulk and private by nature; the person must be able to tell what follows them to another device and what does not |
+| **R17** | **Workspace is outside the entity system.** It is never content-addressed, synced or published, it has a per-app quota the person can set, and an app that exceeds it is refused with `quota` (in the payload kind's document). **[MUST NOT]** A host describes workspace as synced, backed up or shared. **The only road from workspace into the entity system is a write to the person's files** — a save, a file written back through an opens entry, an app slot, a picked folder — and that write is what makes the bytes the person's (R8). | an app's scratch storage is bulk and private by nature; the person must be able to tell what follows them to another device and what does not |
 | **R18** | **Saves move between apps only by the person's hand.** A fork, a successor under a new publisher key, or any other release with a different `{publisher, id}` is a different app (R1), and starts with no saves. **[MAY]** A host offers the person a way to copy one app's saves to another app. **[MUST NOT]** A host copies, moves or merges saves between two identities on its own — not by matching names, ids or anything a publisher asserts. A copy leaves the source's saves where they were, under the source's own key (R12). The receiving app reads a copied save as it reads any save; `saves.save_format` is how it tells whether it can, and **[MUST NOT]** a host refuses the copy because the formats differ — the app decides. **[MAY]** A host states that two releases from different publishers have the same `payload` hash, worded as **the same code, from two publishers**: it is a fact the host verifies, not a claim. **[MUST NOT]** It merges, deduplicates or hides either release because of it. **[MUST]** Beside it, it shows where their `requests`, `requires` or `datasets` differ: equal code asking for different reach is the difference that matters. It offers nothing beside it but this rule's copy, which is the person's act. | a person who forks an app, or follows it to a new publisher, should keep their progress. But a host that carried saves across on a matching name would hand them to an impersonator (R15), and only the person knows that a fork is *the same game* to them |
 
 ## §4a Realization — what each rule rests on
@@ -427,7 +428,7 @@ substrate has no part yet, and a host building it is prototyping that part.
 | R2 immutable release · R3 payload by hash | content addressing: `EXTENSION-CONTENT` `ingest` (§6.3), `get` (§6.2), namespace-scoped reads (§6.4) · core tree `put` at the release path; a static publication's signed root (`EXTENSION-TREE` §3.3a) |
 | fetching what another publisher lists | core tree `get` / `list` on the publisher's `app/application/` paths · `EXTENSION-CONTENT` `get` (§6.2, §6.4) for payload and datasets · a name to a peer: `EXTENSION-REGISTRY` `resolve` (§2.1) · hearing of an update: `EXTENSION-SUBSCRIPTION` `subscribe` on the catalog path, or polling it |
 | R4, R10 what a host runs | the host's own runtimes, matched against the payload kind (§5) and `requires` (§5.1) |
-| R5, R6 nothing ambient; asked before provided | **today** a host's grant store (`DOMAIN-LOCAL-FILES` §7.1 for a mount); **the direction** (Q17) is a core capability over the granted prefix (`ENTITY-CORE-PROTOCOL` §6.2 `request`, `delegate`, `revoke`, `configure`) held by the host for `{publisher, id}` |
+| R5, R6 nothing ambient; asked before provided | **today** a host's grant store (`DOMAIN-LOCAL-FILES` §7.1 for an app slot); **the direction** (Q17) is a core capability over the granted prefix (`ENTITY-CORE-PROTOCOL` §6.2 `request`, `delegate`, `revoke`, `configure`) held by the host for `{publisher, id}` |
 | R7 holding is not republishing | no operation: a host does not `put` under its own `app/application/` namespace as a side effect |
 | R8 the person's files are the person's | `PROPOSAL-APP-CONVENTION-FILES` F-7 (an app slot is an attachment on a folder) |
 | R11 withdrawal unlists | `APP-CONVENTION-FEED` §7.5 |
@@ -597,13 +598,13 @@ without this document.
 requests = {
   ? files:       true,                 ; §6.1 hand files to the person, and take files they pick
   ? workspace:   true,                 ; §6.1 the app's own bulk storage, outside the entity system
-  ? mounts:      [+ mount],            ; §6.2 standing folders, each named by a slot
+  ? slots:       [+ slot],            ; §6.2 standing folders, each named by a slot
   ? folder_pick: access-mode,          ; §6.4 a folder the person picks while the app runs
   ? keep_picks:  true,                 ; §6.4 a pick may stay granted across runs, if the person accepts
   ? opens:       [+ opens-entry],      ; §6.3 the kinds of file the app can open
   ? reach:       reach,                ; §7
 }                                      ; reserved key: stream (§10 Q10)
-mount       = { name: slot-name, mode: access-mode, ? suggest: tstr, ? why: tstr }
+slot        = { name: slot-name, mode: access-mode, ? suggest: tstr, ? why: tstr }
 opens-entry = { ? media: tstr, ? ext: [+ tstr], mode: access-mode }   ; at least one of media, ext
 slot-name   = tstr .regexp "[a-z0-9]+(-[a-z0-9]+)*"
 access-mode = "read" / "write"
@@ -620,10 +621,10 @@ applied to the person's files.
   never a reason to refuse the release, so a misspelled request is a request for nothing. A host or a
   minting tool **[SHOULD]** report an unknown key in `requests` where the publisher or the person will see
   it.
-- **A request a host cannot read is not provided — never narrowed to one it can.** A mount whose `mode` is a
+- **A request a host cannot read is not provided — never narrowed to one it can.** An app slot whose `mode` is a
   word the host does not know is not downgraded to `read`: that would be a grant the person was never asked
   for. The host says why the request was not provided.
-- **The unit dropped is the single entry**: one mount, one opens entry, one origin — never the whole list or
+- **The unit dropped is the single entry**: one slot, one opens entry, one origin — never the whole list or
   the whole `requests`. An opens entry with neither `media` nor `ext` is dropped as a publisher error.
 - **A release that asks for nothing omits `requests`** **[SHOULD]**, rather than carrying an empty map, so
   that re-minting a release from the same source gives the same bytes and the same hash.
@@ -648,9 +649,9 @@ applied to the person's files.
   succeeded. On a host with a disk bridge, the device row is a write into a mounted folder; in a browser it is a
   download.
 
-### 6.2 Mount slots — the app names a slot, the person picks the folder
+### 6.2 App slots — the app names a slot, the person picks the folder
 
-A mount asks for a **standing** grant over one folder of the person's files, named by the app only as a slot:
+An app slot asks for a **standing** grant over one folder of the person's files, named by the app only as a slot:
 *`music`, read*. **The app does not name a path.** The person chooses which folder fills the slot, when the
 host asks; the host records the binding as private state keyed by R12; and the app addresses files as
 `{slot}:/{relative path}`.
@@ -661,8 +662,12 @@ host asks; the host records the binding as private state keyed by R12; and the a
 - **What the grant is.** The folder is a folder of the person's files (`PROPOSAL-APP-CONVENTION-FILES` F-1), or a
   directory inside one, and the grant's `resources` is its prefix. On a host using `DOMAIN-LOCAL-FILES` the binding
   is a §7.1 `grant-entry` whose `operations` follow `mode`. Other hosts keep it their own way; the app cannot tell.
-  *The manifest key is `mounts`; the noun it declares is an **app slot**. In the files convention's glossary,
-  *mount* unqualified is a folder bound to a disk.*
+- **An app slot is not a mount, and the two are different kinds of thing.** A slot is an **authorization** —
+  a standing grant over a folder the person chose. A **mount** is an **attachment**: a folder bound to a host
+  directory, whose bytes the disk holds, read *through* the folder (`DOMAIN-LOCAL-FILES`). Filling a slot
+  binds no disk and moves no bytes, and no host could implement it as a root mapping. A mount is one of a
+  folder's attachments; a slot is one of an app's requests. `PROPOSAL-APP-CONVENTION-FILES` §3's glossary
+  rules them apart, and this document's §1 keeps *mount* on the words-avoided list for that reason.
 - `suggest` is a hint for where a picker starts (*"Music"*), never a path. `why` is shown to the person.
 - **[MUST]** A host normalizes a slot-relative path and refuses one with an empty, `.` or `..` segment, or
   one that resolves outside the folder bound to the slot. **Refusing every `..` segment outright satisfies
@@ -698,7 +703,7 @@ every later run, until the person takes it back — when, and only when, **all f
    standing grants it did not name in advance. Nothing is ambient (R5).
 2. **The person is told at the pick that it lasts**, and can choose *this time only*. A pick kept silently is a standing
    grant the person never saw as standing.
-3. **The host lists every kept pick beside the app's mount slots, and the person can take any of them back.** Taking
+3. **The host lists every kept pick beside the app's app slots, and the person can take any of them back.** Taking
    one back ends it on the next request, and the app sees a refusal, never a silence.
 4. **It is keyed by R12**: the full `{publisher, id}`, never `id` alone, so a second publisher's app of the same name gets
    none of it. It survives a new release of the same app (R6 still holds: it is never widened), and never passes to
@@ -711,21 +716,21 @@ every later run, until the person takes it back — when, and only when, **all f
 - **revocability**;
 - **no widening**.
 
-A mount slot keeps them by being named in advance; a kept pick keeps them by conditions 1 to 4. **How many kept picks an
+A app slot keeps them by being named in advance; a kept pick keeps them by conditions 1 to 4. **How many kept picks an
 app holds is not a security property**: each is a separate act of the person's, and each is listed. Without kept picks,
 an app that links a document to its file, or opens a project folder, forgets it at every start.
 
 - **[SHOULD]** A kept pick follows its file or folder when the person moves or renames it, and a kept pick whose target
   is gone is a refusal that says so, never a quiet re-creation.
 - **[MUST]** Paths inside a picked folder are normalized and refused as §6.2's are.
-- **It differs from `files`**, which moves single files, **and from a mount slot**, which is standing and named in
+- **It differs from `files`**, which moves single files, **and from a app slot**, which is standing and named in
   advance. An app that needs one particular folder on every run asks for a slot. An app that lets the person choose,
   and remember the choice, asks for `keep_picks`.
 
 ### 6.5 Names
 
 **The names carry no experimental prefix.** A deployed contract spells the requests `x-files`,
-`x-workspace`, `x-opens`, `x-mounts` and `x-fs` (and, outside `requests`, `x-assets` for datasets and
+`x-workspace`, `x-opens`, `x-slots` and `x-fs` (and, outside `requests`, `x-assets` for datasets and
 `x-eval`, `x-wasm`, `x-worker` for `requires`). Once they are in a convention they are standard, so they are
 renamed once (§8). How each request is invoked is the payload kind's document (§5). Telemetry an app
 reports grants it nothing, so it is not a request and belongs in that document too.
@@ -805,8 +810,8 @@ origin  = tstr                         ; scheme "://" host [ ":" port ] — no p
 | `x-assets: [names]` + `app/app-asset-index` (`key → {size, blob}`) | `datasets: [{name, supplier, index, bytes, raw_bytes}]` + `app/application/dataset-index` (`bytes` for `size`, `raw_bytes`, `keys`, pageable) | weight before the pull; the supplier |
 | `x-files: true`, `x-workspace: true` | `requests.files: true`, `requests.workspace: true` | no experimental prefix; one key per thing given |
 | `x-fs: true` | whichever the app uses of `requests.files`, `requests.folder_pick` with a mode, and `requests.keep_picks` (§6.1, §6.4) | the deployed key covers file picks, folder picks, write-back and picks that last; mapping it to a folder pick alone drops the rest |
-| `x-opens: [{ext, media, as: view/edit}]` | `requests.opens: [{media, ext, mode: read/write}]`, either of `media` / `ext` | one mode vocabulary for opens entries, mounts and picked folders |
-| `x-mounts: [{name, suggest, mode, why}]` | `requests.mounts` | the same shape, standard |
+| `x-opens: [{ext, media, as: view/edit}]` | `requests.opens: [{media, ext, mode: read/write}]`, either of `media` / `ext` | one mode vocabulary for opens entries, app slots and picked folders |
+| `x-slots: [{name, suggest, mode, why}]` | `requests.slots` | the same shape, standard |
 | `x-eval: true`, `x-wasm: true`, `x-worker: true`; `wasm` and `worker` granted to every app | `requires: ["eval" / "wasm" / "worker"]` | declared by the apps that need them, withheld from the rest (R5). A worker or worklet built from a `blob:` is `eval` until the module ships as a file (§5.1, §5.2) |
 | `reach` on a catalog entry, and origin tables in app source and a test harness | `requests.reach` on the release | the declaration moves to where a host can read it, on the thing that is signed |
 | `/{peer}/apps/{set}/…` (an undeclared top-level domain) | `/{peer}/app/application/…` (declared, §3) | a convention that pins a path declares it |
@@ -922,6 +927,27 @@ descriptions.
   one yet. The worker-origin fact is measured; the rest of the browser binding's form is reasoned.
 
 ---
+
+## Amendment 5 to DRAFT 7 (2026-11-28): the request key is `slots`, and an app slot is not a mount
+
+From an app publisher's correction of its own vocabulary (A-156) — found by reading, not by any gate.
+Their design docs had called their standing-grant door a **mount** since 2026-10-26, the word
+crossed into this corpus, and v1.6 of `DOMAIN-LOCAL-FILES` was about to fold a Term block asserting that
+*the app tier calls the same act a mount, and both tiers name one thing.* **It does not, and the
+equivalence is false** — that sentence is withdrawn in that proposal (its own amendment), and the key here
+is renamed while renaming it is still free.
+
+| change | why |
+|---|---|
+| **The request key is `slots`, and its CDDL rule is `slot`** (§6.2) — `requests.slots: [+ slot]`, `slot = { name: slot-name, … }`; the legacy source key in §8's mapping table is `x-slots` | **three disclaimers around one key is the key telling you its name is wrong.** §6.2 said *"the manifest key is `mounts`; the noun it declares is an app slot"*; `APP-CONVENTION-FILES` §3 said it again from the other side; and §1 already listed **mount** under *words avoided on purpose* while the key kept the avoided word. The rule's own type was already `slot-name` |
+| **The term is *app slot* throughout**, never *mount slot* (§1 terms, §3 glossary, R5, R8, R12, R17, §6.2, §6.4, §8, §11) | the compound carried the avoided word into ten more sites than the key did, which is why the key alone was not the defect |
+| **§6.2 states the distinction instead of disclaiming the key.** A slot is an **authorization** — a standing grant over a folder the person chose. A mount is an **attachment** — a folder bound to a host directory whose bytes the disk holds, read *through* the folder. Filling a slot binds no disk and moves no bytes | the two are different kinds of thing, and the one using the taken word was ours. `APP-CONVENTION-FILES` §3 already ruled them apart; this section now agrees with it rather than apologizing to it |
+
+**The rename is free and was timed to stay that way.** Measured 2026-11-28, independently of the
+publisher's own count: **zero declarers of either key** — zero across the app publisher's manifest corpus,
+and zero in the host that built the request surface, whose own source pins the count beside its legacy-key
+constant. **A key with no declarers has no migration**, so no alias is offered and none is needed; a later
+rename would have needed both.
 
 ## Amendment 4 to DRAFT 7 (2026-11-27): a release's closure, named — and *installed* means adopted and holding it
 
@@ -1051,7 +1077,7 @@ and the deployed suite's file model. Each change answers a finding.
 | change | why |
 |---|---|
 | **`requires` vocabulary: `eval`, `wasm`, `worker`** (§5.1), and R5 forbids providing one not listed | two implementations hit the same empty field from opposite sides — a host granting `wasm` and `worker` to every app because nothing could declare them, and a publisher minting `x-eval` |
-| **mount slots replace `files: [{prefix, mode}]`** (§6.2) | a path names where in the person's files; a slot names what the app needs, and the person picks. The path form also broke on a shared peer. Both app-tier seats had moved to slots first |
+| **app slots replace `files: [{prefix, mode}]`** (§6.2) | a path names where in the person's files; a slot names what the app needs, and the person picks. The path form also broke on a shared peer. Both app-tier seats had moved to slots first |
 | **`handles`** (§6.3) | *Open with* had no field; the deployed suite's `x-opens` was the shape |
 | **R17 workspace is outside the entity system; R8 narrowed** to the person's files, with saves and workspace as the app's own state | DRAFT 2 called workspace *the person's data*, which made every scratch byte a thing a person owns and syncs. Only a write to the person's files makes bytes theirs |
 | **R16 the static road; §3's content-road sentence is live-road-only** | a static publication has no caller to grant: the content store is a world-readable directory, so no namespace makes anything private there |

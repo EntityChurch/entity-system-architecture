@@ -1,6 +1,6 @@
 # EXTENSION-ENCRYPTION
 
-**Version**: 1.4
+**Version**: 1.5
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+) — the only unconditional dependency (Tier A, §4.0); EXTENSION-ATTESTATION.md (v1.6+) — **optional, Tier B and above** (the entity shape §3.1, `is_attestation_live` §4.3, and the universal `revocation` kind §3.3 / `find_revocations_for` §5.6 are normative wherever a carrier is an attestation — see §4.4); EXTENSION-IDENTITY.md (v3.10+) — **optional, Tier C only** (owns `system/identity/`, its cert path function, and the temporal-validity MUST §9.3)
 **Related**: EXTENSION-RELAY.md (peer-mode's transport case), EXTENSION-GROUP.md (group-mode membership), EXTENSION-CONTENT.md (encrypted content at rest)
@@ -1080,7 +1080,7 @@ An encrypted entity arriving at an inbox is matched by `recipient_key` against t
 
 Inbox does NOT need to know the encryption format; it just delivers the wrapper. The decryption handler is the bridge.
 
-**No replay protection of its own beyond content-hash dedup (F2-5).** Encryption provides confidentiality + integrity + sender-auth (§7.4); it does NOT provide replay or freshness protection. An attacker who captures an encrypted entity can re-deliver it; it decrypts identically. The only built-in dedup is content-hash equality (a byte-identical re-delivery dedups in the content store). A receiving handler whose semantics are sensitive to replay (e.g. "apply this command once") MUST be idempotent per inner-entity `content_hash`, or carry an out-of-band sequence/nonce inside the inner entity. This is a deliberate scope boundary: freshness is not a stateless single-shot concern. **A sealed request is a carried request** (v1.3): its `audience` and the `expires_at` its author signed bound it, and it runs at most once only where its author asked with `once` (`ENTITY-CORE-PROTOCOL.md` §4.2a, §4.2b).
+**No replay protection of its own beyond content-hash dedup (F2-5).** Encryption provides confidentiality + integrity + sender-auth (§7.4); it does NOT provide replay or freshness protection. An attacker who captures an encrypted entity can re-deliver it; it decrypts identically. The only built-in dedup is content-hash equality (a byte-identical re-delivery dedups in the content store). A receiving handler whose semantics are sensitive to replay (e.g. "apply this command once") MUST be idempotent per inner-entity `content_hash`, or carry an out-of-band sequence/nonce inside the inner entity. This is a deliberate scope boundary: freshness is not a stateless single-shot concern. **A sealed request is a carried request** (v1.3): its `audience` and the `expires_at` its author signed bound it, and it runs at most once only where its author sends it through `EXTENSION-ONCE` (`ENTITY-CORE-PROTOCOL.md` §4.2a).
 
 ### §13.4 Tree (`EXTENSION-TREE`)
 

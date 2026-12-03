@@ -1,6 +1,6 @@
 # PROPOSAL — the publisher checks that the inbox's peer minted the deliver token, and the inbox decides what it covers
 
-**Status:** DRAFT 2 — 2026-11-24, **Amendments 1–2** (2026-11-24; three kernels built it in full) · **Amendment 3** (2026-11-25; one MUST, the remote form of §2.4, not yet built). For build. It folds when two kernels have built it, a cross-peer delivery row agrees
+**Status:** DRAFT 2 — 2026-11-24, **Amendments 1–2** (2026-11-24; three kernels built it in full) · **Amendment 3** (2026-11-25; one MUST, the remote form of §2.4, not yet built) · **Amendment 4** (2026-11-30; step 2 verifies the token's chain from what the request carries). For build. It folds when two kernels have built it, a cross-peer delivery row agrees
 in both directions between two kernels, and a same-peer row (§2.4) is refused at both.
 **Draft 2:** DRAFT 1 moved coverage to *"the inbox's peer, on each arrival"* and left the same-peer shortcut standing,
 under which a local delivery presents no deliver token and so never arrives anywhere that checks one. **That is a hole
@@ -399,3 +399,19 @@ covered by SUBSCRIPTION §3.1 step 2a* in substance, so this extends it and adds
 specifications and guides, the design register, the glossary, and the core's implemented proposals. (7) Band A: an authorization
 invariant. (8) Rests on `check_creator_authority` (core §5.5), the EXECUTE's `author` (core §3.2), and the
 `deliver_token` (INBOX §2.3). Every term belongs to core or INBOX.
+
+## Amendment 4 to DRAFT 2 (2026-11-30): step 2 verifies the chain from what the request carries
+
+**No rule is added; one is placed.** `PROPOSAL-POST-0.8.3.41-B-THE-ROWS-FOLLOW-THEIR-HOMES-AND-SIX-INPUTS-GET-ONE-ANSWER`
+G7 rules that a request's chain is verified from what the request carries, and that the store admits nothing for
+anyone (core §6.5, §6.8). Step 2's `verify_capability_chain_structure(deliver_token, ctx)` does not say what it reads.
+One implementation read the token's chain from its store there, and so answered a deliver token whose chain the
+request did not carry one way when it held that chain and another way when it did not: the disclosure G7 closes, one
+step earlier than the creator-authority check.
+
+**§3's step 2 reads:** `verify_capability_chain_structure(deliver_token, ctx.included)`, with the comment *"; the chain
+is what the request carries (core §6.5); a link not carried is not presented"*. A chain the request does not carry
+fails step 2: `403 deliver_token_insufficient`, whether or not the peer holds it. Amendment 2 item 1 already makes
+that the answer for an unresolvable chain; this amendment makes it independent of the store.
+
+**Its check** is `-41-B` G7-c's `subscribe` arm: `403 deliver_token_insufficient` whether or not the peer holds P.

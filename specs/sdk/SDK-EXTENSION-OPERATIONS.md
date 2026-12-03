@@ -1,6 +1,6 @@
 # SDK Extension Operations — Draft
 
-**Version**: 0.14
+**Version**: 0.15
 **Status**: Active
 **Depends**: SDK-OPERATIONS.md (v1.7+), ENTITY-CORE-PROTOCOL.md (v7.40+), SYSTEM-COMPOSITION.md (v1.5+), EXTENSION-COMPUTE.md (v3.18+); SDK-IDENTITY-INFRASTRUCTURE.md (v0.1+) for the identity stack
 
@@ -1210,6 +1210,7 @@ feature rests on and what every implementation of an extension offers; read the 
 | `EXTENSION-TRANSACTION` | `system/transaction` | **core:** `execute`, `begin`, `commit`, `rollback` · **convenience:** `write`, `read`, `status` | core MUST; convenience SHOULD (§4.2) | §4.1 |
 | `EXTENSION-SUBSCRIPTION` | `system/subscription` | `subscribe`, `unsubscribe` | — | §3.1 |
 | `EXTENSION-INBOX` | `system/inbox` | `receive` | — | §3.1 |
+| `EXTENSION-ONCE` | `system/once` | `execute` | — | §3 |
 | `EXTENSION-CONTINUATION` | `system/continuation` | `install`, `advance`, `resume`, `abandon` | — | §3.1 |
 | `EXTENSION-QUERY` | `system/query` | `find`, `count` | — | §5.1 |
 | `EXTENSION-CLOCK` | `system/clock` | `now`, `compare`, `tick` | — | §3.1 |
@@ -1337,6 +1338,7 @@ This applies to: continuation `install`, subscription `subscribe`, role `assign`
 
 ## 17. Document History
 
+- **v0.15:** `EXTENSION-ONCE`'s `execute` is listed in §14.1. Informative; no normative token moved.
 - **v0.14:** the retired exploratory durability extension is no longer listed among extensions with no handler. Informative; no normative token moved.
 - **v0.13:** §11 byte extraction restated from `EXTENSION-CONTENT` §3.4. The consumer form of `Reassemble` takes the entities a capability-checked `system/content:get` returned; a store-handle form is confined to handler context and the L0 peer-owner surface. The earlier text published a store-handle `Reassemble` as a public consumer call, which §3.4 forbids — it reads every blob the store holds, whatever the caller's capability covers. Implementation names and library paths removed from §11. §14.1's registry row gains `renew-request` and `revoke-request` (`EXTENSION-REGISTRY` §6a.9), which it had omitted. §15 no longer copies each extension's version and status: the copy went stale with every header bump and nothing checked it.
 

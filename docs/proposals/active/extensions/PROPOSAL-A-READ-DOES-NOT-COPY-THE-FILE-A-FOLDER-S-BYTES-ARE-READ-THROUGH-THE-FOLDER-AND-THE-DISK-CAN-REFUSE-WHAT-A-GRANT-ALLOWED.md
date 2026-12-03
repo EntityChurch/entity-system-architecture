@@ -28,8 +28,11 @@ chunk's size on the blob; everything else here stands without it.
 retention settings still read each other's folders, and the chunk-size removal takes away a choice that
 silently cost deduplication.
 
-**Term:** mounted, mounted file — a file under a root mapping (§2.5), whose bytes the disk holds. The
-app tier calls the same act a *mount*, and the fold writes it into §1 so both tiers name one thing.
+**Term:** mounted, mounted file — a file under a root mapping (§2.5), whose bytes the disk holds. **The
+app tier does not name the same act** — what it calls an *app slot* is a standing grant over a folder the
+person chose (`APP-CONVENTION-APPLICATION` §6.2), which binds no disk and moves no bytes. **A mount is one
+of a folder's attachments** (§11a); `APP-CONVENTION-FILES` §3's glossary rules the two apart, and nothing
+in this fold asserts an equivalence between them.
 **Term:** retaining, non-retaining, retaining root, non-retaining root — a root mapping configured `retain_content: true` /
 `false` (§2.2 here).
 **Terms:** pending reverse write, pending reverse — a reverse write the disk has not yet taken, recorded in the disk-state record (§8 here).

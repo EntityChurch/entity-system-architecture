@@ -1,6 +1,11 @@
 # PROPOSAL — `system/device`: read-only host-substrate introspection
 
 **Status:** DRAFT — 2026-07-12.
+**Amendment 1 — 2026-11-29:** §7a — a forward flag only, no v1 change: **`offered` compares NAMES and the
+chain either side of it verifies BYTES**, so §7's accuracy MUST reaches *"advertised but can't deliver"* and
+not *"advertised and delivers something else."* Register `AD-17`; the field is owed and waits on `SC-47`. From
+`review REVIEW-2026-11-29-THE-HANDLER-IS-WHERE-THE-VERIFIED-CHAIN-STOPS-ONE-RUNG-IS-LANDED-ONE-IS-A-NAMED-FUTURE-AND-ADMISSION-MATCHES-NAMES-WHERE-THE-CHAIN-VERIFIES-BYTES`
+§6.
 **Depends on:** ~~`PROPOSAL-AVAILABILITY-DESCRIPTOR`~~ — **DISCHARGED 2026-08-15**: the descriptor is landed at `SPECIFICATION-FORMAT` §8.2a (vectors at §8.5). Every field here is `availability<T>` and now references a normative shape rather than a pending proposal. **Nothing blocks this proposal.**
 **Scope:** a peer exposes **read-only facts about the host it runs on** — as **operational-state
 entities** in its own tree, read via the ordinary `tree`/`query` handlers over a connection. No wire
@@ -184,6 +189,31 @@ advertisement harmless. Because the generic host's admission reads `offered` **t
 
 **Read-only** — advertising what is dispatchable, never granting or running it. v1 populates it from
 `discover_handlers` (open-Q §11.3 is now *ruled*: populate it, don't leave `unknown` — it has a landed reader).
+
+### §7a ⛔⭐ Forward flag — `offered` compares NAMES, and the chain either side of it verifies BYTES `[Am. 1, 2026-11-29, AD-17]`
+
+**The §7 accuracy MUST closed one failure and left its twin open.** `discover_handlers` returns
+`{pattern, name, operations}` and nothing else (`SDK-OPERATIONS` §9.1) — by design, since a handler's
+`expression_path`, `max_scope` and `internal_scope` live on the private `system/handler` entity and the
+interface **MUST NOT** expose them to a connecting peer (`ENTITY-CORE-PROTOCOL` §3.7). So a program declaring
+`imports: [sha256]` against a host advertising `offered: [sha256]` is **admitted on a string match.** Nothing
+in that path says *which* `sha256`, nor that it is the artifact a build chain verified, nor whether it is a
+compute expression or compiled code.
+
+⭐ **This is the same K8s device-plugin failure §7 cites, one level down.** §7 forbids *"advertised but can't
+deliver."* It does not reach ***"advertised and delivers something else"*** — and that case is **invisible to
+§7's own instrument, because the instrument compares names.**
+
+⚠ **The field is OWED, not designed here.** Its shape depends on a decision this proposal does not own:
+whether a handler body may be a **content-named foreign artifact** (register `SC-47`; today a body is a
+compute expression or implementation-defined code, and there is no third arm). When that is settled, an
+`offered` entry wants **the identity of the thing that will run** — an expression hash, an artifact hash, or
+**for a compiled handler an explicit absence**, so that a consumer pinning what it admits sees a downgrade
+rather than inheriting one silently.
+
+⛔ **Recorded here rather than elsewhere because this is the canonical home for `offered`'s shape** (§7:
+*"consumers point here and MUST NOT fork its shape"*), and because the cost of adding it rises the moment a
+second admission reader is built. Nothing in v1 changes.
 
 ## §8 Read-only ruling & non-goals
 
