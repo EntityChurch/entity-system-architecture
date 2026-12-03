@@ -57,11 +57,11 @@ categories / fixture corpus / GUIDE-CONFORMANCE §9). These are the shippable v1
 | `EXTENSION-QUERY` | 1.11 | entity query / path-prefix |
 | `EXTENSION-COMPUTE` | 3.36 | expression evaluation, the lowering toolkit |
 | `EXTENSION-GROUP` | 1.5 | group membership |
-| `EXTENSION-IDENTITY` | 3.12 | identity convention over the attestation substrate |
-| `EXTENSION-ATTESTATION` | 1.6 | generic attestation edge substrate |
-| `EXTENSION-QUORUM` | 1.3 | K-of-N quorum primitive |
+| `EXTENSION-IDENTITY` | 3.13 | identity convention over the attestation substrate |
+| `EXTENSION-ATTESTATION` | 1.7 | generic attestation edge substrate |
+| `EXTENSION-QUORUM` | 1.4 | K-of-N quorum primitive |
 | `EXTENSION-CLOCK` | 1.3 | logical/wall clock |
-| `EXTENSION-ROLE` | 2.5 | role assignment + delegation (M4→M5: v2.0 root-cap green round pending) |
+| `EXTENSION-ROLE` | 2.6 | role assignment + delegation (M4→M5: v2.0 root-cap green round pending) |
 
 > **How an extension attaches, which is not visible from a version column and which an implementer
 > needs before choosing an order.** Most extensions register a **new handler at a new pattern**

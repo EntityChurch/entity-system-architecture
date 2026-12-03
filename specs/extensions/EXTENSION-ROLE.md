@@ -1,8 +1,8 @@
 # Role Extension — Normative Specification
 
-**Version**: 2.5
+**Version**: 2.6
 **Status**: Draft
-**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.32+)
 **Optional**: EXTENSION-SUBSCRIPTION.md (v3.10+) — reactive grant lifecycle
 **Optional**: EXTENSION-CONTINUATION.md (v1.7+) — automated grant issuance and exclusion cascade
 **Related**: EXTENSION-GROUP.md — consumes role types for group membership permissions
@@ -611,8 +611,14 @@ handle_assign(ctx, params):
       handler_capability.data.expires_at,
       role_def.data.ttl,
       ctx.caller_capability.data.expires_at))
+  ; Frames (ENTITY-CORE-PROTOCOL.md §5.5a surface 4): `is_attenuated` reads the
+  ; synthetic capability in the local frame and caller_capability in its
+  ; granter's. A check that reads both locally, or both in the caller's frame,
+  ; is non-conformant: each admits a role wider than the assigner holds.
+  ; The refusal is the core's code for every mint at a caller's request
+  ; (ENTITY-CORE-PROTOCOL.md §6.2 *Mints at a caller's request*, rule 1).
   if not is_attenuated(hypothetical_cap, ctx.caller_capability):
-    return error(403, "assigner_authority_insufficient",
+    return error(403, "scope_exceeds_authority",
       "Caller capability does not cover role-derived grant for " + params.role +
       " (RL2 fails: derived grants are not an attenuation of the caller's authority)")
 
@@ -822,7 +828,7 @@ Implementations that previously used `0x00 || SHA256(public_key)` as `grantee` (
 
 **Linkage entity (normative, per §2.4 + SI-5).** After issuing the cap, the handler MUST write a linkage entity at `system/role/{context}/derived-tokens/{peer_id_hex}/{role_name}` referencing the cap's content hash and the issuance timestamp. This is the bookkeeping that makes `unassign`, `re-derive`, and the exclusion sweep able to locate role-derived caps by (peer, role, context) tuple.
 
-**RL2 fail-closed (per IA10).** If the handler's capability does not cover any grant entry in the role definition, the assign MUST fail with **403 `assigner_authority_insufficient`** (RL2 — see §4.3 Step 5). Partial tokens are not minted. This reconciles §5.1 with §4.3: the v1.3 prose said "the entry MUST be omitted from the derived token," which contradicted §4.3's fail-closed framing and silently produced partial tokens that a low-authority caller didn't request. Fail-closed surfaces the authority gap to the caller rather than minting a token of unexpectedly narrow scope.
+**RL2 fail-closed (per IA10).** If the handler's capability does not cover any grant entry in the role definition, the assign MUST fail with **403 `scope_exceeds_authority`** (RL2 — see §4.3 Step 5; the core's code for a mint at a caller's request, `ENTITY-CORE-PROTOCOL.md` §6.2). Partial tokens are not minted. This reconciles §5.1 with §4.3: the v1.3 prose said "the entry MUST be omitted from the derived token," which contradicted §4.3's fail-closed framing and silently produced partial tokens that a low-authority caller didn't request. Fail-closed surfaces the authority gap to the caller rather than minting a token of unexpectedly narrow scope.
 
 ### 5.2 Template Resolution
 
@@ -854,7 +860,7 @@ The derived capability token inherits lifetime constraints from:
 1. **The parent capability's expiry.** The derived token's `expires_at` MUST NOT exceed the parent's `expires_at` (core §5.6). The cap-chain `parent` of a role-derived token is the issuing handler's own grant (per §5.1), not the caller's capability — items 1 and 4 are distinct sources.
 2. **The handler's policy.** The issuing handler MAY set a shorter `expires_at` based on its own policy (e.g., group policy timeout, refresh cycle).
 3. **The role definition's metadata.** If the role definition includes a `ttl` in its metadata, the handler SHOULD use it as the default lifetime.
-4. **The caller capability's expiry (implicit upper bound, per SI-29).** RL2's `is_attenuated` check (§4.3 step 5) treats the caller capability as the structural parent of the synthetic cap built from `derived_grants`. Per ENTITY-CORE-PROTOCOL.md §5.6's nil-vs-finite rule (line 2047), if the caller cap has finite `expires_at` and the synthetic cap has `expires_at: null`, `is_attenuated` returns `false` and the assign fails 403 `assigner_authority_insufficient`. Implementations MUST construct the synthetic cap such that this check passes when the caller's authority covers the role's grants — the conventional construction is `expires_at = MIN(parent.expires_at, role.ttl, caller_capability.expires_at)` taking only the defined values into the minimum (omit absent values from the minimum; result is `null` only if all three are absent).
+4. **The caller capability's expiry (implicit upper bound, per SI-29).** RL2's `is_attenuated` check (§4.3 step 5) treats the caller capability as the structural parent of the synthetic cap built from `derived_grants`. Per ENTITY-CORE-PROTOCOL.md §5.6's nil-vs-finite rule (line 2047), if the caller cap has finite `expires_at` and the synthetic cap has `expires_at: null`, `is_attenuated` returns `false` and the assign fails 403 `scope_exceeds_authority`. Implementations MUST construct the synthetic cap such that this check passes when the caller's authority covers the role's grants — the conventional construction is `expires_at = MIN(parent.expires_at, role.ttl, caller_capability.expires_at)` taking only the defined values into the minimum (omit absent values from the minimum; result is `null` only if all three are absent).
 
 > **`role.ttl` is a duration, and an unrepresentable one is DROPPED — never saturated (normative).** This construction is `ENTITY-CORE-PROTOCOL.md` §5.6's shared `MIN_DEFINED`, so its rules bind here: `parent.expires_at` and `caller_capability.expires_at` are **absolute** timestamps and enter the minimum directly, while `role.ttl` is a **duration** and MUST be converted with `now_ms() +` first. If that conversion is not representable, the term is **absent** from the minimum. An implementation MUST NOT substitute a saturating add: saturation manufactures `expires_at == 2^64 − 1`, which is a finite bound no verifier can tell from a deliberate one, and a role definition carrying a near-maximal `metadata.ttl` with no parent or caller expiry to bind it is exactly the input that reaches it. A cap minted that way is also refused on ingest per §5.6's CAP-6a malformed-temporal-field rule, so the saturating path issues capabilities that conformant verifiers reject.
 
@@ -1167,7 +1173,7 @@ When peer P holds multiple role-derived tokens for context X (one per assigned r
 
 ### 9.1 Attenuation Invariant
 
-Derived grants MUST satisfy the capability attenuation invariant (core §5.6). The issuing handler's capability is the parent. Each derived grant entry MUST be a subset of the parent's grants in all five dimensions. If a role definition contains grants that exceed the handler's own capability, the assign MUST fail with **403 `assigner_authority_insufficient`** (RL2 fail-closed per §4.3 / §5.1, IA10) rather than silently minting a partial token.
+Derived grants MUST satisfy the capability attenuation invariant (core §5.6). The issuing handler's capability is the parent. Each derived grant entry MUST be a subset of the parent's grants in all five dimensions. If a role definition contains grants that exceed the handler's own capability, the assign MUST fail with **403 `scope_exceeds_authority`** (RL2 fail-closed per §4.3 / §5.1, IA10) rather than silently minting a partial token.
 
 ### 9.2 Exclusion Is Defense-in-Depth
 
@@ -1189,7 +1195,7 @@ Write access to `system/role/{context}/excluded/*` enables denial of access for 
 
 Role-definition write access is high-authority: a peer that can mutate `system/role/{context}/{role_name}` can silently change downstream grants for every assignee of that role. v1.6 routes role-definition writes through the `system/role:define` op (§4.1, §4.2):
 
-- `system/role:define` performs RL2 at definition-write time — the caller's capability MUST cover the proposed grant set — and triggers `re-derive` cascade per §5.5.
+- `system/role:define` performs RL2 at definition-write time — the caller's capability MUST cover the proposed grant set, each side read in its own frame (`ENTITY-CORE-PROTOCOL.md` §5.5a surface 4), else **403 `scope_exceeds_authority`** — and triggers `re-derive` cascade per §5.5.
 - The clean security boundary: definition writes are gated by the role handler's `define` dispatch capability, restricted to the deployment's admin set.
 
 Direct `system/tree:put` to `system/role/{context}/{role_name}` bypasses the handler, RL2, and the cascade. This is permitted by the capability system if a deployment grants such authority — but doing so opts out of role's lifecycle management. Per §1.3 / §1.3a.2, deployments that want cascade through the role handler MUST NOT grant raw `system/tree:put` on `system/role/...` to entities that would write outside the handler. Implementations MAY observe direct tree-mutation arrivals on role-definition paths and trigger the equivalent `re-derive` cascade as a defense-in-depth fallback for misconfigured deployments — but this is OPTIONAL, not a conformance MUST. v1.5's "rejected at content validation" framing has been removed; there is no kernel-level rejection mechanism.
@@ -1401,6 +1407,8 @@ system/role/group/team-alpha/excluded/{dave_id} → {
 ---
 
 ## Document History
+
+**v2.6 — RL2 is a mint at a caller's request, judged in each side's frame, and its refusal is the core's code** (§4.3 step 5, §5.1, §5.3, §9.6). RL2 reads the synthetic capability in the local frame and the caller's capability in its granter's (`ENTITY-CORE-PROTOCOL.md` §5.5a surface 4). Reading both locally admitted a role wider than the assigner held and refused one inside it. The refusal at `assign` and at `define` is **`403 scope_exceeds_authority`**, the code the core names for every mint at a caller's request; `assigner_authority_insufficient` is withdrawn. ROLE's domain refusals keep their own codes.
 
 **v2.5 — the local peer keeps a role-derived token's signature** (§5.1). The local peer keeps its signature over a role-derived token through `system/signature:keep`, at its own absolute invariant pointer, once the token is persisted, and it lasts while the token is held (`ENTITY-CORE-PROTOCOL.md` §3.5, §6.2, 0.8.3.31).
 

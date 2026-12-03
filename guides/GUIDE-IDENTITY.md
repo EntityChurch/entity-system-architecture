@@ -935,7 +935,7 @@ Seven primitive operations centered on graph primitives, per `EXTENSION-IDENTITY
 | Operation | Authorized by | Async? | Purpose |
 |---|---|---|---|
 | `configure` | Bootstrap: L0; subsequent: K_op via local cap | No | Initial peer setup; persist peer-config; issue local peer→K_op cap |
-| `create_quorum` | Bootstrap: L0; subsequent: K_op via local cap | No | Initialize peer-config + delegate to `EXTENSION-QUORUM`'s `system/quorum:create` to persist a `system/quorum` entity at `system/quorum/{q_hex}` |
+| `create_quorum` | Bootstrap: L0; subsequent: K_op via local cap | No | Delegate to `EXTENSION-QUORUM`'s `system/quorum:create` to persist a `system/quorum` entity at `system/quorum/{q_hex}`; writes no peer-config (`configure` sets the trust anchor, `EXTENSION-IDENTITY` §6) |
 | `create_attestation` | Bootstrap: L0; subsequent: per kind+function (K_op, K_cf, or K-of-N quorum signatures) | Yes for K-of-N kinds | Create a new identity-context `system/attestation`; validates via `identity_verify_cert` per the kind+function topology |
 | `supersede_attestation` | per kind | Yes for K-of-N kinds | Replace a live attestation with a successor (transitive supersession + predecessor-revival semantics from `EXTENSION-ATTESTATION`) |
 | `revoke_attestation` | per kind authority — self-revocation always; authority-revocation per `identity_is_authorized_revoker` (the reader's own anchor for the target; no chain walk) | No | Issue a `kind="revocation"` substrate attestation targeting the cert; per-mode revocation when applied to `kind="identity-cert", function="agent"` |

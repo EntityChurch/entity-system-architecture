@@ -116,7 +116,7 @@ peer-id      = tstr                          ; IMPORTED from APP-CONVENTION-REFE
   (`signed-pointer` to the manifest) lives at a publisher-chosen location alongside the site subgraph it
   pins; the manifest names the placement (via the site subgraph's root path) so a reader can find it. The
   site's capability scope is the site subgraph's own root, not a slot carved out of someone else's
-  namespace. **The prior v0.4.2 `{publisher_peer_id}/content/sites/{site_id}/_root` placement is dropped**
+  namespace. **The prior v0.4.2 `/{publisher_peer_id}/content/sites/{site_id}/_root` placement is dropped**
   — `system/content/*` is the CONTENT-extension namespace per `EXTENSION-CONTENT §6.4.2` (the leaf is always
   `{hex(H)}`), and an L5 application subgraph does not belong there. The URL projection (see §11) is the
   legacy-web surface, not a tree-storage rule.
@@ -480,7 +480,7 @@ conformance test ingests one fixture under two publishers and asserts an identic
 the site subgraph *is* the cap surface, derived structurally from the publisher-chosen placement (it does
 not need to be carried in the manifest). Cross-peer caching under `/{other_id}/…` is PRIMER §3 (the cache
 *is* the tree, partitioned by peer), not a new feature. The prior v0.4.2 wording naming
-`{publisher_peer_id}/content/sites/{site_id}/` as the scope is dropped per the v0.5 placement erratum above
+`/{publisher_peer_id}/content/sites/{site_id}/` as the scope is dropped per the v0.5 placement erratum above
 (§2 placement): a site is a free subgraph, and the scope is wherever the publisher put it.
 
 **The scope of a site's CONTENT and the scope of VERIFYING it are different sets `[v0.5.2]`.** The site
@@ -641,7 +641,7 @@ outcomes stay distinctly attributed. The field imported a union wider than the t
 names bytes, and a `child` ref names an entity whose dispatch tag would be a second `media_type`. Per
 the site-asset-child-arm-and-publication-grant proposal.
 
-**v0.5:** `{publisher_peer_id}/content/sites/{site_id}/_root` placement (a layer violation: `system/content/*` is the
+**v0.5:** `/{publisher_peer_id}/content/sites/{site_id}/_root` placement (a layer violation: `system/content/*` is the
 CONTENT-extension namespace for capability-scoping the content-hash address space, where the leaf is always
 `{hex(H)}` per `EXTENSION-CONTENT §6.4.2`; an L5 application subgraph has no business there). Sites are now
 free subgraphs at publisher-chosen tree paths; the site's capability scope is its own subgraph root. Adds a

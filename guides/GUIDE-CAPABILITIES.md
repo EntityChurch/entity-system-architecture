@@ -420,7 +420,7 @@ L0 is the peer-owner's prerogative within the local process. It's not a way to a
 | 403 `capability_denied` | Capability scope does not cover the request |
 | 403 `permission_denied` | The executing handler's own grant is missing or fails validation. Checked **after** the caller's capability, so a caller the capability check refuses sees `capability_denied`, never this. What separates the two codes is **whether a check of the caller's capability ran**, not whose remedy it is (`ENTITY-CORE-PROTOCOL` §3.3, §6.5, §6.8) |
 | 403 `embedded_cap_unauthorized` | R1 in-chain check failed (writer not a granter anywhere in the cap's authority chain) |
-| 403 `assigner_authority_insufficient` | RL2 — assigner's cap doesn't cover role-derived grants |
+| 403 `scope_exceeds_authority` | A mint at a caller's request asks for more than the caller's presented capability covers, each side read in its own frame: `request`, `configure`, `register`, ROLE's RL2 (`assign`, `define`), IDENTITY's caller-requested `configure`, CONTINUATION's `deliver_to` (`ENTITY-CORE-PROTOCOL` §6.2, §5.5a) |
 | 403 `deliver_token_insufficient` | Subscription deliver_token scope doesn't cover the inbox URI |
 | 404 `chain_unreachable` | Embedded cap's authority chain has a missing link |
 | 404 `dispatch_capability_not_found` | Continuation install — the referenced cap entity isn't in store or envelope |

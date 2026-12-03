@@ -459,10 +459,10 @@ How identity, authority, and membership are managed above raw key-pair identity.
 
 | Member | Status | Role |
 |---|---|---|
-| `EXTENSION-IDENTITY` | Stable v3.12 | Peer identity, controllers, rotation. |
-| `EXTENSION-ATTESTATION` | Stable v1.6 | Substrate primitive *within the operational tier* — generic attestation graph consumed by IDENTITY, QUORUM, ROLE, GROUP. |
-| `EXTENSION-QUORUM` | Stable v1.3 | K-of-N node primitive within the operational tier. |
-| `EXTENSION-ROLE` | Draft v2.5 | Role-based authority. |
+| `EXTENSION-IDENTITY` | Stable v3.13 | Peer identity, controllers, rotation. |
+| `EXTENSION-ATTESTATION` | Stable v1.7 | Substrate primitive *within the operational tier* — generic attestation graph consumed by IDENTITY, QUORUM, ROLE, GROUP. |
+| `EXTENSION-QUORUM` | Stable v1.4 | K-of-N node primitive within the operational tier. |
+| `EXTENSION-ROLE` | Draft v2.6 | Role-based authority. |
 | `EXTENSION-GROUP` | Stable v1.5 | Membership / registries. |
 
 ##### Tier 2b — Operational network

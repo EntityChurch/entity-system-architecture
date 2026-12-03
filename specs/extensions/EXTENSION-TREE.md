@@ -27,7 +27,7 @@ alone"*). Every entry below is derived from this document's own sections, cited 
 - **`system/peer/published-root` (§3.3a) — a single path OUTSIDE this extension's own subtree, and
   the one entry an implementer will not predict.** §3.3a is its normative home and supersedes any
   earlier definition. **The claim is that one path only; `system/peer/` is NOT owned by this
-  extension.** The head pointer is bound at `{peer_id}/system/peer/published-root` and nowhere else,
+  extension.** The head pointer is bound at `/{peer_id}/system/peer/published-root` and nowhere else,
   and it carries **no** peer-id segment — appending one double-qualifies (§3.3a `[MUST, v4.3]`).
 
 **Owned `properties.kind` values:** none. This extension defines no `kind` and claims no row in the
@@ -408,7 +408,7 @@ system/peer/published-root := {
 }
 ```
 
-**Head-pointer path — `{peer_id}/system/peer/published-root`, and it carries NO peer-id segment `[MUST, v4.3]`.** The peer's current published root is bound at that path and nowhere else. **The type path is the whole path; appending the peer-id to it double-qualifies**, because the peer namespace is already the first segment of every absolute path (`ENTITY-CORE-PROTOCOL.md` §1.4). `/{peer}/system/peer/published-root/{peer}` names the peer twice, and the stated reason for doing so — *locating the current root for peer X without enumerating a content-addressed type's siblings* — is what the peer prefix already provides.
+**Head-pointer path — `/{peer_id}/system/peer/published-root`, and it carries NO peer-id segment `[MUST, v4.3]`.** The peer's current published root is bound at that path and nowhere else. **The type path is the whole path; appending the peer-id to it double-qualifies**, because the peer namespace is already the first segment of every absolute path (`ENTITY-CORE-PROTOCOL.md` §1.4). `/{peer}/system/peer/published-root/{peer}` names the peer twice, and the stated reason for doing so — *locating the current root for peer X without enumerating a content-addressed type's siblings* — is what the peer prefix already provides.
 
 > **This path was never pinned, and three implementations picked `[found by cross-impl publish/consume, v4.3]`.** Two landed the form above; one appended `/{base58_peer_id}` and recorded in its own source that doing so *"supersedes the legacy `signed_pointer` string"* — **a supersession this corpus never ratified and holds no record of.** The divergence is invisible locally and fatal at the seam: the extra segment turns the pointer's path into a **directory**, so a consumer reading the pointer as a file fails at hop 0, before reaching any of the surfaces that do agree. **An unpinned path is not a free choice — it is a divergence with a delay**, and this one sat behind three otherwise-aligned surfaces (content sharding, bare-hashable bodies, two-hop signature keying) that a cross-impl run only reached after the front door was fixed.
 

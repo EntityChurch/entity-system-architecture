@@ -163,7 +163,7 @@ What happens inside the role handler:
 2. Reads the role definition at `system/role/group/team-alpha/manager`. (404 `role_not_found` if absent.)
 3. Resolves templates: `{context}` → `group/team-alpha`, `{peer_id}` → `Bob_id`.
 4. **Exclusion check.** If `system/role/group/team-alpha/excluded/{Bob_id}` exists, returns 403 `assignee_excluded`. This fires *before* the authority check — excluded peers don't even get to the authority check.
-5. **Assigner-coverage check (the key invariant).** The handler asks: "are the role's grants a (non-strict) attenuation of the caller's authority?" using the core protocol's `is_attenuated` helper. If the caller's authority does NOT cover everything the role would mint, the handler returns 403 `assigner_authority_insufficient`. **Fail-closed — partial tokens are NOT minted.** Either the assigner has full authority or the assignment doesn't happen.
+5. **Assigner-coverage check (the key invariant).** The handler asks: "are the role's grants a (non-strict) attenuation of the caller's authority?" using the core protocol's `is_attenuated` helper. If the caller's authority does NOT cover everything the role would mint, the handler returns 403 `scope_exceeds_authority`. **Fail-closed — partial tokens are NOT minted.** Either the assigner has full authority or the assignment doesn't happen.
 6. The assignment entity is written at `system/role/group/team-alpha/assignment/{Bob_id}/manager`.
 7. Derived caps are minted, signed by `alice_runtime_peer`, and persisted at `system/capability/grants/role-derived/group/team-alpha/{Bob_id}/{token_hash}`.
 8. The caps are delivered to Bob (out-of-band; the role extension does not specify the delivery mechanism — see §5.3 for the parallel re-derive case where delivery IS pinned).
@@ -354,14 +354,14 @@ The role extension's central guarantee is: **an assigner cannot mint tokens broa
 ```
 hypothetical_grants = derived_grants    ; grants the role would mint
 if not is_attenuated(hypothetical_grants, ctx.caller_capability):
-  return error(403, "assigner_authority_insufficient", ...)
+  return error(403, "scope_exceeds_authority", ...)
 ```
 
-It uses the core protocol's existing `is_attenuated` helper. The check is "the role's grants are a (non-strict) attenuation of the caller's authority." Equal passes; strict subset passes; broader fails.
+It uses the core protocol's existing `is_attenuated` helper, which reads each side in its own frame: the role's grants in this peer's frame, because this peer signs them, and the caller's capability in its granter's (`ENTITY-CORE-PROTOCOL` §5.5a surface 4). A check that reads both locally admits a role wider than the assigner holds. The refusal is the core's code for every mint at a caller's request (`ENTITY-CORE-PROTOCOL` §6.2), so a caller reads it the same whichever handler minted. The check is "the role's grants are a (non-strict) attenuation of the caller's authority." Equal passes; strict subset passes; broader fails.
 
 ### 8.2 Fail-closed
 
-If the assigner's cap doesn't cover *any* grant entry in the role, the entire `assign` MUST fail with **403 `assigner_authority_insufficient`**. (An earlier draft suggested "omit the uncovered entry from the derived token" — that was a security regression letting low-authority callers receive partial tokens they didn't request. The current rule is fail-closed: surface the authority gap rather than silently mint a narrower token.)
+If the assigner's cap doesn't cover *any* grant entry in the role, the entire `assign` MUST fail with **403 `scope_exceeds_authority`**. `define` refuses a role definition its caller's capability does not cover with the same code. (An earlier draft suggested "omit the uncovered entry from the derived token" — that was a security regression letting low-authority callers receive partial tokens they didn't request. The current rule is fail-closed: surface the authority gap rather than silently mint a narrower token.)
 
 ### 8.3 Why this is stricter than chain-root
 
@@ -1038,7 +1038,7 @@ The architecture keeps the blast radius bounded; it does not eliminate the compr
 | 400 `malformed_resource` | Resource path doesn't decompose to expected (context, peer, role) shape |
 | 400 `invalid_assign_request` | Required field missing (e.g., `role` selector on `assign`) |
 | 403 `capability_revoked` | EXECUTE in flight using a token that was just revoked by `re-derive` or `unassign` |
-| 403 `assigner_authority_insufficient` | Coverage check failed — assigner's cap doesn't cover role-derived grants |
+| 403 `scope_exceeds_authority` | Coverage check failed — the caller's capability doesn't cover the role-derived grants (`assign`, `define`) |
 | 403 `assignee_excluded` | Layer-2 exclusion check blocked the assignment |
 | 403 `peer_excluded_in_context` | Layer-3 handler-level check rejected the request |
 | 404 `role_not_found` | Assignment references a role definition that doesn't exist |

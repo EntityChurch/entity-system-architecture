@@ -4,12 +4,15 @@
 the undeclared `version_retention_window` removed from every document that cites it; (H-2) `system/revision/config-params`
 gains `prefix`, the address a `delete` names; (H-3) `fetch-entities` serves the bytes delivered into a prefix, so a share
 has a road to the bytes and not only to the records; (H-4) ⛔ **a security ruling** — a version binds only content
-delivered into the prefix, so a hash a reference names is never satisfied from bytes held for another reason.
-**Status:** DRAFT 1 — 2026-11-06. **H-1 and H-2 are ready to build. H-3 and H-4 are NOT**: their delivery rule (§2.2)
+delivered into the prefix, so a hash a reference names is never satisfied from bytes held for another reason; (H-5) a
+configured prefix auto-versions in whatever namespace it names, and a tracked root is stored by its absolute prefix; (H-6)
+§6.1's required excludes are paths in the local namespace, and a config covers them only as the runtime's own matcher reads
+its patterns, in the prefix's frame.
+**Status:** DRAFT 3 — 2026-11-07 (DRAFT 1 — 2026-11-06; DRAFT 2 adds H-5; DRAFT 3 adds H-6). **H-5 and H-6 are ready to build.** **H-1 and H-2 are ready to build. H-3 and H-4 are NOT**: their delivery rule (§2.2)
 did not survive an independent review, which found that the binding primitives it rests on can bind a hash nobody
-supplied (§2.3). Build H-1 and H-2. Do not build §2.2 as written.
+supplied (§2.3); that floor is now its own proposal, `PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ`. Build H-1 and H-2. Do not build §2.2 as written.
 **Target:** `EXTENSION-REVISION` §4.4.4, §4.4.5, §4.4.7, §4.4.8, §4.4.9, §4.4.12, §4.4.15, §4.4.16, §4.4.17, §6.6, §7.3,
-§8.6, new §8.6a, §11.2 (3.16 → 3.17) · `EXTENSION-CONTENT` §6.6 items 2–3 · `GUIDE-GC` header, §1, §2.1 categories 5 and
+§6.1, §8.6, new §8.6a, §11.2 (3.16 → 3.17) · `EXTENSION-REVISION` §2.4, §4.4.17 V2 and its worked example, §6.1 *Reentrancy*, §11 (H-6) · `GUIDE-REVISION` §2 (config examples) · `GUIDE-REVISION-AUTO-VERSION` §2 and its per-app examples (H-6) · `EXTENSION-TREE` §3.4.1, §3.4.1a (H-5) · `EXTENSION-TRANSACTION` §3 (`normalize_prefix_key`, H-5) · `EXTENSION-CONTENT` §6.6 items 2–3 · `GUIDE-GC` header, §1, §2.1 categories 5 and
 7, §2.2, §3.2, §3.4, §4.2, §6.4, §7a, §9 items 2–3, §10 · `GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.2a (who can read a
 person's files).
 **Depends:** none.
@@ -20,6 +23,8 @@ person's files).
 **Terms:** merge base — the common ancestor §3.3 finds between a head and a remote pointer
 **Terms:** remote pointer — `system/revision/{H}/remotes/{peer_id}`, the last version known from a counterpart (§3.1)
 **Terms:** delivered, delivered into a prefix — held by this peer for that prefix, by one of §8.6a's five roads (H-3, H-4)
+**Terms:** prefix frame — paths written relative to a configured prefix, as `exclude` patterns and `glob_match`'s subject are (§2.4, H-6)
+**Terms:** foreign prefix — a configured prefix in another peer's namespace (H-5)
 **Terms:** shallow boundary — `EXTENSION-REVISION` §4.4.6's existing name for the oldest locally held version whose parents may be absent; reused, not coined.
 **Configuration space:** one choice named, one removed. **Named:** the history bound (H-1), which the text already left to
 the implementation (*"implementation-specific retention policies"*, §8.6). It is not reach-cutting: a bound may not cut
@@ -40,6 +45,8 @@ collected reconstructs to nothing. H-2 blocks nothing and is the smaller item.
 | **H-1** | A retained version is retained whole; a history bound cuts by ancestry only; no `version_retention_window` | A version is a claim about bytes. Keeping the claim and dropping the bytes keeps nothing | none expected to change behaviour; any collector that follows only bindings must follow hashes |
 | **H-2** | `config-params.prefix`, required on `delete` | An operation cannot be specified in terms of a value the caller has no way to send | two of three measured implementations add a field; the third already reads it |
 | **H-3** | `fetch-entities` serves what is **delivered into the prefix**, blobs and chunks included | The authority to read a version is the authority to read what was delivered to reconstruct it | every implementation that serves `fetch-entities` |
+| **H-5** | auto-version matches a configured prefix in any namespace, sync-delivered writes included; a tracked root's storage key is derived from the **absolute** prefix; `normalize_prefix_key` is defined | A replica's versions are its local view; a path is absolute at every layer | implementations that skip a foreign prefix, and every implementation's storage key for a peer-relative prefix |
+| **H-6** | §6.1's required excludes name subtrees of the local namespace; a config covers one only when `glob_match` on the prefix-relative subject excludes every path under it; the shorthand and every example are restated in the prefix's frame | A validator that reads a pattern in a different frame from the runtime validates a config the runtime does not run | every implementation's validator under `/`; any whose version-root builder and validator disagree |
 | **H-4** ⛔ | Every operation that binds from another party's version binds only content delivered into the prefix; what is not delivered is fetched from that party, or not bound | A hash names bytes; it does not deliver them | every implementation that skips a fetch for a hash it already holds, on any of the seven binding roads |
 
 ## §1 H-1 — a retained version is retained whole
@@ -330,11 +337,130 @@ We declare the requirement; the check set that meets it belongs to whoever autho
 | `REV-PUSH-CLOSURE` | a `push` of a version naming a new file delivers its blob and chunks, and the recipient's integration binds it; the same push without them answers `409 entities_not_delivered` | wire-observable, two peers |
 | `REV-RETAIN-CLOSURE` | after an auto-versioned file is overwritten and the peer's local collection runs, `checkout` of the earlier version reconstructs the earlier bytes | local-observable. A collector is not a wire surface, so each implementation runs this check itself; it is stated once so that all of them assert the same thing |
 
+## §3a H-5 — a prefix versions where it points, and a tracked root is keyed by its absolute prefix
+
+### 3a.1 The defect
+
+Two implementations read one configured prefix two ways. Given `/{other}/data/`, one auto-versions writes that sync
+delivers into its copy of `other`'s namespace; the other stores the prefix and never fires. And `EXTENSION-TREE` §3.4.1
+derives a tracked root's storage path by stripping slashes from the prefix **as written**, so a peer-relative
+`{X}/data/` (which means `/{self}/{X}/data/`) and an absolute `/{X}/data/` land at the same `system/tree/root/{X}/data`.
+`normalize_prefix_key`, which `EXTENSION-REVISION` §4.4.17 and `EXTENSION-TRANSACTION` §3 call, is defined nowhere.
+
+### 3a.2 What the text already says
+
+Searched: this corpus (`specs/`, `guides/`, proposals, the design register), the pre-split archive, the paper notes.
+- `EXTENSION-REVISION` §8.7.2 lists **"Single foreign namespace `/{peerD}/` — tracks local view of one peer's data"** as a
+  recommended scope, with its head in the tracking peer's own namespace; §6.1 has *every tree write to a matching path*
+  produce a version; `GUIDE-REVISION-AUTO-VERSION` §7 includes *writes from other peers arriving via sync*.
+- §8.7.3 states what two independent lineages for one namespace cost: one graft merge.
+- The archive review that produced §8.7 says it directly: *peers can independently version their local copies of another
+  peer's data — that's a local decision.*
+
+So firing is the text; not firing has none.
+
+### 3a.3 The rule
+
+1. **A configured prefix matches writes to its absolute paths, in whatever namespace it names, by any road — a local
+   write and a sync-delivered write alike `[MUST]`** (§6.1). An implementation that accepts a foreign prefix and never
+   versions under it is non-conformant; one that will not version a foreign prefix refuses the config.
+2. **A replica's versions are its own view.** Its head is in its own namespace (§8.7.2), so it never writes the owner's
+   head. A version entry carries only `root` and `parents`, so **equal hashes still mean the same state and lineage**,
+   and §7.2's *same hash ⇒ converged* stands. A replica whose lineage differs from the owner's merges once (§8.7.3);
+   following the owner's DAG instead is §6.3's fetch and merge.
+3. **A tracked root is keyed by its absolute prefix `[MUST]`.** `EXTENSION-TREE` §3.4.1 step 1 becomes: *resolve `prefix` to
+   absolute (`ENTITY-CORE-PROTOCOL` §5.4), then strip the leading and trailing `/`*. The table's peer-relative rows become
+   `"project/"` → `"{self}/project"` → `system/tree/root/{self}/project`. **`normalize_prefix_key(prefix)` is defined as
+   this canonical form `P`**, in §3.4.1, and the other documents cite it.
+4. **A prefix that does not end with `/` is refused where it is configured** (`400 invalid_params`), as §3.4.1a already
+   requires, so `/{p}` and `/{p}/` never both name a tracked root.
+5. **The self-guard covers `system/tree/root` itself**: §3.4.1a's *"skip events at paths matching `system/tree/root/*`"*
+   becomes *"at `system/tree/root` and every path under it"*, so `/`'s own root write does not re-trigger it.
+
+**Not ruled here:** whether a prefix may be auto-versioned and DAG-followed (§6.3) at once — `revision:merge`'s own tree
+writes would then be versioned on top of the owner's — is an open question for the next draft.
+
+### 3a.4 Conformance requirements
+
+| id | requirement | satisfaction mode |
+|---|---|---|
+| `REV-FOREIGN-PREFIX-FIRES` | a config on `/{other}/data/`; a write that sync delivers under it produces a version whose head is at the tracking peer's own `system/revision/{H}/head` | wire-observable, two peers |
+| `TREE-ROOT-KEY-ABSOLUTE` | tracking `project/` stores its root at `system/tree/root/{self}/project`; tracking `/{X}/data/` and `{X}/data/` store two roots | wire-observable, one peer |
+| `TREE-PREFIX-SLASH` | a tracking or revision config whose prefix does not end with `/` answers `400 invalid_params` | wire-observable, one peer |
+
+## §3b H-6 — the required excludes are local paths, checked in the prefix's frame
+
+### 3b.1 The defect
+
+§2.4 defines `exclude` patterns as **relative to `prefix`**, and `glob_match`'s subject is the prefix-relative path. §6.1
+then lists the required excludes as literal patterns (`system/revision/*`, `system/tree/root/*`,
+`system/tree/tracking-config/*`, `system/history/*`, `system/clock/*`) and gives `"/"` as its example of a prefix that needs
+them. They cannot be read in both frames at once. Under `/`, a local history write at `/{local}/system/history/x` has the
+subject `{local}/system/history/x`, so `system/history/*` matches nothing, and neither does §6.1's RECOMMENDED shorthand
+`system/*`. Every address is absolute and begins with a peer id, so nothing is ever bound at `/system/…`.
+
+Found in three independent implementations, in three shapes:
+- a validator that demands the literal list for a prefix of `system/` accepts a config whose runtime excludes nothing,
+  and refuses the correctly framed `history/*`;
+- a prefix inside a required subtree (`system/history/sub/`) encompasses no listed pattern, so it is never checked;
+- under `/`, a validator accepts `system/*` and a write under `/{local}/system/history/` is versioned (measured); in
+  another implementation the validator and the version-root builder read the patterns in different frames (read from source).
+
+The guides repeat the shorthand where it does nothing. `prefix: "your-app/"` with `exclude: ["system/*"]  # covers all engine-owned paths`
+excludes `your-app/system/…`, and an application prefix never encompasses engine paths, as §6.1 itself says.
+
+### 3b.2 The rule
+
+1. **The required set is five subtrees of the local namespace `[MUST]`:** `/{local}/system/revision/`,
+   `/{local}/system/tree/root/`, `/{local}/system/tree/tracking-config/`, `/{local}/system/history/`,
+   `/{local}/system/clock/`. They are the paths the auto-versioning peer's own engine writes. A prefix in another namespace
+   encompasses none of them and needs no required exclude (H-5's foreign prefix included).
+2. **A config covers a required subtree `r` when every path under both `r` and the prefix is excluded, by §2.4's
+   `glob_match` on the prefix-relative subject `[MUST]`.** That is the matcher and subject the runtime uses. The
+   validator does not compare strings with a list. Under the closed grammar this reduces to:
+   - **the prefix is at or above `r`:** let `rel` be `r` relative to the prefix. `r` is covered by `*`, or by
+     `<literal>/*` where `rel` starts with `<literal>/`. When the prefix *is* `r`, `rel` is empty and only `*` covers it.
+   - **the prefix is inside `r`:** only `*` covers it.
+   - Forms 3 and 4 never cover a subtree.
+   A config with `auto_version: true` that leaves an encompassed `r` uncovered is refused, **§4.4.17 V2,
+   `400 config/missing-required-exclude`**, unchanged.
+3. **One reading, both engines `[MUST]`.** Every computation that emits or validates a version — the config
+   validator, `compute_versioned_bindings` and the auto-version dispatch — applies `exclude` with the same subject.
+   A config the validator accepted is the config the runtime runs.
+4. **The shorthand is restated in the prefix's frame.** §6.1's RECOMMENDED shorthand becomes *the local `system/`
+   subtree, in the prefix's frame*: `system/*` for a prefix of `/{local}/`, and `{local}/system/*` for `/`.
+   §6.1's list keeps its five entries, written as the absolute subtrees of item 1, followed by one worked row per frame:
+
+   | prefix | covering exclude for `/{local}/system/history/` |
+   |---|---|
+   | `/` | `{local}/system/history/*`, `{local}/system/*` or `{local}/*` |
+   | `/{local}/` | `system/history/*` or `system/*` |
+   | `/{local}/system/` | `history/*` |
+   | `/{local}/system/history/sub/` | `*` |
+
+   The grammar has no segment wildcard, so the engine state of *other* namespaces under `/` is not one pattern. Excluding
+   it stays a SHOULD, written as one `{peer}/system/*` per namespace.
+5. **Every example states its frame.** The §4.4.17 worked example and the guide configs on application prefixes
+   (`project/`, `your-app/`, `docs/{doc_id}/`, `projects/{name}/`, `audit/`) drop `system/*` and its comment, since §6.1
+   already calls such a prefix *self-excluding by construction*. `GUIDE-REVISION-AUTO-VERSION`'s starter config says it
+   in one line. A universal-tree example, where one is given, uses `{local}/system/*`.
+
+### 3b.3 Conformance requirements
+
+| id | requirement | satisfaction mode |
+|---|---|---|
+| `REV-REQEXCL-UNIVERSAL` | prefix `/` with `exclude: ["system/*"]` and `auto_version: true` answers `400 config/missing-required-exclude`; with `["{local}/system/*"]` it is accepted, and a `put` at `/{local}/system/history/x` does not advance the head | wire-observable, one peer |
+| `REV-REQEXCL-PREFIX-FRAME` | prefix `system/` with the five excludes in its frame (`revision/*`, `tree/root/*`, `tree/tracking-config/*`, `history/*`, `clock/*`) is accepted; the same five written root-framed (`system/history/*` …) are refused | wire-observable, one peer |
+| `REV-REQEXCL-INSIDE` | prefix `system/history/sub/` without `*` is refused; with `["*"]` it is accepted | wire-observable, one peer |
+| `REV-REQEXCL-FOREIGN` | prefix `/{other}/` with no exclude is accepted | wire-observable, one peer |
+
+`REV-REQEXCL-*` is hash-determining for the same reason §2.4's matcher is: the excluded set decides the version `root`.
+
 ## §4 What builds against this draft
 
 **H-3** replaces one validation with a delivery index. **H-4** is the item expected to change behaviour in every
 implementation, because skipping a fetch for a held hash is the natural optimisation. It adds one refusal and widens
 `push`. **H-1** needs no wire change. An implementation that runs a collector makes it follow hash references, as §1.3
-states, and one with no collector already conforms. **H-2** adds one optional field to one params type and a delete-side validation table.
-Implementations SHOULD build from this draft (proposal → build → validated → fold). The fold lands all four items as
+states, and one with no collector already conforms. **H-2** adds one optional field to one params type and a delete-side validation table. **H-6** changes a validator and, in an implementation whose engines disagree, a version-root builder. It moves version hashes only for a config under `/` or inside a required subtree.
+Implementations SHOULD build from this draft (proposal → build → validated → fold). The fold lands every item as
 `EXTENSION-REVISION` 3.17 and carries the `EXTENSION-CONTENT` and `GUIDE-GC` sentences in the same commit.

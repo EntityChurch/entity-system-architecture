@@ -1,6 +1,6 @@
 # Attestation Extension — Normative Specification
 
-**Version**: 1.6
+**Version**: 1.7
 
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+) — the read recipe (§3.5) and the signature handler's `system/signature:keep` (§6.2), through which `:create`, `:supersede` and `:revoke` keep the signatures they carry (§6.1)
@@ -478,7 +478,7 @@ walk_attesting_chain(
   ; chain that reaches terminate_predicate. A chain is valid if one exists.
   ; max_depth and a visited set on content_hash bound the walk: an attestation
   ; is explored again only when a path reaches it at a smaller depth than any
-  ; earlier one. A node that failed with more steps remaining cannot succeed
+  ; earlier one (normative: §9.1). A node that failed with more steps remaining cannot succeed
   ; with fewer, so the bound loses no chain, and the walk expands each
   ; attestation at most max_depth times (cycle safety included).
 
@@ -844,12 +844,14 @@ The attestation primitive provides the entity TYPE; the consumer provides the st
 - Implementations MUST maintain indexes on `attesting`, `attested`, `properties.kind`, and `supersedes` fields for `find_attestations_*` performance and `properties.kind` dispatch performance. Identity v3.2 dispatches on `properties.kind` for every attestation it processes; without an index this is a full-scan per validation. The `supersedes` index supports forward-chain walks (`find_live_head`) and recursive liveness (`is_attestation_live`).
 - Implementations MUST satisfy the index invariants I1–I5 per §5.7 and pass the cross-impl test vectors TV-I1 through TV-I5.
 - Implementations MUST support the `as_of` parameter on liveness checks for time-traveling validation (used by cap chain validation against historical state).
+- **The chain walk is bounded `[MUST]` (1.7).** `walk_attesting_chain` accepts a chain of at most `max_depth` attestations, the starting one included — a terminator at most `max_depth − 1` links from the start (default `max_depth: 32`: a 32-attestation chain is accepted, a 33-attestation chain is not). An implementation MAY lower `max_depth`, and MUST NOT raise it above 32.
+- **The walk's work is bounded `[MUST]` (1.7):** an attestation is explored again only when a path reaches it at a smaller depth than any earlier path (§5.1), so each attestation is explored at most `max_depth` times. A global visited set, which refuses a chain that exists, and a path-local one, whose work is exponential in depth, are both non-conformant.
 - Implementations MUST NOT route attestation entities through V7's `verify_capability_chain` machinery — attestations are non-cap entities validated by the helpers in §4.
 - The primitive MUST NOT impose a canonical storage path for attestation entities; consumer extensions choose their own paths.
 
 ### 9.2 SHOULD
 
-- Implementations SHOULD provide bounded-depth chain walks (default `max_depth: 32`) to prevent unbounded traversal.
+*(Empty since 1.7: the chain-walk bound it held is a MUST, §9.1.)*
 
 ### 9.3 MAY
 
@@ -870,6 +872,7 @@ The attestation primitive provides the entity TYPE; the consumer provides the st
 
 | Version | Notes |
 |---|---|
+| 1.7 | §9.1 — the chain walk's depth bound and its work bound are MUSTs, stated in prose: at most `max_depth` attestations, the start included (default 32; a 33-attestation chain is refused), lowerable and never raised above 32; an attestation is explored again only at a smaller depth. Implementations disagreed by one step about where a terminator may sit. §9.2's SHOULD is withdrawn into it. With `ENTITY-CORE-PROTOCOL` 0.8.3.32. |
 | 1.6 | Every reader applies the core's read recipe (`ENTITY-CORE-PROTOCOL.md` §3.5, 0.8.3.31). §4.0 — `find_signature_by_signer` returns the first candidate, from `included` (located by `target` and `signer`) and then the invariant pointer (no field compared), whose bytes verify over the asked hash; `verify_signature` takes that hash and dispatches from the signer's `key_type`, and `algorithm` is gone; a signature not found is not a finding that the signer did not sign. §4.0 gains `register_attesting_verifier`, and §4.1 verifies a statement by its `attesting` party's kind, so a quorum's statement verifies K-of-N at every reader; a party two verifiers claim is undecidable. §4.3 — liveness counts a successor or a revocation only when `admissible` holds for it, by default §4.1; `is_self_revoked` is defined. §5.1 — the walk is existential: `default_find_authorizing` returns every admissible live head in ascending `content_hash` order and the walk returns the first chain that terminates; TV-A3, TV-A5, TV-A8 and TV-A11 are restated. §5.3 — `find_live_head` follows a successor that heads a branch. §6.1–§6.3 — `:create`, `:supersede` and `:revoke` keep their entitled signers' carried signatures through `system/signature:keep` before binding; §6.4 passes the default `admissible`. §9.1 follows. The core floor is `0.8.3.31`. |
 | 1.5 | §4.0: `ctx` is the request's view — a carried signature or `system/peer` is found there and persists nothing; a failed lookup is a refusal, never a fallback; a signature counts only once verified, and presence in a tree or index is not a statement (`ENTITY-CORE-PROTOCOL.md` §3.5, §6.5, 0.8.3.26). |
 | 1.2 | Substrate cleanup pass per the system-peer-rename / substrate-cleanup work (Revision 3). **PR-2** §4.0/§4.1/§4.2/§5.1: `resolve_peer_pubkey(peer_hash, ctx)` → `resolve_peer(peer_hash, ctx)`; return-value description tightened (returns `system/peer` entity, V7's peer-keypair entity, NOT EXTENSION-IDENTITY's identity layer); function name now matches return-type semantics post-V7 rename. **PR-3** §7 added "Closed-namespace ownership" normative paragraph: when a consumer extension chooses paths under its own subtree (e.g., `system/identity/...`, `system/quorum/...`, `system/vc/...`), that subtree is OWNED by the consumer; cross-extension path-injection is not the supported pattern. Closes the R-7' class of namespace collisions. **PR-7** §3.2 promoted "namespaced kind names" from SHOULD to MUST when registering kinds in the kind-ownership table; kinds intended for cross-extension visibility MUST be namespaced; `revocation` stays unnamespaced as the universal substrate kind. Within-extension internal kinds MAY use unnamespaced names. Companion: V7 v7.40 (the V7 type rename PR-1 + PR-8 cap-resource); EXTENSION-QUORUM v1.2 (substrate cleanup PR-4/PR-5/PR-6). No wire-format change. |

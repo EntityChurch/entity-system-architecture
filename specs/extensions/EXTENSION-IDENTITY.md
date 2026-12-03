@@ -1,9 +1,9 @@
 # Identity Extension — Normative Specification
 
-**Version**: 3.12
+**Version**: 3.13
 
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+); EXTENSION-ATTESTATION.md (v1.6+); EXTENSION-QUORUM.md (v1.3+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+); EXTENSION-ATTESTATION.md (v1.7+); EXTENSION-QUORUM.md (v1.3+)
 **Related**: EXTENSION-ROLE.md (consumes the controller's authority via the local peer→controller cap), EXTENSION-NETWORK.md (sync conventions), EXTENSION-GROUP.md (consumes identity as a building block; group quorums use `signer_resolution: "identity-resolved"` mode registered by this extension), PLAN-REGISTRY-AND-DISCOVERY-LANDSCAPE.md (registry layer used for `public/` attestation broadcast)
 
 **The dependency contract** (per `GUIDE-EXTENSION-DEVELOPMENT.md` §3.3 — *"an implementer scanning
@@ -196,9 +196,19 @@ system/identity/peer-config := {
     bindings:             {array_of: {type_ref: "system/identity/identity-binding"},
                            optional: true}
     metadata:             {type_ref: "primitive/any", optional: true}
+    minted_under:         {type_ref: "system/hash", optional: true}
+                                                  ; a configure at a caller's request: the
+                                                  ; content hash of the caller's presented
+                                                  ; capability (§6.0a phase 4). Absent on a
+                                                  ; record the peer writes as its own act
+    expires_at:           {type_ref: "primitive/uint", optional: true}
+                                                  ; ms since the epoch; no later than the
+                                                  ; presented capability's (§6.0a phase 4)
   }
 }
 ```
+
+**`peer_config` is stored authority (normative).** A `configure` at a caller's request records `minted_under` and `expires_at` as `ENTITY-CORE-PROTOCOL.md` §6.2 *Mints at a caller's request* rules 2 and 3 give them to any record minted at a caller's request: the record is this peer's stored authority, never a bearer credential. Every mint that reads the record checks its `minted_under` for validity and revocation (`ENTITY-CORE-PROTOCOL.md` §5.1, §5.5) and, like a dead policy entry, a record whose link is expired or revoked still matches and mints nothing (§6.0a phase 3, §6.3). A record the peer writes as its own act carries neither field.
 
 The `trusts_quorum` field references a `system/quorum` entity at `system/quorum/{trusts_quorum_hex}`. A host machine MAY operate as multiple agents (one per identity it serves); each agent has its own peer-config in its own namespace; peer-configs MUST NOT share state across identities.
 
@@ -723,10 +733,18 @@ identity_verify_cert(att, ctx) → OK or error
   r = identity_check_signature(att, ctx)
   if r is error: return r
 
+  ; 4a. Confinement (§9.2). A statement under system/identity/public/ whose
+  ;     entitled signers (§6.2) include a key in §9.2's set does not verify.
+  ;     A revocation is exempt.
+  if att.properties.kind != "revocation" and identity_is_under_public(att, ctx):
+    if entitled_signers(att, ctx) intersects identity_confined_keys(att, ctx):
+      return error("confined_signer")
+
   ; 5. Chain walk back to quorum (for non-top-level certs). The walk passes
-  ;    identity's admissible, so it traverses only links identity would
-  ;    accept, and identity's find_authorizing step, so it does not traverse
-  ;    an ended cert.
+  ;    identity's admissible and find_authorizing, so every link it returns is
+  ;    admissible and not ended, and the chain's suffix from each link is that
+  ;    link's road to the quorum. Each link is checked by steps 1-4a; no link
+  ;    is walked again (normative: *Verified once*, below).
   if not identity_is_quorum_link(att, ctx):
     chain = ATTESTATION.walk_attesting_chain(
       att,
@@ -737,12 +755,45 @@ identity_verify_cert(att, ctx) → OK or error
     )
     if chain is null:
       return error("chain_to_quorum_not_found")
-    for link in chain[1:]:  ; chain[0] is `att` itself, already validated
-      if identity_verify_cert(link, ctx) is error:
+    for link in chain[1:]:  ; chain[0] is `att` itself, already checked
+      if identity_verify_link(link, ctx) is error:
         return error("chain_link_invalid")
 
   return OK
+
+identity_verify_link(link, ctx) → OK or error
+  ; identity_verify_cert applied to `link` without step 5: steps 1-4 and 4a.
+  ; Defined by what it omits, never by a list of what it keeps, so a check
+  ; added to identity_verify_cert reaches every link.
+
+identity_is_under_public(att, ctx) → bool
+  ; Where a statement is, for step 4a. Its tier path decides (§5.3): a
+  ; binding of att at system/identity/public/cert/{hex(h)} places it under
+  ; public/, one at system/identity/internal/cert/{hex(h)} does not, and a
+  ; binding at any other path does not place it. A statement bound at
+  ; neither tier path, a link held but not bound included, is placed by
+  ; its target cert if it is a lifecycle event, else by its own mode.
+  h = att.content_hash
+  if ctx.entity_tree.get("system/identity/public/cert/" + hex(h)) == h: return true
+  if ctx.entity_tree.get("system/identity/internal/cert/" + hex(h)) == h: return false
+  if att.properties.kind in identity_lifecycle_kinds():
+    target = lookup_target_cert(att, ctx)
+    return target is not null and identity_is_under_public(target, ctx)
+  return att.properties.mode == "public"
+
+identity_confined_keys(att, ctx) → set of keys
+  ; §9.2's set for att's identity: the `attested` key of every identity-cert
+  ; with function=controller that is not handle-bearing (a four-key
+  ; controller, a sub-controller, a top-level controller bound under
+  ; internal/cert/), counting only certs whose chain reaches the reader's own
+  ; anchor for the identity (identity_anchor_for). A key stays in the set
+  ; after its cert is retired, recovered or revoked. Computed from the certs
+  ; the reader holds.
 ```
+
+***Verified once `[MUST]`.*** Step 5 walks once, and the walked chain is every link's road to the quorum: its suffix from a link is a chain from that link to a quorum link, every link of it admissible and not ended, so walking again from a link adds no check. **Every link `chain[1:]` gets every check `identity_verify_cert` makes except the walk**, step 3 and step 4a included; a link that fails any of them fails the chain. **One statement gets one verdict per top-level verification:** a completed verdict is kept and reused for the length of that verification, and nothing is kept past it. Steps 1–4 still reach `identity_verify_cert` through `identity_is_ended`, and **a verification reached from inside another one joins it and does not begin one**: it reads the outer verification's kept verdicts and its in-progress set. **A statement reached again while its own verification is in progress does not verify there**, because its authority would rest on itself, and that verdict does not depend on how deep an implementation lets a loop run. The cost is one walk of at most `max_depth` links (`EXTENSION-ATTESTATION` §9.1), with steps 1–4a once per statement. A walk that verified each link's own chain again would double its work with each link.
+
+**Step 4a, the placement `[MUST]`.** `identity_is_under_public` reads the tier path and `mode`, which every reader has. A reading that took the first binding it found would answer by iteration order for a statement bound twice, and would read a `public` cert bound only at another path as not under `public/`, letting a confined key's `public` cert through at that reader alone. At an operation, step 4a's error is `400 attestation_not_verified`, as every `identity_verify_cert` error is.
 
 **Every error `identity_verify_cert` returns is, at an operation, `400 attestation_not_verified` (§6.5)**, except a lifecycle event's target that is not found, which is `404 attestation_not_found`. The error names in the pseudocode are diagnostic and are not wire codes. The helpers above call one another; every call within one top-level verification runs under that call's bound (`EXTENSION-QUORUM` §5.2, carried in `ctx`). The party that issues a recovery or a retirement **MUST** carry `target_cert` with it: a contact does not hold an `internal` target, and without it a four-key recovery reaches no contact.
 
@@ -753,7 +804,7 @@ identity_verify_cert(att, ctx) → OK or error
 - **A reader with no anchor for the identity does not apply the event.** A cert issued below a sub-controller (§4.2b) has no entry at a contact, so its retirement does not reach contacts: that identity retires the issuing link at the handle instead. The same holds for an `internal` controller and for a cert it issues. In the four-key shape this costs a contact nothing: the agent certs a contact holds are signed by the identifier (§7.2), whose entry the contact has, and nothing a contact holds chains through the internal controller. A cert that an internal controller signs and a contact holds is retired at its issuing link.
 - **A dead entry** (`identity_entry_is_dead`) anchors no recovery. A retirement or revocation whose named entry is dead is applied when it names the entry's quorum R and verifies K-of-N over R's current set: it removes a function and grants nothing.
 
-**An applied recovery ends its target as a holder of its function (normative).** Where a reader applies a recovery, its `target_cert` is treated as a retired cert is (§5.4): no `enumerate_live_*` walk, `walk_cert_chain_to_current_controller`, `resolve_controller_for_grants` or identity `find_authorizing` step returns it as live (`identity_is_ended`). Every rotation that descends from it loses its chain with it. The recovery itself keeps the function it inherits from the target (§4.3). §9.2's set of live controllers is not one of these readers: it is used to refuse, and a recovery does not remove its target from it.
+**An applied recovery ends its target as a holder of its function (normative).** Where a reader applies a recovery, its `target_cert` is treated as a retired cert is (§5.4): no `enumerate_live_*` walk, `walk_cert_chain_to_current_controller`, `resolve_controller_for_grants` or identity `find_authorizing` step returns it as live (`identity_is_ended`). Every rotation that descends from it loses its chain with it. The recovery itself keeps the function it inherits from the target (§4.3). §9.2's set (`identity_confined_keys`) is not one of these readers: it is used to refuse, and a recovery does not remove its target from it.
 
 **Self-revocation and authority-revocation overlap (informative).** For quorum-issued certs (`att.attesting = quorum_id`), a revocation by the quorum (`rev.attesting = quorum_id`) satisfies BOTH the substrate's self-revocation rule (per `EXTENSION-ATTESTATION.md` §4.3 — `rev.attesting == att.attesting`) and identity's authority-revocation rule wherever the quorum is the reader's anchor for the cert (`identity_is_authorized_revoker`). Both rules return the same result (revoked); the order of checks affects only the error reason returned. The substrate's self-revocation check fires first (it is part of `is_attestation_live`), so the resulting error reason is `"not_live"`. Implementations MAY surface the more-specific `"authority_revoked"` reason by checking authority-revocation first; cross-impl conformance does not require a specific reason when both rules apply.
 
@@ -1085,7 +1136,7 @@ The seven identity handler operations preserve their external surface from v3.0:
 | Op | Purpose | Resource target |
 |---|---|---|
 | `configure` | Bind peer-config to a trusted quorum + initial bindings | `system/identity/peer-config` |
-| `create_quorum` | Create a new quorum entity (delegates to `EXTENSION-QUORUM`) + initialize peer-config | `system/quorum/{q_hex}` |
+| `create_quorum` | Create a new quorum entity (delegates to `EXTENSION-QUORUM`) | `system/quorum/{q_hex}` |
 | `create_attestation` | Create any-kind identity attestation (handler dispatches per kind+function+mode) | per kind/function/mode (§5.3) |
 | `supersede_attestation` | Replace a live attestation with a successor | new attestation's canonical path |
 | `revoke_attestation` | Remove an attestation's tree binding | attestation's stored path |
@@ -1100,7 +1151,7 @@ The seven identity handler operations preserve their external surface from v3.0:
 
 Internal implementations:
 
-- **`create_quorum`:** delegates to `QUORUM.system/quorum:create`; additionally writes `system/identity/peer-config.trusts_quorum` referencing the new quorum_id. Bootstrap-scope; existing trusted quorum mutates only via `QUORUM.system/quorum:update` calls (per `EXTENSION-QUORUM.md` §6.5).
+- **`create_quorum`:** delegates to `QUORUM.system/quorum:create` and **writes nothing else `[MUST]`**; it writes no `peer-config`. **The peer's trust anchor has one writer, `configure`** (§6.0a): a seed written here would set the anchor without `configure`'s phases, and at a caller's request without the `minted_under` that bounds the record by the caller's authority (§3.2). The startup ceremony runs `configure` after `create_quorum` (§6.0f). An existing trusted quorum mutates only via `QUORUM.system/quorum:update` calls (per `EXTENSION-QUORUM.md` §6.5).
 - **`configure`:** registers `identity-resolved` signer-resolution mode against `EXTENSION-QUORUM`'s hook (§6.1). Configures peer-config from the supplied quorum reference and initial bindings. Configure with bindings requires complete (validatable) attestations; staging happens at the configure-binding level via `bindings: optional`, not at the binding-field level. The full ordered-phase algorithm is normative — see "§6.0a `:configure` ordered phases" below.
 
 - **`create_attestation`:** see "§6.0c `:create_attestation` mode-branch behavior" below.
@@ -1171,14 +1222,23 @@ Phase 3: issue_local_caps
     ceremony re-run (PERSISTENCE-FEEDBACK Finding 1 Q1).
         distinct_controllers = dedupe(live_controller_certs, by: controller_cert_identity)
   - **Bounded by the caller (ENTITY-CORE-PROTOCOL.md §6.2 *Mints at a caller's
-    request*, 0.8.3.26).** A `configure` a caller requested mints at its request:
+    request*).** A `configure` a caller requested mints at its request:
     `controller_grants` MUST be ⊆ what the caller's presented capability covers,
-    else 403 scope_exceeds_authority and no cap is issued; each cap carries
-    `expires_at` no later than the presented capability's and records its
-    content hash as `parent`. A `configure` the peer runs as its own act at
-    startup (§6.0f) is not at a caller's request.
+    else 403 scope_exceeds_authority and no cap is issued. The record phase 4
+    persists is the stored authority (§3.2); a record whose `expires_at` would
+    not be later than its creation is refused 403 capability_expired, and
+    nothing is written. A `configure` the peer runs as its own act at startup
+    (§6.0f) is not at a caller's request.
+  - **The controller cap is this peer's grant to the controller `[MUST]`:**
+    granter = the local peer, no `parent` and no `minted_under`, `created_at`
+    the mint time (ENTITY-CORE-PROTOCOL.md §6.2 *Cross-cutting timestamp
+    convention*), and `expires_at` no later than the record's.
   - For each verified controller in distinct_controllers:
-      cap = mint local-peer→controller cap (V7 §5.5)
+      cap = mint local-peer→controller cap (V7 §5.5), or reuse the unmarked
+            cap §6.0e names for this controller under the same link with the
+            same terms; a mint whose bytes would be a cap this peer marked,
+            or one it names under another link, takes a later created_at
+      name cap with its grantee and the record's minted_under (§6.0e)
       sign cap.content_hash with local peer keypair
       hold cap under a retention, then keep the signature through
         system/signature:keep (ENTITY-CORE-PROTOCOL.md §6.2), which stores it at
@@ -1190,6 +1250,8 @@ Phase 3: issue_local_caps
 
 Phase 4: register_bindings
   - For each binding: append to peer_config.bindings
+  - At a caller's request: peer_config.minted_under = content_hash(presented),
+    peer_config.expires_at no later than presented.expires_at (§3.2)
   - Persist peer_config at system/identity/peer-config
 
 Result: {
@@ -1355,6 +1417,12 @@ system/capability/grants/identity/peer-to-controller/{controller_hex}
 
 where `{controller_hex}` is the lowercase hex of the controller's identity hash. Multi-controller deployments produce multiple distinct caps at distinct keyed slots in the same subtree.
 
+**The controller caps this peer granted `[MUST]`.** A later mint for the same controller binds over the earlier cap at its slot, and binding over a cap does not revoke it (`ENTITY-CORE-PROTOCOL.md` §5.1). So **a slot is where a controller's cap is bound, not the index of what this peer granted.** This peer MUST be able to name every controller cap it has granted and not marked, with its grantee and the link it was minted under: the `minted_under` of the record it was minted from (§3.2), and none for a record the peer wrote as its own act. This is `ENTITY-CORE-PROTOCOL.md` §6.2 CAP-4's *"name the capability delivered"* for these caps, and the peer SHOULD expose them by grantee. The storage is the implementation's. A cap past its `expires_at` is dead and need not be named. **The peer keeps each link it names resolvable while a cap under it is named, from the moment the cap is named:** a link that cannot be read counts as revoked (§3.2), so a marker written between naming a cap and keeping its link would end the cap just minted.
+
+**Re-mint.** A controller cap's `created_at` is its mint time, so a re-mint with the same grants is new bytes. A mint whose bytes would be a cap this peer has marked, or a cap it names under another link (same millisecond, same terms), takes a later `created_at`. A cap it names under the same link with the same terms is the same grant and is reused. A controller cap minted with a fixed `created_at` is non-conformant.
+
+**A configure withdraws nothing already granted `[MUST]`.** Like a policy write (`ENTITY-CORE-PROTOCOL.md` §6.2, CAP-4), a `configure` governs later mints, whether it narrows `controller_grants` or moves `trusts_quorum`, and whether a caller requested it or the peer wrote it as its own act. A cap a replaced record minted ends with its own link, its controller, or its `expires_at`. A complete withdrawal is the `configure` plus `system/capability:revoke` of the caps this peer names for that grantee.
+
 **Cap signature.** For any cap issued by a handler-driven path (including `:configure`), the granter's self-signature on the cap's content_hash is kept through `system/signature:keep` (`ENTITY-CORE-PROTOCOL.md` §6.2), which stores it at the **V7 invariant pointer path** `/{granter_peer_id}/system/signature/{cap_content_hash_hex}`, before the cap's binding makes the cap reachable (§6.2 of this spec). Downstream chain-validation walks discover signatures at this canonical path; **no extension-private sibling-path convention**. Symmetric to ROLE v2.0 Amendment 3 (CP-3 in the continuation cross-peer seam sweep) — both extensions bind chain-participating cap signatures at the V7 invariant pointer rather than at an extension-private sibling, eliminating the path-construction-against-extension-private-scheme defect class ENTITY-CORE-PROTOCOL.md §3.5 v7.45 "discovery locality" calls out. Aligns with §6.2 (signatures at invariant pointer), §7 K-of-N convention (L1221 — V7's invariant pointer pattern for final signatures is normative), and §10.4 no-mirror-writes policy (L1342).
 
 ### 6.0f Startup boundary (normative, per PI-7)
@@ -1428,6 +1496,9 @@ Phase 2: dispatch_side_effects (pluggable, per (kind, function))
   - Standard registered handlers (dispatch table):
       (identity-cert, agent)              → maybe_issue_local_cap
       (identity-cert, controller)         → maybe_issue_local_controller_cap
+                                            (reads peer_config: a record whose
+                                             minted_under no longer holds mints
+                                             nothing, §3.2)
       (identity-cert, identifier)         → maybe_update_identifier_handle
       (identity-rotation-handoff, *)      → handle_dual_sig_handoff
                                             (moves a contacts entry, §9.4)
@@ -1472,6 +1543,12 @@ Result: ok or error per phase 1; phase-2 outcomes captured in events stream.
 
 **Phase 2a fail-closed-unbind scope (normative, per v2.0 PR-8.3 follow-up; integrated as a sub-rule of phase 1).** Phase 2a fail-closed unbind applies to attestations arriving via **cross-peer sync** (or any non-local-handler path that produces a tree binding). For attestations newly written by a local handler op (`:create_attestation`, `:supersede_attestation`, `:revoke_attestation`, etc.), phase 2a MUST be skipped — the local op's caller is responsible for carrying the necessary signatures in the request's `included`, and the op keeps its entitled signers' signatures before it binds (§6.2). If validation fails during phase 1 for a local-create attestation (e.g., the caller didn't include sufficient signatures to satisfy K-of-N or single-sig requirements), the implementation MUST answer `400 attestation_not_verified` to the caller without unbinding the entity. The local op's response handler decides whether to retry (re-submit with corrected signatures) or roll back (explicit `system/tree:put(path, null)`).
 
+**A binding another peer causes is an arrival, by whatever operation `[MUST]`.** A `system/tree:put` by another peer is an arrival exactly as a merge is: the receiving side keeps the statement's entitled signatures (§5.2), phase 1 runs, and phase 2a applies on refusal. The keeper's bounds hold for a `put` as for a merge: who is the statement's entitled signers, which the caller does not choose, and what is signatures over the statement the write binds, under the capability that admits the write. An operation that is not judged would bypass the one that is.
+
+**One write is judged once, after its last binding `[MUST]`.** Where one write binds several identity-context attestations, phase 1 runs for them after the write's last binding, and the order in which the write binds them MUST NOT change any verdict. A write that binds one entity is the degenerate case. A `tree:merge` binds in an order neither peer chooses, and a verdict read part-way through it reads a tree missing what the same write binds next, such as a cert's quorum or the publish that seeds a recovery's anchor. **The local capability effects of phase 2** (`maybe_issue_local_cap`, `maybe_issue_local_controller_cap`, `revoke_local_caps_for_attested`), which no verdict reads, **run once, at the write's fixed point, for the statements still accepted there**, never on a statement's first acceptance: a revocation of a capability is not undone, so running it on first acceptance would make it depend on bind order.
+
+**Phase 2a does not unbind a revocation `[MUST]`.** An arriving `revocation` that does not verify stays bound, and counts toward nothing until it verifies (§3.6 step 3). Unbinding fails closed only for a statement that grants. A revocation removes, so unbinding it fails open: a revocation that arrives before its revoker's chain would be gone by the time the chain arrives, and its target would stay live. An unverifiable revocation stays stored, bounded by the grant of the write that bound it.
+
 **An invoked `process_attestation` unbinds nothing `[MUST]`.** Phase 2a is scoped to a binding that a sync or other non-local path produces. A path a caller names is already bound, by an arrival that passed phase 1 or by a local create that keeps its binding. A statement there that does not verify answers `400 attestation_not_verified` and stays bound, as a local create does. Removing a binding is a write the operation's grant does not give, and a caller granted the operation would otherwise delete an attestation whose signatures or quorum update have not arrived yet.
 
 Rationale: a local-create write produces a binding that is the intended observable result of the caller's action. Fail-closed unbind on a local create defeats the create — the caller sees a `200` from `:create_attestation` (because the entity was successfully bound at write time) followed by a phantom `404` on read (because the sync hook unbound it before validation could complete). Cross-peer arrivals are different: the receiving side keeps a synced statement's entitled signatures before it binds the statement (§5.2), so they are present before the sync hook fires; if validation fails on arrival, the entity is malformed and unbinding it prevents downstream consumers (e.g., `:configure`'s `enumerate_live_*` walks against the *attestation index*, not the location index) from treating it as live.
@@ -1481,7 +1558,7 @@ Implementations MUST distinguish the two cases. Two recognized patterns:
 - **Op-string discrimination.** The sync hook receives the op-string identifying the producing operation; phase 2a skips for known local-handler op-strings (`attestation-create`, `attestation-supersede`, etc.); fires for sync arrivals (`advance`, `deliver`) and other non-local paths.
 - **Caller-context tag.** The local emit context carries a `local_handler_origin: bool` (or equivalent) field; phase 2a checks this and skips when true.
 
-Either is conformant; the observable outcome is the same. Without the distinction, `system/tree:get` returns 404 after a `:create_attestation` because the sync hook unbound a freshly-created internal cert before its signatures were found. Cross-impl test vector: TV-IF-INTERNAL-CERT-READABLE in `VALIDATION-MATRIX-IDENTITY-FOUNDATIONS.md` §9.5 verifies the local-create case (post-`:create_attestation`, `system/tree:get` at the canonical path returns the bound entity); a sync-arrival fail-closed test vector is implicit in the existing cross-peer convergence test surface.
+Either is conformant; the observable outcome is the same. Without the distinction, `system/tree:get` returns 404 after a `:create_attestation` because the sync hook unbound a freshly-created internal cert before its signatures were found. A check set drives the local-create case (after `:create_attestation`, `system/tree:get` at the canonical path returns the bound entity) and the sync-arrival case (§10.1).
 
 **Event subkinds (normative).** v2 events are categorized by whether they require controller intervention:
 
@@ -1500,7 +1577,9 @@ Retention is NOT synchronized across peers; controller-events are local-only (no
 
 ### 6.4 `:revoke_attestation` cap cascade (normative, per PI-13)
 
-When `system/identity:revoke_attestation` succeeds, the implementation MUST cascade cap revocation: walk `system/capability/grants/identity/peer-to-controller/*` and, for each cap whose `grantee` matches the revoked controller's `attested`, write a `system/capability/revocation` marker at `system/capability/revocations/{hex(cap_hash)}`. Markers are the only revocation authority (ENTITY-CORE-PROTOCOL.md §5.1, 0.8.3.26): the walk uses the path as an index, and unbinding the cap there MAY follow as bookkeeping but revokes nothing. No signature is removed — a verified signature binding is never displaced (ENTITY-CORE-PROTOCOL.md §3.5).
+When `system/identity:revoke_attestation` succeeds, the implementation MUST cascade cap revocation: for each controller cap this peer names (§6.0e) whose `grantee` matches the revoked controller's `attested`, write a `system/capability/revocation` marker at `system/capability/revocations/{hex(cap_hash)}`. **The cascade reads what §6.0e names, never the slots alone `[MUST]`**: a slot holds only the last cap minted for its controller. Markers are the only revocation authority (ENTITY-CORE-PROTOCOL.md §5.1): unbinding the cap at its slot MAY follow as bookkeeping but revokes nothing. No signature is removed — a verified signature binding is never displaced (ENTITY-CORE-PROTOCOL.md §3.5). A retirement's arrival marks the same set (§6.3).
+
+**A record's link ends the caps minted from it `[MUST]`.** When the `minted_under` a controller cap was minted under no longer holds, expired, revoked, or below a revoked link (ENTITY-CORE-PROTOCOL.md §5.1, §5.5), this peer marks every cap it names under that link, **whichever `peer_config` is bound now**. A caller whose presented capability has no `expires_at` gives the record none and the caps none, so revocation, not time, ends them. The marker is this peer's: the presented chain is rooted here, so this peer holds every revocation that ends it. A marker this cascade writes is a revocation bound in this namespace and re-enters the cascade, so a record minted under a controller cap ends when that cap does.
 
 **Convergence framing.** This describes the ideal-state behavior when state is fully propagated. In a distributed deployment, peers converge toward this state through normal message exchange — a peer that has observed the revocation cascades locally; a peer that has not yet observed it will cascade when the revocation arrives via sync. Cap chains issued by stale peers in the convergence window remain validatable until the revocation propagates; this is consistent with V7's general "caps are revoked at the cap layer" model — the revocation entity arriving is what triggers the cap-layer cleanup.
 
@@ -1508,7 +1587,7 @@ When `system/identity:revoke_attestation` succeeds, the implementation MUST casc
 
 **Optional redundant checks (informative).** Deployments wanting stricter enforcement MAY layer capability-validation-time re-checks: on each EXECUTE, re-resolve the cap chain's controller-cert and reject if revocation is observable. This trades performance for tighter window bounds. The base cascade behavior is sufficient for the convergence-tolerant case; redundant checks are the lever for deployments where the convergence window is too long for the threat model. Pinning this as MAY (not SHOULD) reflects that the cost-vs-window tradeoff is a deployment-policy decision, not a protocol-level mandate. Redundant-check surface is a candidate for a future deployment-pattern guide rather than EXTENSION-IDENTITY normative text.
 
-Surfaced by Go's Tier 3 fixture (`acme_14_1_controller_revocation`). Cross-impl validation of cascade behavior joins Bucket C alongside cross-peer cert sync, compromise-recovery flow, and multi-peer founders.
+Cross-impl validation of cascade behavior joins the cross-peer cert sync, compromise-recovery and multi-peer founder checks.
 
 ### 6.5 Error codes (normative)
 
@@ -1524,6 +1603,7 @@ A code is in an operation's set when this table names it; every other refusal ca
 | 400 | `binding_missing_agent_cert` | a binding's `agent_cert` is the zero hash (§6.0a phase 1) |
 | 400 | `binding_missing_handle_cert` | a binding's `handle_cert` is the zero hash (§6.0a phase 1) |
 | 400 | `attestation_not_verified` | the statement a `create_attestation`, `supersede_attestation`, `revoke_attestation` or `process_attestation` names fails `identity_verify_cert`, or a recovery fails §9.4 (§3.6, §6.3) |
+| 403 | `capability_expired` | a caller-requested `configure`'s record would expire no later than its creation (§6.0a phase 3); nothing is written |
 | 403 | `scope_exceeds_authority` | a caller-requested `configure`'s `controller_grants` exceed the caller's presented capability (§6.0a phase 3) |
 | 404 | `attestation_not_found` | `supersede_attestation`'s predecessor, `revoke_attestation`'s target, or `publish_attestation`'s attestation is absent; `process_attestation`'s path is unbound; a lifecycle event's `target_cert` is not found (§3.6, §6.0b–§6.0d, §6.3) |
 | 404 | `binding_cert_not_found` | a binding's non-zero cert hash resolves to no entity (§6.0a phase 1) |
@@ -1585,11 +1665,11 @@ Each transition produces a new `quorum-publish` attestation (signed by the previ
 
 K-of-N attestations require multiple signatures. The signatures don't need to all be produced at the same moment.
 
-**Convention (informative).** A draft attestation entity is published at a tree path under `system/identity/internal/proposals/{kind}-{id}`. Each constituent comes online at their convenience, signs the entity, and keeps its signature at its own invariant pointer `{constituent_peer_id}/system/signature/{draft_hash_hex}` through `system/signature:keep` (`ENTITY-CORE-PROTOCOL.md` §6.2).
+**Convention (informative).** A draft attestation entity is published at a tree path under `system/identity/internal/proposals/{kind}-{id}`. Each constituent comes online at their convenience, signs the entity, and keeps its signature at its own invariant pointer `/{constituent_peer_id}/system/signature/{draft_hash_hex}` through `system/signature:keep` (`ENTITY-CORE-PROTOCOL.md` §6.2).
 
 Once K valid signatures are present, the attestation is "complete" — application code (or a continuation) can move it to its final canonical path (e.g., `system/identity/public/cert/{hash_hex}` for a top-level controller cert with `mode="public"`) and trigger `process_attestation`.
 
-**Signature storage.** All signatures (single-sig, dual-sig, K-of-N) live in the signer's namespace per V7's invariant pointer pattern: `{signer_peer_id}/system/signature/{target_hash_hex}`. K-of-N validation walks the constituent list and looks each constituent's signature up by `find_signature_by_signer` (`EXTENSION-ATTESTATION.md` §4.0, §6.2 here): carried in `included`, then at the constituent's pointer, then by asking the constituent or a holder of its tree. This is V7-standard; the identity extension does not invent a parallel signature-storage convention.
+**Signature storage.** All signatures (single-sig, dual-sig, K-of-N) live in the signer's namespace per V7's invariant pointer pattern: `/{signer_peer_id}/system/signature/{target_hash_hex}`. K-of-N validation walks the constituent list and looks each constituent's signature up by `find_signature_by_signer` (`EXTENSION-ATTESTATION.md` §4.0, §6.2 here): carried in `included`, then at the constituent's pointer, then by asking the constituent or a holder of its tree. This is V7-standard; the identity extension does not invent a parallel signature-storage convention.
 
 **Who keeps the gathered signatures.** The operation that completes the claim — the `create_attestation` that binds it at its canonical path — keeps its entitled signers' signatures carried with it, before that binding (§6.2). A signature gathered after the create is kept by the operation that receives it. Each signer may also keep its own at its own pointer. Carrying a signature stores nothing by itself (`ENTITY-CORE-PROTOCOL.md` §6.5, *who keeps a signature*):
 - **Cross-peer sync** (production flow): a constituent's peer keeps its signature at `/{constituent_peer_id}/system/signature/{target_hex}` on its own tree. Sync does not write into the verifying peer's copy of that path: the receiving side keeps each synced statement's entitled signatures (`ENTITY-CORE-PROTOCOL.md` §6.2, §5.2 here).
@@ -1611,9 +1691,15 @@ The natural implementation mistake — reusing cap-chain walkers for "anything m
 
 ### 9.2 Controller confinement to internal flows
 
-Controller signatures appear ONLY on entities under `system/identity/internal/` (identifier certs; agent certs in mode=internal; sub-controller certs) or, in the four-key advanced shape, on agent certs the identifier's key signs (no controller signature on `public/` paths in either three-key default or four-key advanced). This invariant is structural: implementations **MUST** reject attestations under `system/identity/public/` carrying signatures from any currently-live controller of the trusted quorum (defense-in-depth against sync attacks or buggy peers publishing controller-signed entities to public paths). The MUST level matches §10.1's conformance commitment.
+**§9.2 confines the controllers that are not the handle.** Its set is the keys `attested` by an `identity-cert` with `function=controller` that is **not handle-bearing** (§3.6 `identity_is_handle_bearing`): a four-key controller, a sub-controller, and any top-level controller bound under `internal/cert/` (`identity_confined_keys`). A reader **MUST** refuse an attestation under `system/identity/public/` whose entitled signers (§6.2) include a key in the set; the refusal is §3.6 step 4a, so it holds for a statement checked on its own and as a link. **A revocation is exempt:** refusing a removal fails open (§6.3), and a quorum's revocation counts only K-of-N under the reader's anchor, so a confined key cannot revoke on its own. A three-key controller is handle-bearing and is not in the set: it is what contacts depend on (§7.1), so there is nothing to confine it away from, and its `public` agent certs and handoffs of the handle verify. The rule exists so that, in the four-key shape, a management key's signature does not reach the surface contacts read.
 
-**Implementation note (informative).** §9.2 enforcement requires the live-controller key set of the trusted quorum on every `public/` attestation arrival. Implementations MAY maintain an impl-private live-controller cache to avoid repeated subtree scans; the cache is invalidated by `process_attestation` on `kind="identity-cert", function="controller"` (insert) and `kind="identity-retirement"` for controller certs (remove). The cache is impl-private and not part of the on-the-wire protocol surface. This is one concrete instance of the broader §5.1.1 implementation-index recommendation.
+**Whose certs count.** Only controller certs whose chain reaches the reader's own anchor for the identity (§3.6). Otherwise any quorum could certify a victim's handle key as its own internal controller and have the victim's public statements refused.
+
+**An ended controller's key stays in the set.** A key stays in the set after its cert is retired, recovered or revoked. Confinement only refuses, and an ended controller's key has nothing legitimate to sign under `public/`. A set that only grows gives the same verdict at two readers on either side of a retirement's arrival; a set that shrinks would make a `public/` statement's verdict depend on sync timing. A key once used as an internal controller therefore cannot later sign under `public/` for that identity; its holder re-keys instead.
+
+**Where it binds.** The set is computed from certs the reader holds. Internal certs reach the identity's own agents and no one else (§5.2), so §9.2 acts there, and at any other reader only for the certs it holds. A contact holds none, so its set is empty and §9.2 refuses nothing at a contact. What protects a contact is that a chain through an internal controller cannot be walked by a reader that cannot read the cert. This states where the rule acts; it is not a guarantee at contacts.
+
+**Implementation note (informative).** Implementations MAY maintain an impl-private cache of the set; the cache is inserted into by `process_attestation` on `kind="identity-cert", function="controller"` and is never removed from. It is not part of the on-the-wire protocol surface. This is one concrete instance of the broader §5.1.1 implementation-index recommendation.
 
 ### 9.3 Replay protection
 
@@ -1681,7 +1767,7 @@ If more than N-K of the quorum's keys are compromised simultaneously, the attack
 - Audience separation (§5.2) — tier separation describes external sync exposure, not which agents hold what.
 - Handler operations (§6) at `system/identity` with the manifest: `configure`, `create_quorum`, `create_attestation`, `supersede_attestation`, `revoke_attestation`, `publish_attestation`, `process_attestation`. **All ops follow path-as-resource** per ENTITY-CORE-PROTOCOL.md §3.2 (architectural-side MUST).
 - Path resolution from `properties.mode` only — no runtime "current shape" lookup (§5.3).
-- Signing-pattern enforcement (per §4.1 kind table): operational keys never sign attestations under `public/` paths; `identity-rotation-handoff` is dual-signed (old + new), and its `attesting` equals its target's `attested`; `identity-rotation-recovery` and `identity-retirement` are K-of-N signed by quorum, and a recovery's `old_handle` equals its target's `attested`.
+- Signing-pattern enforcement (per §4.1 kind table): a controller key that is not handle-bearing never signs under `public/` (§9.2), while a three-key controller signs `public` agent certs and handoffs of the handle; `identity-rotation-handoff` is dual-signed (old + new), and its `attesting` equals its target's `attested`; `identity-rotation-recovery` and `identity-retirement` are K-of-N signed by quorum, and a recovery's `old_handle` equals its target's `attested`.
 - Replay protection: `supersedes` chain validation per kind; rejection of attestations that don't supersede the live entity for the same chain-key (or carry valid `supersedes: null` per kind semantics).
 - **Compromise-recovery validation (§9.4):** at a contact's peer, when processing an `identity-rotation-recovery` attestation, MUST validate K-of-N signatures against the cached `quorum-publish` attestation for the identity, as written, in addition to `identity_verify_cert`'s current-set check. MUST reject if no `quorum-publish` is cached, or the entry is dead (fail-closed). An entry is seeded only by the head of a publish chain that the handle has signed, moves only along its chain, and moves to a new handle only where that handle signed (§9.4).
 - **Three parallel mechanisms enforced (§2.2 invariant):** identity attestations MUST be validated only by `identity_verify_cert` (composing primitive helpers); MUST NOT be processed through ENTITY-CORE-PROTOCOL.md §5.5 chain validation; MUST be reached via `system/identity` dispatch ops, never via cap-token verification. Quorum entities MUST NOT be routed through V7's `verify_capability_chain` either.
@@ -1689,7 +1775,11 @@ If more than N-K of the quorum's keys are compromised simultaneously, the attack
 - **`controller_grants` resolution under sub-controller chains (§3.2):** implementations MUST implement the `resolve_controller_for_grants` algorithm per §3.2's normative rule: identify the live, verified top-level controller cert (cert whose `attesting == trusted_quorum_id`, for which identity's `admissible` holds, and which no recovery or retirement has ended); under multi-controller deployments (multiple concurrent live top-level controllers), MUST tie-break deterministically by lowest content_hash. Sub-controllers MUST NOT inherit the top-level `controller_grants`.
 - **Index reliance — `attesting` field:** identity's `walk_cert_chain_to_current_controller` (§3.6) and chain walks call `find_attestations_targeting` with predicates filtering by `attesting`. Implementations MUST rely on `EXTENSION-ATTESTATION.md` §9.1 indexes; identity SHOULD additionally maintain a per-quorum `(quorum_id → controller-cert hashes)` index (per §5.1.1) for `walk_cert_chain_to_current_controller` performance.
 - **Temporal validity (§9.3):** `now ∈ [not_before, expires_at]` MUST be checked on every attestation processed.
-- **Operational-key confinement (§9.2):** structural enforcement of operational-key signatures restricted to `internal/` paths.
+- **Operational-key confinement (§9.2):** §3.6 step 4a refuses a statement under `public/` whose entitled signers include a controller key that is not handle-bearing, placed by `identity_is_under_public`; a revocation is exempt, and an ended controller's key stays in the set.
+- **Verified once (§3.6):** step 5 walks once; every link gets every check but the walk (`identity_verify_link`); one statement gets one verdict per top-level verification, a nested verification joins the outer one, and a statement re-entered while in progress does not verify there.
+- **`peer_config` as stored authority (§3.2, §6.0a):** a caller-requested `configure` records `minted_under` and `expires_at`; every mint that reads the record checks its link; the controller cap carries no `parent` and no `minted_under`, and `created_at` is its mint time; `create_quorum` writes no `peer_config`.
+- **The controller caps this peer granted (§6.0e, §6.4):** the peer names every controller cap it granted and not marked, with its grantee and link; §6.4's cascade, a retirement and an ended link mark what it names, never the slots alone; a `configure` withdraws nothing.
+- **Arrivals (§6.3):** a remote `put` is an arrival; one write is judged once, after its last binding, and its local capability effects run once at its fixed point; phase 2a does not unbind a revocation.
 - **Dependency on EXTENSION-ATTESTATION + EXTENSION-QUORUM:** implementations MUST also implement these substrate primitives. Identity-context attestations are `system/attestation` entities (per `EXTENSION-ATTESTATION.md`); identity quorums are `system/quorum` entities (per `EXTENSION-QUORUM.md`).
 - **Resolver registration:** implementations MUST register the `identity-resolved` signer-resolution mode against `EXTENSION-QUORUM`'s hook on identity-handler `configure` (§6.1).
 - **Dual-subtree sync surface:** implementations MUST expose both `system/identity/public/...` AND `system/quorum/{trusts_quorum}/...` as the contact-facing sync surface for the identity (per §5.2).
@@ -1937,7 +2027,7 @@ Quorum self-events (`quorum-update`, `quorum-publish`) live in `EXTENSION-QUORUM
 | Op | Purpose | Resource target |
 |---|---|---|
 | `configure` | Bind peer-config to a trusted quorum + initial bindings; register `identity-resolved` resolver | `system/identity/peer-config` |
-| `create_quorum` | Create a new quorum entity (delegates to `EXTENSION-QUORUM`) + initialize peer-config | `system/quorum/{q_hex}` |
+| `create_quorum` | Create a new quorum entity (delegates to `EXTENSION-QUORUM`) | `system/quorum/{q_hex}` |
 | `create_attestation` | Create any-kind identity attestation (handler dispatches per kind+function+mode) | per kind/function/mode (§5.3) |
 | `supersede_attestation` | Replace a live attestation with a successor | new attestation's canonical path |
 | `revoke_attestation` | Remove an attestation's tree binding | attestation's stored path |
@@ -1968,6 +2058,8 @@ Quorum self-events (`quorum-update`, `quorum-publish`) live in `EXTENSION-QUORUM
 ---
 
 ## 15. Document history
+
+- **v3.13 — a chain is verified once, `peer_config` is stored authority, and the peer names every controller cap it granted:** §3.6 step 5 walks once and checks each link with `identity_verify_link` (steps 1–4a, defined by omitting the walk); one verdict per statement per top-level verification, a nested verification joins the outer one, and a statement re-entered in progress does not verify (*Verified once*). §9.2 is step 4a, placed by `identity_is_under_public`, and confines the controllers that are not handle-bearing (`identity_confined_keys`); a revocation is exempt and an ended controller's key stays in the set. §3.2 gives `peer_config` `minted_under` and `expires_at` at a caller's request, and every mint that reads it checks its link; §6.0a's controller cap carries no `parent` and no `minted_under`, `created_at` is its mint time, and a record born dead is `403 capability_expired` (§6.5). §6.0e: the peer names every controller cap it granted with its link; §6.4's cascade and a retirement read that, never the slots alone; an ended link ends the caps minted under it; a `configure` withdraws nothing already granted (`ENTITY-CORE-PROTOCOL.md` §6.2 CAP-4). §6.3: a remote `put` is an arrival; one write is judged once, after its last binding, with its local capability effects at its fixed point; phase 2a does not unbind a revocation. §6: `create_quorum` writes no `peer_config`. Requires `EXTENSION-ATTESTATION` v1.7 (the walk bound).
 
 - **v3.12:** the core stores no carried signature and a signature is judged by its math (`ENTITY-CORE-PROTOCOL.md` §3.5, §6.2 `system/signature:keep`, §6.5 *who keeps a signature*, 0.8.3.31). §6.2 is rewritten from dispatcher ingestion to the read recipe and the keeper: an operation that creates a signed statement keeps its entitled signers' signatures, a rotation's entitled signers included, before the binding that makes it reachable; §5.2 makes the receiving side of a sync the keeper of each synced statement, and §8, §6.0a phase 3 and §6.0e keep through `keep`. §3.6 adds identity's `admissible`, which every liveness check, revocation count and chain walk passes; replaces `identity_is_authorized_revoker`'s chain walk with the reader's own anchor, which also decides where a recovery or retirement is applied (`trusts_quorum` for the handles the reader's quorum certified, otherwise the one contacts entry the target names); ends an applied recovery's target as a holder of its function; and makes `walk_cert_chain_to_current_controller` and §3.2's `resolve_controller_for_grants` count only verified candidates. §4.2 defines handle-bearing in one line, and §5.3 stores a rotation at the tier of the cert its targets end at. §6.0a phase 2 ignores a controller cert that does not verify, the former phase 3 and `403 controller_invalid` are removed, no live controller is `200` with `caps: []`, and `configure` answers `404 quorum_not_found`. §6 checks every derived path as the caller's access and declares `max_scope`; §6.0d checks the old path too, and a move to the current mode is a no-op. §6.3: phase 1 is `identity_verify_cert` in full before any side effect, a statement that does not verify is `400 attestation_not_verified`, and an invoked `process_attestation` names its stored path and unbinds nothing. New §6.5 is the error-code table. §9.4 is scoped to a contact's peer, adds the current-set check, judges against a cached publish whose quorum is the recovery's, and states how an entry is seeded (only by a publish the handle signed), moved (along its chain, or to a new handle that signed), and killed. §4.3–§4.6, §9.6, §10.1 and §13 follow. Depends on `EXTENSION-ATTESTATION` v1.6 and `EXTENSION-QUORUM` v1.3.
 

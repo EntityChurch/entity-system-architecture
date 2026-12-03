@@ -4,17 +4,17 @@
   },
   "pins": {
     "specs/SYSTEM-DATA-EXCHANGE.md::ENTITY-CORE-PROTOCOL\u00a71.4": {
-      "digest": "sha256:ed9bc7facceed84e7b951aee80576559",
+      "digest": "sha256:775ac6af7f5073a93f14b9ff6fb9e2cd",
       "doc": "ENTITY-CORE-PROTOCOL",
       "section": "1.4"
     },
     "specs/extensions/EXTENSION-NETWORK.md::TREE\u00a73.3a": {
-      "digest": "sha256:155eb5ec13a1cbed44090ee0300dd36c",
+      "digest": "sha256:2a05e3601fb26d6ed4723e2ba839c901",
       "doc": "TREE",
       "section": "3.3a"
     },
     "specs/extensions/EXTENSION-TREE.md::\u00a73.3a": {
-      "digest": "sha256:155eb5ec13a1cbed44090ee0300dd36c",
+      "digest": "sha256:2a05e3601fb26d6ed4723e2ba839c901",
       "doc": null,
       "section": "3.3a"
     }

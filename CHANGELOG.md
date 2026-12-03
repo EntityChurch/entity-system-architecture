@@ -9,6 +9,25 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 Development lands on `dev`; `master` carries the last release.
 
+### Changed — RL2 is judged in each side's frame, the attestation walk's bound is a MUST, and a retired quorum set cannot sign as the quorum
+
+With core `ENTITY-CORE-PROTOCOL` `0.8.3.32`, under which a mint at a caller's request reads the minted side in the minting
+peer's frame and the presented capability in its granter's, and a path is absolute iff it begins with `/`.
+`PROPOSAL-POST-0.8.3.31-A-A-MINT-IS-JUDGED-IN-THE-FRAME-ITS-GRANT-WAS-WRITTEN-IN-AND-KEEP-ANSWERS-ONLY-WHAT-THE-CALLER-COULD-READ`,
+in `entity-core-protocol`.
+
+- **`EXTENSION-ROLE` 2.6 — RL2 reads each side in its own frame, and its refusal is `403 scope_exceeds_authority`** at
+  `assign` and at `define`. Reading both sides locally admitted a role wider than the assigner held.
+  `assigner_authority_insufficient` is withdrawn. `GUIDE-ROLE` and `GUIDE-CAPABILITIES` follow.
+- **`EXTENSION-ATTESTATION` 1.7 — the chain walk is bounded `[MUST]`:** at most 32 attestations, the start included, and
+  an attestation is explored again only at a smaller depth.
+- **`EXTENSION-QUORUM` 1.4 — an old update's set judges only that update's successor or its revocation.** Any other
+  statement that names an own event in `supersedes` is judged by the current set, and the update walk reads only
+  `quorum-update` statements at every link.
+- **Path templates carry their leading `/`.** The invariant pointer and head paths in `EXTENSION-IDENTITY`,
+  `EXTENSION-TREE`, `EXTENSION-NETWORK`, `EXTENSION-CONTINUATION` and the semantic content site convention were written
+  `{peer_id}/…`, which the core reads as a local path. Notation only.
+
 ### Changed — a reader that does not find a signature asks for it, and the verifier is the signer's `key_type`
 
 With core `ENTITY-CORE-PROTOCOL` `0.8.3.31`, under which carrying a signature persists nothing, a signature means

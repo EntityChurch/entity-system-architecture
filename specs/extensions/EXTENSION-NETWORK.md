@@ -29,7 +29,7 @@ substrate the whole network tier stands on:
   `keepalive-config` (§5) · `backoff-config` · `pending-delivery` (§8).
 - **`system/peer/transport/{peer_id_hex}/*` — the transport profiles §6.5 resolves — and
   **`system/peer/transport-set`, the signed complete statement of them (§6.5.1c), bound at
-  `{peer_id}/system/peer/transport-set`** — and `system/peer/published-root`, which this extension
+  `/{peer_id}/system/peer/transport-set`** — and `system/peer/published-root`, which this extension
   SERVES and FETCHES but does NOT own.** TREE §3.3a is the normative home for the published root;
   treating this spec as its authority is the mistake §6.5.3 exists to prevent. **Note that all three
   sit under `system/peer/`, which is OUTSIDE this extension's own `system/network/` subtree**, and
@@ -1265,7 +1265,7 @@ read recipe (§3.5) and verifies it against the key derived locally from `peer_i
 **Deliberately identical to `system/peer/published-root`'s carriage** — one convention for *a peer's
 signed statement about itself*, not two.
 
-**Tree binding.** A transport-set is bound at `{peer_id}/system/peer/transport-set`.
+**Tree binding.** A transport-set is bound at `/{peer_id}/system/peer/transport-set`.
 
 - A peer **with** a published root: the root covers the set, so the root's `seq` is the freshness
   authority and **there is one `seq` stream, not two.** There is no fixed point to solve — the set
@@ -1637,7 +1637,7 @@ Request-side *who*-restriction (where a deployment needs it) is **foreign auth**
 **Schema:**
 ```
 type: "system/peer/session"
-path: {local_peer}/system/peer/session/{remote_peer_id}
+path: /{local_peer}/system/peer/session/{remote_peer_id}
 data: {
   remote_peer_id:       text,                    ; the peer this session authenticates
   remote_identity_hash: bstr(33),                ; system/hash of the remote identity entity
