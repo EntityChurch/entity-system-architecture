@@ -50,8 +50,7 @@ narrows the degrees of freedom above it; **the app tier gets near that rigour on
 spec, a second builds it, they converge. ⛔ **Every app-tier answer — ruling, draft, packet — walks
 `PROPOSAL-GUIDE-APPLICATION-COMPOSITION` §0's ladder and names, per step, the operation it rests on; design happens only
 at a hole.** A convention without a *Realization* section fails `spec realize`; a packet announcing a draft carries a
-*rests on* line. *(We named records, never parts, and a host rebuilt sync, admission and grants beside a substrate
-shipping all three.)*
+*rests on* line.
 
 ## Load-bearing invariants (FOREGROUND)
 
@@ -289,7 +288,7 @@ byte-identically to a clean run.**
 
 ### ⭐ The trigger table — WHICH gate, WHEN. Invocations and histories: **`docs/agents/GATES.md`**
 
-**Session start: `inbound --since 7d`, `expiry`.**
+**Session start: `inbound --since 7d`, `expiry`. Close: `inbound` (a packet read with no 📥 row stays owed) · `asks --gate`: an item for the operator is `[release]` `[fact]` `[priority]` `[track]` `[asked]`, or ruled.**
 
 | When you… | Run |
 |---|---|
@@ -308,7 +307,7 @@ byte-identically to a clean run.**
 | touch a pseudocode refusal arm · a `check_*_path` call | `arms` — then **the prose enumeration of its class** · `frame` |
 | touch an `app/*` tag · move a proposal · add an exploration | `vocab` · `ledger` · `register` |
 | ask what installing a spec pulls in · touch a namespace | `deps` · `shape` (`--namespace-root`) |
-| ⭐ **open a spec section · rule on it · write or review a rule or proposal** | **BEFORE:** `glossary --doc <DOC> --section <N>` — *owed*: never invent its meaning; *also-in*: read this document's sense · **AFTER:** `coined`, **both corpora** — a new word is a new concept · **an entry found wrong is fixed that session; the home wins** |
+| ⭐ **open a spec section · rule on it · write or review a rule or proposal** | **BEFORE:** `glossary --doc <DOC> --section <N>` — *owed*: never invent its meaning; *also-in*: read this document's sense · **AFTER:** `coined`, **both corpora** — a new word is a new concept · **an entry found wrong is fixed that session; the home wins** · **a review answers the seven questions** of `docs/agents/DESIGN-PRINCIPLES-AND-THE-QUESTIONS-A-REVIEW-ASKS.md` |
 | push under `docs/proposals/` or `docs/research/explorations/` | `standards --scope published-narrative` — **they PUBLISH** |
 | cut a release · cite a commit in a canonical doc | `pins --root .` |
 | move your own packets | **the full set** — an exclusion keyed to the old home just stopped covering them |
@@ -326,8 +325,7 @@ NOT carried in this file** — run the gate.
 **A specification is implemented by someone who has never heard of this cohort.** It does not name a
 seat, quote which peer argued what, carry `[ruled <date>]` stamps, or cite commit hashes. That material
 is **rationale, and rationale lives in the proposal.** ⛔ **The cost is a stale claim about a peer that
-outlives its truth** — a landed spec once called a named peer non-conformant, **they fixed it in the
-very next commit**, and the accusation stood for five days. **A build-state claim inside a spec is
+outlives its truth.** **A build-state claim inside a spec is
 re-read as a rule**, so **the fix is removal, never a fresher pin.** It is also the second-order
 failure of skipping the lifecycle: fold with no proposal and **the rationale has nowhere to go but the
 spec.**
@@ -363,8 +361,7 @@ note can be wrong by being *ahead* of reality too. **The cases: `docs/agents/GAT
   validated.** Folding first cost 11 of `0.8.3`'s 23 revisions. **The spec header is source of truth.**
 - **Naming: `specs/STYLE-NAMING-CONVENTIONS.md` is the normative authority and the linter enforces
   it** — **kebab** namespace, **snake_case** data keys and error codes, **SCREAMING_SNAKE** wire
-  constants, **UPPERCASE** pseudocode terminals. **Key is left-of-colon snake, value kebab.** *(Not
-  restated further here: a restatement with no declared authority is `L23`'s own defect.)*
+  constants, **UPPERCASE** pseudocode terminals. **Key is left-of-colon snake, value kebab.**
 - **Terminology** — **"extension"**, never "actualizer"; **"core"** not "kernel" in normative text;
   reserve **"bootstrap"** for true self-host/type-system bootstrapping.
 - **No backward compatibility.** No installed base — write every change as the only design: no legacy

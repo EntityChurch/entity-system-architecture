@@ -986,10 +986,13 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *Also:* bearer secret, bearer token
 
-*(core)* A credential that grants authority to whoever holds it. The core states that no core value is a bearer secret: a delivered token is bound to its grantee, so losing confidentiality never loses authority. — **Home:** core §4.0. ***Definition owed.***
-*Not to be confused with:* Not an OAuth bearer token: possession alone is never enough, because the grantee must be the request's author.
+1. *(core)* A credential that grants authority to whoever holds it. The core states that no core value is a bearer secret: a delivered token is bound to its grantee, so losing confidentiality never loses authority. — **Home:** core §4.0. ***Definition owed.***
+   *Not to be confused with:* Not an OAuth bearer token: possession alone is never enough, because the grantee must be the request's author.
 
-*See also:* [grantee](#grantee), [capability](#capability), [channel](#channel)
+2. *(core)* A token made to be presented by its grantee in a request, as opposed to a peer's stored authority, which is never presented. In this sense the core says a grant minted at a caller's request is *"never a bearer credential"*, and that every handshake and `renew` *"mints a bearer token"* from a policy entry. Such a token still works only for its grantee. — **Home:** core §6.2; core §5.2. ***Definition owed.***
+   *Not to be confused with:* Not sense 1: a token in this sense is useless without its grantee's key. The two senses are opposite, and sense 1 is the one the core says no core value has.
+
+*See also:* [grantee](#grantee), [capability](#capability), [channel](#channel), [stored authority](#stored-authority), [minted_under](#mintedunder)
 
 <a id="behavioral-presence"></a>
 ### behavioral presence

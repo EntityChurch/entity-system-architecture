@@ -1,6 +1,6 @@
 # Inbox Extension — Normative Specification
 
-**Version**: 5.12
+**Version**: 5.13
 
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+)
@@ -312,10 +312,10 @@ Crash at any point leaves consistent state:
 `receive` given a `system/inbox/carried` entity:
 
 1. Verify its signature by the carried EXECUTE's `author`, and the EXECUTE's own signature. A carried EXECUTE with no `deliver_to` → **400 `invalid_request`**: its result has nowhere to go. Either `audience` or the EXECUTE's `audience` ≠ `local_peer_id` → **400 `invalid_request`**.
-2. `now ≥ expires_at + S` (ENTITY-CORE-PROTOCOL.md §5.5's `now` and `S`, 0.8.3.26) → **403 `capability_expired`**. `expires_at` later than now plus the inbox's declared `carried_horizon_ms` → **400 `invalid_request`**.
+2. `now ≥ expires_at + S` (ENTITY-CORE-PROTOCOL.md §5.5's `now` and `S`, 0.8.3.26) → **403 `request_expired`**: this `expires_at` is the author's deadline (§2.4), the fact ENTITY-CORE-PROTOCOL.md §3.2 gives that code, and never a capability's lifetime (v5.13). `expires_at` later than now plus the inbox's declared `carried_horizon_ms` → **400 `invalid_request`**.
 3. The carried entity's content hash already in the admission record → **409 `duplicate_request_id`**.
 4. Write the record, `system/inbox/admitted/{hex(hash)}`, kept until `expires_at + S`.
-5. Dispatch the EXECUTE as its author's, verified as the core verifies a carried request: every step of ENTITY-CORE-PROTOCOL.md §5.2's `verify_request` order, its own `expires_at` and, if it carries `once`, ENTITY-CORE-PROTOCOL.md §4.2b's at-most-once step included (v5.11). It runs under its own `capability` and never under the depositor's (ENTITY-CORE-PROTOCOL.md §4.2a). Its result is delivered by the EXECUTE's `deliver_to`, never on the depositor's session.
+5. Dispatch the EXECUTE as its author's, verified as the core verifies a carried request: every step of ENTITY-CORE-PROTOCOL.md §5.2's `verify_request` order, its own `expires_at` and, if it carries `once`, ENTITY-CORE-PROTOCOL.md §4.2b's at-most-once step included (v5.11). It runs under its own `capability` and never under the depositor's (ENTITY-CORE-PROTOCOL.md §4.2a). Its response is delivered by the EXECUTE's `deliver_to`, never on the depositor's session, **and a refusal is a response `[MUST]`** (v5.13): a step of `verify_request` that refuses the EXECUTE is delivered once, as a `system/inbox/delivery` whose `status` is the refusal's and whose `result` is its `system/protocol/error` (ENTITY-CORE-PROTOCOL.md §4.2a *The response to a carried request*: the author receives it *"by `deliver_to`"*). Steps 1–4 answer the depositor and deliver nothing; they run before the EXECUTE is authenticated as its author's, so nothing they refuse can choose where a delivery goes.
 
 **`carried_horizon_ms`** is declared in the inbox-relay declaration (`EXTENSION-RELAY.md` §3.5). It bounds how long a record is kept, and with the depositor's grant, how many exist.
 
@@ -530,7 +530,7 @@ Deliver tokens are scoped to specific inbox URIs and grantees. Replay by a diffe
 |------|---------|
 | 202 | Accepted (async acknowledgement) |
 | 400 `invalid_request` | Carried admission: no `deliver_to`, an `audience` that is not this peer, or `expires_at` beyond `carried_horizon_ms` (§3.2a) |
-| 403 `capability_expired` | Carried admission: `now ≥ expires_at + S` (§3.2a) |
+| 403 `request_expired` | Carried admission: `now ≥ expires_at + S`, the author's deadline (§3.2a) |
 | 409 `duplicate_request_id` | Carried admission: the carried entity is already in the admission record (§3.2a) |
 
 ### 7.2 Standard Operations
@@ -575,7 +575,7 @@ See ENTITY-CORE-PROTOCOL.md §6.8 for the general write authorization model.
 - When EXTENSION-CONTINUATION is installed: delegation to continuation handler's `advance` operation for paths with continuation entities (§3.3)
 - When EXTENSION-CONTINUATION is not installed: store delivery in tree (§3.2)
 - Backward-compatible storage when no continuation entity exists at inbox path (§3.2)
-- Carried admission (§3.2a): the same carried entity delivered twice, by one carrier or two → the second `409 duplicate_request_id`; an `audience` naming another peer → `400 invalid_request`; past `expires_at` → `403 capability_expired`; beyond the horizon → `400 invalid_request`; a carried entity signed by anyone but the author → refused; a carried EXECUTE with no `deliver_to` → `400 invalid_request`
+- Carried admission (§3.2a): the same carried entity delivered twice, by one carrier or two → the second `409 duplicate_request_id`; an `audience` naming another peer → `400 invalid_request`; past `expires_at` → `403 request_expired`; beyond the horizon → `400 invalid_request`; a carried entity signed by anyone but the author → refused; a carried EXECUTE with no `deliver_to` → `400 invalid_request`; a carried EXECUTE refused at dispatch (step 5) → its refusal delivered at `deliver_to` as a `system/inbox/delivery` carrying the status and `code`, and not executed — a carried EXECUTE with no `expires_at` of its own `400 invalid_request`, one past its own `expires_at` `403 request_expired`, a second dispatch of a `once` EXECUTE `409 duplicate_request_id` (v5.13)
 - Handler-initiated sub-dispatches with `deliver_to` MUST follow the same async-spawning semantics as wire-entry EXECUTEs with `deliver_to`, regardless of whether the target URI is local or remote (§4.3)
 
 ### 9.2 SHOULD Implement
