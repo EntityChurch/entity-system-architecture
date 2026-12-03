@@ -337,11 +337,11 @@ either type.
 
 **Dropping an issuance record is not a withdrawal.** It ends the token too (`ENTITY-CORE-PROTOCOL` §5.1), but it is not durable intent: nothing records that it was meant. Revoke.
 
-> **This document MUST NOT quote a withdrawal latency.** Nothing in `ENTITY-CORE-PROTOCOL` §6.2 currently
-> bounds a `request`-minted token's lifetime by the policy entry's `ttl_ms` or by the caller's own
-> expiry — a `request`-minted token has `parent: null`, so §5.6 does not reach it. *"Bounded by TTL"* is a
-> promise the substrate does not yet keep, and a convention that quotes one states a guarantee no
-> implementation can honor.
+> **This document MUST NOT quote a withdrawal latency.** Step 2 is what makes a withdrawal immediate. A token
+> nobody revokes lives until its `expires_at`, and core bounds that by the policy entry's `ttl_ms`
+> (`ENTITY-CORE-PROTOCOL` §4.4 for a handshake or `renew` token, §6.2 `request` step 4 for a `request`-minted
+> one). The sharer sets `ttl_ms` per entry, and an entry without one bounds nothing, so there is no one latency
+> for this convention to state.
 
 ### 3.2 The join-side gap is real and MUST be surfaced
 

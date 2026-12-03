@@ -4,7 +4,7 @@
 `EXTENSION-DATA-EXCHANGE` (Tier 2b), `SYSTEM-DATA-EXCHANGE` (the composition half),
 `SDK-DATA-EXCHANGE` (the entry point an application actually touches) and a developer guide — plus
 corrections to `EXTENSION-SUBSCRIPTION`, `APP-CONVENTION-FEED` and `APP-CONVENTION-EMBED`.
-**Status:** DRAFT 2026-09-12 · **revision 5.** **PARTIALLY FOLDED and stays `active/`** (L3): the
+**Status:** DRAFT 2026-09-12 · **revision 6 (2026-11-25, §18): the first slice, `EXTENSION-DATA-EXCHANGE` 0.1 for a versioned prefix, DRAFT for review.** Previously revision 5. **PARTIALLY FOLDED and stays `active/`** (L3): the
 closure chapter has landed as `specs/SYSTEM-DATA-EXCHANGE.md` v0.1 (`D20`, `D24`) and the gathered-view
 corrections into `APP-CONVENTION-FEED` (`D25`, `D26`); everything else is open. Revision 3 restored the
 closure property as the spine; **revision 4 is what happened when one seat BUILT it and the other read
@@ -2197,3 +2197,146 @@ than one gate**, because the second is counted. *Both gates now say in their own
   hosts.
 - **`D21`, `D22`, `D23`, `D27`–`D30` are ruled in a draft and not folded.** Only `D20`, `D24`, `D25`
   and `D26` have landed.
+
+## §18 Revision 6 (2026-11-25) — the first slice: a versioned prefix kept current, run by the peer
+
+**Why now.** Keeping a folder current across one person's peers is the first consumer that needs this mechanism
+built rather than described. Four implementations built the follow, in three shapes, and every one is missing the same things: a durable record of *what follows what*, a follow that resumes
+at start-up, a retry that does not wait for the next edit, a diff from what the follower actually holds, and a state a
+surface can read. That is §6.6 and §6.4 of this document, unbuilt. **FILES F-13 already calls a folder a `shared`
+subject of this mechanism.** This revision lands the slice the folder needs, as `EXTENSION-DATA-EXCHANGE` **0.1**.
+The rest of this proposal stays a draft.
+
+**Scope of 0.1:** profile A (§6.0.1). The subject is a REVISION-versioned prefix, its authority is `shared` or
+`owned`, and the source is a live peer's `system/revision`. Static origins, republished walks, profile B and
+gathered views stay in this draft.
+
+**Rests on:** `EXTENSION-REVISION` 3.18 (`pull` with `pull-params`, `frontier`, `keep`, and the closure served by
+`fetch-entities`: `PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX` H-1, H-3,
+H-4, H-7, H-12 and §3h) · `EXTENSION-SUBSCRIPTION` §5.5, §5.6 (best-effort notification, gaps reconciled by a
+read) · `EXTENSION-INBOX` and `EXTENSION-CONTINUATION` (the notification's road into the follower) · core §6.8 (the
+follow's grant).
+
+### 18.1 One handler, three operations, two records
+
+The handler is **`system/data-exchange`**, run by the follower's peer. It is not a host loop and not an application
+handler.
+
+| op | does |
+|---|---|
+| `declare` | writes or replaces an **intent** (§6.6), including setting or clearing `paused` |
+| `withdraw` | removes an intent. **This is the withdrawal act §6.6 requires.** The position goes with it, and nothing already held is deleted |
+| `reconcile` | runs **one pass** of one intent now and returns §6.0's result. **This is the one entry point**, and every trigger below calls it |
+
+The state is read with `system/tree` `get`; there is no status operation.
+
+```
+system/data-exchange/intent := {          ; at system/data-exchange/intents/{id}
+  fields: {
+    prefix:        {type_ref: "system/tree/path"}        ; the local subject, absolute (never taken from the remote)
+    source_peer:   {type_ref: "system/peer-id"}
+    source_prefix: {type_ref: "system/tree/path"}
+    authority:     {type_ref: "primitive/string"}        ; "owned" | "shared" (§6.5); never inferred
+    rule_path:     {type_ref: "system/tree/path", optional: true}  ; shared: the subject-relative path of the record carrying its rule
+    keep:          {type_ref: "system/revision/keep-selector", optional: true}  ; absent: all
+    paused:        {type_ref: "primitive/bool", optional: true}
+  }
+}
+
+system/data-exchange/position := {        ; at system/data-exchange/positions/{id}; droppable (§6.4)
+  fields: {
+    source_head:  {type_ref: "system/hash", optional: true}   ; the source head the last pass saw
+    last_pass:    {type_ref: "system/data-exchange/pass"}     ; started, ended, result, qualifiers, per-source outcome (§6.2.1)
+    members:      {type_ref: "array_of", element: "system/data-exchange/member-state"}
+  }
+}
+
+system/data-exchange/member-state := {    ; one per closure member `keep` admits that is NOT kept
+  fields: {
+    hash:   {type_ref: "system/hash"}
+    path:   {type_ref: "system/tree/path"}               ; the record that names it
+    state:  {type_ref: "primitive/string"}               ; "absent" | "failing"
+    reason: {type_ref: "primitive/string"}               ; a §6.2.1 outcome, or REVISION's not_held / deferred
+    next_attempt_ms: {type_ref: "primitive/uint", optional: true}
+  }
+}
+```
+
+- **A member that is kept has no entry.** The list holds only what a surface must explain, so its size is bounded by
+  what is absent, not by the size of the folder.
+- **Advancing the position never changes the intent's bytes** (§6.4's MUST). *Declared but not running* is visible:
+  an unpaused intent whose `last_pass.started` is older than the peer's own start-up has not been resumed.
+
+### 18.2 The pass `[MUST]`
+
+1. **Read the rule** (`shared` only). It is read from the record at `rule_path` **at both heads**: this peer's and the
+   source's. **When they differ, the convention's declared default applies.** When a convention declares no default,
+   the pass ends `declined` (§6.2.1a). *This is §6.5's "obtain the rule" for a subject with no origin. There, an identifier
+   that designates no owner leaves §17's finding 8 nothing to rest on, so the two copies of the rule are compared
+   instead.*
+2. **`pull`** with `prefix`, `remote_prefix`, `strategy` and `deletion_resolution` from the rule, and `keep` from the
+   intent. **The diff base is what this peer holds:** `pull` walks the source's history against this peer's own,
+   reading every page (H-12). The pass never relies on the publisher's previous head, so a missed notification is
+   healed by the next pass and not lost.
+3. **Record** every admitted member that is not kept, with its reason.
+4. **Return** `current`, `updated` or `unavailable` (§6.0), with qualifiers and the per-source outcome.
+
+For a `shared` subject followed by more than two peers, the merge **MUST** use REVISION §7.2's `deterministic` order,
+so that two members merging the same pair of heads produce one version and not two merges that then merge each other.
+
+### 18.3 Triggers, and what is never a queue `[MUST]`
+
+- **Start-up:** every unpaused intent is reconciled. A follow is durable state, never process state (§6.6).
+- **Connection to the source:** reconcile.
+- **Head notification:** a subscription on the source head, delivered through the follower's inbox. **The payload is
+  ignored, and a notification is a trigger, never a work item.** Per intent there is at most **one pass running and
+  one pending**; a notification arriving during a pass marks the pending one. *A per-change queue, measured, delivered 676 of
+  2,000 notifications and never recovered.*
+- **Retry** of `failing` and `deferred` members: on a back-off whose floor and ceiling the implementation declares.
+  **The retry runs only while a session to the source is open.** While there is none, the connection event is the
+  trigger. That is §6.0's rule that a pass which dials is not timer-driven by default. A retry never waits for the head
+  to move.
+- **The guarantee is eventual** (§6.7). Nothing here bounds staleness.
+
+### 18.4 The follow's grant `[MUST]`
+
+The source grants the follower:
+- the versions grant on `source_prefix`, which covers `fetch` and `fetch-entities`;
+- `system/tree` `get` on `source_prefix`. Without it, a notification for a version the follower already merged from
+  another member is refused, and every such notification is lost;
+- subscription on the head.
+
+The follower's handler acts under its own grant to write `prefix`. A convention names how a person gives the grant;
+for a folder, that is `APP-CONVENTION-FILES`.
+
+### 18.5 Sizes `[MUST]`
+
+Every bound below is finite and declared (core §4.10's contract). The values are the implementation's.
+
+| | bound |
+|---|---|
+| passes per intent | one running, one pending |
+| `member-state` entries | the admitted, not-kept members, and no more |
+| pages | REVISION's frame budget per `fetch-entities` response; `deferred` is asked again within the same pass |
+| a pass that makes no progress | ends; the member is `failing` until the next trigger. There is no fixed round count |
+| intents per peer | declared; `declare` above it is `503` |
+
+### 18.6 Conformance requirements
+
+| id | requirement |
+|---|---|
+| DX-F1 | `declare`, restart the follower: the intent is reconciled at start-up without any host call |
+| DX-F2 | drop the follower's notifications for three edits at the source, then one more: the follower converges on all four (the diff base is the follower's history) |
+| DX-F3 | 2,000 files written at the source in one burst: the follower converges, and no more than one pass ran concurrently per intent |
+| DX-F4 | a blob unavailable at the source, then made available with no further edit: the follower keeps it after its next retry or connection, with the head unmoved |
+| DX-F5 | `keep: none`: records converge and no blob is fetched. `member-state` lists nothing, because a member `keep` excludes is not admitted and has no entry. `match` excluding one path: that path's blob is absent at the follower and listed nowhere, and every other blob is kept |
+| DX-F6 | two members whose folder records carry different rules: the convention default is applied, and the pass reports the disagreement |
+| DX-F7 | five members, each following every other, one edit at each: every member reaches one head, and no merge-of-merges remains after quiescence |
+| DX-F8 | `withdraw`: no further pass runs; nothing held is deleted; the position is gone and the intent's removal is visible |
+| DX-F9 | advancing the position leaves the intent's canonical bytes unchanged |
+
+### 18.7 Not in 0.1, named so nobody assumes it was considered
+
+- **The last copy.** In a mesh with no origin, when every member's `keep` excludes a file its bytes can be lost
+  everywhere. git-annex keeps a copy-count floor apart from what is wanted. 0.1 has none. It is the first open question of this revision.
+- **Retention:** this is REVISION's (H-1). **Cadence:** local policy (§7).

@@ -1,6 +1,6 @@
 # PROPOSAL — `APP-CONVENTION-SHARE`: stopping a share revokes what it delivered, and under -K every token can be named
 
-**Status:** IMPLEMENTED — folded at `APP-CONVENTION-SHARE` 0.3.0 with core -K at `ENTITY-CORE-PROTOCOL` 0.8.3.34 (2026-11-25), as DRAFT 1 with Amendments 1 and 2. One known false sentence is carried, not introduced: §3.1's latency note says core §6.2 does not bound a `request` token by the entry's `ttl_ms`, and core §6.2 `request` step 4 does (CAP-5). It needs its own amendment. Was: DRAFT 1 — 2026-11-20. **Lands with core -K** (`PROPOSAL-POST-0.8.3.33-K-LOSING-STATE-NEVER-WIDENS-AUTHORITY-A-ROOT-IS-HONORED-ONLY-WHILE-ITS-ISSUER-HOLDS-ITS-RECORD`, in `entity-core-protocol`): its §3.1 table rests on -K's issuance record, and the text it replaces is made false by -K's fold. Build against it now. One host has built the withdrawal half already, on -K's record. It folds when a second host withdraws the same way and the two agree on `SHARE-6` and `SHARE-11`.
+**Status:** IMPLEMENTED — folded at `APP-CONVENTION-SHARE` 0.3.0 with core -K at `ENTITY-CORE-PROTOCOL` 0.8.3.34 (2026-11-25), as DRAFT 1 with Amendments 1 and 2. Amendment 3 (2026-11-25) corrects the latency note it carried, whose reason was false; the note's rule stands and no version moves. Was: DRAFT 1 — 2026-11-20. **Lands with core -K** (`PROPOSAL-POST-0.8.3.33-K-LOSING-STATE-NEVER-WIDENS-AUTHORITY-A-ROOT-IS-HONORED-ONLY-WHILE-ITS-ISSUER-HOLDS-ITS-RECORD`, in `entity-core-protocol`): its §3.1 table rests on -K's issuance record, and the text it replaces is made false by -K's fold. Build against it now. One host has built the withdrawal half already, on -K's record. It folds when a second host withdraws the same way and the two agree on `SHARE-6` and `SHARE-11`.
 **Tier:** application convention.
 **Proposes:** `APP-CONVENTION-SHARE` §3.1 rewritten (the withdrawal), §1's withdrawal row restated, §8 `SHARE-6` rewritten and `SHARE-11` added. Version 0.2.x → the next minor (a MUST is added).
 **Configuration space:** adds none.
@@ -114,3 +114,27 @@ From the first host's build of Amendment 1, which found a second fail-open case 
 **§5 gains:** *the person's view of every grant they hold, by entry, whoever wrote it.*
 
 **§6 item 5 becomes:** +6 normative sentences, −1 false table row, +2 checks, 1 check rewritten.
+
+## Amendment 3 (2026-11-25): the latency note's reason was false, and its rule stands
+
+**A correction to text this proposal carried, not introduced.** §3.1's note said that nothing in core §6.2 bounds a
+`request`-minted token's lifetime by the policy entry's `ttl_ms` or the caller's own expiry. Core §6.2 `request` step 4
+does both: the token's `expires_at` is the minimum of the caller's capability's `expires_at`, `created_at` plus the
+entry's `ttl_ms`, and `created_at` plus the request's `ttl_ms`, and the same step says that the entry's `ttl_ms` *"is the
+withdrawal latency for tokens already issued that nobody revokes."* A handshake or `renew` token carries the entry's
+`ttl_ms` too (core §4.4, *A handshake mint's lifetime is its policy entry's*).
+
+**The rule the note states is still right, for a different reason.** The latency is each entry's `ttl_ms`. The sharer
+chooses it per entry, and an entry that sets none bounds nothing, so the convention has no single latency to quote.
+**Nothing an implementation does changes**, and the note's `MUST NOT` stays.
+
+**§3.1's note becomes:**
+
+> **This document MUST NOT quote a withdrawal latency.** Step 2 is what makes a withdrawal immediate. A token nobody
+> revokes lives until its `expires_at`, and core bounds that by the policy entry's `ttl_ms` (`ENTITY-CORE-PROTOCOL`
+> §4.4 for a handshake or `renew` token, §6.2 `request` step 4 for a `request`-minted one). The sharer sets `ttl_ms`
+> per entry, and an entry without one bounds nothing, so there is no one latency for this convention to state.
+
+**Version:** none. The note's rule and every obligation are unchanged, and the change corrects what the text said core
+requires to what core requires (`SPECIFICATION-FORMAT` §9.1, *editorial*: a citation corrected to an authority whose
+rule is unchanged). **Rests on:** core §4.4 and §6.2 `request` step 4, as landed at `ENTITY-CORE-PROTOCOL` 0.8.3.35.

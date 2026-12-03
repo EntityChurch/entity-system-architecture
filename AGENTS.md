@@ -30,7 +30,7 @@ instruction is how a peer report becomes a work order.
    first principles — the security properties, the invariants, what breaks when the rule is broken.
    **Any hint of a security issue gets the full analysis and a ruling — not a cut — in the same
    session.** A validated proposal folds; do not ask. **Bring to the operator only what fundamentals
-   cannot settle:** facts nobody holds, priorities. **Never release numbers or the cut; what lands is negotiated** — ⛔ **a real defect is FILED; working
+   cannot settle:** **what is in the release, what waits, the freeze — ASK** · facts nobody holds · priorities — ⛔ **a real defect is FILED; working
    it opens a track, and that is the operator's**. A peer's
    operational notes stay with the peer — **the peers manage their own agents.**
 
@@ -279,7 +279,7 @@ is the one place that names the archive's location — do not scatter that path 
 the corpus is fixed there **in the same session**, `make test` green.
 
 ```bash
-python3 <arch-tools>/spec-tool/cli.py check                                      # this corpus
+make preflight                         # BEFORE EVERY COMMIT: gates by class, new rules for Q8
 SPEC_CORPUS=../entity-core-protocol python3 <arch-tools>/spec-tool/cli.py check  # the CORE corpus
 ```
 
@@ -290,7 +290,7 @@ byte-identically to a clean run.**
 
 ### ⭐ The trigger table — WHICH gate, WHEN. Invocations and histories: **`docs/agents/GATES.md`**
 
-**Session start: `inbound --since 7d`, `expiry`. Close: `inbound` (a packet read with no 📥 row stays owed) · `asks --gate`: an item for the operator is `[fact]` `[priority]` `[track]` `[asked]`, or ruled.**
+**Session start: `inbound --since 7d`, `expiry`. Close: `inbound` (a packet read with no 📥 row stays owed) · `asks --gate`: an item for the operator is `[release]` `[fact]` `[priority]` `[track]` `[asked]`, or ruled.**
 
 | When you… | Run |
 |---|---|

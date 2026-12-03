@@ -11,7 +11,7 @@ its patterns, in the prefix's frame; (H-7) `pull` declares its params, and `pull
 `deletion_resolution` beside the per-call `strategy`, so a caller that holds a prefix's rule can apply it to one merge
 without writing a peer-wide config.
 **Retargeted 2026-11-25: this draft now folds as `EXTENSION-REVISION` 3.18.** Landed 3.17 is a different revision (§9.2, the history gate). Wherever the corpus says *REVISION 3.17* and an H-item, it means this draft.
-**Status:** DRAFT 4 — 2026-11-11 (DRAFT 1 — 2026-11-06; DRAFT 2 adds H-5; DRAFT 3 adds H-6; DRAFT 4 adds H-7; amended 2026-11-19 with H-8; amended 2026-11-20 with H-9 to H-12, from an application host's three findings and one gap of ours; **amended 2026-11-21 (§3f): H-10 withdrawn and replaced, H-11 and H-12 sharpened, H-13 added**). **H-5 to H-13 are ready to build.** **H-1 and H-2 are ready to build. H-3 and H-4 are NOT**: their delivery rule (§2.2)
+**Status:** DRAFT 4 — 2026-11-11 (DRAFT 1 — 2026-11-06; DRAFT 2 adds H-5; DRAFT 3 adds H-6; DRAFT 4 adds H-7; amended 2026-11-19 with H-8; amended 2026-11-20 with H-9 to H-12, from an application host's three findings and one gap of ours; **amended 2026-11-21 (§3f): H-10 withdrawn and replaced, H-11 and H-12 sharpened, H-13 added**). **Amended 2026-11-25 (§3h): H-3 and H-4 rewritten on core §6.8 and the binding-admission proposal, partial holding, and a `keep` selector on `pull`; DRAFT for review.** **H-5 to H-13 are ready to build.** **H-1 and H-2 are ready to build. H-3 and H-4 are NOT**: their delivery rule (§2.2)
 did not survive an independent review, which found that the binding primitives it rests on can bind a hash nobody
 supplied (§2.3); that floor is now its own proposal, `PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ`. Build H-1 and H-2. Do not build §2.2 as written.
 **Target:** `EXTENSION-REVISION` §4.4.4, §4.4.5, §4.4.7, §4.4.8, §4.4.9, §4.4.12, §4.4.15, §4.4.16, §4.4.17, §6.6, §7.3,
@@ -823,3 +823,104 @@ states, and one with no collector already conforms. **H-2** adds one optional fi
 field to another, and forwards two values from `pull` to `merge`; it moves no hash and no stored record.
 Implementations SHOULD build from this draft (proposal → build → validated → fold). The fold lands every item as
 `EXTENSION-REVISION` 3.17 and carries the `EXTENSION-CONTENT` and `GUIDE-GC` sentences in the same commit.
+
+## §3h Amendment 2026-11-25 — H-3 and H-4 rewritten on the core's admission rule, and a `pull` chooses which closure members it keeps
+
+**Why now.** A folder's records travel by `pull`, and its bytes have no REVISION road: §4.4.7 step 3 admits trie
+members only, so a blob a record names is refused. Every host therefore builds its own byte leg, and each builds it
+differently. This amendment closes that here, beside H-1, H-3 and H-4, rather than in a second proposal. **H-1 is
+unchanged**, and it is the version-retention half of the same need.
+
+### 3h.1 What §2.3 waited for has landed, in part
+
+§2.3 held H-3 and H-4 until binding admission had its own rule. The core half has landed: `ENTITY-CORE-PROTOCOL`
+§6.8 (0.8.3.35) says *"a hash the request names is authority to nothing"*, and *"any other hash inside an entity
+admits nothing by itself"*. Structure admits only the hops whose admission was guaranteed when they were written,
+*"as the history's extension states."* The extension rows of
+`PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ` are for build: `EXTENSION-TREE` §5.4,
+`resolve`, and the CONTENT chunk hop. **So H-3 and H-4 rest on that proposal, which is a dependency, and are rewritten
+here on its rule. §2.2's own list of roads is withdrawn.**
+
+### 3h.2 H-3, rewritten — `fetch-entities` serves a version's closure, as far as it was delivered `[MUST]`
+
+- **Delivered into the prefix** means the binding-admission rule held when the member entered this prefix. Its bytes
+  were **supplied** with the write or the fetch that brought it, or the party that **supplied the version** could
+  already read them under this peer's grants to that party. The second road is judged against the supplier, never
+  against whoever runs the operation (§2.3 item 2). A record bound without its bytes delivers the record and never the
+  content it names.
+- **§4.4.7 step 3 becomes:** each requested hash MUST be a member of the closure (§8.6) of the `snapshot` named, and
+  MUST be delivered into the prefix. Where §9.3 scopes the caller to a view, the check is against the view's prefix.
+  **This is H-1's closure stated by the history's extension, which is what core §6.8 asks for.** REVISION finds blobs
+  and chunks through declared `system/hash` fields, and never through an application type.
+- **`fetch-entities` stays REVISION's own road.** It serves the closure under the versions grant, so the §7.1 sentence
+  *"no content handler dependency"* stays true and is not amended. It takes CONTENT's transfer **discipline** by
+  reference and not its handler: `EXTENSION-CONTENT` §4.2's frame-budget MUST (*"as many as fit"*, the rest
+  reported), and its chunk rules. A chunk larger than the frame budget is refused under the chunk-size proposal's domain
+  rule (C1), never answered as *retry later*.
+- **The result splits `missing` in two.** `not_held` means this peer does not hold the member delivered into this
+  prefix, so do not retry here. `deferred` means held but not sent within this response's frame budget, so ask again.
+  One word with two meanings at two layers (REVISION *"GC'd"*, CONTENT *"retry later"*) cannot be retried correctly.
+
+### 3h.3 H-4, amended — partial holding: what a `pull` binds, and what it keeps `[MUST]`
+
+H-4 as written makes every closure member mandatory before a version binds. **That contradicts a device's choice of
+which bytes it keeps** (FILES F-14), and the rule does not need it. The security property H-4 protects is that
+**nothing undelivered is served or treated as held**. That property holds as long as a member nobody fetched is simply
+not held.
+
+- **Always fetched before binding:** the trie, and every entity a trie bucket names: the records.
+- **Fetched as `keep` admits:** every other closure member, meaning blobs and then their chunks. A blob is **kept**
+  only when every chunk it names is delivered; a blob with a missing chunk is not kept, and nothing of it is served
+  (the CONTENT chunk-hop row of the binding-admission proposal).
+- **A member `keep` excludes is not fetched, not held, and not served.** The record naming it binds anyway. Bytes this
+  peer holds for another prefix do **not** become delivered here because a record names them. That is H-4's original
+  rule, and it is unchanged.
+- **H-1 retains what is held.** A partial holder retains the members it keeps. A member it never kept is reported
+  **not kept here**. The phrase *not recoverable* is reserved for a member the selector admitted that could not be
+  delivered.
+- `409 entities_not_delivered` remains for a record, trie node or admitted member that the supplier cannot deliver.
+
+### 3h.4 `keep` — a closed, stable selector on `pull-params`
+
+`pull-params` (H-7) gains one optional field. **Absent means `all`**, which is the behaviour of a single-device
+history:
+
+```
+system/revision/keep-selector := {
+  fields: {
+    mode:     {type_ref: "primitive/string"}                  ; "all" | "none" | "match"
+    include:  {type_ref: "array_of", element: "primitive/string", optional: true}  ; §2.4 glob_match, relative to prefix
+    exclude:  {type_ref: "array_of", element: "primitive/string", optional: true}  ; §2.4 glob_match, relative to prefix
+    max_size: {type_ref: "primitive/uint", optional: true}     ; a blob's declared total_size (EXTENSION-CONTENT §2.1)
+  }
+}
+```
+
+- **The selector is evaluated against the incoming version's records, never against local state.** A member reached
+  from the record at path `p` is admitted when `mode` is `all`; or when `mode` is `match`, `p` matches some `include`
+  (none given means every path), `p` matches no `exclude`, and the blob's `total_size` ≤ `max_size` when it is given.
+  **`none` is *records only*.** No term reads what this peer holds. *A selector over its own holdings flip-flops*:
+  a file kept because it is absent is then present, and dropped because it is present. Known systems refuse such
+  terms for this reason.
+- **The selector is a per-call value and is never stored by REVISION.** Whoever calls `pull` owns the choice (F-14).
+  A standing caller is the follow, in DATA-EXCHANGE revision 6, so the rule that REVISION manages no
+  synchronization (§6.3) still holds.
+- **Bounds.** The number of `include` plus `exclude` patterns is a finite declared bound (core §4.10's contract;
+  recommended default 64). Above it, `400 invalid_params`, before anything is fetched. An unknown `mode` is the same.
+- **§2.4's `glob_match` scoping clause (item 3) widens** from three fields to five: `include` and `exclude` of
+  `keep-selector` are added. *The clause enumerates its fields, so the enumeration is where the rule lives, and it has to name every field.*
+
+### 3h.5 Conformance requirements
+
+| id | requirement |
+|---|---|
+| KS-1 | a `pull` with no `keep` fetches every closure member, and `fetch-entities` serves a blob and its chunks to a caller holding the versions grant |
+| KS-2 | `keep: none` binds the records; no blob is fetched; `fetch-entities` at this peer answers each blob `not_held` |
+| KS-3 | `match` with `exclude: ["*.iso"]` keeps everything except the `.iso` blobs; changing local holdings between two pulls does not change what the selector admits |
+| KS-4 | a record naming a hash this peer holds for another prefix, `keep` admitting it, and the supplier unable to deliver it → the member is not served from this prefix (H-4's original row) |
+| KS-5 | a blob with one chunk undelivered is not kept: `fetch-entities` answers the blob `not_held` |
+| KS-6 | a `fetch-entities` request whose members exceed the frame budget is answered with `deferred` for the rest, and the frame limit is respected |
+| KS-7 | a selector over the declared pattern bound is `400 invalid_params`, and nothing is fetched |
+
+**Status of this amendment:** DRAFT, for review by implementers before it is for build. **Version:** H-3, H-4 and
+§3h fold with this proposal as `EXTENSION-REVISION` 3.18.

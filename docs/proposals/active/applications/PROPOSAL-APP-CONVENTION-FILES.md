@@ -1,6 +1,6 @@
 # PROPOSAL — `APP-CONVENTION-FILES`: the person's files — a folder is an id with a label, a file is its bytes and nothing a disk observed, and every attachment hangs off the folder
 
-**Status:** DRAFT 6 — 2026-11-13, **amended 2026-11-19** (Amendment 1 to DRAFT 6: A-D6-5, A-D6-6, A-D6-7), **2026-11-21** (Amendment 4: a versions grant alone admits nothing; F-12's byte grant names a resource no grant can hold), **2026-11-23** (Amendment 5: a folder's bytes are read through the folder, at one named handler), **2026-11-25** (Amendment 6: a folder on three or more of the person's peers is one folder with no origin) **and 2026-11-20** (Amendment 2: A-D6-5 waits for L-1, the order is redrawn each round, the order field is not bounded by a clock. Amendment 3: F-1's means named, *My files* removed, content merge by file type is a named hole, a shared space is a folder). **A prototype specification: build against it, and it is refined by amendment as
+**Status:** DRAFT 6 — 2026-11-13, **amended 2026-11-19** (Amendment 1 to DRAFT 6: A-D6-5, A-D6-6, A-D6-7), **2026-11-21** (Amendment 4: a versions grant alone admits nothing; F-12's byte grant names a resource no grant can hold), **2026-11-23** (Amendment 5: a folder's bytes are read through the folder, at one named handler), **2026-11-25** (**Amendment 8: a folder is kept current by DATA-EXCHANGE's follow, and FILES supplies the rule, the keep selector, the mount and the share grant; the one-handler ruling withdrawn in part; DRAFT for review.** Amendment 6: a folder on three or more of the person's peers is one folder with no origin; **Amendment 7: F-1's adoption rule and Amendment 6's means are withdrawn. The folder a `pull` writes is its caller's `prefix`, chosen under the caller's grant, with any remote**) **and 2026-11-20** (Amendment 2: A-D6-5 waits for L-1, the order is redrawn each round, the order field is not bounded by a clock. Amendment 3: F-1's means named, *My files* removed, content merge by file type is a named hole, a shared space is a folder). **A prototype specification: build against it, and it is refined by amendment as
 hosts build.** It folds once two independent hosts hold one folder between them through it. *DRAFT 6 makes* keep both
 *the default for a folder (F-13, closing Q6): when two devices each change one file while out of touch, both end with both files, and a
 default folder never holds an open conflict. DRAFT 5 corrects how
@@ -27,7 +27,7 @@ the glossary every host uses.
 
 **Depends on:** `GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.2a (the `files/` and `imports/` domains and their MUSTs) ·
 `EXTENSION-TREE` (a path may hold an entity and have children) · `EXTENSION-CONTENT` §2 (blob and chunk) ·
-`EXTENSION-DISCOVERY` §2 and `EXTENSION-IDENTITY` (an admission decision or an agent certificate: which peers are the person's, F-1) · core capabilities (`ENTITY-CORE-PROTOCOL` §6.2: a share's grants, F-12) ·
+~~`EXTENSION-DISCOVERY` §2 and `EXTENSION-IDENTITY` (an admission decision or an agent certificate: which peers are the person's, F-1)~~ withdrawn by Amendment 7, which rests on `EXTENSION-REVISION` §4.4.6, §4.4.8 and §9.5 instead · core capabilities (`ENTITY-CORE-PROTOCOL` §6.2: a share's grants, F-12) ·
 `EXTENSION-SUBSCRIPTION`, `EXTENSION-INBOX`, `EXTENSION-CONTINUATION` (a standing pull, F-11) · `EXTENSION-HISTORY` (an audit of changes a host may show beside the versions; never what a share carries) ·
 `APP-CONVENTION-SHARE` (the share record, F-12) · `EXTENSION-REVISION`, with `PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX`
 H-1, H-3, H-4 and H-7 (a kept version keeps a folder's bytes; a share reads them; a merge admits only what was delivered;
@@ -48,7 +48,7 @@ a `pull` carries a merge rule for that call).
 **Terms:** folder prefix — the tree prefix `files/{id}/`, to which every attachment is bound (F-7)
 **Terms:** mounted — a folder with one or more mounts; a mounted file is a file under one (F-7)
 **Terms:** composed, decomposed — a name in Unicode Normalization Form C, and one in a decomposed form (F-4)
-**Terms:** the person's devices, person devices — the peers of one identity; between them a folder keeps its id (F-1)
+**Terms:** ~~the person's devices, person devices — the peers of one identity; between them a folder keeps its id (F-1)~~ *the reason behind a grant, never a rule's precondition* (Amendment 7, A7-4)
 **Terms:** kept current — a folder whose versions are pulled from another peer and merged, by `EXTENSION-REVISION` `pull` (F-11)
 **Terms:** content mirror — a copy of another peer's current files made by `fetch-diff` then `tree:merge`; it receives no delete (F-11)
 **Terms:** falsifier — the check that fails when a rule is broken, named beside the rule it tests (§6)
@@ -58,7 +58,7 @@ a `pull` carries a merge rule for that call).
 **Terms:** kept here, kept on this device — a file whose bytes are in this peer's own content store, so it opens with no other peer reachable (F-14)
 **Terms:** live view — a read-only reading of what another party holds now, with no versions; never a kept-current folder (F-12)
 **Terms:** this device — the disk of the machine in front of the person, and nothing else (§3)
-**Terms:** person act, the person's act — something the person did, as opposed to something a host or app did on its own: placing, combining, accepting a share (F-1, F-7, F-9)
+**Terms:** person act, the person's act — something the person did, as opposed to something a host or app did on its own: placing, combining, accepting a share (F-1, F-7, F-9). *A surface's word: a rule states the operation it reaches* (Amendment 7, A7-4)
 **Configuration space:** two choices removed, one added. The added one is the person's, not the host's: whether a share
 with another person includes the versions grant (F-12). Today a host chooses its own file record, and seven deployed
 types are a file; after this, one record travels. A host chooses how a folder is kept current on another peer; after
@@ -161,7 +161,8 @@ app/files/folder := {
 - **Two folders with the same label are two folders.** Two devices that each create *Photos* while apart hold two
   folders after they meet, both labelled *Photos*. A host MAY offer to combine them. **It MUST NOT combine them without
   the person's act**, because a label is the person's word and not a statement that the contents are one.
-- ⛔ **An id is adopted only from the person's own peers `[MUST]`.** A copy of one of the person's folders, arriving from
+- ⛔ **WITHDRAWN by Amendment 7 (A7-1, A7-2). Do not build the rule in this bullet.** It conditions a folder's id on who the
+  sender is to the person, which no layer this convention rests on can check. ~~**An id is adopted only from the person's own peers `[MUST]`.**~~ A copy of one of the person's folders, arriving from
   another of the person's peers, keeps its id: that is what makes it the same folder. **"The person's peer" means a peer
   the receiving host has established as one of the person's own, by a means the sender does not assert and the host
   can state**: a DISCOVERY decision the person made admitting that peer as their device (`EXTENSION-DISCOVERY` §2, the
@@ -711,7 +712,180 @@ Three sentences:
 - **§6:** `FILES-KEEP-BOTH`, new. `FILES-RULE-OUTRANKS-CONFIG`'s second arm holds under either resolving rule.
 - **§7:** Q6 closed.
 
+## Amendment 8 to DRAFT 6 (2026-11-25): a folder is kept current by DATA-EXCHANGE's follow, and FILES supplies its parameters
+
+**Why.** The previous ruling made the follow FILES' own handler, so that serving and following were one handler. A
+wider search found the follow already specified one layer down. DATA-EXCHANGE §6.6 covers
+the intent and its reconcile, §6.4 the position, and §6.0 the entry point. F-13 already calls a folder a `shared`
+subject of that mechanism. Nothing in the follow is specific to files. A content site, or an application's assets,
+needs the same intent, retry and state. Under dependency direction the follow belongs below this convention, so it is
+`EXTENSION-DATA-EXCHANGE` 0.1
+(`PROPOSAL-KEEPING-A-COPY-CURRENT-IS-ONE-MECHANISM-AND-THE-ABSENCE-IT-MUST-EXPLAIN-IS-WHAT-SHAPES-IT` §18). The bytes
+travel by REVISION's own `fetch-entities`, choosing what to keep with `keep`
+(`PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX` §3h).
+**What is left for FILES is the convention's own rules, as parameters.**
+
+### A8-1 — following a folder is declaring a DATA-EXCHANGE intent `[MUST]`
+
+A host keeps a folder current by `system/data-exchange` `declare`, with:
+
+| intent field | from FILES |
+|---|---|
+| `prefix` | the folder's local prefix, the caller's own (Am. 7) |
+| `source_peer`, `source_prefix` | the member followed, and the folder's prefix there |
+| `authority` | `shared` (F-13) |
+| `rule_path` | the folder record's path, `files/{id}/.folder`. F-13's `merge` field is the rule. When the two heads' records differ, **F-13's constant default applies**: `keep-both` with `preserve-on-conflict` |
+| `keep` | **the device's choice (F-14).** Absent means `all`. *Records only* is `mode: none`, a value and not a mode of FILES |
+
+F-11's prohibitions stand, and they are now met by construction. A host MUST NOT write its own convergence walk, and
+MUST NOT keep a folder current by a content mirror. **A host MUST NOT run its own follow loop for a folder on a peer
+that offers `system/data-exchange`.**
+
+### A8-2 — what is withdrawn
+
+- **The one-handler ruling, in part.** *"Serving and following are one handler"* is withdrawn. `app/files` keeps `get-request`, the
+  road for a reader who browses a folder without following it (Am. 5). The follow is DATA-EXCHANGE's.
+- **F-14's "bytes are a second leg"**, as an obligation on the host: the follow's `pull` brings the bytes `keep`
+  admits. The device's choice stays F-14's.
+- **A follow record of FILES' own.** Its content is DATA-EXCHANGE §18.1–§18.3.
+
+### A8-3 — the mount is LOCAL-FILES' reverse write, unchanged `[MUST]`
+
+F-7's mount leg is the reverse write LOCAL-FILES already performs on a bound `app/files/file` (v1.6, L-1/L-2).
+- **A file whose bytes are not kept is not written to the mount.** It appears in the hub as absent, with the
+  follow's reason. **No placeholder file is written.** A placeholder is a second file format no reader of the disk
+  knows, and opening it offline hangs.
+- **In the normal case the write happens once.** A pass fetches the blobs `keep` admits before it binds the records
+  that name them (kept-version §3h.3), so the reverse write fires with the bytes present.
+- **When a blob is kept on a later pass, the reverse write MUST run again** for each mounted record that names it.
+  This happens on the peer: the follow's move of a member to *kept* is the trigger. ⚠ *LOCAL-FILES 1.5 §5.3 says
+  the reverse write "completes when subsequent chunk arrivals fill the gap and the subscription fires again". A blob
+  kept by a retry binds nothing in the tree, so no subscription fires, and the file never reaches the disk. That failure
+  has been measured before.* §5.3's sentence is amended with
+  this rule when the convention folds.
+
+### A8-4 — the grant a share gives `[MUST]`
+
+Sharing a folder with a member gives that member DATA-EXCHANGE §18.4's set on the folder's prefix: the versions
+grant, `system/tree` `get`, and subscription on the head. No `system/content` grant is given (Am. 4).
+**A host's surface for sharing a folder issues exactly this set.** *A host that can follow a folder and
+cannot share one gives a person half of the act.*
+
+### A8-5 — a folder on three or more members merges in `deterministic` order `[MUST]`
+
+DATA-EXCHANGE §18.2 requires it for any `shared` subject with more than two followers. Am. 6's folder is one.
+
+### A8-6 — citations corrected
+
+F-6 and F-10 cite a landed REVISION *"§8.6a"*. No such section has landed. The delivery rule is kept-version
+§3h.2, which is a draft. *"3.17 H-7"* throughout reads as **3.18 H-7**.
+
+### A8-7 — the interim, for the hosts
+
+A host's existing follow loop stays as it is, with fixes only, until its peer offers `system/data-exchange`. It then
+retires. No host builds a byte leg or a follow loop in the meantime.
+
+## Amendment 7 to DRAFT 6 (2026-11-25): the folder a `pull` writes is its caller's `prefix`. F-1's adoption rule is withdrawn
+
+From one host's correction of its own ask. F-1's word *device* came from that host's 11-10 filing, and this convention
+then turned it into a `[MUST]`. Amendment 6 then turned it into a wire field on another extension's record. **A device is
+real, the unit a person thinks in, but it is defined at none of the layers this convention rests on.** Its layer, the
+administration of a person's peers, is not designed yet. So a rule here cannot rest on it. A rule in this convention is
+stated as an operation, its parameters, the grant that authorizes it, and the handler's configuration. Why a person
+grants something (*it is my laptop*) is their reason, and a grant may go to any peer for any reason.
+
+**Withdrawn:** F-1's bullet *"An id is adopted only from the person's own peers"*, with both of its means.
+Amendment 6's dependence on `own_device`. `PROPOSAL-DISCOVERY-RECORDS-A-DECISION-THROUGH-ITS-OWN-OPERATION-AND-THE-OPERATION-IS-WHERE-THE-IDENTITY-CHECK-IS-ENFORCED`
+Amendment 1 is withdrawn by its own Amendment 2.
+
+**The ladder, walked** (`PROPOSAL-GUIDE-APPLICATION-COMPOSITION` §0). Every step rests on an operation already landed.
+Nothing is designed.
+
+| step | what it rests on | rung |
+|---|---|---|
+| merge another peer's history of a folder into one of ours | `EXTENSION-REVISION` `pull` `{prefix, remote, remote_prefix, strategy}` (§4.4.6, §4.4.8) | 1, an operation |
+| who may do it | the caller's capability: `pull` on `system/revision`, and `put` on each binding the merge writes, checked by `check_caller_path` (§9.1, §9.5). The remote authorizes its own read: `fetch`, `fetch-entities` on its prefix (§9.4; F-12's versions grant) | 1 |
+| which folder it lands in | the `prefix` parameter | 1 |
+| how two histories with no common ancestor merge | the folder's merge rule, passed on the `pull` (F-13, H-7), and REVISION's `config` / `merge-config` (§4.4.17, §4.4.18, §8.7.3) | 1, handler configuration |
+| standing | a follow the caller installs, which carries the pull's parameters in its continuation (§6.3) | 2, a composition |
+
+### A7-1 — keeping a folder's id is a parameter, not a rule
+
+**A folder keeps its id at another peer when its caller pulls with `prefix` = `remote_prefix` = `files/{id}/`. It gets a new
+id when its caller pulls with `prefix` = `files/{new id}/` and `remote_prefix` = `files/{their id}/`.** Either is the
+caller's choice, with any remote it can reach. The remote's identity is not an input to `pull`, and this convention
+adds none. *One folder on N peers* (Amendment 6, A6-1) is N callers that each chose the same `prefix`.
+
+### A7-2 — the local `prefix` is never taken from the remote `[MUST]`
+
+> **A `pull`'s `prefix` is set by its caller**, the grantee of the capability the `pull` is dispatched under
+> (`EXTENSION-REVISION` §9.5), when it dispatches the `pull` or installs the follow that carries it. **A value the remote supplies reaches only `remote` and `remote_prefix`.** That includes a
+> share record, an offer, a notification, or a folder record arriving in a fetch. A host MUST NOT derive a `pull`'s
+> `prefix`, or the pairing of one of its folders with a remote one, from such a value. That includes a matching id and a
+> matching label.
+
+**Why this is the rule F-1 was reaching for.** F-1's threat (`EXTENSION-REVISION` §8.7.3) is real. A sender that
+learned the id of one of the receiver's folders offers *its* folder under that id. If the receiving host fills `prefix`
+from the offer, the merge grafts the sender's history onto the receiver's folder. **The capability check does not stop
+this.** The receiving host is the caller and holds the capability on its own prefix, so every `check_caller_path` passes, and the grant check
+cannot see that the parameter came from the sender. **This is the confused-deputy shape (`ENTITY-CORE-PROTOCOL` §6.2, §6.8: a value supplied from outside steers a
+handler that holds the authority), and it is closed only by where the parameter comes from.** A7-2 closes it for every sender at once. A rule about *which* senders may be trusted closes
+it for none of them, because the model cannot state that rule.
+
+- **What A7-2 allows.** The caller may merge with whoever it chooses: a follow installed on a named remote at `files/`
+  ↔ `files/` keeps every folder's id from that remote. That is a choice the caller made for a named remote, and it is
+  not a value the remote supplied.
+- **What it costs.** Nothing that any reference host has built. Every host's current error is a new id per kept folder,
+  and that is A7-2's safe default.
+- **F-1's label rule restated.** *"Two folders with the same label are two folders. It MUST NOT combine them without the
+  person's act"* becomes: **two folders are combined only by a merge whose `prefix` and `remote_prefix` the caller
+  chose (A7-2). A matching label is never a merge's parameter.**
+
+### A7-3 — Amendment 6, restated
+
+- **A6-1 stands.** A *member* of a folder is any peer whose caller pulls it with the same `prefix`. Nothing
+  records membership, and no member is an origin.
+- **The *who is a member* row** becomes `EXTENSION-REVISION` `pull`, rung 1, under the caller's grant (A7-1).
+- **A6-2.** A star is what a host produces when its callers choose a new `prefix` per keeper. It is a choice, and it is
+  safe (A7-2), but it is not an error that a missing means forces.
+- **A6-3 is closed: there is no separate case for two people.** B keeps C's copy current by pulling it into whatever
+  `prefix` B chooses. No sender chooses B's prefix (A7-2), so no discriminator is needed.
+- **A6-4 stands.**
+
+**§6: `FILES-ADOPTED-ID` is withdrawn and replaced.**
+
+| id | requirement | mode |
+|---|---|---|
+| `FILES-PREFIX-IS-THE-CALLERS` | (a) a caller pulls `files/{id}/` with `prefix` = `remote_prefix` from a remote whose history of it shares no ancestor. The merge applies the folder's merge rule, and no identity check runs. (b) the receiver holds `files/{X}/`. A share record or offer naming `files/{X}/` arrives and is processed by the host at the receiver. Nothing is bound under the receiver's `files/{X}/` and its head is unchanged until the caller dispatches a `pull` with that `prefix`. **(b) is the falsifier for A7-2** | two peers, two independent hosts |
+
+### A7-4 — the rules that rest on a device or on *the person's act*, and what each becomes
+
+*Device* and *the person's act* may explain a reason in this convention's prose. **They are never a rule's
+precondition**, because nothing at this layer can check them. The device's own layer is owed, and it will say what a
+device groups (peers, agents, grants) and how one is switched off. This convention will not be where that is decided.
+
+**The translation:**
+
+| the draft says | stated in the model |
+|---|---|
+| *the person's act*, *only by the person's act* | the caller dispatches the operation, or sets the parameter, or the granter writes the policy entry |
+| *between two of the person's devices / own peers* | no precondition. The rule is whatever the grant says, for any two peers |
+| *this device*, *kept on this device* | this peer's own content store |
+
+**Still to restate in DRAFT 7** (each site is a rule resting on one of them, so each needs a ruling):
+
+| site | the gate | why it is more than a reword |
+|---|---|---|
+| F-12, first `[MUST]` | *between two of the person's devices* the versions grant is part of the share | the condition is unstatable. Becomes: a share kept current by `pull` carries the versions grant, because F-11 needs it |
+| F-12, second `[MUST]` | *with another person … only by the person's act* | becomes: the versions grant is in a share only when its granter's policy entry puts it there, and the surface discloses what it reaches |
+| F-12, follow-back `[MUST]` | *a folder of the person's own* | reaches `APP-CONVENTION-SHARE` `copy_of`, a second convention, so it is restated with that convention, not here |
+| F-13, `[MUST]` | *a host writes `merge` only by the person's act* | becomes: the merge rule is written by a caller with `put` on the folder record, never derived |
+| F-14, `[MUST NOT]` / `[MUST]` | *this device* | a reword: this peer's own content store |
+
 ## Amendment 6 to DRAFT 6 (2026-11-25): a folder on three or more of the person's peers is one folder, with no origin
+
+> **Restated by Amendment 7 (A7-3).** A6-1 and A6-4 stand. The *who is a member* row, A6-2's framing, *The hole,
+> named: the means*, A6-3 and `FILES-ADOPTED-ID` are withdrawn.
 
 From one reference kernel's question: which model this convention specifies for three or more
 peers, one shared identity or a star.

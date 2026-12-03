@@ -1,6 +1,6 @@
 # PROPOSAL — Discovery records a decision through its own operation, and the operation is where the identity check is enforced
 
-**Status:** DRAFT 1 (2026-11-10), Amendment 1 (2026-11-25): a decision says whether the person admitted the peer as one of their own devices
+**Status:** DRAFT 1 (2026-11-10). Amendment 1 (2026-11-25, `own_device`) is **WITHDRAWN** by Amendment 2 (2026-11-25): a decision carries an outcome and a grant, and nothing else
 **Proposes:** the `system/discovery:decide` operation, its `decision-request` / `decision-result` types, where a decision is written, and the `discovery-decide` capability.
 **Target:** `specs/extensions/EXTENSION-DISCOVERY.md` 1.2 → 1.3 — header *Owned handler ops*; §2.1 (where a decision is written);
 §2.2 (sequencing); new §2.3 (`decide`); §4 (its capability); §7 (path); §8.1, §8.4 (the conformance rows move onto the
@@ -155,11 +155,38 @@ bytes.
 - **Q2. Is a pure check worth its own operation?** §2's ordering asks a host to know before minting whether step 4
   will pass. If hosts find that they reimplement step 4 to do so, `decide` gains a `verify_only` mode rather than each
   host carrying the check.
-- **Q3. Does a device of the same person go through `decide`?** Yes, by this text: a device admitted between one
-  person's own peers is a grant outcome like any other. Whether its grant is filled from a standing per-person profile
+- **Q3. Does a peer serving the same person go through `decide`?** Yes, by this text: it is a grant outcome like any
+  other (restated in Amendment 2). Whether its grant is filled from a standing per-person profile
   is the host's choice, inside step 5's constraint.
 
-## Amendment 1 (2026-11-25): a decision says whether the peer is one of the person's own devices
+## Amendment 2 (2026-11-25): Amendment 1 is withdrawn. A decision carries an outcome and a grant, and nothing else
+
+**Amendment 1 is withdrawn in full**: the `own_device` field, its `400 unexpected_own_device` refusal, its answer to
+Q3 and its two §5 rows. Nothing of it is built at any reference kernel or host, and no seat is to build it.
+
+**Why it is wrong.**
+
+1. **It put a device into discovery, which has nothing to do with devices.** A device is the person's unit, real and
+   above peers, agents and grants. Its layer, the administration of a person's peers, is not designed yet
+   (`DESIGN-REGISTER` TU-18). Until it is, nothing below it can rest on it. Amendment 1 made it a field because `APP-CONVENTION-FILES` F-1 named *"a DISCOVERY decision … admitting that peer as their device"*,
+   and it did not check the register before answering that F-1 needed one.
+2. **It was a second authority.** The field decided whether a sender's history could graft onto a folder, beside the
+   grant and outside it. It had no resource, no operations, and no delegation or revocation. Its own text said ending
+   it *"changes no grant"*. In this model authority is a capability: a grant over a resource, carried as a token,
+   checked by the handler (`ENTITY-CORE-PROTOCOL` §3.6, §6.2). Anything that decides authority and is not one of those
+   is outside the model.
+3. **The hole it closed is not a hole.** F-1's concern is answered by `EXTENSION-REVISION` `pull` and its parameters,
+   under the caller's grant. That is `APP-CONVENTION-FILES` Amendment 7. Nothing in discovery has to say who a peer
+   is to the person.
+
+**Q3, restated in this model's terms.** Q3 asked whether a peer that serves the same person as the decider goes
+through `decide`. **Yes, as a grant outcome like any other**, and that is DRAFT 1's answer. A decision carries the
+`outcome` and the `grant` it minted. What the peer may then do is what that grant says. Whether the host fills the
+grant from a standing profile is the host's choice, inside step 5's constraint.
+
+## Amendment 1 (2026-11-25) — ⛔ WITHDRAWN by Amendment 2: a decision says whether the peer is one of the person's own devices
+
+> **Withdrawn. Kept as the record of what was proposed. Do not build it.**
 
 **The hole.** `APP-CONVENTION-FILES` F-1 names this operation's decision as one of the two means by which a host knows a
 peer is *the person's own*: *"a DISCOVERY decision the person made admitting that peer as their device"*. Nothing in
@@ -214,3 +241,4 @@ the standing one.
 |---|---|---|
 | 1 | 2026-11-10 | first draft |
 | 1, Am. 1 | 2026-11-25 | a decision says whether the peer is one of the person's own devices (`own_device`); Q3 answered |
+| 1, Am. 2 | 2026-11-25 | Am. 1 withdrawn: a device belongs to a layer not yet designed, never to discovery, and the field was an authority outside the grant. Q3 is DRAFT 1's answer again |

@@ -1,7 +1,7 @@
 # PROPOSAL — a stale signed statement fails authentication, a create never destroys, and a classification is not a code
 
 **Proposes:** status rows and codes for four extension refusals — `EXTENSION-REGISTRY` replay and staleness, `EXTENSION-REVISION` branch create, `SYSTEM-COMPOSITION`'s cascade bound — and the retirement of `network_error` as a code in `EXTENSION-SUBSTITUTE`.
-**Status:** DRAFT — 2026-10-06. Not yet built.
+**Status:** DRAFT — 2026-10-06. **Amendment 1 — 2026-11-25 (§4): R-1's stale refusal is `403`, not `401`, and the window is the registry's own, declared.** R-1 is built at two implementations to DRAFT; its stale code moves.
 **Target:** `EXTENSION-REGISTRY` §6a.9 (replay and freshness refusals) · `EXTENSION-REVISION` §4.4.9, §4.4.11
 (push status, branch create) · `SYSTEM-COMPOSITION` §3.2 (the depth-32 refusal) · `EXTENSION-SUBSTITUTE` §6, §7.1,
 §7.3, §9 (`network_error`).
@@ -13,7 +13,7 @@
 **Intake:** raised by implementers building the core revision before this one, and measured in three independent
 implementations' source on 2026-10-06.
 
-> **Amended (2026-10-06), read before building:** R-1's window and seen-set use the core's freshness clock and replay record (core revision 3 S-5) and restate neither — `PROPOSAL-A-CARRIER-IS-A-TRANSPORT-OR-A-HOLDER-AND-WHAT-IT-HOLDS-IS-SEALED` §6.
+> **Amended (2026-10-06), read before building — and superseded for R-1 by Amendment 1 (§4):** R-1's window and seen-set use the core's freshness clock and replay record (core revision 3 S-5) and restate neither — `PROPOSAL-A-CARRIER-IS-A-TRANSPORT-OR-A-HOLDER-AND-WHAT-IT-HOLDS-IS-SEALED` §6.
 
 ---
 
@@ -134,3 +134,39 @@ capability scope algebra (L1–L4) across the four grant dimensions.
 
 **No cell:** R-1 (a registry handler's freshness refusal), V-1 and V-2 (REVISION handler outcomes), C-1 (a cascade
 bound), S-1 (a code vocabulary). None is a scope evaluation, so none crosses a cell.
+
+## §4 Amendment 1 (2026-11-25): R-1's stale refusal is `403`, and the window is declared
+
+**Why.** R-1's `401` rested on core S-5 giving its own stale signed requests `401 stale_request`. That never landed.
+What landed is the author's deadline: a validly signed request past `expires_at + S` is **`403 request_expired`**,
+placed **after** the signature check in the refusal order (`ENTITY-CORE-PROTOCOL` §3.3's `403` row, §5.2's order).
+By the same reasoning, a registry statement whose signature verified has been authenticated, and refusing it for
+freshness is a later verdict. The 10-06 amendment's other dependency, *"the core's replay record"*, is gone as well:
+the core keeps no request state outside `once` (0.8.3.26). The window and the seen-set are the registry's own.
+
+**R-1 now reads:**
+
+- **The window is declared.** `system/registry/issuer-policy` gains `replay_window: <ms duration>`, **REQUIRED** on
+  any policy that can reach *approve*. It has the same shape and the same `400` on absence at `set-issuer-policy` as
+  `max_ttl` (§6a.9.1). The value is the deployment's.
+- **A request outside the window MUST be refused** if its `issued_at` is before `now − replay_window` or after
+  `now + replay_window`. The window check precedes the nonce check.
+- **A seen nonce is retained** for at least `replay_window` past its `issued_at`. This is the condition that makes
+  bounded retention sound: past the window an old nonce may be forgotten, because a request carrying it is refused
+  as stale. **A registry that forgets a nonce sooner is replayable.** One that cannot retain across a restart refuses
+  every request until `replay_window` has passed since the restart, which is core §4.2b's `once` rule 5 applied to
+  this record.
+- **Codes:** outside the window → **`403 stale_request`**; a nonce seen for this requester within the window →
+  **`409 replay_detected`** (unchanged). A missing `nonce` or `issued_at` is `400 invalid_request` (core §3.3).
+- **`renew-request` is covered by every line above**, as the landed discriminator already says.
+
+**Edit, the statuses table:** R-1's two rows, with `403` for `stale_request`. **CR-1:** stale → `403 stale_request`.
+Add **CR-1b**: a policy with no `replay_window` is refused `400`. Add **CR-1c**: a replayed `renew-request` inside the
+window is `409 replay_detected` and the by-name pointer does not move.
+
+**Residual, not ruled here.** The core now has a signed author's deadline and a `once` record. A registry statement
+could carry `expires_at` and be retained to `expires_at + S`, which would put REGISTRY on the core's mechanism rather
+than a parallel one. That is the better shape if it holds. It does not remove the need for an extension-level nonce:
+the registry body is signed by `target_peer_id` and may be submitted by anyone, so a captured body arrives under a
+fresh envelope that the core's `once` never sees. A proposal that re-bases R-1 on the core's deadline answers that
+first.

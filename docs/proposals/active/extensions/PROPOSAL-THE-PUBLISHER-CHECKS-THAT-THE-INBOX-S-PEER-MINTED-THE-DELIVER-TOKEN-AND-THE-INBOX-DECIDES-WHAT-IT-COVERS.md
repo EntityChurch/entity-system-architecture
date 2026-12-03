@@ -1,6 +1,6 @@
 # PROPOSAL — the publisher checks that the inbox's peer minted the deliver token, and the inbox decides what it covers
 
-**Status:** DRAFT 2 — 2026-11-24, **Amendments 1–2** (2026-11-24; three kernels built it in full). For build. It folds when two kernels have built it, a cross-peer delivery row agrees
+**Status:** DRAFT 2 — 2026-11-24, **Amendments 1–2** (2026-11-24; three kernels built it in full) · **Amendment 3** (2026-11-25; one MUST, the remote form of §2.4, not yet built). For build. It folds when two kernels have built it, a cross-peer delivery row agrees
 in both directions between two kernels, and a same-peer row (§2.4) is refused at both.
 **Draft 2:** DRAFT 1 moved coverage to *"the inbox's peer, on each arrival"* and left the same-peer shortcut standing,
 under which a local delivery presents no deliver token and so never arrives anywhere that checks one. **That is a hole
@@ -336,3 +336,66 @@ publisher's same-named inbox"*.
 
 The first row restores coverage that ordering provenance first removed: step 2a's refusal is the spam case §1.1 closes.
 The second is item 2's requirement.
+
+## Amendment 3 to DRAFT 2 (2026-11-25): a `deliver_to` request is bound to its author the way a subscription is
+
+**One rule is added, at one site, by an operation the core already has.** Found while deciding which authority a
+result delivery spends (core proposal `PROPOSAL-POST-0.8.3.38-A-A-RESULT-DELIVERY-IS-THE-ANSWER-TO-A-REQUEST-NOT-AN-ORIGINATION`).
+§2.4 closed the same-peer form of this hole. This closes the remote form.
+
+**The defect.** A request carrying `deliver_to` names a token that authorizes a later delivery, which is the same thing
+a subscription's `deliver_token` and a continuation's `dispatch_capability` do. Both of those are checked at the moment
+they are accepted: the author must appear as a granter in the token's chain (`check_creator_authority`, core §5.5;
+SUBSCRIPTION §3.1 step 2a; CONTINUATION §3.2 step 4). **INBOX checks nothing of the kind.** It requires the token's
+root to be the inbox owner and its leaf grantee to be the delivering peer (§5.2), and its receiver advances whatever
+continuation sits at the inbox path (§3.2), without matching `original_request_id`.
+
+**The shape.** C's continuation dispatches to P with a token rooted at C, granted to P, for one path in C's inbox
+(CONTINUATION §3.6a). B obtains a copy: it rides `included`, so a relay on the path sees it, and P stores it at accept
+(INBOX §4.1). B sends P a request of B's choosing, with `deliver_to` naming C's path and that token. At C the token
+verifies: root C, grantee P, one path, `receive`. **C's continuation advances on a result B chose, authored by P, as
+P's answer to C.** B never needed authority at C. That is the spam case SUBSCRIPTION §1.1's in-chain check closes,
+carried by `deliver_to` instead of by `subscribe`. **No sender-side grant check closes it:** any handler that may
+deliver results at all passes, and an attacker picks one that may.
+
+**The change.**
+- **INBOX §2.3, after *"When `deliver_to` is present without `deliver_token`, the handler MUST reject with status 400
+  (`missing_deliver_token`)."*** Add:
+  > **The request's author MUST appear as a granter in the `deliver_token`'s chain `[MUST]` (v5.16)**, checked by
+  > `check_creator_authority` (`ENTITY-CORE-PROTOCOL.md` §5.5) when the request is accepted, before its handler runs.
+  > Otherwise the request is refused **403 `embedded_cap_unauthorized`** to its sender, and nothing is delivered, the refusal included. The author is the
+  > token's root when the inbox is its own, or an in-chain granter when the inbox's owner delegated toward it. A
+  > token that names someone else's inbox, held by a party outside its chain, authorizes no delivery that party asks
+  > for. This is the check `EXTENSION-SUBSCRIPTION.md` §3.1 step 2a makes on a subscription's `deliver_token`.
+- **INBOX §9.1**, add: *"Refusal of an EXECUTE with `deliver_to` whose author is not a granter in the `deliver_token`'s
+  chain, 403 `embedded_cap_unauthorized` (§2.3)."*
+- **Core §5.5's list of extensions using `check_creator_authority`** gains *inbox `deliver_to` accept
+  (EXTENSION-INBOX §2.3)*. That list is informative, so the edit is hygiene, made in `entity-core-protocol` when this
+  folds.
+
+**What it reaches, by class:** every site that accepts a request carrying `deliver_to`. That is a direct request; a
+carried request at its audience (INBOX §3.2a, where the author is the carried EXECUTE's author). **There the check runs with steps 1–4, which answer the depositor and deliver nothing.** §3.2a's *a refusal is a response* cannot apply to it: the refusal would travel on the same token, and C's continuation would advance on a 403 instead of on B's result; and a handler's own
+sub-dispatch with `deliver_to` (§4.3), where the forwarding peer is in-chain because forwarding is by delegation
+(§5.2). **CONTINUATION §3.6a's mint passes by construction**: the host is the token's root and the dispatch's author.
+
+**What it does not change.** The receiver's checks on arrival (§3.2 step 1) are unchanged. A result delivery stays
+authorized by the token at the recipient and spends no handler grant at the deliverer (the core proposal above).
+
+| row | today | under this amendment |
+|---|---|---|
+| B's request, `deliver_to` naming C's inbox, token rooted at C granted to P, B not in its chain | **delivered; C's continuation advances on B's result** | **`403 embedded_cap_unauthorized` at P**; nothing delivered |
+| control: C's own request, same token | delivered | **delivered** |
+| C delegates toward B (C → B → P), B's request | delivered | **delivered** (B is in-chain) |
+| a carried request whose author is not in its token's chain | delivered | **`403 embedded_cap_unauthorized` to the depositor; nothing delivered** |
+
+**Drive it across two kernels, both directions**, as §4 says. A row with both ends in one kernel passes either reading.
+**Version:** EXTENSION-INBOX 5.15 → 5.16, the same bump DRAFT 2 already makes.
+
+**The seven questions.** (1) Added: one MUST with no landed sentence it replaces; it extends SUBSCRIPTION §3.1 step 2a's
+rule to a sibling site. (2) Remove it, and the binding of a delivery to the party that asked for it is lost. (3) Derived
+entirely from `check_creator_authority`; no new mechanism, field or code. (4) The defect is shown in text (§2.3, §3.2,
+§5.2) and is open at all three kernels. (5) Ledger: +1 normative sentence, +1 conformance line. (6) Reduction: *already
+covered by SUBSCRIPTION §3.1 step 2a* in substance, so this extends it and adds no second rule. Searched: the extension
+specifications and guides, the design register, the glossary, and the core's implemented proposals. (7) Band A: an authorization
+invariant. (8) Rests on `check_creator_authority` (core §5.5), the EXECUTE's `author` (core §3.2), and the
+`deliver_token` (INBOX §2.3). Every term belongs to core or INBOX.

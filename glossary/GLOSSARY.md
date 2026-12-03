@@ -3583,6 +3583,16 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *See also:* [signature](#signature)
 
+<a id="device"></a>
+### device
+
+*Also:* devices, the person's devices, own device, this device, multi-device
+
+*(EXTENSION-IDENTITY)* The machine a person thinks of as theirs: *my laptop*, *my phone*. The identity extension uses it informally, as where keys are held: an agent is hot on each running device daemon, a quorum constituent may be held on a secondary device, and one machine may run several agents. No section says what a device groups, which peers, agents and grants, or how one is switched off as a unit. That belongs to a layer above the extensions, the administration of a person's peers, which is not yet designed. — **Home:** IDENTITY §2.3, §7.1, §11.5. ***Definition owed.***
+*Not to be confused with:* Not a peer, an agent or a grantee. A device may hold several of each. Pitfalls: a device is a person's **reason** for a grant, never the mechanism, because a grant may go to any peer for any reason. A rule in core, an extension or a convention MUST NOT take *is this the person's device?* as a precondition, because nothing at those layers can check it, and an extension that records it (a discovery decision, a folder rule) has put it at the wrong layer. Switching a device off today is two operations: retire its agents' certificates (IDENTITY §9.5) and revoke the grants others issued to its peers. Not `system/device`, a peer's description of the machine it runs on.
+
+*See also:* [agent](#agent), [peer](#peer), [grantee](#grantee)
+
 <a id="diagnostic-notation"></a>
 ### diagnostic notation
 
@@ -8246,6 +8256,16 @@ This glossary is its own document, and no specification carries a copy of it. Th
 *(EXTENSION-SUBSCRIPTION)* Within one subscription, notifications arrive in the order the changes were committed at the publisher. Across different subscriptions there is no order guarantee, so an implementation may deliver them in parallel (for example sharded by subscription id). — **Home:** SUBSCRIPTION §5.2.
 
 *See also:* [subscription](#subscription), [gap detection](#gap-detection), [K](#k)
+
+<a id="person-s-act"></a>
+### person's act
+
+*Also:* the person's act, person act, by the person's act
+
+*(application conventions)* Something the person did, as opposed to something a host or app did on its own: placing a file, combining two folders, accepting a share. It is a surface's word for consent. Not a term of the core or the extensions. — **Home:** none in the landed specifications. ***Definition owed.***
+*Not to be confused with:* Not an operation. A person's act reaches the system only as an operation dispatched under a capability, a parameter set on it, or a policy entry a granter writes, and a rule names which of those it is. Pitfall: a rule written as *only by the person's act* cannot be checked by any peer, and it hides the real rule (*the caller chose this parameter*, *the granter wrote this entry*).
+
+*See also:* [grantee](#grantee)
 
 <a id="pin"></a>
 ### pin

@@ -3,7 +3,7 @@
 > **2026-10-20 — N-8 (live `http` as a session over POST) is superseded for `http` by `PROPOSAL-THE-CHANNEL-SET-LIVE-HTTP-IS-ONE-SIGNED-REQUEST-PER-POST-AND-A-BINDING-RUNS-INSIDE-EVERY-TRANSPORT`.** The design is kept as the starting point for a separate session-over-HTTP transport, if one is ever needed. Its successor L-12 (the byte stream at offsets, `PROPOSAL-A-CARRIER-IS-A-TRANSPORT-OR-A-HOLDER-AND-WHAT-IT-HOLDS-IS-SEALED` §6) was dropped without a record at that proposal's supersession; it is recorded there now.
 
 **Proposes:** `EXTENSION-NETWORK`, `EXTENSION-SIGNALING`, `EXTENSION-RELAY` and `GUIDE-CAPABILITIES` revisions that remove the dial-direction authority model and add in-session capability renewal.
-**Status:** DRAFT, revision 2 — 2026-10-06. Revision 2 takes the seats' reviews of the core companion's revision 1 (core §8) into the extension layer: the tie-break's bytes, the `http` binding as a message-class transport, KN-4's trigger, the `EXTENSION-ENCRYPTION` boundary, and the extension homes of the core's new threat model and signing rule (§4). Not yet built.
+**Status:** DRAFT, revision 3 — 2026-11-25. **N-5 is for build now** (§5); the other items are unchanged from revision 2. Revision 3 rebases N-5 onto the core text its companion landed as (`ENTITY-CORE-PROTOCOL` 0.8.3.26): both ends grant by one rule, *floor ∪ the granter's policy entry*, so revision 2's *"no floor"* is withdrawn, and N-5 now says what the responder does with the dialer's grant (§5). Revision 2 (2026-10-06) took the seats' reviews of the core companion's revision 1 (core §8) into the extension layer: the tie-break's bytes, the `http` binding as a message-class transport, KN-4's trigger, the `EXTENSION-ENCRYPTION` boundary, and the extension homes of the core's new threat model and signing rule (§4).
 **Target:** `EXTENSION-NETWORK` §1.1, §5.0, §5.4, §6.1, §6.3, §6.5, §6.5.1a, §6.6, §9.2, §10, §10.3 · `EXTENSION-SIGNALING`
 §6.5 (b), §7.4, §11.1 · `EXTENSION-RELAY` (forward and response carriage, relay trust) · `EXTENSION-ENCRYPTION`
 (scope, §13.1, §20) · `EXTENSION-IDENTITY` §8 · `SDK-IDENTITY-INFRASTRUCTURE` §8.3 · `SYSTEM-ARCHITECTURE.md` ·
@@ -50,7 +50,7 @@ S-4, S-6). What remains here is to delete what the old model needed and keep wha
 | **N-2** | **One session per peer pair by default.** Dial only when no live session to that peer exists; an accepted session is used for outbound calls exactly like a dialed one (§6.5.1b's *"inbound-connection reuse is an impl-detail optimization"* becomes the rule). Two sessions opened at once: both sides keep the one whose initiator's canonical `system/peer-id` string is lower, compared byte-exact (rev 2 — `EXTENSION-SIGNALING` §6.5's glare order, so the corpus has one ordering; it compares *authenticated* identities, never transport data). On the other, each side stops originating at once and drains it by core §4.0 *Close*: a request still outstanding when the close arrives was not admitted and is resent, same `request_id`, on the kept session — one deterministic answer at both ends |
 | **N-3** | **Keepalive (§5.0).** Delete the accepting-end gate and the *"client-style initiator"* protection: core S-4 makes every peer demultiplex, so a ping to a peer that serves nothing is answered `501`, which already counts as liveness. Either end MAY run the loop; the jitter rule stays. §9.2's *"detects connection loss via keepalive failure"* reads *"via keepalive failure or transport failure"* |
 | **N-4** | **Delete §6.3 zero-RTT reconnection.** Every connection is a session (core §4.0); sending on a fresh connection without one skips the responder's authentication and the negotiation. Fast reconnect is a property of the session handshake's cost (one round trip and two messages), not an exemption from it |
-| **N-5** | **Reverse authority is a grant the other end gave (§6.6, SIGNALING §6.5 (b)).** The capability a peer holds to call the other end is the one that end granted — in the authenticate exchange (core S-4: an initiator grants **from its policy only, with no floor**, so dialing an untrusted server grants it nothing) or later by `capability:request` — whichever end dialed. §6.6's *"NOT a reverse-delivery cap … fails closed"* for back-direction dispatch is deleted, and **SIGNALING §6.5 (b)'s connection-scoped reciprocal grant, its ledger and its grant-received wait bound are removed**: the authenticate grant is the same thing, delivered in the handshake, identity-bound like every capability |
+| **N-5** | **Reverse authority is a grant the other end gave (§6.6, SIGNALING §6.5 (b)).** The capability a peer holds to call the other end is the one that end granted — in the authenticate exchange (core §4.4: **both ends grant floor ∪ the granter's policy entry for that identity**; a peer that serves nothing has an empty floor and grants nothing; *revision 3, replacing revision 2's "no floor"*) or later by `capability:request` — whichever end dialed. §6.6's *"NOT a reverse-delivery cap … fails closed"* for back-direction dispatch is deleted, and **SIGNALING §6.5 (b)'s connection-scoped reciprocal grant, its ledger and its grant-received wait bound are removed**: the authenticate grant is the same thing, delivered in the handshake, identity-bound like every capability |
 | **N-6** | **Held capabilities and renewal (§6.1, §6.6).** `held_capability` persists per peer identity. A peer renews a capability that end delivered by handshake or renewal with `connect:renew` before `expires_at` (RECOMMENDED at 80 % of the lifetime), and on `403 capability_expired` for that capability, then retries once. An expired **delegated** link is renewed with its delegator, not here; `403 capability_not_yet_valid` waits; any other `403` is not retried and never triggers a re-handshake. *"A re-dial returns the same cap"* becomes core S-6's rule: the current grant, which MAY be the same unexpired, unrevoked token |
 | **N-7** | **§10 outbound dispatch.** Every outbound EXECUTE is signed and carries the held capability whichever session carries it; the pseudocode's step 1 (`return send(connection, execute)` before step 2 attaches the capability) is reordered so no path sends without it. The ladder is otherwise unchanged: live session → dial → `establish_live` → `dispatch_fallback` (RELAY) → queue / `502` |
 | **N-8** | **Bindings carry the session (§6.5).** `tcp`, `websocket` (one session message per binary message), `webrtc` (reliable ordered data channel) and `quic` (a stream) carry core §4.0's message stream directly, both directions on it. **`http`** is core §4.0's **message-oriented class** (rev 2). The first POST carries `offer ‖ M1`; its response carries the responder's flight and, when the responder continues, a routing key in `X-Entity-Session` of at least 128 random bits — it authenticates nothing, the AEAD does. Thereafter each body carries session messages with their sequence numbers; the receiver keeps the replay window and **drops** a message that fails to decrypt, repeats or falls below the window, without closing, so an injected or retried POST cannot end the session; a server-originated EXECUTE rides the long-poll response. **Delivery:** each side acknowledges the highest contiguous sequence it has received **inside** its next session message, and retransmits every unacknowledged message **as its identical ciphertext**, never re-encrypted (core §4.0). A long-poll that anyone with the routing key opens therefore steals nothing: a message it consumes is retransmitted until the genuine client acknowledges it under the session. A receiver buffers at most 64 out-of-order messages, and a gap unfilled for 30 s (RECOMMENDED) or a session idle past its stated bound ends the session as truncated — on `http` the empty close can be dropped, so truncation is detected only by that bound. **`http-poll` is not a session** and is unchanged: it carries no EXECUTE, and what it fetches is self-verifying by content hash (core §4.0 *Scope*). §6.5's `nonce_required` profile field (five profiles) is removed with the nonce |
@@ -86,6 +86,62 @@ companion after implementations report. `GUIDE-CAPABILITIES` is edited in the sa
 
 **Check rows (rev 2):** KN-8 — every signing operation an extension exposes refuses the four authority-bearing types and
 refuses a bare hash (the extension half of core K-16).
+
+## §5 Revision 3 — N-5 against the landed core
+
+**What landed, and where N-5 now stands.** The core companion folded at `ENTITY-CORE-PROTOCOL` 0.8.3.26. Core §4.4:
+*"Both ends grant by one rule: floor ∪ the granter's policy entry for that identity. `authenticate` MAY carry `grant`
+… A serving peer that dials sends `grant` with at least its floor."* Core §4.2a: *"a request whose `author` is the
+session's peer runs under that session's grant on every binding."* The responder's first frame carries its `hello`,
+its `system/peer` and its session proof (core §4), so the dialer knows whom it grants before it sends `authenticate`.
+**SIGNALING §6.5 (b)'s premise, that the dialer *"cannot"* grant in the handshake because it learns the acceptor only
+in the response, is false against that text.** Everything N-5 removes from SIGNALING is a workaround for that premise.
+
+**N-5, restated for build.**
+
+> **N-5a — the dialer's grant is the session's grant in the responder's direction `[MUST]`.** A serving peer that dials
+> sends `grant` in `authenticate` (core §4.4), on **every** road it dials by: a direct dial, a pooled or reconnecting
+> dial, a punch, a relay's next-hop dial. The capability system has no exempt connection. The responder verifies the
+> grant (granter = the peer it authenticated on this session, grantee = itself, the granter's signature) and holds it
+> as the authority for requests **it** authors to the dialer on this session (core §4.2a). It is session-scoped: it
+> is not written to `system/peer/session/{peer}` and does not outlive the session. A grant that does not verify is
+> ignored, and the session proceeds without it.
+>
+> **N-5b — what it may carry is decided by the granter's policy, never by which end dialed `[MUST]`.** The grant is
+> exactly the dialer's assembly for that identity: its floor ∪ its policy entry, advertisement-filtered. **A peer
+> reached by dialing it gains no more and no less than the same identity would gain by dialing in.** SIGNALING's
+> asymmetric rule (*"a peer reached by dial-by-address must not gain originating authority into the dialer"*, the
+> *"Not generic back-direction dispatch"* bullet) is withdrawn: a deployment that wants a dialed peer to have nothing
+> gives that identity an entry that grants nothing, in the one policy table.
+>
+> **N-5c — the dialer serves what it granted `[MUST]`.** A peer that sends `grant` dispatches inbound requests on the
+> connections it dialed (core §6.11 (b)). Minting the grant is the visible half; serving it is the half a
+> single-implementation run cannot see.
+
+**Why this is safe.** The authority comes from the granter's own policy table, the same entry that governs that
+identity when it dials in. Dial direction is a transport accident (§0): it says nothing about trust, and a rule keyed
+to it gives two answers for one identity. The floor is the granter's declared posture for any authenticated peer,
+and a peer that serves nothing has none. Nothing here lets the responder act beyond what the dialer signed, and each
+request it sends is verified against that grant at the dialer like any other (core §5.2).
+
+**What SIGNALING keeps, and what it loses.** Removed: the post-handshake reciprocal frame, its ledger, its resolution
+caution, its grant-received wait bound, the rendezvous-key discriminator, and the *"Not generic back-direction
+dispatch"* bullet. **Kept, and moved:** the advertisement filter's matching rule (an assembled entry is retained iff
+the advertised served scope covers it under the four-axis `scope_subset` relation; an uncovered entry is dropped, not
+narrowed). It governs the core §4.4 assembly at both ends and today has no core home. **It stays in SIGNALING,
+re-headed as the rule for that assembly, until a core proposal carries it, and the fold of this proposal does not
+delete it.**
+
+**Check rows (rev 3).**
+
+| id | requirement | item |
+|---|---|---|
+| KN-1 | as revision 2, now buildable: B calls A on the same session under the grant A sent in `authenticate`; no second connection | N-5a |
+| KN-9 | a serving dialer's `authenticate` carries a grant it signed for the identity it dialed, on every dial road the harness can trigger; a dial with no grant fails the row | N-5a |
+| KN-10 | the responder's request within the dialer's grant is served; one outside it is refused `403`; the grant is the dialer's floor ∪ its entry for that identity, the same set that identity receives dialing in | N-5b |
+
+A row that asserts a dialed peer receives **nothing** from a serving dialer asserts the withdrawn rule and is re-taken
+as KN-10.
 
 ## Cell disclosure
 
