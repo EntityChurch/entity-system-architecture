@@ -1,15 +1,16 @@
 # entity-system-architecture — status
 
-_Updated: 2026-09-20 · public: **v0.8.0**, the only tag on `master` · the release number for the
-next cut is not set here and is not this team's to set._
+_Updated: 2026-09-28 · public: the **0.9.0** content is on `master` · **`v0.8.0` is still the only
+tag** · the release number for the next cut is not set here and is not this team's to set._
 
-_**A tag is a release; a push is not ([ADR-0015]) — and that distinction is the whole state of this
-cut.** The 0.8.2 content reached public `master` on 2026-08-24 and **no corresponding tag was ever
-created**, here or anywhere in the ecosystem. So that content is published-as-content and
-unreleased-as-a-version, against a tree that has since moved 349 commits — **91 of the 217
-published paths differ**, measured 2026-09-20 by diffing the tree against public `master` rather
-than by reading the commit log. The CHANGELOG's `[Unreleased]` section carries that delta and the
-written breaking verdict; it read "Nothing yet." until this was measured._
+_**A tag is a release; a push is not ([ADR-0015]) — and that distinction is still the whole state of
+this cut.** The **0.9.0** content reached public `master` on 2026-09-22 and — exactly as the 0.8.2
+content did before it, on 2026-08-24 — **no corresponding tag was ever created**, here or anywhere
+in the ecosystem. So what a reader can clone is published-as-content and unreleased-as-a-version.
+**What the cut consumed is measurable: of the 217 published paths, 91 differed from public `master`
+on 2026-09-20 and 0 differ today**, measured by diffing the published surface against `master`
+rather than by reading the commit log. The CHANGELOG's `[0.9.0]` section carries that delta and the
+written breaking verdict._
 
 _**The public surface is declared, as of 2026-09-20, and it was not before** — `specs/` and
 `guides/`; everything under `docs/` is out, including the proposal and exploration corpus, which
@@ -17,8 +18,8 @@ publishes as the design record but whose paths are not promised. `AGENTS.md` car
 the CHANGELOG restates it for a reader. Until it existed, every argument about what a release of
 this repo breaks was an opinion._
 
-_**The release is in motion and the specification is described as *current*, never *final*.** The
-core protocol is at **`0.8.2.32`** and it will not be the last: revisions are still landing against
+_**The cut is out and the specification is described as *current*, never *final*.** The
+core protocol is at **`0.8.3`** and it will not be the last: revisions are still landing against
 text days old, and that is the corpus working rather than the corpus being unready. What a reader
 gets at the cut is a **current, reproducible state with its conformance anchored on content
 digests** — not a frozen one. Nothing in this log should be read as claiming the design has stopped
@@ -511,9 +512,10 @@ permitted but priced (restricted reach + no cross-format dedup).
 
 ## Next
 
-**The mode has changed and this list reflects it.** The work is no longer *rule the next question* —
-it is *get the corpus into a state a stranger can pull, read and act on*, and hold the backlog for
-after the cut. New rulings are produced only for a party genuinely blocked now.
+**The cut is out, so the constraint that shaped this list is lifted.** Getting the corpus into a
+state a stranger can pull, read and act on was the work up to 2026-09-22, and the items below are
+what is left of it. **Holding the backlog was part of that and is over** — design questions are
+answered again, not only for a party blocked right now.
 
 1. **Keep the published surface honest and current.** The changelog reaches `0.8.2.32`; the
    remaining surface obligation is the **pin sweep** — 705 of 711 short-SHA citations unreachable to

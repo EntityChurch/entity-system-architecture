@@ -188,6 +188,60 @@ path      = "docs/research/reviews"
 kind      = "status"
 publishes = false
 
+# ── The outbox: packets we have SENT, and nothing else ────────────────────────
+#
+# `AGENTS-STANDARD.md` specifies `docs/outbox/` as the home for sent routing packets and
+# says in as many words that routing is internal and **must never be declared** — meaning
+# never as a `[[doc]]` and never inside a `[[keep_tree]]`. It also says, three paragraphs
+# earlier, that dated prose below the top-level doc roots is invisible to the release
+# filter and therefore PUBLISHES unless an `[[area]]` says otherwise. Those two rules read
+# as a contradiction and are not one: `[[area]]` declares what a directory IS and does not
+# publish unless it says so, and **`kind = "outbox"` is in the closed vocabulary for exactly
+# this directory.** So this block is the form the standard intends — declared, not published.
+#
+# Moved here 2026-09-27: 257 packets that had accumulated in `docs/status/` since this repo
+# started routing. Verified before the move, not assumed — `git ls-tree -r origin/master`
+# carries **zero** `ROUTING-*` files, so the move withdraws nothing from the published tree
+# and `.release-removals` needs no new line. `docs/status` stays declared there for the 120
+# dated documents that remain.
+#
+# Why it was worth doing rather than leaving alone: we were the LAST seat in the estate still
+# routing from `docs/status/`, and every peer's scanner had moved. An inbox check keyed on
+# `docs/outbox/` reads our tree, finds nothing, and prints byte-identically to a clean scan —
+# which is the same defect that hid 411 of THEIR packets from US until the day before this
+# was written. The anchor seat's tracker names us for it specifically.
+[[area]]
+path      = "docs/outbox"
+kind      = "outbox"
+publishes = false
+
+# ── Tier-3 agent lookups ──────────────────────────────────────────────────────
+#
+# Created 2026-09-27 when `AGENTS.md` was cut from 138,626 bytes to inside its 30,720-byte
+# cap. Everything here is what the standard's tier table calls tier 3 — *looked up*, opened
+# by a trigger named upstairs, never loaded on cold start.
+#
+# `kind = "memory"` is the closest member of the closed vocabulary and it is the right one:
+# the standard's own note on memory says a file that is a straight move out of `AGENTS.md`
+# "carries finding ids, sibling paths and gate names: declare it internal". `GATES.md`
+# carries all three, densely, and is addressed to the next session rather than to a stranger.
+#
+# Declared rather than left implicit for the reason the reviews block above gives: dated
+# prose below the top-level doc roots is invisible to the release filter, so the failure mode
+# is PUBLICATION and it leaves no diff to notice.
+[[area]]
+path      = "docs/agents"
+kind      = "memory"
+publishes = false
+
+# Packets whose recipients have acknowledged them. Same claim, same non-publication; split
+# from the live outbox because *archived is not delivered* and the two answer different
+# questions — `docs/outbox/` is "what have we sent", this is "what is closed".
+[[area]]
+path      = "docs/archive/outbox"
+kind      = "outbox"
+publishes = false
+
 # The index and the lifecycle README sit ONE LEVEL ABOVE the explorations keep_tree, so
 # they were stripped while the 35 documents they describe published — caught by meta at the
 # cut, 2026-08-24. Declared individually rather than widening the keep_tree to

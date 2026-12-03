@@ -257,7 +257,7 @@ than changing it — **S3 has an explicit go-ahead**, and the §7.4 obligation s
 channel-identity binding (no separate native check). The worker↔main `Request`/`Response` variants + version bump
 this needs are core-rust's **internal** boundary protocol (out of spec scope); the spec pins only the byte
 invariant across it. Single-impl-invisible `[§11.5.1]` — exercised at S5.
-`docs/status/ROUTING-2026-08-03-webrtc-worker-boundary-and-s3-go-ahead.md`.
+`ROUTING-2026-08-03-webrtc-worker-boundary-and-s3-go-ahead`.
 
 Remaining (non-blocking):
 

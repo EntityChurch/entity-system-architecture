@@ -130,7 +130,7 @@ one.*
 
 **What remains genuinely arch's**, and it is the smaller half: ruling on the 212 rows that
 do not resolve. Those rulings are in
-`docs/status/ROUTING-2026-08-13-b-every-ghost-document-resolved.md`.
+`ROUTING-2026-08-13-b-every-ghost-document-resolved`.
 
 ### §2a Profile membership is data, not prose `[MUST]` `[added 2026-08-13]`
 

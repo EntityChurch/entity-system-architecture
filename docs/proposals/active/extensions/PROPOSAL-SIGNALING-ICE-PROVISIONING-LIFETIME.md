@@ -241,5 +241,5 @@ oversight.
 - `specs/extensions/EXTENSION-REGISTRY.md` §3b (esp. §3b.4's SHOULD and `data_relay.policy`)
 - `docs/proposals/implemented/extensions/PROPOSAL-REGISTRY-SERVICE-ADVERTISEMENT.md` — the ratified
   deployment-wide half
-- `docs/status/ROUTING-2026-08-14-ice-server-placement-answer-to-browser-rust.md`
+- `ROUTING-2026-08-14-ice-server-placement-answer-to-browser-rust`
 - `guides/GUIDE-REFERENCE-DEPLOYMENT.md` §3.4 (the data-relay as the metered Tier-2 role)
