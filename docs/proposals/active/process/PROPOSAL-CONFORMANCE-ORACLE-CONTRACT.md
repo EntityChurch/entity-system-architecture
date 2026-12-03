@@ -98,7 +98,7 @@ single piece of work"* and assumed each category would be walked and pinned by h
 
 `cmd/conformance-register` (core-go `73d9007`, `01c86f1`) walks the oracle's AST, reads out
 every declaration — category, name, citation, and whether the check contacts the peer — and
-resolves each citation against the live spec trees. **Verified independently from this seat
+resolves each citation against the live spec trees. **Verified independently by this repository
 at core-go `01c86f1`:** `go test ./cmd/conformance-register/` passes (14 tests), `-check`
 exits 0 at 1165 checks / 212 findings against its pinned baseline, and two `-md` runs are
 byte-identical. The committed `docs/validation/CONFORMANCE-REGISTER.md` regenerates

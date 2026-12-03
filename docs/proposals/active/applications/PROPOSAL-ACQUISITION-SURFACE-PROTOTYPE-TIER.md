@@ -166,7 +166,7 @@ here and is not duplication: one is *"the conversation between exactly these peo
 
 ## §3 The running ledger — append here, do not open a new proposal
 
-**This is the tracking vehicle the operator asked for.** Items arriving on the acquisition surface get
+**This is the tracking vehicle for the acquisition surface.** Items arriving on the acquisition surface get
 a row. A row leaves this table by folding into a spec/guide, or by being explicitly dropped.
 
 | # | Item | Seat | Arch disposition | State |

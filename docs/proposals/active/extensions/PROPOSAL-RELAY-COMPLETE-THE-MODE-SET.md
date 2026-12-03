@@ -3,7 +3,7 @@
 > ## ⛔ THE DISPOSITION IS RETRACTED — 2026-08-17, by the operator. Read this before anything below
 >
 > **This proposal twice carried a ruling that aggregate leaves RELAY (disposition 1). That ruling is
-> RETRACTED — not downgraded, retracted — and no lean is recorded from this seat.** The three
+> RETRACTED — not downgraded, retracted — and no lean is recorded here.** The three
 > dispositions are open and the proposal is back to its original scope: *the void deferrals, the mode
 > naming, and the real aggregate gaps.*
 >

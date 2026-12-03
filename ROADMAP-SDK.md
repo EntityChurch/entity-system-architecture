@@ -9,7 +9,7 @@ mandating one API. Not the protocol; the ergonomic contract above it.
 
 > **Canonical & living.** Updated as the SDK surface tracks extension landings; the
 > content/papers projects pull from it. Maturity (M0–M6) is defined in
-> **`docs/status/STATUS-RELEASE-SURFACE-AND-MATURITY-CANONICAL.md`**; this is the forward, stage/phase view.
+> **`ROADMAP-EXTENSIONS.md`** *The maturity ladder*; this is the forward, stage/phase view.
 
 **Owning workstream:** W1 (SDK/app). workbench-go owns the SDK
 reference surface; the specs ratify the empirical baseline as a cross-impl target.

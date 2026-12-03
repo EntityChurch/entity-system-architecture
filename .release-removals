@@ -1,115 +1,54 @@
-# .release-removals — deliberate deletions against the PUBLISHED tree.
+# .release-removals — files that were published before and are deliberately no longer here.
 #
-# One path or path-prefix per line; `#` comments allowed. A release that removes a file
-# already on public `master` is blocked unless it is declared here. A deletion is not
-# forbidden — it must be intended, and this file is the reviewed record that it was.
-#
-# A comment-only or blank file is NOT an allow-all; it declares nothing.
+# One path or path-prefix per line; `#` comments allowed. Each entry says what moved or was
+# retired, and where to look instead, so a reader following an old link can find it.
 
-# ── [ADR-0031], 2026-08-23 — the DATED status snapshots are not a publication surface ──
+# ── Dated status notes are not published ──
 #
-# READ THIS BEFORE READING THE PATH BELOW: `docs/status/STATUS.md` is not being withdrawn
-# from the public surface. It MOVED to `docs/STATUS.md` and is declared in
-# CANONICAL-DOCS.toml at its new path, in the same commit as this line. Against the
-# published tree a move is a deletion plus an addition, and `public-regress` only sees the
-# deletion half — so it has to be declared here, and the declaration would otherwise read
-# as "arch took its status doc down," which is the opposite of what happened.
+# `docs/status/` holds this project's dated working notes (status snapshots, hand-offs,
+# checkpoints). They are internal and are not part of the published tree.
 #
-# What IS withdrawn: everything else under `docs/status/` — 163 dated
-# STATUS-*/ROUTING-*/HANDOFF-*/CHECKPOINT-*/AUDIT-* snapshots, plus `WORKSTREAMS.md`. Those
-# are working memory: dated measurements, seat names, blockers, half-verified numbers,
-# cohort routing packets that name other teams. None of it was ever on the keep-list, so in
-# practice none of it has been reaching public `master` — measured 2026-08-23, public
-# `master` carries 88 files of which `docs/` holds exactly one. This declaration makes that
-# boundary explicit rather than incidental.
+# The one rolling status document that used to live there MOVED, and is still published:
+# `docs/status/STATUS.md` is now `docs/STATUS.md`.
 #
-# Why a PREFIX and not the one file: the separation now runs by path rather than by
-# filename, so `docs/status/` can be dropped wholesale and the canonical log is never in the
-# blast radius. That is the durable half of the fix.
-#
-# Arch's own numbers, since this repo was the worst instance in the fleet's measurement:
-# the rolling log carried 75 unique commit citations and 61 of them sat in twelve
-# accumulated `_Prior:` entries and a 145-line July narrative — all `dev` SHAs that by
-# [ADR-0027] have never resolved for a public reader. The history moved verbatim to
-# `docs/status/STATUS-2026-08-23-f-…`, which does not publish. Sweeping the citations
-# instead would have regenerated the problem the following week, which is [ADR-0031]'s
-# whole argument.
-#
-# What a reader loses: nothing they came for. README.md answers "what is this",
-# CHANGELOG.md "what changed", the specs and guides are the product, and docs/STATUS.md
-# "where does it stand" — all declared canonical and written for that reader.
+# Where to look instead: `README.md` (what this is), `CHANGELOG.md` (what changed),
+# `docs/STATUS.md` (where it stands), and the specifications and guides themselves.
 docs/status
 
-# ── 2026-09-19 — the 0.8.2 cut, measured by RUNNING the filter, not by reading the config ──
+# ── Retired or moved documents ──
 #
-# Everything below was found by exporting HEAD to a throwaway tree, running the real
-# release filter over it, and diffing the survivors against public
-# `master`. That diff is 22 paths that are public today and are not in the filtered
-# tree, and NOT ONE of them was declared — so the public-regression gate was going to
-# fail closed on this cut. It is fail-closed by design and it was right.
-#
-# Four of the 22 are genuine withdrawals and 18 are lifecycle moves. They are declared
-# separately below because they are different claims, and collapsing them would hide
-# the four behind the eighteen.
-
-# ── Genuine withdrawals — each one intended, each with the commit that did it ──
-#
-# `specs/applications/CHARTER.md` — FOLDED into `guides/GUIDE-APPLICATION-DEVELOPMENT.md`
-# v2.0 at `f22dc8f` (the Z1/Z2 two-level tier ruling, 2026-09-09). The word "charter"
-# left the published surface deliberately: it named a genus with one member. This is the
-# one removal a public reader can actually feel — it is a live page changing address, not
-# a broken citation in anyone's source. Filed at the time of the move as COHORT-OPEN-ITEMS
-# `N-5`, with the instruction "raise it with the next publish rather than opening a
-# packet." This is that publish, and this line is the raise. Measured then: no
-# implementation cites it; `entity-browser-rust` renders 45 generated site pages under
-# `dist-entity-church-foundation/` that carry the old path, which the pipeline owns and
-# arch does not edit ([ADR-0031]).
+# `specs/applications/CHARTER.md` — folded into `guides/GUIDE-APPLICATION-DEVELOPMENT.md`,
+# which is now the standard for the application tier.
 specs/applications/CHARTER.md
 #
-# `specs/ENTITY-SYSTEM-REFERENCE.md` — RETIRED to `docs/archive/` at `364c018`. A condensed
-# working reference that restated the specs; a restatement with no declared authority is
-# the `pointers`/`sdksync` defect class as a whole document, and the specs it condensed are
-# all published.
+# `specs/ENTITY-SYSTEM-REFERENCE.md` — retired. It was a condensed restatement of the
+# specifications, which remain published and are the authority; read them directly.
 specs/ENTITY-SYSTEM-REFERENCE.md
 #
-# `specs/domains/` — the directory is gone; `DOMAIN-LOCAL-FILES.md` MOVED to
-# `specs/bridge-extensions/DOMAIN-LOCAL-FILES.md` at `057974b`, which publishes. A prefix
-# rather than the one file because the directory itself is what was retired.
+# `specs/domains/` — the directory is retired. `DOMAIN-LOCAL-FILES.md` moved to
+# `specs/bridge-extensions/DOMAIN-LOCAL-FILES.md`; extensions that reach out to a foreign
+# technology now live under `specs/bridge-extensions/` (see `SYSTEM-ARCHITECTURE` §13.1).
 specs/domains
 #
-# `docs/DISCIPLINE-CHARTER.md` — UNDECLARED 2026-09-08 and still committed at that path.
-# It stays the authoritative home of the discipline set and is still gated by `spec
-# charter`; it stopped being addressed to a stranger. The operator's test was "someone
-# pulled the repo and started working — would they want or need this?" — no: it is a
-# rulebook about how this team works, and its contributor-facing half is already its own
-# published document, `CONTRIBUTING.md`. `canonical` and `authoritative` are not the same
-# claim; treating them as one is what kept it declared.
+# `docs/DISCIPLINE-CHARTER.md` — no longer published. It is an internal rulebook for how the
+# maintainers work. What a contributor needs is in `CONTRIBUTING.md`.
 docs/DISCIPLINE-CHARTER.md
-
-# ── The 18 are the proposal lifecycle, not withdrawals ──
 #
-# Every one is a proposal that FOLDED and moved `active/` → `implemented/`, which is the
-# L3 discipline working: a partial fold stays active, a complete one moves. Against the
-# published tree a move is a deletion plus an addition and `public-regress` sees only the
-# deletion, so all 18 read as vanishing. All 18 were verified present under
-# `docs/proposals/implemented/` before this line was written — 18 moved, 0 absent — and
-# `docs/proposals` is a `[[keep_tree]]`, so both halves publish and the reader loses
-# nothing.
-#
-# A PREFIX and not 18 filenames, for the reason `canon.go` already gives against per-file
-# declarations: a proposal folds most weeks, and a list that needs an edit at every fold is
-# a permanent public-surface commitment made to work around a lifecycle. The prefix says
-# "a document may leave `active/`", which is the only way a document ever leaves `active/`.
-#
-# ⚠ STATED RESIDUE, because a prefix is a real loosening: this would also wave through a
-# proposal DELETED from `active/` rather than moved. Nothing gates the counterpart add —
-# `spec ledger`'s `proposal-state-mismatch` runs the other direction (folded work left
-# sitting in `active/`). So the check is the one run by hand above, and it is one command:
-#   comm -23 <(git ls-tree -r --name-only <public> | sort) <(filtered tree | sort)
-# then confirm each removed `active/` path exists under `implemented/`. Re-run it at each
-# cut; it is the whole audit and it took under a minute.
-docs/proposals/active
-
-# ── 2026-11-17 — the retracted exploratory durability extension is retired (operator) ──
-# Moved to docs/archive/specs/. Not in use; kept only as GUIDE-EXTENSION-BUILDER §7's anti-example.
+# `specs/extensions/EXTENSION-DURABILITY.md` — retired. It was an exploratory design that was
+# retracted and is not in use.
 specs/extensions/EXTENSION-DURABILITY.md
+
+# ── Proposals change directory as they move through their lifecycle ──
+#
+# A proposal lives under `docs/proposals/<state>/`, and its directory changes when its state
+# does. Nothing here is lost: a proposal that leaves `active/` is under `implemented/`,
+# `superseded/`, `declined/` or `banked/` with the same file name. Search
+# `docs/proposals/` for the file name. Proposals are design rationale; cite the
+# specification, not a proposal's path.
+docs/proposals/active
+#
+# `docs/proposals/deferred/PROPOSAL-IDENTITY-CROSS-ALGORITHM-MIGRATION.md` — MOVED to
+# `docs/proposals/banked/PROPOSAL-IDENTITY-CROSS-ALGORITHM-MIGRATION.md`. Its state changed
+# from deferred (not adopted; record kept) to banked (may be adopted; not currently being
+# worked on).
+docs/proposals/deferred/PROPOSAL-IDENTITY-CROSS-ALGORITHM-MIGRATION.md

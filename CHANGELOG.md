@@ -9,6 +9,8 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 Development lands on `dev`; `master` carries the last release.
 
+## [0.10.0] — 2026-12-03
+
 ### Fixed — ROLE says one thing about a role-derived token's parent, and its examples run
 
 - **`EXTENSION-ROLE` 2.9** (Draft). A role-derived token is a root; the role handler's own grant bounds its lifetime and
@@ -33,7 +35,11 @@ Development lands on `dev`; `master` carries the last release.
   (`ENTITY-CORE-PROTOCOL` §5.10), so it cannot. They now say what does end such a capability.
 - **No algorithm, type, path, operation or error code changes.** The core protocol is unaffected.
 
-### Changed — RL2 is judged in each side's frame, the attestation walk's bound is a MUST, and a retired quorum set cannot sign as the quorum
+### Changed in ways that can break an existing caller
+
+A normative obligation moved under an implementation built against the 0.9.0 text: the three changes below.
+
+#### Changed — RL2 is judged in each side's frame, the attestation walk's bound is a MUST, and a retired quorum set cannot sign as the quorum
 
 With core `ENTITY-CORE-PROTOCOL` `0.8.3.32`, under which a mint at a caller's request reads the minted side in the minting
 peer's frame and the presented capability in its granter's, and a path is absolute iff it begins with `/`.
@@ -52,7 +58,7 @@ in `entity-core-protocol`.
   `EXTENSION-TREE`, `EXTENSION-NETWORK`, `EXTENSION-CONTINUATION` and the semantic content site convention were written
   `{peer_id}/…`, which the core reads as a local path. Notation only.
 
-### Changed — a reader that does not find a signature asks for it, and the verifier is the signer's `key_type`
+#### Changed — a reader that does not find a signature asks for it, and the verifier is the signer's `key_type`
 
 With core `ENTITY-CORE-PROTOCOL` `0.8.3.31`, under which carrying a signature persists nothing, a signature means
 what its math says, and `system/signature:keep` is how a party stores one it needs later.
@@ -88,7 +94,7 @@ what its math says, and `system/signature:keep` is how a party stores one it nee
   §3.6's ninth GC question, mirrored in `GUIDE-GC` §9; `GUIDE-ATTESTATION`, `GUIDE-QUORUM` and `GUIDE-IDENTITY`
   follow.
 
-### Changed — handlers that serve callers beyond their own work declare how far
+#### Changed — handlers that serve callers beyond their own work declare how far
 
 The core protocol (`0.8.3.1`–`0.8.3.3`) gives the caller-path check an algorithm, `check_caller_path`:
 the caller's capability **and** the handler's **serve bound** — its manifest `max_scope` when declared,
@@ -110,6 +116,11 @@ its own grant otherwise. The extension specifications follow:
 - **`EXTENSION-REVISION` 3.16:** the write-authorization table listed `push` as writing bindings into
   the local tree. Push's algorithm makes one local write, the remote-tracking pointer under
   `system/revision/`, and the table now says so.
+
+### Changed — the proposal corpus names its not-adopted state `declined/`
+
+- `docs/proposals/deferred/` is now `docs/proposals/declined/`, the home of a proposal that was not adopted; as with
+  every corpus path, cite the spec rather than this location.
 
 ### Fixed
 
@@ -141,7 +152,7 @@ guides that teach it, each document versioned by its own header. **Out: everythi
 including the proposal and exploration corpus. That corpus publishes, because this repo's authoring
 rule keeps rationale out of normative text and sends it there — but a design document is dated, is
 superseded as the corpus moves, and travels between `active/`, `implemented/`, `superseded/` and
-`declined/` as the ordinary lifecycle, so **its path is not promised. Cite the spec; a proposal is
+`deferred/` as the ordinary lifecycle, so **its path is not promised. Cite the spec; a proposal is
 rationale, never authority.** Also out: `ENTITY-CORE-PROTOCOL`, published separately on its own
 number.
 

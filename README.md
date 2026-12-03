@@ -48,6 +48,25 @@ citation convention). The one core→here dependency: the `--profile core` floor
 `EXTENSION-TREE` get/put, which ships in core; the rest of TREE's feature set and all other
 extensions are here.
 
+## Checking a change
+
+There is nothing to build: this repository is prose. Its editorial and consistency checks
+(naming, structure, pseudocode coherence, cross-references) live in a separate tool repository,
+and they also read the core protocol text. **They do not run from this repository alone.** Check
+out all three side by side, under one parent directory:
+
+```sh
+git clone https://github.com/EntityChurch/entity-system-architecture
+git clone https://github.com/EntityChurch/entity-system-arch-tools
+git clone https://github.com/EntityChurch/entity-core-protocol
+cd entity-system-architecture
+make check                                               # what changed in your working tree
+python3 ../entity-system-arch-tools/spec-tool/cli.py check   # the whole corpus
+```
+
+Requires `python3` and `make`. `make help` lists the targets; the tool's location can be
+overridden with `make check TOOLS=<path to spec-tool/cli.py>`.
+
 ## Versioning & license
 
 Each spec's version header is authoritative for that document. **Dual-license:** prose

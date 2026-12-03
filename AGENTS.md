@@ -94,8 +94,8 @@ host-type calls; the only external handoff is to the cohort for cross-impl revie
 > **OUT, and the exclusions are the load-bearing half.** ① **Everything under `docs/`.** The proposal
 > corpus *publishes*, but a design document is dated and travels between `active/`, `implemented/`,
 > `superseded/` and `declined/` — **its path is not promised. Cite the spec; a proposal is rationale,
-> never authority.** ② **`ENTITY-CORE-PROTOCOL`**, on its own number from its own repo. ③ **The
-> repo-level release number**, not any spec's version — `L14`.
+> never authority.** ② **`ENTITY-CORE-PROTOCOL`**, on its own number from its own repo. ③ **Repo
+> version** — from 0.10.0, one per release; headers version separately.
 
 **So "breaking" here is one of two things:** a published `specs/` or `guides/` address stops
 answering, or **a normative obligation in that text moved under an implementation already built on
@@ -144,7 +144,7 @@ App-tier and SDK items are tracked on `docs/COHORT-OPEN-ITEMS.md` and raised wit
 
 ⛔ **`L13` is about an item reaching its owner, never about who arch delivers to** — the five-packet incident: `docs/agents/GATES.md`.
 
-**Packets: `AGENTS-STANDARD.md` *Routing packets* is the rule.** ⛔ **Cite one by its FULL STEM, never by path**:
+**Packets: `METHODOLOGY.md` §13 is the rule.** ⛔ **Cite one by its FULL STEM, never by path**:
 measured the day we migrated, **two in three path-form citations resolved to nothing.**
 
 ### ⭐ A GUIDE CHANGE IS A COHORT CHANGE — route it
