@@ -1,6 +1,6 @@
 # Continuation Extension — Normative Specification
 
-**Version**: 1.30
+**Version**: 1.31
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+)
 
@@ -1643,6 +1643,7 @@ Without cleanup, suspended continuations accumulate at `system/continuation/susp
 
 | Operation | Handler | Description |
 |-----------|---------|-------------|
+| `install` | `system/continuation` | Install a continuation or a join (§3.2) |
 | `advance` | `system/continuation` | Advance a continuation with a result |
 | `resume` | `system/continuation` | Resume a suspended continuation |
 | `abandon` | `system/continuation` | Delete a suspended continuation |
@@ -1775,6 +1776,8 @@ All codes in §A.1 conform to V7 §1.4 path-segment rules and are safe for use a
 ---
 
 ## Document History
+
+**v1.31 — §7.2 lists `install`** (§7.2). The standard-operations table omitted the operation §3.2 defines and the header lists.
 
 **v1.30 — install keeps the dispatch capability's chain** (§3.2, §3.3). Step 5 persisted each link and its signature to the content store, which is not held, and stored the signatures directly. Install now retains every link and keeps each link's signature with its granter's identity through `system/signature:keep` before binding the continuation, and releases them when the authority ends: `abandon`, the last execution, or any other removal of the binding (`ENTITY-CORE-PROTOCOL.md` §6.2, §6.5, 0.8.3.31).
 

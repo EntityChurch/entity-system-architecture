@@ -1,11 +1,11 @@
 # PROPOSAL — the identity / attestation / quorum repair set: 27 findings, and the one place the extension stack composes is the one place it is unspecified
 
 **Status:** DRAFT (2026-09-09) — **the vehicle for IDENTITY's next revision (§8, 2026-11-06)**; **§1.3 and four arrival-path readings reopened and ruled 2026-11-05 (§7.1–§7.5); §7.6 ruled
-2026-11-07; §7.6 item 4, §7.7 and §7.8 ruled 2026-11-09; §7.7 amended and §7.9 ruled 2026-11-09 (cut D's report); §7.7 and §7.9 amended and §7.10 ruled 2026-11-09 (cut E's report); §7.11 written 2026-11-09; §7.10 and §7.11 amended and §7.12, §7.13 ruled 2026-11-10 (cut F's report); §7.12 amended and §7.14 ruled 2026-11-10 (cut G's report). **PARTIALLY FOLDED into `EXTENSION-IDENTITY` 3.13 (2026-11-09): §7.1–§7.9 (§9).** §7.4's *until*, §7.10–§7.14, §8.2 and §8.4 are not folded; the rest HELD.** The extension tier was deferred behind core convergence; this document exists so the repair
+2026-11-07; §7.6 item 4, §7.7 and §7.8 ruled 2026-11-09; §7.7 amended and §7.9 ruled 2026-11-09 (cut D's report); §7.7 and §7.9 amended and §7.10 ruled 2026-11-09 (cut E's report); §7.11 written 2026-11-09; §7.10 and §7.11 amended and §7.12, §7.13 ruled 2026-11-10 (cut F's report); §7.12 amended and §7.14 ruled 2026-11-10 (cut G's report); §7.15 ruled 2026-11-10 (cut H's build at one implementation). **PARTIALLY FOLDED into `EXTENSION-IDENTITY` 3.13 (2026-11-09): §7.1–§7.9 (§9).** §7.4's *until*, §7.10–§7.15, §8.2 and §8.4 are not folded; the rest HELD.** The extension tier was deferred behind core convergence; this document exists so the repair
 set is enumerated, sized and sequenced rather than re-derived when the tier reopens. **Nothing here is
 folded.** §7 is a draft to build from.
 **Target:** `EXTENSION-IDENTITY.md` (v3.12) · `EXTENSION-ATTESTATION.md` (v1.6) ·
-`EXTENSION-QUORUM.md` (v1.3), the versions the signature companion folded into; and `EXTENSION-ROLE.md` (v2.6) §4.7, for §7.14 item 5 alone.
+`EXTENSION-QUORUM.md` (v1.3), the versions the signature companion folded into; and `EXTENSION-ROLE.md` (v2.6) §4.7, for §7.14 item 5 and §7.15 rule 3 alone.
 **Raised by:** a formal-methods track running machine-checked models against pinned copies of the
 three specifications, plus a source census of three independent implementations. **27 distinct
 decisions**, graded by the filing track into severity bands.
@@ -24,6 +24,8 @@ against that text; a controller left with no capability that is still valid. Not
 **Term:** counted next step, holds a function, presentable, the anchor's controller, this peer's anchor, cut's report —
 not new terms (§7.12–§7.14): a next step that counts under §7.12 rule 1; is a holder; still admitted where presented;
 a controller of `trusts_quorum`; `trusts_quorum`; the build report a cut's implementations filed. Not terms of the spec.
+**Term:** ended test, judge, recoveries, roads — not new terms (§7.14, §7.15): asking `identity_is_ended`; a procedure
+whose verdict decides a statement; more than one `identity-rotation-recovery`; more than one road. Not terms of the spec.
 
 ---
 
@@ -933,6 +935,89 @@ implementations. Item 1 is §7.12's amendment above.
 **Cut H** builds items 1, 2, 3 and 5 at every implementation, with item 4 as wording, and each check-set line above
 becomes a row. **The fold of `EXTENSION-IDENTITY` 3.14 and `EXTENSION-ROLE` 2.7 waits on cut H's three-implementation
 gate**, because item 1 changes §7.12 rule 1, and a fold before its build would be refolded.
+
+### 7.15 One statement, one verdict: a walk counts only what the verifier accepts, and no verdict depends on which chain is tried first `[MUST]`
+
+*Ruled 2026-11-10, from cut H's build at one implementation, before the other two build it.* Three readings came out of
+that build. **They are one defect, so they get one rule.** IDENTITY has two procedures that judge a statement on a road:
+`identity_verify_cert` and the walks that find a road. Each walk asks a subset of the verifier's checks, picked by
+listing what it keeps. §7.7 already ruled that a link is checked by **what the verifier omits, never by a list of what it
+keeps**, so that a check added later reaches every link. The walks were left out of that ruling, and each reading is a
+place where the list falls short.
+
+**The three cases.**
+1. **§7.12 rule 1's walk counts a statement the verifier refuses.** C is Q's controller cert for k1, H hands it off to
+   k2, and **Q**, the anchor, revokes H. `identity_verify_cert(H)` refuses it at step 3 (`authority_revoked`). Rule 1's
+   *counts* is admissible (steps 1 and 4), live (step 2) and not ended, so it never asks step 3. The walk still counts
+   H, so k2 holds `controller` and its cap is admitted, while every cert k2 signs fails as `chain_link_invalid`. **The
+   anchor's own revocation is weaker than the key it revokes.** That is an authority defect, not only a mismatch. The
+   same list also leaves out step 4a: a `public` handoff whose new key is one §9.2 confines is refused by the verifier
+   and counted by the walk.
+2. **§3.6 step 5 takes the first chain, then checks its links.** The walk is existential over links that are
+   admissible, live and not ended. It returns the first chain in `content_hash` order, and then every link of that one
+   chain gets steps 1–4a. A first chain whose link fails step 3 or 4a refuses the cert, even when another chain would
+   verify. **`EXTENSION-ATTESTATION` §5.1 says the opposite:** *"a chain is valid if one exists"*, and the walk *"does
+   not get to pick a candidate that cannot terminate."* So whether a cert with a good road verifies depends on how its
+   statements' hashes sort. One way it happens with no attacker at all: an identity revokes a stale sub-controller cert
+   for key s and issues a fresh one. If the revoked cert's hash sorts first, nothing s signs verifies.
+3. **§7.14 item 5 says *"the quorum link its chain walk ends at"*.** That reads as the one chain the walk returns. A
+   controller certified under two quorums then ends at whichever is tried first, so an agent of the trusted identity goes
+   unrecognized. One implementation built that reading and its own gate caught it.
+
+**The rule.**
+1. **A walk counts a statement only where `identity_verify_link` passes for it `[MUST]`.** `identity_find_authorizing`
+   returns a candidate only where `identity_verify_link` passes for it and it is not ended. **The loop after step 5's
+   walk goes.** Every link the walk returns has then passed steps 1–4a, so the walk is existential over verified links:
+   **a cert verifies when some chain of verified links reaches a quorum link.** No verdict depends on the order in which
+   chains are tried. `chain_link_invalid` folds into `chain_to_quorum_not_found`. Error names are diagnostic (§3.6), so
+   no wire code moves.
+2. **§7.12 rule 1's predicates are restated in the same terms `[MUST]`.** A statement **counts** where
+   `identity_verify_link` passes for it and it is not ended. A statement is **a link** where it has a next step for which
+   `identity_verify_link` passes, whether or not that step is ended. This replaces *"admissible and live"* in both
+   sentences, and it leaves alone the cut G amendment's line between *not live* and *ended*. A revocation that counts,
+   whoever signed it (H's own issuer, or the anchor under step 3), says the handoff does not count. The road then reads
+   as though H was never made, and C is the head again. An ending still ends without reviving anyone.
+3. **ROLE §4.7's sentence is the existential one `[MUST]`.** *An agent cert is recognized when `identity_verify_cert`
+   passes for it by a chain whose quorum link is the reader's own `trusts_quorum`, or is the quorum of a contacts entry the
+   reader holds for the identity (`EXTENSION-IDENTITY` §9.4).* That is the walk run with the recognizing quorums as its
+   terminate predicate. It changes nothing §7.14 item 5 ruled, and it drops the singular *"its chain"*.
+4. **One road is deliberately not restated: `identity_anchor_for`'s certified check (§7.14 item 2).** It stays at
+   admissible and live, with no step 3 and no ended test. Step 3 calls `identity_is_authorized_revoker`, which calls
+   `identity_anchor_for`. If that check asked step 3, a revocation's authority would be decided by the revocation's own
+   verdict. This is the reason item 2 already gives for leaving out the ended test, and it is the one reader that is
+   *judged against*, never a judge.
+
+**Why this and not a narrower patch.** Adding step 3 to rule 1's list would close case 1 and leave step 4a out, and the
+next check added to the verifier would open the gap again. Defining the walks by `identity_verify_link` makes the walks
+and the verifier one judgement, which is the property §7.7 rule 3 (*one statement, one verdict*) already requires within
+a verification.
+
+**Cost and termination.** `identity_verify_link` never walks: it is steps 1–4a. Its nested calls
+(`identity_is_ended`, `identity_anchor_for`, `identity_confined_keys`) reach `identity_verify_cert` only for top-level
+recoveries and retirements, which have no step 5. Under §7.7 rule 3, each statement gets one verdict per top-level
+verification, kept and reused. **A holders walk (§7.12 rule 1) is one top-level verification for that purpose.** The cost
+is one `identity_verify_link` per statement reached, and the walk stays within `EXTENSION-ATTESTATION` §9.1's bound.
+
+**What does not change.** §7.14 item 3's `(revocation, *)` arm is unchanged. It marks every key a counting revocation
+makes stop holding, and under rule 2 an anchor's revocation of a handoff now does that for its new key. The re-mint for a
+head that comes back is unchanged too: `configure` mints for it, exactly as when a handoff's own issuer revokes it
+(§7.12, amended).
+
+**What a check set must drive:**
+- C for k1, H (k1 → k2), then **Q's revocation of H** arrives by sync → k2's cap is refused, `configure` mints for k1
+  and not for k2, and the resolver answers k1. **Control:** a revocation of H by k2, which is neither H's issuer nor the
+  anchor, is bound and counts toward nothing, so k2 still holds.
+- **Step 4a on a road:** a `public` handoff of C whose new key is a sub-controller's key (in §9.2's set) → that key
+  holds nothing, and k1 still holds.
+- **Order:** an agent cert A whose signer s has two authorizing certs, X and Y, each with its own road to Q, where
+  **the anchor has revoked a link on X's road** → A verifies. Drive it twice, so that X's road is tried first in one run
+  and second in the other (X and Y swap roles). **Control:** both roads' links revoked → A does not verify.
+- ROLE: the recognizing-quorum row is the multi-quorum controller row cut H already carries. Item 3 adds no row.
+
+**Cut H carries these as H-6 (rules 1 and 2) and H-7 (rule 3, wording).** H-6 is one change to `identity_find_authorizing`
+and to rule 1's two predicates. The two implementations that have not yet built cut H build it in the same pass. **The
+fold of `EXTENSION-IDENTITY` 3.14 and `EXTENSION-ROLE` 2.7 waits on cut H's three-implementation gate, with H-6
+included.**
 
 ## 8. Carried here when the signature companion folded (2026-11-06)
 

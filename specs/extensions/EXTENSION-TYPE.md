@@ -1,6 +1,6 @@
 # Type Extension — Normative Specification
 
-**Version**: 1.3
+**Version**: 1.4
 **Status**: Active
 **Conformance grade:** Draft (per `GUIDE-EXTENSION-DEVELOPMENT.md` §9). No cross-impl validation pass yet. Reference impls pending.
 
@@ -18,7 +18,8 @@
 - The type handler at `system/type` itself; type definitions at `system/type/{name}` are the storage convention seeded by `ENTITY-NATIVE-TYPE-SYSTEM.md` (this extension does not own that prefix — it composes with it).
 
 **Owned handler ops:**
-- `system/type:validate` (§2.3, §8.3–§8.5).
+- `system/type:validate` — **the core's operation** (`ENTITY-CORE-PROTOCOL.md` §6.2, SHOULD), which this extension's
+  manifest (§7.1) re-registers with constraint validation added (§2.3, §8.3–§8.5).
 - `system/type:compare` (§7.2).
 - `system/type:converge` (§7.4).
 - `system/type:compatible` (§7.3).
@@ -1308,6 +1309,8 @@ defined code §3.3's 500/404 escape requires, and this table is where it is defi
 ---
 
 ## Document History
+
+**v1.4:** Header — `validate` is named as the core's operation, which this extension re-registers and extends; the header listed it as this extension's own. A restatement corrected to its authority.
 
 **v1.3:** Appendix A — operation error codes. A typing verdict is a `200`; an unresolvable referenced type is `404 type_not_found` on every analysis operation whose result type cannot carry the outcome, and a `200` `structural` violation on `validate`. Three implementations had converged on this ahead of the fold.
 

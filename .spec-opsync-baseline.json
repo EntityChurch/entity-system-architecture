@@ -1,0 +1,7 @@
+{
+ "held": [
+  "EXTENSION-IDENTITY|catalog-not-in-header|create_quorum",
+  "EXTENSION-IDENTITY|catalog-not-in-header|process_attestation"
+ ],
+ "note": "known header / \u00a714.1 / manifest disagreements (spec opsync). Shrinks only; a new disagreement gates."
+}

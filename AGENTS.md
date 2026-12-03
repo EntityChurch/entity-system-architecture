@@ -41,6 +41,17 @@ fourth component at release** — so `0.8.2.32` and `0.8.3` name the same text. 
 three.** Core changes stay deliberate and few: a fourth-component bump is a signal to the cohort, not a
 licence to edit the core more often.
 
+## What we build — read before any app-tier task `[operator, 2026-11-10]`
+
+**A computational substrate, and its specs are the product.** The core is derived from first principles; each extension
+narrows the degrees of freedom above it; **the app tier gets near that rigour only by resting on extensions**
+(`SYSTEM-ARCHITECTURE` §13.5a–b). The hosts are instruments: one builds a draft and exposes its assumptions, we fix the
+spec, a second builds it, they converge. ⛔ **Every app-tier answer — ruling, draft, packet — walks
+`PROPOSAL-GUIDE-APPLICATION-COMPOSITION` §0's ladder and names, per step, the operation it rests on; design happens only
+at a hole.** A convention without a *Realization* section fails `spec realize`; a packet announcing a draft carries a
+*rests on* line. *(We named records, never parts, and a host rebuilt sync, admission and grants beside a substrate
+shipping all three.)*
+
 ## Load-bearing invariants (FOREGROUND)
 
 **Before touching any spec, or reasoning about wire / storage / path behavior, internalize these five.**
@@ -113,20 +124,13 @@ commit, DCO sign-off, `git status` in that tree first.
 **Commit and push these three as the work needs it**; work is not delivered until it is on the remote.
 **Do not end a session with *"want me to push?"*** Push at natural stopping points.
 
-- **`origin` is the push target** — the operator's internal mirror; plain `git push` goes there.
-  **The public forges are not yours to push to**, ever. ⚠ **`git remote -v` prints two lines per
-  remote — never truncate it**: `| head -4` hides `origin` and shows only the public forges, which is
-  exactly how a session tried to push to them. Use `git remote get-url origin`.
+- **`origin` is the push target** (`git remote get-url origin`); the public forges are never yours to push to, and
+  `git remote -v | head` hides `origin` (`docs/agents/GATES.md`).
 - **Never force-push, anywhere.** On a non-fast-forward, **stop and ask** — the one git situation
   worth interrupting for.
-- ⛔⭐⭐ **STAGE SPECIFIC PATHS. `git add -A` IS WRONG IN OUR OWN TREE TOO.** The standard forbids it
-  *"in a repo that is not your working directory"*, and that scoping is what made it look safe.
-  **It is not: this working directory can have ANOTHER SESSION in it** — measured, a session verified
-  `git status` clean, worked an hour, ran `git add -A`, and committed a concurrent session's
-  in-progress 291-line proposal under its own DCO sign-off. **The tell was a gate, not the diff.**
-  ⇒ **`git status --short` immediately before every commit, account for EVERY line, and name the paths
-  on the `git add`.** A sign-off is a claim about work you did; sweeping the tree makes it a claim
-  about work you have not read. **History is not rewritten to fix this.**
+- ⛔⭐⭐ **STAGE SPECIFIC PATHS — `git add -A` is wrong in our own tree too**: another session can be working in it.
+  **`git status --short` immediately before every commit, account for EVERY line, name the paths on the `git add`.**
+  The incident: `docs/agents/GATES.md`.
 
 ## The cohort routing model — **one packet to `entity-core-go`. Not five.**
 
@@ -140,9 +144,7 @@ commit, DCO sign-off, `git status` in that tree first.
 App-tier and SDK items are tracked on `docs/COHORT-OPEN-ITEMS.md` and raised with those seats directly
 — **they never ride inside the core packet.**
 
-⛔ **Why: a discipline was read as a topology and it scattered the cohort.** `L13` applied as
-*"every seat named as owing something gets a packet"* produced **five packets** for one fold. **`L13` is about an item reaching its owner and says nothing about
-who arch delivers to.** Being *named* in a ruling does not make a seat arch's correspondent.
+⛔ **`L13` is about an item reaching its owner, never about who arch delivers to** — the five-packet incident: `docs/agents/GATES.md`.
 
 **Packets: `AGENTS-STANDARD.md` *Routing packets* is the rule.** ⛔ **Cite one by its FULL STEM, never by path**:
 measured the day we migrated, **two in three path-form citations resolved to nothing.**
@@ -150,11 +152,9 @@ measured the day we migrated, **two in three path-form citations resolved to not
 ### ⭐ A GUIDE CHANGE IS A COHORT CHANGE — route it
 
 **When a commit to `guides/` adds or moves a cohort obligation, say so in a packet.** You route
-`specs/` revisions reliably; **the guides are not in that stream and nothing watches them** —
-`GUIDE-CONFORMANCE` moved **17 times** between the anchor's pin and its tip, **three of those commits
-oblige the cohort**, and no packet said so. The receiving seat's sentence is the rule: *"the difference
-between **not adopted** and **not delivered** reads identically from our side, and it has opposite
-owners."* ⇒ **row it WHEN IT LANDS.**
+`specs/` revisions reliably; **the guides are not in that stream and nothing watches them**
+(the measurement: `docs/agents/GATES.md`). *Not adopted* and *not delivered* read identically from the
+receiving side and have opposite owners ⇒ **row it WHEN IT LANDS.**
 
 ### Cadence — routing is not how a session ends `[operator direction]`
 
@@ -297,11 +297,12 @@ byte-identically to a clean run.**
 | When you… | Run |
 |---|---|
 | touch anything in `specs/` | `check` (**both corpora**) · `provenance --proposal-root <the other repo>` (**both directions**) |
+| answer an app-tier question · write a convention · packet an app seat | the composition draft §0, §7 · `realize --gate` |
 | ask *"do we already have X?"* | `coverage`, then **`docs/DESIGN-REGISTER.md`** — coverage answers *is there a document*, the register *is there an ANSWER* |
 | ask *"where does this ARTIFACT belong?"* | the register, searched for the **FAMILY it would join**, never for the artifact |
 | add or renumber a heading | `sections` — then `address` and **diff the count**; a renumber is a delivery to everyone citing the number |
 | edit a section another document names as its home | `pointers --namespace-root …` (**both corpora**) · **`--floor` after touching a conformance floor** |
-| edit an `EXTENSION-*` schema · an extension header · a `## N. Conformance` section | `sdksync` · `declare` · `inventory` |
+| edit an `EXTENSION-*` schema · an extension header · a `## N. Conformance` section | `sdksync` · `declare` · `inventory` · `opsync` |
 | bump a version · touch a rule | `roster` `charter` |
 | change a choice a peer makes | `docs/CONFIGURATION-SPACE.md` + a **Configuration space:** header line |
 | fold a core revision | ⭐ **`disclose --root ../entity-core-protocol --peer-root .`** — §5.3a, binding |
@@ -370,7 +371,7 @@ note can be wrong by being *ahead* of reality too. **The cases: `docs/agents/GAT
   reserve **"bootstrap"** for true self-host/type-system bootstrapping.
 - **No backward compatibility.** No installed base — write every change as the only design: no legacy
   paths, migration windows, dual-kind acceptance or mirror-writes.
-- **Stay in the spec lane** — the spec delta, the MUST/SHOULD, the owning team; **no impl checklists.**
+- **Stay in the spec lane** — the spec delta, the MUST/SHOULD, the owning team; **no impl checklists** — naming the operations a rule rests on is spec, not a checklist.
 - ⛔ **THE CONFORMANCE LOOP — `GUIDE-EXTENSION-DEVELOPMENT` §7 specifies it; read it rather than
   re-deriving it. We do not write test sets, vectors, harnesses or fixtures, and we do not run code.**
   We **do** own **the requirements a check set must satisfy** (every feature, every MUST driven),

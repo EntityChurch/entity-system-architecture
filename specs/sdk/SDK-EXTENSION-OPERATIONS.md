@@ -1,6 +1,6 @@
 # SDK Extension Operations — Draft
 
-**Version**: 0.11
+**Version**: 0.13
 **Status**: Active
 **Depends**: SDK-OPERATIONS.md (v1.7+), ENTITY-CORE-PROTOCOL.md (v7.40+), SYSTEM-COMPOSITION.md (v1.5+), EXTENSION-COMPUTE.md (v3.18+); SDK-IDENTITY-INFRASTRUCTURE.md (v0.1+) for the identity stack
 
@@ -1016,47 +1016,38 @@ Dispatcher.Execute(ctx, ExecuteRequest) → (ExecuteResponse, error)
 
 This unifies the §7.2 closure-fetch algorithm into one implementation per impl. Per-language form differs; the contract is the same.
 
-**Placement is per-impl (descriptive, not normative — per Go's post-landing audit Finding 3).** This spec describes the SDK affordance (`EnsureClosure` + `AtPeer` + Dispatcher contract); placement in each impl's module tree is per-impl per language idiom and module-layering constraints. Reference placements:
-
-- **Go**: `entitysdk` package in workbench-go (the SDK boundary that imports both `core/peer` and `core/handler` surfaces). Per the user's direction ("SDK extension operations hitting core protocol layer doesn't seem right; workbench-go owns the SDK"). The Dispatcher interface lives with the SDK affordance — no core-layer addition; workbench-go's app-layer SDK is the home. The two adapter constructors (Connection.Execute → Dispatcher; HandlerContext.Execute → Dispatcher) compose existing core surfaces.
-- **Python**: package's SDK module (`entity_core_py.sdk.content` or analogous). Python's module layering allows placement closer to the user-facing SDK boundary; choose what matches the existing extension surface convention.
-- **Rust**: `entitysdk` crate (or analogous SDK boundary). Same reasoning — wherever the SDK convention is established for cross-extension affordances.
-
-The earlier draft language ("each impl's content extension") was ambiguous between normative ("MUST live in ext/content") and descriptive ("lives in whichever SDK boundary the impl uses"). **Descriptive is canonical.** Implementations choose the placement that respects their language's module-layering discipline and SDK convention. The wire contract + Dispatcher interface semantics + EnsureClosure behavior are the load-bearing surfaces; physical placement is impl-detail.
+**Placement is per-implementation and not normative.** This section specifies the SDK affordance — `EnsureClosure`, `AtPeer` and the Dispatcher contract. Where each lives in an implementation's module tree follows that language's layering; the wire contract, the Dispatcher semantics and `EnsureClosure`'s behavior are the load-bearing surfaces. The Dispatcher adapters compose existing surfaces (a connection's `Execute`, a handler context's `Execute`) and add nothing to the core.
 
 #### Byte extraction (NOT in the SDK protocol surface)
 
-After `EnsureClosure(hash, namespace)` returns successfully, the blob + all chunks are locally present in the content store. Byte extraction is a **pure local helper** the consumer calls in their own language idiom. **Library locations pinned:**
+**Bytes reach a caller only through a capability-checked surface** (`EXTENSION-CONTENT.md` §3.4): `system/content:get` (§6.2), whose response delivers the blob and chunk entities in its `included` map, or a domain handler's read (`local/files:read`). The SDK's `Reassemble` is a pure function **over entities the caller received that way** — it orders the chunks a blob names and concatenates their bytes (the §3.4 algorithm), and it reads nothing the caller could not already read.
 
-- **Go:** `content.Reassemble(store store.ContentStore, blob hash.Hash) → ([]byte, error)` lives publicly in `ext/content/builder.go` (alongside existing `BuildBlob` / `IngestBlob`).
-- **Python:** `reassemble_content(store, hash) → bytes` lives publicly in `entity_core_py/ext/content/__init__.py` (or analogous package-public entry).
-- **Rust:** `content::reassemble(store: &ContentStore, hash: Hash) → Result<Vec<u8>>` lives publicly in `extensions/content/src/lib.rs`.
+**A form of `Reassemble` that takes a content-store handle is not an SDK-consumer affordance.** CONTENT §3.4: implementations MUST NOT expose `reassemble_content` as a public primitive callable from third-party, SDK or external consumer code without a capability-checking wrapper — a store handle reads every blob the store holds, whatever the caller's capability covers. A store-handle form is available only to code inside the trusted handler-context boundary (a handler holding the store under its `internal_scope` grant, `ENTITY-CORE-PROTOCOL.md` §6.8) and to the SDK's L0 peer-owner surface (`SDK-OPERATIONS.md` §2.7), never to the L1 surface an application holds.
 
-`Reassemble` is **substrate-internal trusted code** per CONTENT §3.4 L10 framing — it reads from the local content store after closure completion. The cap-checked wrapper (`EnsureClosure`) guards the closure-completion side; reassembly itself is a pure local function with no protocol surface.
-
-Streaming variants (Go `io.Reader`, Python `Iterator[bytes]`, Rust `Stream`) are likewise per-language library affordances over the local content store — NOT protocol surface. Each impl provides them in the same package.
+Streaming variants (an `io.Reader`, an iterator, a stream) are per-language affordances with the same two forms and the same boundary.
 
 **Worked usage — direct SDK call (outer caller, cross-peer):**
 
 ```
 peer  = AppPeer.Connect(remote_peer_uri, cap)
 err   = content.EnsureClosure(ctx, peer, blob_hash, "system/content/shared/team-alpha")
-bytes = content.Reassemble(local_store, blob_hash)
+resp  = local.Execute("system/content", "get", {hashes: [blob_hash, ...chunk_hashes]})  ; cap-checked
+bytes = content.Reassemble(blob_hash, resp.included)                                    ; pure, over what get returned
 ```
 
-**Worked usage — handler-internal, cross-peer (the workbench Stage 3 shape):**
+**Worked usage — handler-internal, cross-peer:**
 
 ```
 // Inside a handler running on peer B
 remote = content.AtPeer(handler_ctx, source_peer_id_A)
 err    = content.EnsureClosure(ctx, remote, file_entity.content, "system/content")
-// closure now local on B; downstream handler step or this handler's continuation
-// can call content.Reassemble or trigger local/files:write content-mode, etc.
+// closure now local on B; this handler, inside its own internal_scope, may use the
+// store-handle form, or a later step may trigger local/files:write content-mode
 ```
 
 **Worked usage — chain composition (L11 idiom per `GUIDE-EXTENSION-DEVELOPMENT.md` §4.10):** the chain dispatches a handler whose body calls `EnsureClosure`; the next chain step operates on the now-locally-complete closure via existing transform ops (`deref_included`, `extract`) or via another handler that does the application work.
 
-**Cap-flow.** Each `system/content:get` inside `EnsureClosure` is independently cap-checked at the dispatcher. The caller's cap must cover `system/content:get` on `namespace`. For handler-internal callers, the handler's own `internal_scope` grant is the surface; for cross-peer use, standard V7 §5.10 cap delegation applies. No privilege amplification beyond what direct `system/content:get` dispatch already permits.
+**Cap-flow.** Each `system/content:get` inside `EnsureClosure`, and the one that delivers the bytes, is independently cap-checked at the dispatcher. The caller's cap must cover `system/content:get` on `namespace`. For handler-internal callers, the handler's own `internal_scope` grant is the surface; for cross-peer use, standard capability delegation applies. No privilege amplification beyond what direct `system/content:get` dispatch already permits — **which is true only because the consumer form of `Reassemble` takes entities, not a store.**
 
 ---
 
@@ -1192,29 +1183,70 @@ The `system/role/initial-grant-policy` entity governs anonymous-allow / anonymou
 
 ## 14. The Full SDK Surface
 
-When all extensions are registered, the SDK exposes approximately:
+**This table is derived from each extension's own operation manifest, and the manifest is the authority.** Where a row
+here and the extension disagree, the extension wins and this row is the defect. A row is never written from memory or
+from one implementation's handler: three independent implementations implement these specs, and a catalog copied from
+one of them would make it the specification.
 
-| Category | Handler Operations | SDK Orchestration | Source |
-|----------|-------------------|-------------------|--------|
-| Tree | get, put, list, remove, has, snapshot, diff, merge, extract | — | system/tree |
-| Dispatch | execute | — | core |
-| Revision | commit, log, status, merge, resolve, fetch, fetch-entities, config | pull, push, diff, cherry-pick, revert, find-ancestor | system/revision |
-| Transaction | execute (single-shot), begin, write, read, commit, rollback | — | system/transaction |
-| Subscription | subscribe, unsubscribe | watch, unwatch | system/subscription |
-| Continuation | install, advance, resume, abandon | pipeline builder (L3) | system/continuation |
-| Query | find, count | query builder (L3) | system/query |
-| History | query, rollback | — | system/history |
-| Clock | now, compare | — | system/clock |
-| Type | validate | — | system/type/constraint |
-| Compute | eval, install, uninstall | — | system/compute |
-| Network | maintain-peer, release-peer, status, close | — | system/network |
-| Content | get | — | system/content |
-| Inbox | receive | — | system/inbox |
-| Role | assign, unassign, exclude | grant derivation from role definitions | system/role |
-| Capability | request, delegate, revoke | — | system/capability |
-| Connection | hello, authenticate | — | system/protocol/connect |
+**This table says what is specified, not what a given peer can dispatch.** A deployment installs the extensions it
+chooses (`GUIDE-EXTENSION-DEVELOPMENT` §3.4), so what a surface may offer on one peer is that peer's own handler
+registry, and an extension the deployment left out appears here and is absent there. Read the table to learn what a
+feature rests on and what every implementation of an extension offers; read the peer to learn what is installed.
 
-**~55 handler operations + ~10 SDK orchestration workflows.** Not all needed at once — the peer builder determines what's available.
+### 14.1 Handler operations
+
+| Source | Handler | Operations | Classification | Manifest |
+|---|---|---|---|---|
+| core | `system/tree` | `get`, `put` | MUST | V7 §6.2 |
+| `EXTENSION-TREE` | `system/tree` (added to the core handler) | `snapshot`, `diff`, `merge`, `extract`, `create`, `destroy` | — | §9 |
+| core | `system/handler` | `register`, `unregister` | MUST | V7 §6.2 |
+| core | `system/capability` | `request`, `delegate`, `revoke`, `configure` | MUST, all four | V7 §6.2 |
+| core | `system/protocol/connect` | `authenticate`, `renew` | MUST | V7 §6.2 (`hello` is the responder's first frame, not an operation) |
+| core | `system/signature` | `keep` | MUST where a hosted handler keeps a signature | V7 §6.2 |
+| core | `system/type` | `validate` | SHOULD | V7 §6.2 |
+| `EXTENSION-TYPE` | `system/type`; `system/type/constraint/*` | `compare`, `converge`, `compatible`, `adopt`, `reconcile`; constraint `validate` | — | §7.1, §5.1 |
+| `EXTENSION-REVISION` | `system/revision` | **core:** `commit`, `log`, `status`, `merge`, `resolve`, `fetch`, `fetch-entities`, `config` · **convenience:** `push`, `pull`, `branch`, `tag`, `checkout`, `diff`, `fetch-diff`, `cherry-pick`, `revert`, `find-ancestor` · `merge-config` | core MUST; convenience SHOULD, and MAY be exposed through another interface (§4.2) | §4.1 |
+| `EXTENSION-HISTORY` | `system/history` | `query`, `rollback` | — | §4.1 |
+| `EXTENSION-TRANSACTION` | `system/transaction` | **core:** `execute`, `begin`, `commit`, `rollback` · **convenience:** `write`, `read`, `status` | core MUST; convenience SHOULD (§4.2) | §4.1 |
+| `EXTENSION-SUBSCRIPTION` | `system/subscription` | `subscribe`, `unsubscribe` | — | §3.1 |
+| `EXTENSION-INBOX` | `system/inbox` | `receive` | — | §3.1 |
+| `EXTENSION-CONTINUATION` | `system/continuation` | `install`, `advance`, `resume`, `abandon` | — | §3.1 |
+| `EXTENSION-QUERY` | `system/query` | `find`, `count` | — | §5.1 |
+| `EXTENSION-CLOCK` | `system/clock` | `now`, `compare`, `tick` | — | §3.1 |
+| `EXTENSION-COMPUTE` | `system/compute/*` | `eval`, `install`, `uninstall` | — | §3.1 |
+| `EXTENSION-CONTENT` | `system/content/*` | `get`, `ingest` | the handler is optional; installed, both (§11.3) | §6.1 |
+| `EXTENSION-SUBSTITUTE` | `system/substitute/sources`; `system/substitute/<type>` | `consult`; the `try` contract, shipped as `system/substitute/http:try` | `http:try` MUST (§9) | §3, §6, §8 |
+| `EXTENSION-NETWORK` | `system/network` | `maintain-peer`, `release-peer`, `status`, `close`, `observe-address`, `check-reachability` | the last two remote-callable under their own capabilities (§3.2, §6.7) | §3.1 |
+| `EXTENSION-RELAY` | `system/relay` | `forward`, `put`, `poll`, `advertise` | Mode A and Mode C operations named and deferred | §4 |
+| `EXTENSION-SIGNALING` | `system/signaling` | `offer`, `collect`, `advertise` | — | §4.0 |
+| `EXTENSION-DISCOVERY` | `system/discovery` | `scan`, `announce`, `announce-stop` | MUST, all three (§8.1) | §3, §8.1 |
+| `EXTENSION-REGISTRY` | `system/registry` and its backends | `resolve`, `invalidate-cache` (§2.1) · `set-resolver-config`, `get-resolver-config` (§4.3) · local-name: `bind`, `unbind`, `list`, `update-transports` (§6.5) · peer-issued: `register-request`, `renew-request`, `revoke-request`, `set-issuer-policy`, `get-issuer-policy`, `approve-request`, `deny-request` (§6a.9) | `resolve` substrate-required (§6.5) | the sections named |
+| `EXTENSION-ATTESTATION` | `system/attestation` | `create`, `supersede`, `revoke`, `verify` | MUST (§9.1) | §6.1–§6.4 |
+| `EXTENSION-QUORUM` | `system/quorum` | `create`, `update`, `publish`, `verify`; the registration hook `register_resolver` (§5.2) | — | §6 |
+| `EXTENSION-IDENTITY` | `system/identity` | `configure`, `create_quorum`, `create_attestation`, `supersede_attestation`, `revoke_attestation`, `publish_attestation`, `process_attestation` | — | §6 |
+| `EXTENSION-ROLE` | `system/role` | `define`, `assign`, `unassign`, `exclude`, `unexclude`, `re-derive`, `delegate` | — | §4.1 |
+| `EXTENSION-GROUP` | `system/group` | `form`, `dissolve`, `merge`, `split`, `add_member`, `remove_member`, `change_role`, `add_subgroup`, `remove_subgroup`, `attest_acting_on_behalf`, `revoke_acting_on_behalf` | `form` has a bootstrap exemption (§6.2) | §6.1 |
+| `DOMAIN-LOCAL-FILES` | `local/files` | `read`, `write`, `list`, `delete`, `watch` | — | §3.1 |
+
+**No handler, by design:** `EXTENSION-ENCRYPTION` (a library; its decryption bridge is wired by the installer),
+`EXTENSION-DURABILITY` (registers no handler), `EXTENSION-ROUTE` (ordinary `tree:put` / `tree:get`). Dispatch is a core
+procedure (V7 §6.5), not an operation.
+
+### 14.2 What the SDK composes
+
+**These are SDK conveniences built from the operations above. None is a handler operation, and none replaces one.**
+
+| SDK surface | Composed from | This doc |
+|---|---|---|
+| `watch`, `unwatch` | `system/subscription` `subscribe` / `unsubscribe` + `system/inbox` delivery | §3 |
+| the pipeline builder (L3) | `system/continuation` | §2 |
+| the query builder (L3) | `system/query` | §6 |
+| grant derivation from role definitions | `system/role` + core capabilities | §13 |
+| a standing follow of another peer's versions | `subscribe` on `system/revision/{H}/head` → inbox → a continuation that runs `pull` (`EXTENSION-REVISION` §6.3) | §4 |
+
+**`pull` is a handler operation**, a convenience one (`EXTENSION-REVISION` §4.2): it runs `fetch`, then
+`fetch-entities`, then `merge` against a named remote. A binding exposes it, or exposes the three, and either is
+conformant; a binding that exposes neither cannot keep a prefix current from another peer.
 
 ### What the Peer Builder Controls
 
@@ -1225,49 +1257,51 @@ peer = create_peer(extensions=[])
 
 ; With subscription — KV store + reactive
 peer = create_peer(extensions=[subscription, inbox, continuation])
-; Handler ops: subscribe, unsubscribe, advance, resume, abandon, receive
-; SDK wrappers: watch, unwatch
+; Handler ops: + subscribe, unsubscribe, receive, install, advance, resume, abandon
+; SDK: watch, unwatch
 
 ; With revision — versioned KV store
 peer = create_peer(extensions=[subscription, inbox, continuation, revision, history])
-; Handler ops: + commit, log, status, merge, resolve, fetch, fetch-entities, config, history query, rollback
-; SDK orchestration: + pull, push, diff, cherry-pick, revert
+; Handler ops: + the revision operations of §14.1, history query, rollback
 
 ; Full standard peer
 peer = create_peer(extensions=[all_standard])
-; Everything above + query, clock (implemented)
-; + compute, network, content, type constraint (when implemented)
+; Everything §14.1 lists for the extensions installed
 ```
 
 ---
 
 ## 15. Extension Availability
 
-Extensions are independently registrable. Not every peer needs every extension. The peer builder composes what's needed.
+Extensions are independently registrable. Not every peer needs every extension. The peer builder composes what's
+needed. **Each extension's own header is the authority for its version, status and dependencies**, and this table does not
+copy them; it names where each extension's SDK surface is documented.
 
-| Extension | Spec Status | Dependencies | SDK doc |
-|-----------|-------------|--------------|---------|
-| Inbox | Stable | None | This doc §7 |
-| Continuation | Stable | Inbox | This doc §2 |
-| Subscription | Stable | Inbox | This doc §3 |
-| History | Stable | None | This doc §5 |
-| Query | Stable | None | This doc §6 |
-| Clock | Stable | None | This doc §10 |
-| Revision | Stable | Tree snapshot/diff/merge | This doc §4 |
-| Transaction | Draft | Tree (core) | This doc §7A |
-| Type | Stable | None | This doc §12 |
-| Compute | Designed | None | This doc §8 |
-| Network | Designed | Continuation, Subscription, Inbox | This doc §9 |
-| Content | Designed | None | This doc §11 |
-| Role | Stable (v2.0) | Capability system; identity (when registered) | This doc §13 |
-| **Attestation** | Stable (v1.2) | None | `SDK-IDENTITY-INFRASTRUCTURE.md` §5.1 |
-| **Quorum** | Stable (v1.2) | Attestation | `SDK-IDENTITY-INFRASTRUCTURE.md` §5.2 |
-| **Identity** | Stable (v3.5) | Attestation, Quorum | `SDK-IDENTITY-INFRASTRUCTURE.md` §6 |
-| Group | v1.5 sweep queued | Attestation, Quorum, Identity | `SDK-IDENTITY-INFRASTRUCTURE.md` §10 (placeholder) |
+| Extension | SDK doc |
+|-----------|---------|
+| Inbox | This doc §7 |
+| Continuation | This doc §2 |
+| Subscription | This doc §3 |
+| History | This doc §5 |
+| Query | This doc §6 |
+| Clock | This doc §10 |
+| Revision | This doc §4 |
+| Transaction | This doc §7A |
+| Type | This doc §12 |
+| Compute | This doc §8 |
+| Network | This doc §9 |
+| Content | This doc §11 |
+| Role | This doc §13 |
+| Attestation | `SDK-IDENTITY-INFRASTRUCTURE.md` §5.1 |
+| Quorum | `SDK-IDENTITY-INFRASTRUCTURE.md` §5.2 |
+| Identity | `SDK-IDENTITY-INFRASTRUCTURE.md` §6 |
+| Group | `SDK-IDENTITY-INFRASTRUCTURE.md` §10 (placeholder) |
+| Discovery · Signaling · Relay · Registry · Substitute | **not yet documented here** — §14.1 lists their operations |
+| Local files (`DOMAIN-LOCAL-FILES`) | **not yet documented here** — §14.1 |
 
 **Identity stack (attestation + quorum + identity, plus role-coherence aspects) is documented in `SDK-IDENTITY-INFRASTRUCTURE.md`** rather than per-extension subsections in this doc, because the surface composes across all three and includes a non-handler-op helper library (bootstrap, pairing, custody, rotation, recovery). The role section (§13) covers role's plain handler-ops surface; identity-coherence aspects (caller-cap composition, multi-agent re-derive, bootstrap composition, member-to-member delegation) live in the identity-infra spec.
 
-The standard peer configuration includes: subscription, continuation, inbox, history, query, clock, revision, transaction, and type. Identity-aware deployments add attestation + quorum + identity (and role; group when v1.5 lands). Compute, network, and content are designed — their SDK surfaces will solidify as implementations mature.
+The standard peer configuration includes: subscription, continuation, inbox, history, query, clock, revision, transaction, and type. Identity-aware deployments add attestation + quorum + identity, with role and group. The network family — discovery, signaling, network, relay, registry — is installed by deployments that reach other peers.
 
 ---
 
@@ -1303,6 +1337,9 @@ This applies to: continuation `install`, subscription `subscribe`, role `assign`
 
 ## 17. Document History
 
+- **v0.13:** §11 byte extraction restated from `EXTENSION-CONTENT` §3.4. The consumer form of `Reassemble` takes the entities a capability-checked `system/content:get` returned; a store-handle form is confined to handler context and the L0 peer-owner surface. The earlier text published a store-handle `Reassemble` as a public consumer call, which §3.4 forbids — it reads every blob the store holds, whatever the caller's capability covers. Implementation names and library paths removed from §11. §14.1's registry row gains `renew-request` and `revoke-request` (`EXTENSION-REGISTRY` §6a.9), which it had omitted. §15 no longer copies each extension's version and status: the copy went stale with every header bump and nothing checked it.
+
+- **v0.12:** §14 rebuilt from each extension's own operation manifest, with the manifest named per row and stated as the authority; the *SDK orchestration* column removed — `pull`, `push`, `diff`, `cherry-pick`, `revert` and `find-ancestor` are convenience handler operations (`EXTENSION-REVISION` §4.2), and §14.2 lists only what the SDK composes. Added the operations the table had omitted (capability `configure`, connection `renew`, `system/signature:keep`, revision `merge-config` / `fetch-diff` / `branch` / `tag` / `checkout`, network `observe-address` / `check-reachability`, clock `tick`, content `ingest`, role's seven) and the extensions it had omitted (discovery, signaling, relay, registry, substitute, attestation, quorum, identity, group, local files). §15 carries version and status from each header, and no longer copies dependencies.
 - **v0.11:** §9 (Network): a reconnect presents the held capability behind `authenticate` rather than skipping the handshake, which the core session (`ENTITY-CORE-PROTOCOL.md` 0.8.3.26) runs on every connection.
 - **v0.10:** §9 (Network): the keepalive loop is per established connection at both ends (`EXTENSION-NETWORK.md` 1.12 §5.0), not a step of `maintain-peer`; the `maintain_peer` continuation graph no longer lists it.
 - **v0.3:** Coherent capability authority alignment. **Continuation**: added `install` operation (creates continuations with R1 chain-root validation on `dispatch_capability`). **Subscription**: added R1 chain-root check note on `deliver_token`, three-cap model clarification. **Compute**: expanded install operation detail (audit, chain-root on static literals, installation grant), added security model subsection (dual-check, resource field, chain-root). **Role**: rewritten from tree-data-only to handler with `assign`, `unassign`, `exclude` operations (R1-equivalent check on derived grants). Added §15.1 cross-cutting coherent capability authority rules (GR1 generalized deliver_token, kernel-vs-handler principle). Updated summary table (continuation +install, role +assign/unassign/exclude). Depends bumped: V7 v7.20+ → v7.30+, added EXTENSION-COMPUTE v3.10+. Source: PROPOSAL-COHERENT-CAPABILITY-AUTHORITY (adopted), PROPOSAL-COMPUTE-APPLY-RESOURCE-CEILING (adopted), EXTENSION-COMPUTE v3.10.

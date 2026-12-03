@@ -39,8 +39,8 @@ substrate the whole network tier stands on:
 kind-ownership table (`EXTENSION-ATTESTATION.md` §3.2).
 
 **Owned handler ops** — handler at pattern `system/network`, name `network` (§3.1):
-- `system/network:maintain-peer` · `:release-peer` · `:status` · `:close` · `:observe-address` ·
-  `:check-reachability` (§4).
+- `system/network:maintain-peer` · `:release-peer` · `:status` · `:close` (§4) · `:observe-address`
+  (§6.7.1) · `:check-reachability` (§6.7.2).
 
 **Extension points exposed:**
 - **The transport-profile family (§6.5)** — `http-poll`, `tcp`, `webrtc` and successors are selected

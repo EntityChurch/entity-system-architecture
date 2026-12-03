@@ -12,7 +12,7 @@ convention that all front-ends agree to render the same way."
 > this is the forward, stage/phase view.
 
 **Owning workstream:** W1 (Outer Limits / application).
-**Tier standard:** `guides/GUIDE-APPLICATION-DEVELOPMENT.md` v2.0 (Active) — *was `applications/CHARTER.md`; moved 2026-09-09.*
+**Tier standard:** `guides/GUIDE-APPLICATION-DEVELOPMENT.md` v2.2 (Active) — *was `applications/CHARTER.md`; moved 2026-09-09.*
 
 ---
 
@@ -28,7 +28,7 @@ coherence" (GUIDE-EXTENSION-DEVELOPMENT §3.5).
 
 | artifact | version | hdr | maturity | role |
 |---|---|---|---|---|
-| `guides/GUIDE-APPLICATION-DEVELOPMENT` | 2.1 | Active | **M1** | the tier standard — what a convention must be, and which corpus-wide rules bind one |
+| `guides/GUIDE-APPLICATION-DEVELOPMENT` | 2.2 | Active | **M1** | the tier standard — what a convention must be, and which corpus-wide rules bind one |
 | `APP-CONVENTION-EMBED` | 0.2.3 | Draft | **M1→M2** | the generic rich-content typed-node primitive |
 | `APP-CONVENTION-SEMANTIC-CONTENT-SITE` | 0.5.2 | Draft | **M1→M2** | content sites built on Embed (the first consumer) |
 | `APP-CONVENTION-SHARE` | 0.2.2 | Draft | **M1** | the share record and its audience binding — a share is a titled grant |

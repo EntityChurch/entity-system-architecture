@@ -1,6 +1,6 @@
 # PROPOSAL — `APP-CONVENTION-APPLICATION`: the app wrapper — release, catalog, datasets, requests, and the adoption record
 
-**Status:** DRAFT 6 — 2026-11-09. **A prototype specification: build against it, and it is refined by
+**Status:** DRAFT 7 — 2026-11-10. **A prototype specification: build against it, and it is refined by
 amendment as hosts and app publishers build.** It folds once two independent hosts exchange apps
 through it. *DRAFT 4 is DRAFT 3 after both hosts built it and the deployed suite's publisher read it cold:
 a `web-document` payload may be more than one file, so code a release ships is never assembled at run
@@ -13,10 +13,13 @@ name its own source, so a fork has a route; and the adoption record has a pinned
 built the person's files for seven document apps: a pick may be **kept** across runs, when the release declares it and
 the person is told, and it is listed and revocable beside the slots; a host may give the app its word for the place; the
 host's picker may offer the disk; and §8's row for `x-fs` is wider than a folder pick. §12 lists every change and the
-finding that caused it.*
+finding that caused it.* *DRAFT 7 is DRAFT 6 with every rule mapped to the operations it rests on (§4a), Q17 carrying the
+three constraints a host found building grants as capabilities, and the tier line no longer telling a host there is no
+surface to look for.*
 
-**Tier:** applications (`specs/applications/`). **Format only** — no kernel feature, no required SDK
-surface (`GUIDE-APPLICATION-DEVELOPMENT` §2).
+**Tier:** applications (`specs/applications/`). **Format only** — no kernel feature, and it defines no operation. **Every
+rule that names a mechanism rests on operations the substrate already specifies, and §4a lists them**
+(`PROPOSAL-GUIDE-APPLICATION-COMPOSITION` §0).
 
 **Rests on:** `EXPLORATION-THE-APP-AS-A-TRANSFERABLE-UNIT-ONE-ENVELOPE-PER-PAYLOAD-PROFILE-AND-THE-THREE-THINGS-AN-APP-ASKS-FOR`
 (§3–§5 are this proposal's design record) · `EXPLORATION-L5-APP-HOSTING-UNIFICATION` (the three axes;
@@ -387,6 +390,32 @@ would exceed a frame is split into pages chained by `next`.**
 | **R16** | **A static publication has no reader to grant, so nothing reachable from one is private.** `content_namespace` names the live road's namespace. **[MUST NOT]** A reader infers confidentiality from a namespace being declared. **[MUST NOT]** A host describes anything as private while its blob is reachable from a static publication. | on the dominant road the content store is a world-readable directory keyed by hash; a privacy claim built on a namespace there is false for everyone |
 | **R17** | **Workspace is outside the entity system.** It is never content-addressed, synced or published, it has a per-app quota the person can set, and an app that exceeds it is refused with `quota` (in the payload kind's document). **[MUST NOT]** A host describes workspace as synced, backed up or shared. **The only road from workspace into the entity system is a write to the person's files** — a save, a file written back through an opens entry, a mount, a picked folder — and that write is what makes the bytes the person's (R8). | an app's scratch storage is bulk and private by nature; the person must be able to tell what follows them to another device and what does not |
 | **R18** | **Saves move between apps only by the person's hand.** A fork, a successor under a new publisher key, or any other release with a different `{publisher, id}` is a different app (R1), and starts with no saves. **[MAY]** A host offers the person a way to copy one app's saves to another app. **[MUST NOT]** A host copies, moves or merges saves between two identities on its own — not by matching names, ids or anything a publisher asserts. A copy leaves the source's saves where they were, under the source's own key (R12). The receiving app reads a copied save as it reads any save; `saves.save_format` is how it tells whether it can, and **[MUST NOT]** a host refuses the copy because the formats differ — the app decides. **[MAY]** A host states that two releases from different publishers have the same `payload` hash, worded as **the same code, from two publishers**: it is a fact the host verifies, not a claim. **[MUST NOT]** It merges, deduplicates or hides either release because of it. **[MUST]** Beside it, it shows where their `requests`, `requires` or `datasets` differ: equal code asking for different reach is the difference that matters. It offers nothing beside it but this rule's copy, which is the person's act. | a person who forks an app, or follows it to a new publisher, should keep their progress. But a host that carried saves across on a matching name would hand them to an impersonator (R15), and only the person knows that a fork is *the same game* to them |
+
+## §4a Realization — what each rule rests on
+
+**Each row names the operations a host or publisher uses to keep the rule, by the section that specifies them.** A row
+that names no operation is a rule about a record's shape or a host's own conduct. Where a row says *a hole*, the
+substrate has no part yet, and a host building it is prototyping that part.
+
+| rule | rests on |
+|---|---|
+| R1 identity `{publisher, id}` | `publisher` is a `peer-id` (`APP-CONVENTION-REFERENCE` §2.1). **A publisher who is a person, across their devices, is a hole** — `EXTENSION-IDENTITY` is where it would be answered |
+| R2 immutable release · R3 payload by hash | content addressing: `EXTENSION-CONTENT` `ingest` (§6.3), `get` (§6.2), namespace-scoped reads (§6.4) · core tree `put` at the release path; a static publication's signed root (`EXTENSION-TREE` §3.3a) |
+| fetching what another publisher lists | core tree `get` / `list` on the publisher's `app/application/` paths · `EXTENSION-CONTENT` `get` (§6.2, §6.4) for payload and datasets · a name to a peer: `EXTENSION-REGISTRY` `resolve` (§2.1) · hearing of an update: `EXTENSION-SUBSCRIPTION` `subscribe` on the catalog path, or polling it |
+| R4, R10 what a host runs | the host's own runtimes, matched against the payload kind (§5) and `requires` (§5.1) |
+| R5, R6 nothing ambient; asked before provided | **today** a host's grant store (`DOMAIN-LOCAL-FILES` §7.1 for a mount); **the direction** (Q17) is a core capability over the granted prefix (`ENTITY-CORE-PROTOCOL` §6.2 `request`, `delegate`, `revoke`, `configure`) held by the host for `{publisher, id}` |
+| R7 holding is not republishing | no operation: a host does not `put` under its own `app/application/` namespace as a side effect |
+| R8 the person's files are the person's | `PROPOSAL-APP-CONVENTION-FILES` F-7 (an app slot is an attachment on a folder) |
+| R11 withdrawal unlists | `APP-CONVENTION-FEED` §7.5 |
+| R12 | the key; no operation |
+| R13 a signature per release | core `system/signature` (`ENTITY-CORE-PROTOCOL` §6.2) at `/{publisher}/system/signature/{hex}` (`SYSTEM-DATA-EXCHANGE` §2.2.1) · verification: `EXTENSION-ATTESTATION` `verify` for an attestation chain |
+| R15 a publisher's name is a claim | the record; the hole in R1's row is what would make it more |
+| R16 static publications are public | `EXTENSION-CONTENT` §6.4 |
+| R17 workspace | **outside the entity system**: no operation, by design |
+| R18 | no operation |
+| §6 files, slots, picks, opens | `PROPOSAL-APP-CONVENTION-FILES` F-7, F-12 for what a slot is; the **host↔app contract** for how an app uses it — for `web-document`, its kind document (§5, owed; a deployed host contract is the evidence) |
+| §5 `compute-program` | `EXTENSION-COMPUTE` `install`, `eval` (§3.1) · `PROPOSAL-APP-CONVENTION-COMPUTE-PROGRAM` |
+| §5 `native`, WASI, a machine | **a hole**: each is a kind document behind the same contract (`PROPOSAL-GUIDE-APPLICATION-COMPOSITION` §5) |
 
 ---
 
@@ -846,7 +875,7 @@ descriptions.
 | **Q13** | Dataset-scoped reach — *"the origins listed in dataset `radio`"* — a real narrowing of `"any"` a host can enforce because it resolves the dataset? | worth having; not until one host builds it |
 | **Q14** | Does an app need in-tree private state between workspace and the person's files? | not by convention. Saves are the in-tree case and already exist; everything else is workspace or the person's |
 | **Q15** | Should an opens entry say the app is a kind's **editor**, not only that it can write — the deployed `as: "edit"` hint a host could use when the person picks a default app? | not until a host builds a default-app choice and wants it |
-| **Q17** | Should a grant to an app — a slot, a kept pick — be a capability over the granted prefix, held by the host for the app identity, rather than a row in a host's own table? | **lean yes**: revocation then has one meaning across hosts and across a person's devices, and an SDK running apps in its own contexts issues the same grants rather than simulating them. Not ruled: the attenuation shape for a handle-relative grant, and whether a person's grants follow them to their other devices |
+| **Q17** | Should a grant to an app — a slot, a kept pick — be a capability over the granted prefix, held by the host for the app identity, rather than a row in a host's own table? | **lean yes**: revocation then has one meaning across hosts and across a person's devices, and an SDK running apps in its own contexts issues the same grants rather than simulating them. Not ruled: the attenuation shape for a handle-relative grant, and whether a person's grants follow them to their other devices. **Three constraints found by building grants this way, each to be carried by the answer:** not every authorization is a read — being notified needs the reverse right to deliver, so a publication can be polled by anyone and followed by nobody; a surface that shows a grant record must not imply it read the enforcement; and a grant made after a connection opened reaches it only at the next authentication |
 | **Q16** | Should a release name the app it was forked from, so a host can **offer** R18's copy? | not yet — a person can name the source themselves, and a lineage claim is the publisher's assertion, as weak as `publisher_name` (R15). *DRAFT 5's `source_dataset` is the other direction: what a release can be forked **into**, which is the publisher's fact about its own release* |
 
 ---
@@ -866,7 +895,15 @@ descriptions.
 
 ---
 
-## §12 What changed from DRAFT 5
+## §12 What changed from DRAFT 6
+
+| change | why |
+|---|---|
+| **§4a, new: each rule mapped to the operations it rests on** | the tier line said *"no required SDK surface"*, and a host read that as nothing to look for — and built a second admission, a second sync and a second grant table beside parts the substrate ships |
+| **Q17 carries three constraints** | found by building grants as policy entries over a share |
+| the tier line | says the rules rest on §4a |
+
+## What changed from DRAFT 5 (kept for the record)
 
 Seven document apps were given the person's files through a host contract written from running code, and DRAFT 5 §6
 was read against that contract. Every row below comes from that reading.

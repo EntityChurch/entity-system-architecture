@@ -1,6 +1,6 @@
 # GUIDE-APPLICATION-DEVELOPMENT — what an L5 application convention must be
 
-**Version**: 2.1
+**Version**: 2.2
 **Status**: Active
 **Kind**: tier-standard
 **Authority**: binding
@@ -42,9 +42,13 @@ other's.
 
 *Format is the contract; rendering, overlay UX, and front-end wiring are
 per-front-end and live in the application, never here.* A convention adds **no**
-kernel features and **no** required SDK surface.
+kernel features and **no** required SDK surface **of its own**. That does not mean a
+convention's rules have no mechanism: most of them rest on operations the
+substrate already specifies, and §2.4 makes the convention say which. A host
+that reads *"no SDK surface"* as *"nothing to look for"* builds beside the
+substrate instead of on it.
 
-**These two are the whole of what is distinctive about this tier.** Everything
+**These two, and §2.4, are what is distinctive about this tier.** Everything
 else a convention must do, it must do because it is a specification — see §3.
 
 ### 2.3 If it pins a tree path, it declares the namespace and says which space
@@ -63,6 +67,25 @@ rules**, because the alternative has already cost a collision:
   a peer publishes without probing one convention at a time.
 - **[MUST NOT] Pin a second top-level namespace for a further well-known path.** A convention that
   needs another one pins it **inside** the namespace it already declared.
+
+### 2.4 Names what each rule rests on `[MUST]`
+
+**[MUST]** A convention carries a **Realization** section: each rule that names a
+mechanism, and the operations that discharge it, by the section that specifies
+them — `` `system/revision:pull` (`EXTENSION-REVISION` §4.4.8) ``, never *"sync the
+folder"*. A rule about a record's shape says so and names no operation. A step
+the substrate has no part for is named as a hole.
+
+**Why this is a format rule and not a recipe.** Two hosts that discharge one rule
+with different mechanisms do not interoperate even when their records are
+byte-identical: one host's sync carries deletes and the other's does not, one
+admits a device by a decision record and the other by a private table. The
+mechanism a rule rests on is part of what two hosts must agree on.
+
+**Check:** `spec realize` — every operation a Realization section cites is one
+`SDK-EXTENSION-OPERATIONS` §14.1 lists, and the number of conventions carrying the
+section never falls. The composition of the tier as a whole — which parts each
+person-facing scenario rests on — is `PROPOSAL-GUIDE-APPLICATION-COMPOSITION`.
 
 ## 3. What binds a convention from the project tier
 
@@ -164,6 +187,13 @@ not on a missing section.
 | `APP-CONVENTION-FEED` | **A thing someone posted** — the entry, the key-addressed index, the bounded collection, and the mirror. The vocabulary that makes *following someone across independent hosts* a format two implementations can both produce and both read | Draft **v0.3.1** — **authored; the mirror half is now being exercised.** Thirteen required checks named in `APP-CONVENTION-FEED.md` §11.2, of which `FEED-3`/`-5`/`-6`/`-9`/`-13` are load-bearing. **v0.3 gives the mirror the head-plus-pages shape §4.2 already defines** — v0.2's widening to a timeline subject made it a view of an unbounded monotone set while its shape stayed one flat list — with pages filled in **gather** order and sealed. Its coordinate is `prefix_hash` (`EXTENSION-REVISION` §3.1), declared derive-to-meet; its live subject is the author's `app/feed/index`; §2.4's published `cursor` field is removed as local reader state. `SYSTEM-DATA-EXCHANGE.md` §2.5 is the authority for the paging rule and §2.3 for §6.1's four republication rules. `FEED-12` and `FEED-13` are unexercised |
 
 ## 6. Document history
+
+**v2.2** — §2.4 added: a convention names the operations each of its rules rests
+on, in a Realization section, checked by `spec realize`. §2.2 says *no SDK surface
+of its own*, and why that is not *nothing to look for*. **The gap it closes:** the
+tier's drafts described records and named no operation, and a host designing
+against them built its own sync, device admission and grant table beside
+operations the substrate ships. Proposed in `PROPOSAL-GUIDE-APPLICATION-COMPOSITION` §10.
 
 **v2.1** — §2.3 added: a convention that pins a tree path declares its namespace
 and says which of the two `app/…` namespaces it is pinning in. Two pointer rows

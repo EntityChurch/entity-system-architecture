@@ -1,6 +1,6 @@
 # SDK Operations — Normative Specification
 
-**Version**: 1.15
+**Version**: 1.16
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.40+), SYSTEM-COMPOSITION.md (v1.5+), EXTENSION-COMPUTE.md (v3.18+)
 
@@ -315,41 +315,36 @@ SDK implementations **MUST** translate the language-native "null" sentinel into 
 ### 3.3 list
 
 ```
-list(prefix: string) → [Entry]
-
-  Entry := {
-    name:         string       ; Segment name (not full path)
-    path:         string       ; Full path
-    content_hash: hash
-    has_children: bool
-  }
-
-  Returns: Direct children of prefix. Empty array if none. Ordering
-           is implementation-defined.
-
-  Errors:
-    403  Capability grant does not cover this prefix.
-    500  Internal error.
+list(prefix: string, limit?: uint, offset?: uint) → system/tree/listing
 ```
+
+**`list` is the SDK's name for `system/tree:get` on a resource ending `/`; the core has no `list` operation**
+(`ENTITY-CORE-PROTOCOL.md` §6.3). An SDK dispatches `get` with `execute.resource = prefix + "/"`, and `limit` /
+`offset` as `system/tree/get-request` fields. The result is the core's `system/tree/listing` (§3.9), and its rules
+are the core's, not restated here: `entries` maps a child **name** to `{hash?, has_children}`, with `hash` absent
+where nothing is bound; entries are filtered to the caller's scope **before** paging; ordering is lexicographic by
+segment; `next_page` is absent on the last page. Errors are the core's for `get`.
+
+**A binding MAY present the entries as a list in its language's idiom** — for example `[{name, path, hash?,
+has_children}]`, with `path` derived as `prefix + "/" + name` — provided it carries every entry, keeps the
+core's ordering, and never synthesizes a `hash` for an entry that has none.
 
 Single-level. Direct children only, not recursive.
 
-**L0 vs L1 list shapes — principled divergence.** The Entry shape defined above is normative for L1 dispatched `list`. L0 implementations MAY return a different shape (e.g., a recursive index walk) reflecting raw store access semantics. The divergence is principled: L1 is the dispatched protocol surface where single-level immediate-children matches the dispatch contract; L0 is raw store access where the underlying index naturally supports recursive walks at lower cost than chained dispatch. SDKs that expose both levels SHOULD use distinct return types to make the level distinction explicit, and document the L0 shape's divergence in their SDK reference.
+**L0 vs L1 list shapes — principled divergence.** The shape above is normative for L1, which dispatches `get`. L0 implementations MAY return a different shape (e.g., a recursive index walk) reflecting raw store access semantics. The divergence is principled: L1 is the dispatched protocol surface where single-level immediate-children matches the dispatch contract; L0 is raw store access where the underlying index naturally supports recursive walks at lower cost than chained dispatch. SDKs that expose both levels SHOULD use distinct return types to make the level distinction explicit, and document the L0 shape's divergence in their SDK reference.
 
-**Conformance:** L1 `list` MUST return entries conformant to the Entry shape (single-level, immediate children, all four fields populated).
+**Conformance:** L1 `list` MUST dispatch `system/tree:get` on `prefix/` and return every entry of the core's listing, in the core's order.
 
 ### 3.4 remove
 
 ```
 remove(path: string) → ()
-
-  Errors:
-    403  Capability grant does not cover this path or operation.
-    404  No binding at path (implementations MAY silently succeed).
-    500  Internal error.
 ```
 
-Unbinds the path. Entity remains in content store. Triggers emit pathway.
+**`remove` is the SDK's name for `system/tree:put` with no entity** (`ENTITY-CORE-PROTOCOL.md` §6.3); the core has no
+`remove` operation. The binding is unbound and the entity remains in the content store. **On a path with no binding
+the core answers `404 not_found` and changes nothing `[MUST]`** — a binding MUST surface it, not succeed silently.
+Triggers the emit pathway.
 
 ### 3.5 has
 
@@ -430,7 +425,7 @@ extract(snapshot: hash, prefix: string) → Envelope
     500  Internal error.
 ```
 
-These operations are in the tree handler alongside get/put/list/remove. They're the foundation for the revision extension's version management.
+These operations are in the tree handler alongside the core's `get` and `put` (which `list` and `remove` bind, §3.3–§3.4). They're the foundation for the revision extension's version management.
 
 ---
 
@@ -989,7 +984,7 @@ grants: [{
 grants: [
   ; Read-only tree access to public content
   {handlers: {include: ["system/tree"]},
-   operations: {include: ["get", "list"]},
+   operations: {include: ["get"]},          ; a listing is a get on a path ending "/"
    resources: {include: ["public/*", "knowledge/*"]}},
 
   ; Query access
@@ -1506,7 +1501,7 @@ A V7-only peer becomes identity-aware via the `BootstrapFromExistingKeypair` hel
 
 ### 16.1 MUST Implement
 
-- §3.1-3.4: get, put, list, remove
+- §3.1-3.4: get, put, and `list` / `remove` as bindings of `get` / `put`
 - §4.1: execute (with local/remote routing per §2.7-2.8)
 - §6.1-6.2: watch, unwatch (implementation-defined backend)
 - §7.1: connect with full handshake and grant exchange
@@ -1650,6 +1645,8 @@ The SDK wraps these into an application-facing interface. The types referenced i
 ---
 
 ## 19. Document History
+
+- **v1.16:** §3.3–§3.4 restated as bindings of the core's `get` and `put` (`ENTITY-CORE-PROTOCOL.md` §3.9, §6.3). The earlier text gave `list` its own entry shape with every field populated and an implementation-defined order, and let `remove` succeed silently on an unbound path. The core's listing has an optional `hash`, a lexicographic order, scope filtering before paging, and `next_page`, and its removal answers `404`. §3.9, the §11.2A grant example and §16.1 follow. Corrections of restatements to their authority.
 
 - **v1.15:** Session establishment follows the core's channel bindings (`ENTITY-CORE-PROTOCOL.md` 0.8.3.27): a connection runs over the binding its address names, and `plain` encrypts nothing (§2.2). A compiled handler the builder installs with an empty grant scope receives no grant, and an entity-native handler always receives its grant (§8.1, §11.4).
 - **v1.14:** The handshake follows the core session (`ENTITY-CORE-PROTOCOL.md` 0.8.3.26): a reconnect runs the session exchange and both proofs, and a held capability is presented on EXECUTEs pipelined behind `authenticate` (§2.8). The peer builder issues each handler exactly the scope it declares and an empty grant when it declares none — there is no default grant (§8.1 step 6, §11.4). §2.2, §2.8, §7.1 and §7.2 describe the handshake as the core session: key exchange, responder proof, then `authenticate`.

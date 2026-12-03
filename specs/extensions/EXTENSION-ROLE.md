@@ -1,6 +1,6 @@
 # Role Extension — Normative Specification
 
-**Version**: 2.6
+**Version**: 2.7
 **Status**: Draft
 **Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.32+)
 **Optional**: EXTENSION-SUBSCRIPTION.md (v3.10+) — reactive grant lifecycle
@@ -32,7 +32,7 @@ kind-ownership table (`EXTENSION-ATTESTATION.md` §3.2) — role authority is ca
 **capabilities**, not by attestations, which is the distinction §5 turns on.
 
 **Owned handler ops** — handler at pattern `system/role` (§4):
-- `system/role:define` · `:assign` · `:unassign` · `:exclude` · `:re-derive` · `:delegate` (§4).
+- `system/role:define` · `:assign` · `:unassign` · `:exclude` · `:unexclude` · `:re-derive` · `:delegate` (§4).
 
 **Extension points exposed:**
 - **Role-derived capabilities as V7 ROOT caps** (§5) — `parent: null`, granter is the issuing peer.
@@ -1239,7 +1239,7 @@ system/role/admin/auditor → {
     grants: [
       { handlers:   {include: ["system/tree"]},
         resources:  {include: ["system/*"]},
-        operations: {include: ["get", "list"]} }
+        operations: {include: ["get"]} }
     ]
   }
 }
@@ -1269,10 +1269,10 @@ system/role/group/team-alpha/member → {
     grants: [
       { handlers:   {include: ["system/tree"]},
         resources:  {include: ["shared/{context}/*"]},
-        operations: {include: ["get", "put", "list"]} },
+        operations: {include: ["get", "put"]} },
       { handlers:   {include: ["system/tree"]},
         resources:  {include: ["system/group/{context}/*"]},
-        operations: {include: ["get", "list"]} },
+        operations: {include: ["get"]} },
       { handlers:   {include: ["system/group"]},
         resources:  {include: ["system/group/{context}"]},
         operations: {include: ["status", "leave"]} }
@@ -1287,7 +1287,7 @@ system/role/group/team-alpha/leader → {
     grants: [
       { handlers:   {include: ["system/tree"]},
         resources:  {include: ["shared/{context}/*"]},
-        operations: {include: ["get", "put", "list", "delete"]} },
+        operations: {include: ["get", "put"]} },   ; a listing is a get on a path ending `/`, a removal is a put with no entity (core §6.3)
       { handlers:   {include: ["system/group"]},
         resources:  {include: ["system/group/{context}"]},
         operations: {include: ["*"]} }
@@ -1311,7 +1311,7 @@ system/role/public/reader → {
     grants: [
       { handlers:   {include: ["system/tree"]},
         resources:  {include: ["public/*"]},
-        operations: {include: ["get", "list"]} }
+        operations: {include: ["get"]} }
     ]
   }
 }
@@ -1341,7 +1341,7 @@ system/role/social/public → {
     grants: [
       { handlers: {include: ["system/tree"]},
         resources: {include: ["public/posts/*", "public/profile"]},
-        operations: {include: ["get", "list"]} }
+        operations: {include: ["get"]} }
     ]
   }
 }
@@ -1353,7 +1353,7 @@ system/role/social/follower → {
     grants: [
       { handlers: {include: ["system/tree"]},
         resources: {include: ["public/*", "followers/*"]},
-        operations: {include: ["get", "list"]} }
+        operations: {include: ["get"]} }
     ]
   }
 }
@@ -1365,7 +1365,7 @@ system/role/social/friend → {
     grants: [
       { handlers: {include: ["system/tree"]},
         resources: {include: ["public/*", "followers/*", "friends/*"]},
-        operations: {include: ["get", "list"]} },
+        operations: {include: ["get"]} },
       { handlers: {include: ["system/tree"]},
         resources: {include: ["friends/wall/*"]},
         operations: {include: ["put"]} }
@@ -1407,6 +1407,8 @@ system/role/group/team-alpha/excluded/{dave_id} → {
 ---
 
 ## Document History
+
+**v2.7 — the header lists `unexclude`, and the examples grant only operations the core defines** (header, §10). The header omitted `unexclude`, which §4's manifest defines. §10's example grants named `list` and `delete` on `system/tree`; the core's tree operations are `get` and `put` — a listing is a `get` on a path ending `/`, a removal a `put` with no entity — so a grant naming the other two authorized nothing.
 
 **v2.6 — RL2 is a mint at a caller's request, judged in each side's frame, and its refusal is the core's code** (§4.3 step 5, §5.1, §5.3, §9.6). RL2 reads the synthetic capability in the local frame and the caller's capability in its granter's (`ENTITY-CORE-PROTOCOL.md` §5.5a surface 4). Reading both locally admitted a role wider than the assigner held and refused one inside it. The refusal at `assign` and at `define` is **`403 scope_exceeds_authority`**, the code the core names for every mint at a caller's request; `assigner_authority_insufficient` is withdrawn. ROLE's domain refusals keep their own codes.
 

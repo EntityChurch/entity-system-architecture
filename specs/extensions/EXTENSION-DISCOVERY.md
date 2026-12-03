@@ -27,9 +27,10 @@ kind-ownership table (`EXTENSION-ATTESTATION.md` §3.2).
 - `system/discovery:announce` · `system/discovery:announce-stop` · `system/discovery:scan`.
 
 **Extension points exposed:**
-- **The backend slot.** v1 ships **mDNS** (§3); §6 names the staged growth. **A backend is paired
-  with a CARRIER by name** — mDNS with WebRTC's `discovery:mdns` (§5.2), QR with `manual:qr` (§6),
-  `rendezvous` with `EXTENSION-SIGNALING`'s keyed mailbox (§5.5).
+- **The backend slot.** v1 ships **mDNS** (§3); §6 names the staged growth. **A backend that needs a
+  carrier names it**: `rendezvous` rides `EXTENSION-SIGNALING`'s keyed mailbox (§5.5). mDNS needs none —
+  its candidates hand off to NETWORK like any other (§5.1, §5.2). A QR backend's carrier is its own
+  proposal's to name (§6).
 
 **Extension points consumed:**
 - **`EXTENSION-SIGNALING`'s keyed mailbox, as the carrier the `rendezvous` backend rides** (§5.5).
@@ -228,15 +229,16 @@ mDNS is a discovery + signaling carrier only — it surfaces candidates and help
 
 ### §3.4 WebRTC follow-on + browser-flagship framing (informative)
 
-**Native (Tauri / desktop):** mDNS LAN scan + grant-prompt + admit is end-to-end usable in v1. Admitted peers connect via whatever transport profiles they advertise (NETWORK §6.5). The full "discover → connect → dispatch over WebRTC" demo depends on `PROPOSAL-EXTENSION-WEBRTC-TRANSPORT.md` (DRAFT, not landed) graduating — until then, native discovery + connection works via TCP / http-poll profiles the discovered peer advertises.
+**Native (Tauri / desktop):** mDNS LAN scan + grant-prompt + admit is end-to-end usable in v1. Admitted peers connect via whatever transport profiles they advertise (NETWORK §6.5). A peer reached over WebRTC is dialed through the `webrtc` substrate, whose coordination rides a signaling carrier (`EXTENSION-SIGNALING` §6.5, `EXTENSION-NETWORK` §6.5); discovery's part ends at the hand-off either way.
 
 **Browser flagship (WASM):** mDNS is unavailable — browsers do not speak multicast UDP. So in the browser flagship, the v1 mDNS backend gives nothing actionable. Browser discovery is structurally different:
 
 - **Registry resolution** (sibling `EXTENSION-REGISTRY.md`) IS the browser's name-finding mechanism — name → peer, with the preloaded ESR pattern (REGISTRY §7.4).
 - **Link-following** — when browsing a host, follow its links to other hosts (rung-2 vouching policy lives in the L5 SDK browse seam, not the substrate).
-- **Future QR + registry-assisted backends** (§6 staged growth) — these will be the browser-relevant DISCOVERY backends. QR is near-term, registry-assisted reuses the ESR shipping with REGISTRY.
+- **The `rendezvous` backend (§5.5)** — landed, and browser-reachable: two parties that share a key meet at a signaling peer's keyed mailbox, which needs no multicast.
+- **Future QR + registry-assisted backends** (§6 staged growth). Registry-assisted reuses the ESR shipping with REGISTRY.
 
-This is a physics limit, not a spec gap. State it plainly: in the browser, "discovery" means registry + link-following + (future) QR / registry-assisted — NOT mDNS.
+This is a physics limit, not a spec gap. State it plainly: in the browser, "discovery" means registry + link-following + `rendezvous` + (future) QR / registry-assisted — NOT mDNS.
 
 ---
 
@@ -262,9 +264,9 @@ The DISCOVERY seed-policy bootstrap (per V7 §6.9a) grants the local peer both c
 
 Discovery sits beside connection. Once a candidate is admitted, connection is ordinary NETWORK dispatch. The advertised profile in the candidate's `endpoint_hint` is typically `webrtc` for LAN flows or `http-poll` / `tcp` for general flows.
 
-### §5.2 EXTENSION-WEBRTC-TRANSPORT (DRAFT, follow-on)
+### §5.2 The `webrtc` substrate
 
-mDNS is WebRTC's `discovery:mdns` signaling carrier. The two compose into the same-network demo when WEBRTC lands.
+The WebRTC transport is specified in `EXTENSION-SIGNALING` §6.5 (its coordination) and `EXTENSION-NETWORK` §6.5 (its transport profile). **Neither defines an mDNS carrier**, and discovery does not need one: an mDNS candidate is admitted through §2 and dialed like any other peer (§5.1). Dialing it over `webrtc` is that substrate's coordination, not a discovery concern.
 
 ### §5.3 EXTENSION-IDENTITY
 
@@ -315,7 +317,7 @@ Binding a rendezvous **key input** as a REGISTRY local-name is a category error:
 
 Discovery is expected to keep growing as the holder for peer-finding. **`rendezvous` has landed and is no longer on this list — it is §5.5.**
 
-- **QR / short-code backend** — out-of-band candidate exchange; pairs with WebRTC `manual:qr` signaling. Near-term, small. **Shape only: no entity shape, no backend token, and no composition subsection are defined — do not build against it as though it were settled.** It is the same mold as §5.5's `rendezvous` (out-of-band candidate exchange, then §2.2's successor chain), with one difference: a QR payload MAY legitimately carry an `identity-claim`, because the displaying peer asserts its own peer-id in the payload it controls — where §5.5.2 forbids one for a key rendezvous. Build `rendezvous` and QR is an additive second backend, not a second design.
+- **QR / short-code backend** — out-of-band candidate exchange; its carrier, if it needs one, is named by its own proposal. Near-term, small. **Shape only: no entity shape, no backend token, and no composition subsection are defined — do not build against it as though it were settled.** It is the same mold as §5.5's `rendezvous` (out-of-band candidate exchange, then §2.2's successor chain), with one difference: a QR payload MAY legitimately carry an `identity-claim`, because the displaying peer asserts its own peer-id in the payload it controls — where §5.5.2 forbids one for a key rendezvous. Build `rendezvous` and QR is an additive second backend, not a second design.
 - **Registry-assisted discovery** — surface peers a trusted registry knows about.
 - **Relay / DHT / gossip backends** — internet-scale peer-finding. Later, driver-gated.
 

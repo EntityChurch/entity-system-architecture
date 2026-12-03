@@ -1,6 +1,6 @@
 # Compute Extension — Normative Specification
 
-**Version**: 3.36
+**Version**: 3.37
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+)
 
@@ -19,7 +19,7 @@ alone"*). Every entry below is derived from this document's own sections, cited 
 - `system/compute/` **(closed)** — §2. The IR node families and their argument types (`map-args`,
   `filter-args`, `fold-args`, `concat-args`, `assoc-args`, `group-by-args`, `range-args`,
   `store-args`) · `builtins` · `group` and `subgraph` · `scope-binding` · `processes` (§7 reactive
-  mode) · `install-request` / `install-result` and `uninstall-request` (§3).
+  mode) · `install-request` / `install-result` (§3); `uninstall` takes no request type — its target is `EXECUTE.resource`.
 - **`compute/error` is canonical HERE, in §2.4.** The condensed machine-spec restatement of it is
   **retired and is not a citable source** — cite §2.4.
 
@@ -27,7 +27,7 @@ alone"*). Every entry below is derived from this document's own sections, cited 
 kind-ownership table (`EXTENSION-ATTESTATION.md` §3.2).
 
 **Owned handler ops** — handler at pattern `system/compute/*` (§3):
-- `system/compute:eval` · `system/compute:install` (and the uninstall counterpart, §3).
+- `system/compute:eval` · `system/compute:install` · `system/compute:uninstall` (§3.1).
 
 **Extension points exposed:**
 - **Alternate-engine admission (§11), and its framing is the load-bearing part.** The §4 reference
@@ -2551,6 +2551,8 @@ ECF encoding (ENTITY-CBOR-ENCODING.md; ENTITY-CORE-PROTOCOL.md §1.3) ensures id
 |---|---|---|
 | `eval` | `system/compute/*` | Evaluate a compute expression |
 | `eval` | `system/compute/builtins/*` | Evaluate a builtin operation |
+| `install` | `system/compute/*` | Install a subgraph for reactive evaluation (§3.3) |
+| `uninstall` | `system/compute/*` | Remove an installation (§3.1) |
 
 ### 9.3 Recommended Limits
 
@@ -2807,6 +2809,8 @@ conformance ledger for the residual coverage items.)*
 ---
 
 ## Document History
+
+**v3.37 — the header and §9.2 name the operations §3.1 defines** (header, §9.2). The header named an `uninstall-request` type that v3.12 removed and left `uninstall` unnamed; §9.2 listed only `eval`.
 
 **v3.36 — install keeps the installation grant's chain** (§3.3, §3.4, §7.2, §10.2). §3.3 stored only the leaf capability in the content store, which is not held, while §7.2's re-evaluation dispatches through `verify_request`, which needs the whole chain. Install now retains every link and keeps each link's signature with its granter's identity through `system/signature:keep` before binding the subgraph; the authority ends when the subgraph's binding does — §3.4's uninstall, a plain removal, or a replacing re-install — and a rebinding that keeps the chain (a frozen subgraph) releases nothing. §3.4 releases the retention after the delete. Core floor 0.8.3.31.
 

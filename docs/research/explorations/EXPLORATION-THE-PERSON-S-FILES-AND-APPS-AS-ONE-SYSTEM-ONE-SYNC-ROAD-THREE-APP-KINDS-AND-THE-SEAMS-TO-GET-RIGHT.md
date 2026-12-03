@@ -1,5 +1,10 @@
 # EXPLORATION — the person's files and apps as one system: one sync road, three app kinds, and the seams to get right
 
+> **Superseded as the tier's map (2026-11-10)** by `PROPOSAL-GUIDE-APPLICATION-COMPOSITION`, which maps every scenario to the
+> parts it rests on. Three things here are corrected there: §3's layer table (it omitted the parts a host builds on, and
+> its "SDK" row is the app SDK only); §4.1's road, which omits `fetch-entities`; and S8, which is files into and out of
+> an app of any kind, a machine being one kind. The scenarios, the words (§2) and the seams (§10) stand.
+
 **Status:** EXPLORATION (2026-11-09). Living, refined in place. **Nothing here is ruled.** Rows marked
 **DERIVED** are argued from the invariants and from landed text and await a proposal. Rows marked **OPEN**
 are named so they are not lost.

@@ -1,6 +1,6 @@
 # EXTENSION-REGISTRY
 
-**Version**: 1.28
+**Version**: 1.29
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+); EXTENSION-ATTESTATION.md (v1.3+) — the supersedes-chain discipline that binding revocation and superseded-binding retention are defined against (§3, §6.5, §7)
 **Related**: EXTENSION-RELAY.md (Mode S can host a registry peer's tree; Mode A gates cross-registry federation, deferred from v1 — §8.2); EXTENSION-CONTENT.md (binding entities live in the content tree); EXTENSION-DISCOVERY.md (the sibling mechanism — peer-finding, not name lookup); EXTENSION-NETWORK.md (bootstrap endpoints)
@@ -31,9 +31,15 @@ the peer), DISCOVERY is *find* (what peers are out there?).
 **Owned `properties.kind` values:** none of its own. It consumes `EXTENSION-ATTESTATION`'s universal
 `"revocation"` kind and the supersedes-chain discipline (§3, §6.5, §7).
 
-**Owned handler ops** — two, across all backends (§2.1):
-- `system/registry:resolve(name, [hints]) → ResolutionResult`
-- `system/registry:invalidate-cache(name | null) → ()` — null flushes all.
+**Owned handler ops** — the substrate, then each backend's:
+- **Every backend (§2.1):** `system/registry:resolve(name, [hints]) → ResolutionResult` ·
+  `system/registry:invalidate-cache(name | null) → ()` — null flushes all.
+- **The resolver-config (§4.3):** `set-resolver-config` · `get-resolver-config`.
+- **local-name (§6.5):** `system/registry/local-name:bind` · `:unbind` · `:list` · `:update-transports`.
+- **peer-issued (§6a.9):** `register-request` · `renew-request` · `revoke-request` (§6a.9, follow-on ops) ·
+  `set-issuer-policy` · `get-issuer-policy` (§6a.9.2) · `approve-request` · `deny-request` (§6a.9.3).
+- **`pin-bindings` is not one of them**: it is an operation *name* a `registry-pin` capability carries, and it is
+  never dispatchable (§4.3.1).
 
 **Extension points exposed:**
 - **The BACKEND slot (§2), which is the whole design.** Two ship in v1 — **local-name** (§6, the
@@ -1924,6 +1930,8 @@ status. The test is the failure named, never the status shared.
 ---
 
 ## Document History
+
+**v1.29:** Header — the owned operations are listed in full, by section. The header said there were *two*; §4.3, §6.5 and §6a.9 define thirteen more. `pin-bindings` is named as the non-dispatchable operation name §4.3.1 makes it. A restatement corrected to its authority.
 
 **v1.28:** §6a.9 — the ownership proof travels with the request and the issuer reads it from `included` only, for `register-request`, `renew-request` and `revoke-request`; the issuer keeps no proof and reads no pointer for one, a request carrying none that verifies is `401 signature_invalid`, and a registry's seed grants to registrants include no write under `system/signature/`. §6a.8 — the issuer keeps its own signatures over its bindings, revocations and service advertisements through `system/signature:keep`, before the binding that makes each reachable. §3, §3.1, §6a.3 — signatures are located and verified by the core's read recipe at the signer's absolute invariant pointer; §6a.4's pseudocode compares no field of the entity found at the pointer and verifies over the asked hash. Core floor 0.8.3.31.
 

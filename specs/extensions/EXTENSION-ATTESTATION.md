@@ -1,6 +1,6 @@
 # Attestation Extension — Normative Specification
 
-**Version**: 1.7
+**Version**: 1.8
 
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+) — the read recipe (§3.5) and the signature handler's `system/signature:keep` (§6.2), through which `:create`, `:supersede` and `:revoke` keep the signatures they carry (§6.1)
@@ -37,7 +37,7 @@ would either constrain consumers or duplicate every write.
   instantiating attestation entities.** Direct `tree:put` to an attestation path is permitted (the
   kernel exposes `tree:put` by design) but **bypasses this handler's validation**; application
   grants SHOULD cover `system/attestation:*` rather than raw `tree:put` (§8).
-- `system/attestation:verify` · `:get` · `:list` (§6).
+- `system/attestation:verify` (§6.4). **No `get` or `list` operation is defined**: an attestation is read with `tree:get`, and §9.3 lets an implementation add convenience operations beyond §6.
 
 **Extension points exposed** — this extension is mostly extension points; that is what a primitive is:
 - **The `properties.kind` convention and the kind-ownership table (§3.2).** A consumer registering a
@@ -872,6 +872,7 @@ The attestation primitive provides the entity TYPE; the consumer provides the st
 
 | Version | Notes |
 |---|---|
+| 1.8 | Header: `:get` and `:list` are removed from the owned operations — §6 defines `create`, `supersede`, `revoke` and `verify`, and the header named two operations no section defines |
 | 1.7 | §9.1 — the chain walk's depth bound and its work bound are MUSTs, stated in prose: at most `max_depth` attestations, the start included (default 32; a 33-attestation chain is refused), lowerable and never raised above 32; an attestation is explored again only at a smaller depth. Implementations disagreed by one step about where a terminator may sit. §9.2's SHOULD is withdrawn into it. With `ENTITY-CORE-PROTOCOL` 0.8.3.32. |
 | 1.6 | Every reader applies the core's read recipe (`ENTITY-CORE-PROTOCOL.md` §3.5, 0.8.3.31). §4.0 — `find_signature_by_signer` returns the first candidate, from `included` (located by `target` and `signer`) and then the invariant pointer (no field compared), whose bytes verify over the asked hash; `verify_signature` takes that hash and dispatches from the signer's `key_type`, and `algorithm` is gone; a signature not found is not a finding that the signer did not sign. §4.0 gains `register_attesting_verifier`, and §4.1 verifies a statement by its `attesting` party's kind, so a quorum's statement verifies K-of-N at every reader; a party two verifiers claim is undecidable. §4.3 — liveness counts a successor or a revocation only when `admissible` holds for it, by default §4.1; `is_self_revoked` is defined. §5.1 — the walk is existential: `default_find_authorizing` returns every admissible live head in ascending `content_hash` order and the walk returns the first chain that terminates; TV-A3, TV-A5, TV-A8 and TV-A11 are restated. §5.3 — `find_live_head` follows a successor that heads a branch. §6.1–§6.3 — `:create`, `:supersede` and `:revoke` keep their entitled signers' carried signatures through `system/signature:keep` before binding; §6.4 passes the default `admissible`. §9.1 follows. The core floor is `0.8.3.31`. |
 | 1.5 | §4.0: `ctx` is the request's view — a carried signature or `system/peer` is found there and persists nothing; a failed lookup is a refusal, never a fallback; a signature counts only once verified, and presence in a tree or index is not a statement (`ENTITY-CORE-PROTOCOL.md` §3.5, §6.5, 0.8.3.26). |
