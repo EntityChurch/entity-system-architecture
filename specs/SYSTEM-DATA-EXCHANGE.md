@@ -1,9 +1,9 @@
 # System Data Exchange — closure, and what a peer may republish
 
 **Version**: 0.3
-**Status**: DRAFT — the closure chapter and the growth rule. The subject, source, witness, position,
-intent and authority layers are specified but not yet folded; they arrive in later revisions of this
-document.
+**Status**: DRAFT — the closure chapter and the growth rule, and nothing else. The subject, source,
+witness, position, intent and authority layers are **not specified** here or anywhere else (§4); they
+are planned for later revisions of this document.
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.20+) §1.2, §1.4, §3.5 · EXTENSION-TREE.md (v4.8+) §1, §3.3a ·
 EXTENSION-SIGNALING.md (signature binding at the invariant pointer) · APP-CONVENTION-FEED.md (v0.2+) §1.1, §6
 **Encoding**: ENTITY-CBOR-ENCODING.md (ECF)
@@ -319,14 +319,17 @@ convergence and not a substitute for it.
 
 ---
 
-## 4. Open — specified, not yet folded
+## 4. Not specified here
 
-The data-exchange model specifies five further layers — **subject**, **source** (with its outcome
-taxonomy), **witness**, **position** and **intent** — plus a three-value authority axis and a single
-normative entry point. **None of them is in this document yet**, and a reader should not infer from
-their absence that they are unspecified. This revision folds the closure chapter only, because it is
-the precondition every other layer rests on and the one an implementation needs before it republishes
-anything.
+**This document specifies closure and the growth rule, and nothing else.** Five further layers of the
+data-exchange model — **subject**, **source** (with its outcome taxonomy), **witness**, **position**
+and **intent** — plus a three-value authority axis and a single normative entry point, are **design
+work in progress: no normative text specifies them, here or in any other document.** They are planned
+for later revisions of this one. Closure is specified first because it is the precondition every other layer
+rests on, and the one an implementation needs before it republishes anything.
+
+⚠ **An implementation needing any of those five today has no normative text to implement**, and this
+section is not a pointer to text held elsewhere.
 
 ---
 

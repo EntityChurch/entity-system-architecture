@@ -214,9 +214,25 @@ because the trust models that cannot be represented are precisely the ones that 
 to obtain the properties the system has.** *A bridge is lossy in a known direction, and naming the
 direction per system is the deliverable.*
 
-⚠ **And the bridge study's own open item is still open and is the first thing any bridge proposal must
-answer:** *what IS a bridge, structurally, in our own terms — a handler, an extension, a peer holding
-two identities?* **Nothing in the corpus says**, and its §0 assumed "a handler" without checking.
+⛔ **CORRECTED 2026-11-21 — this paragraph was wrong when written, and the error is the one it accuses
+the bridge study of.** It read: *"the bridge study's own open item is still open … what IS a bridge,
+structurally, in our own terms — a handler, an extension, a peer holding two identities? Nothing in the
+corpus says, and its §0 assumed 'a handler' without checking."*
+
+**`GUIDE-BRIDGE-EXTENSION-DEVELOPMENT` answers it in its first line and had already landed a month
+before this document was written:** *"A bridge is an extension, and everything that guide requires of an
+extension it requires of a bridge."* Its §1 gives the three layers, §2 rules **one extension per bridge
+and no umbrella**, §3 makes **direction a mode rather than a second extension**, and adds the
+consequence this paragraph most needed — **half a bridge is a conformant deployment, not a partial
+install.** §4 is the seven questions every bridge specification answers, which *is* the per-touchpoint
+template this paragraph said was missing.
+
+⇒ **An absence claim about our own text, published with the answer already landed** — `L4` in its inward
+direction, and the correction is kept here rather than deleted because the claim shipped. **What
+remains genuinely open is narrower and is in the guide itself:** §6.1, the namespace prefix, which **the
+first bridge authored decides** (`OR-30e`). The scope map
+`MAP-THE-MAXIMAL-SCOPE-TWO-LADDERS-NOT-ONE-AND-THE-SEAMS-THAT-DECIDE-WHAT-MOVES-INWARD` carries this
+correction and the seam inventory built on §4.
 
 ---
 

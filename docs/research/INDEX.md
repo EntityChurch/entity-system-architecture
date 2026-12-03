@@ -10,7 +10,7 @@ this one describes the **inventory** (what exists). Both are needed and only the
 > you are about to explore has a row here, read that row's document first — and if it does not, add
 > the row when you write it.
 
-**`explorations/` — 116**
+**`explorations/` — 120**
 
 *(That count is gated: `spec ledger` compares it against the directory it names, the same rung that
 holds `docs/proposals/INDEX.md`. Run it after adding or moving a document.)*
@@ -364,6 +364,37 @@ prior-art read · the acquisition path · the keystone audit + what the generato
 
 ---
 
+## §10 How this project develops software — the convergence method `[2026-11-21]`
+
+**The register family is `MD-*`.** Two documents, and the split between them is deliberate.
+
+- ⭐ **`EXPLORATION-CONVERGENT-SPECIFICATION-AND-THE-FOUR-CHANNELS-OF-INDEPENDENCE` — PUBLISHES.**
+  The model for an outside reader: N implementations built independently from one specification, with
+  **divergence as the product**; the three different things N implementations can buy and why the 2026
+  N-version results retire only one of them; the IETF/W3C precedent (*two independent interoperable
+  implementations from different code bases*, with under-implemented features **removed**); the oracle
+  problem and the three terminators; **the four channels of independence**; the embargo discipline
+  nothing supplies; and the limits, including the one number nobody has. ⛔ **The measurement half is
+  `entity-system-conformance`'s and the document says so in its third paragraph** — read their
+  `docs/PROCESS.md` and `docs/MODEL-THE-MEASUREMENT-STACK.md` for the depth.
+- **`REVIEW-2026-11-21-THE-DEVELOPMENT-TOOLCHAIN-SYNTHESIZED-AND-OUR-OWN-METHOD-IS-THE-PART-NOBODY-OWNS-THE-JOIN-OF` — internal.**
+  The landscape half (editors · harnesses · orchestration · semantic indexes · debuggers · builds),
+  the gap list, our own workflow, and the process review. **Internal: it cites discipline letters by
+  number and names seat worktrees and commits** — which is why the model was split out rather than
+  the review rewritten.
+
+- ⭐ **`EXPLORATION-THE-CONVERGENT-CORE-WHAT-IS-FORCED-WHAT-IS-CHOSEN-AND-THE-ONE-REGIME-WHERE-AGREEMENT-LIES-TO-YOU` — PUBLISHES.** What the method can and cannot discover: minimal is not minimum (uniqueness needs confluence) · the three constraint regimes as an **instrument-selection** result — Regime I closed by proof, II by independent implementation, III by contact with the real substrate · ⛔ **the one regime where agreement is guaranteed and worthless** · identifiability (lineage, not count) and the decay term on confidence · and the judgement no loop supplies. ⛔ **Builds on `SYSTEM-ARCHITECTURE` §13.5a/§13.5b, whose axes it does NOT promote** — it adds the evidence-selection consequence only.
+- **`REVIEW-2026-11-21-b-THE-METHOD-IS-GUIDANCE-WITH-NO-DECLARATION-AND-SIX-MECHANISMS-FROM-THE-TOOLING-TIER-THAT-WOULD-FIX-THAT` — internal.** The measured zero-declaration finding, the six-mechanism catalogue (durable execution · one-definition-three-callers · policy at a boundary the actor cannot edit · process mining · guardrails-vs-evals · protocol-plus-registry), the three-step build, the substrate mapping, and **a standing question from the conformance-anchor seat, ruled**.
+
+- ⭐ **`EXPLORATION-WHAT-THIS-METHOD-WOULD-BE-AS-A-PRODUCT-FIVE-LAYERS-TWO-POSTURES-AND-WHERE-IT-DOES-NOT-PAY` — PUBLISHES.** The method as a thing others could use: one invariant (*the actor cannot reach the authoritative state directly*) with **five independent derivations** · five layers (workspace · process · **evidence**, the layer no product has · provenance · communication) · **two postures as one invariant realized two ways** · the **review-capacity** thesis · the platform-engineering scoping rule (portal ≠ platform; one golden path; *easy, not mandatory*) · and ⛔ **§5, where it does not pay**, which is the section to read first.
+- **`REVIEW-2026-11-21-c-THE-META-SYSTEM-READ-AT-LAST-…` — internal.** The meta topology and isolation model, the five pipelines, three pinned corrections owed outward, and **`L28`'s enforcement point found already built for credentials**.
+
+⚠ **Read §1 of the review before citing any number from either:** the 2026 papers were read as
+**abstracts**, the standards-body rules through **summaries quoting them**, and the vendor figures are
+the vendor's own. **No measurement was taken for either document.**
+
+---
+
 ## §8 What is NOT here — and this is the part that has bitten us
 
 **The legacy workspace holds 727 documents** (60 explorations · 279 reviews · 199 proposals) at
@@ -376,10 +407,10 @@ edit there.
 
 > **This line said 585 for two weeks and 585 was never a measurement.** It was a run with
 > `--namespace-root` omitted, so every citation to the sibling repo reported dangling — *"could-not-look
-> wearing a verdict's clothes"*, in the flag's own help text. Corrected in `AGENTS.md` (L7's fifth
-> instance, 2026-08-17) and **not corrected here until 2026-09-04**, which is L23's fourth shape on
-> our own index: a restatement that did not name its authority, so the correction had nowhere to
-> travel. **Quote the invocation with the count** — it is above, and that is why.
+> wearing a verdict's clothes"*, in the flag's own help text. Corrected in the agent guidance
+> 2026-08-17 and **not corrected here until 2026-09-04** — a restatement on our own index that did
+> not name its authority, so the correction had nowhere to travel. **Quote the invocation with the
+> count** — it is above, and that is why.
 
 Two confirmed instances, both of which caused real harm:
 

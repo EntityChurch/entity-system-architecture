@@ -109,7 +109,7 @@ degrades gracefully as budget flexes, and scales the cheap tiers effectively wit
 
 - `ANALYSIS-CONNECTION-FLOWS-AND-MINIMAL-INFRA-FOOTPRINT.md` (the flows, the state/cost table, the tier
   economics), `EXPLORATION-FULL-STACK-DISCOVERY-INFRA-AND-ENTITY-CHAT.md` §B (the pattern),
-  `PROPOSAL-REGISTRY-SERVICE-ADVERTISEMENT.md` (design record — **ratified + folded 2026-08-14** as
+  `PROPOSAL-REGISTRY-SERVICE-ADVERTISEMENT.md` (design record — the rationale behind
   `EXTENSION-REGISTRY.md` §3b, which is the citable source for the service set and prefer-cheap-path).
 - Specs: `EXTENSION-REGISTRY.md` §3b (the advertised service set, selection, prefer-cheap-path), §7/§7.4 (seed, coral reef), `EXTENSION-RELAY.md` §3.5 (MX), §3.2 (Mode S static),
   §3.4/§11.1 (Mode C), `EXTENSION-DISCOVERY.md` §3 (mDNS), `EXTENSION-NETWORK.md` §10 (reachability classes).

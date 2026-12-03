@@ -67,24 +67,23 @@ a cross-impl bug that PASSED PROSE REVIEW**, caught only by an implementation or
 **Correct but scattered.** Homes: V7 §1.4/§1.7 · `EXTENSION-TREE` §1 · `EXTENSION-NETWORK` §6.5 ·
 `GUIDE-EXTENSION-DEVELOPMENT` §3.7.
 
-⛔ **META-RULE (the CDN-corridor lesson): a normative claim about what bytes a route returns, what a path
-resolves to, or what dedups is NOT VALIDATED until a cross-impl conformance test exercises it.** Prose
-review does not catch it.
+⛔ **META-RULE (the CDN-corridor lesson): a normative claim about what bytes a route returns, what a
+path resolves to, or what dedups is NOT VALIDATED until a cross-impl conformance test exercises it —
+prose review does not catch it.**
 
-⛔ **The shape to expect: cross-peer seam equivalence-collapse** — a claim that holds locally and for the
-issuer **silently collapses distinctions that spring apart at a cross-peer seam**, masked because the
-tests assert the issuer's own convention. **State the invariant once, generally, with the local collapse
-called out; never patch instances.** **The other shapes, the CVE-style bug classes and the interop
-pitfalls: `docs/agents/GATES.md`.**
+⛔ **The shape to expect: cross-peer seam equivalence-collapse** — a claim true locally and for the
+issuer **collapses distinctions that spring apart at a cross-peer seam**, masked because the tests
+assert the issuer's own convention. **State the invariant once, generally, with the collapse called
+out; never patch instances.** **Other shapes, bug classes, interop pitfalls: `docs/agents/GATES.md`.**
 
 ## Overview
 
 The **conceptual architecture + specification development** for the Entity Core Protocol — the
 optional capability layer above the core: `EXTENSION-*`, the SDK conventions, the L5 application
 conventions, the guides. **For designing the system, not implementing it.** This repo is the **spec
-authority**: ratifications, retractions and corrections happen here; the meta-repo only observes
-(don't back-sync to meta). **You + this session are the architecture team** — make the spec /
-op-set / host-type calls; the only external handoff is to the cohort for cross-impl review and build.
+authority** — ratifications, retractions and corrections happen here and the meta-repo only observes
+(never back-sync to meta). **You + this session are the architecture team**: make the spec / op-set /
+host-type calls; the only external handoff is to the cohort for cross-impl review and build.
 
 ### ⭐ The public surface — what this repo promises to keep
 
@@ -93,14 +92,13 @@ op-set / host-type calls; the only external handoff is to the cohort for cross-i
 > for that document.**
 >
 > **OUT, and the exclusions are the load-bearing half.** ① **Everything under `docs/`.** The proposal
-> corpus *publishes* — our authoring rule sends every spec's rationale there — but a design document is
-> dated, is superseded as the corpus moves, and travels between `active/`, `implemented/`,
-> `superseded/` and `declined/`. **Its path is not promised. Cite the spec; a proposal is rationale,
+> corpus *publishes*, but a design document is dated and travels between `active/`, `implemented/`,
+> `superseded/` and `declined/` — **its path is not promised. Cite the spec; a proposal is rationale,
 > never authority.** ② **`ENTITY-CORE-PROTOCOL`**, on its own number from its own repo. ③ **The
 > repo-level release number**, not any spec's version — `L14`.
 
 **So "breaking" here is one of two things:** a published `specs/` or `guides/` address stops
-answering, or **a normative obligation inside that text moved under an implementation already built against
+answering, or **a normative obligation in that text moved under an implementation already built on
 it.** ⭐ **Versioning is undefined without a declared surface.**
 
 ## This team's repos — three, not one
@@ -164,23 +162,22 @@ re-routed.** Do not write one only because a session is ending.
 
 ## How we work here — tier **AUTHORING**
 
-The framework is `METHODOLOGY.md` (injected, read once). D1–D11 describe substrates this repo does not
-have; **D12 applies verbatim** (read canonical sources, never a summary), and **this repo's substrate is
-the corpus itself** — so its disciplines are lifecycle disciplines. **A0–A12** (§7.2) and **FA0–FA7**
+The framework is `METHODOLOGY.md` (injected, read once). D1–D11 describe substrates this repo lacks;
+**D12 applies verbatim** (read canonical sources, never a summary), and **this repo's substrate is the
+corpus itself** — so its disciplines are lifecycle disciplines. **A0–A12** (§7.2) and **FA0–FA7**
 (§7.3) apply unchanged; the Feature Doctrine does not.
 
 - **The ratchet** — every audit ends by syncing what it taught into this file, **same session.**
   ⭐ **But prose is not the deliverable.** An incident earns, in order of preference: **a widened
   scope** on a gate, index or search path · **a mechanical enforcement point** · a new shape under an
-  existing rule · a new rule, rarest. **A case that produces only prose has not landed.**
+  existing rule · a new rule, rarest. **Only prose means it did not land.**
 - **The promotion ladder** (§3) — candidate on the first incident, **ratified on a second of a
   different shape**, and **a discipline with no enforcement point is theater.** Honor a candidate as
   you would a rule; do not claim it generalizes. **`L` is lifecycle** (§7.2 owns `A0`–`A12`).
 
 **Three homes. `docs/DISCIPLINE-CHARTER.md` is the AUTHORITY** for the set and its statuses, internal,
-never published; **the bullet below is the always-in-context restatement, the `what`**, and `spec
-charter` compares them because they drifted four times; **`docs/ANTI-PATTERN-CASEBOOK.md` is the
-`why`**, opened by trigger.
+never published; **the bullet below is the always-in-context restatement, the `what`** (`spec charter`
+compares them — they drifted four times); **`docs/ANTI-PATTERN-CASEBOOK.md` is the `why`**, by trigger.
 
 - **L1** no normative spec edit without a proposal · **L2** read the filing seat's own document ·
   **L3** a partial fold gets no completeness marker *(**ratified**)* · **L4** a claim about a
@@ -189,7 +186,7 @@ charter` compares them because they drifted four times; **`docs/ANTI-PATTERN-CAS
   **L7** check the toolkit for the instrument before building one — and read its **FULL** worklist,
   never its summary *(candidate)* · **L8** an artifact is not a conclusion about the thing — open it
   *(**ratified**)* · **L9** a deferral is a build-state claim and expires like one *(**ratified**;
-  same-session axis — shortest expiry on record is **57 minutes**)* · **L10** check the framing of a
+  same-session axis)* · **L10** check the framing of a
   routed finding, not only the finding — a routed claim that the corpus CANNOT EXPRESS something is
   an absence claim about our own text *(**ratified** — enforcement point OWED)* · **L11** read the
   study that produced a design space before ruling inside it *(**ratified**)* · **L12** a mechanism
@@ -204,23 +201,27 @@ charter` compares them because they drifted four times; **`docs/ANTI-PATTERN-CAS
   and a citation labelled *corroboration* is verified like any other *(**ratified**)* · **L19** say
   which kind of "vector," and state its satisfaction mode *(**ratified**)* · **L20** an example set
   cannot falsify a rule it does not span *(candidate)* · **L21** a fold is a delivery to every seat
-  that reads the corpus — route by who **consumes** it *(**ratified**; row · **consumer** axes —
-  `implemented/` records that a change was delivered, never the authority for what it says)* ·
+  that reads the corpus — route by who **consumes** it *(**ratified**; row · **consumer** axes)* ·
   **L22** a peer's true sentence about their own artifact carries none of its verification onto a
   different artifact — **the party that moves it owns re-checking it** *(**ratified**)* ·
   **L23** a rule has every normative home it is stated in — enumerate by the rule's **subject**, not
   only its tokens *(**ratified**; **PSEUDOCODE** · **ENUMERATION** · **MOOD** · **CONFORMANCE-FLOOR**
-  · **CONTROL-FLOW** axes — read the control path TO the rule's site)* · **L24** a reference is only
+  · **CONTROL-FLOW** axes)* · **L24** a reference is only
   a pin if it resolves in the history **and the layout** the receiving audience gets *(**ratified**)*
   · **L25** read the section for its **examples**, not only the clause you came for *(candidate)* ·
   **L26** the cohort discovers by **building** — do not write a constraint telling seats to hold off
   *(**ratified** — operator)* · **L27** a claim that a reader can reach an artifact names three
   things or it is not a claim — the **reader**, the **road**, and the **signed thing**
-  *(**ratified** — enforcement point OWED)*.
+  *(**ratified** — enforcement point OWED)* · **L28** a result handed to a seat that has not built
+  the thing makes their agreement compliance, not evidence — **embargo a verdict, an expected value
+  or a settling ruling until they build**; never the spec text; enforce on the **artifact**, as
+  injected context cannot be declined *(candidate; OWED. `L26` wins: embargo the ANSWER, not WORK)* ·
+  **L29** a routed finding is no authority to fold — name the proposal, and it must be foldable
+  TODAY: not banked, on a live §0e track *(**ratified**; `major-bump-under-carve-out`; preflight OWED)*.
 
 ⚠ **Each rule above is the `what`.** The incident behind it — what it cost, why it is worded that way,
 the tell — is **`docs/ANTI-PATTERN-CASEBOOK.md` Appendix A**, opened by trigger: about to claim an
-implementation does or does not do something (`L8`, twenty forms, the most-fired rule we have) · to
+implementation does or does not do something (`L8`, our most-fired rule) · to
 claim we have not studied something (`L16`) · to rewrite a normative rule (`L23`) · to fold (`L21`) ·
 to publish a count (`L8`'s twenty-first). ⭐ **And `AP-24`: writing that an organizational pattern IS a
 rule** — *consistency is evidence of a CONVENTION, never of NECESSITY*; necessity needs a mechanism
@@ -232,40 +233,41 @@ the PROPOSAL obligation and NOTHING ELSE. Neither exempts a version bump** (`SPE
 
 ## The search path — WHERE TO LOOK, before you claim we have not
 
-**Read this before writing any sentence of the form *"we have not studied X"*, *"the corpus is
-silent"*, *"this is new"* or *"no seat implements"*.** Three were published false in two days, from one
-cause: **every instrument was scoped to one repository and each reported clean while being narrow.**
-**THREE regions, and you need all three.**
+**Read this before any sentence of the form *"we have not studied X"*, *"the corpus is silent"*,
+*"this is new"* or *"no seat implements"*.** Three were published false in two days, one cause:
+**every instrument was scoped to one repository and each reported clean while being narrow.**
+**FOUR regions, and you need all four.**
 
 1. **This corpus** — `specs/` · `guides/` · `docs/proposals/` · `docs/research/`. `spec coverage`, then
    grep. **`docs/DESIGN-REGISTER.md` answers *is there an ANSWER*** — at `--gate` green a miss there is
    EVIDENCE, not silence. Still a pointer: **open what it names.**
 2. **The pre-split archive** — **1,068 documents**, core v0.01 → v7.0, the *reasoning* behind this
    design; the split moved conclusions here and left derivations there. Frozen. Enter through
-   **`docs/LEGACY-ARCHIVE-INDEX.md`**, then grep the archive full-text.
+   **`docs/LEGACY-ARCHIVE-INDEX.md`**, then grep it full-text.
 3. ⭐ **The paper corpus** — the fifteen-paper set + notes, **~505 files, LIVE not archive**; several
    papers are the current form of material we hold only in the frozen archive. Another team's tree,
-   **read-only**; `papers/NN-*/notes/` is usually what you want. **A LEAF: never spec authority** — a
-   divergence is a finding to route.
+   **read-only**; `papers/NN-*/notes/` is usually what you want. **A LEAF: never spec authority** —
+   route a divergence as a finding.
+4. ⭐ **The sibling seats' `docs/` AND the meta repos' TOOLING** — read-only. **Method docs hold
+   results the literature lacks; `meta-tools/`, `dev-pipeline/` hold MECHANISMS our prose calls
+   owed** — `L28`'s was built, for creds. **Search before you DRAFT, not to publish.**
 
 ⛔ **SEARCH BY SUBJECT, NEVER BY THE FILENAME YOU EXPECT.** *"Is there a spec for X?"* is not
 `ls | grep X` — a subject lives in **sections** of documents titled for something else, and
 `EXTENSION-REVISION` §10 is an entire version-control bridge that three passes reported absent. Search
 the register for the **FAMILY an artifact would JOIN**, never for the artifact.
 
-⛔ **`specs` AND `guides`, always.** **Counting across sibling trees: exclude build output AND vendored copies**, or one repo is
-counted twice. **A gate's summary is not its
-findings** — readers elide (`... +170 more`), and **every reader here takes `--owed`.**
+⛔ **`specs` AND `guides`, always.** **Counting across sibling trees: exclude build output AND
+vendored copies.** **A gate's summary is not its findings** — take `--owed`.
 
-⭐ **Publish the SURFACE, never the count alone** — a count inherits the shape of the search and
-**the shape is invisible in the number** (four bare counts published wrong in one week: a scope, a
-unit, a membership omission). `27 across 7` with the per-document table is falsifiable; `27 sites` is
-not. **Counting members of a known set: enumerate every member, including the ones that pass.**
+⭐ **Publish the SURFACE, never the count alone** — a count inherits its search's shape and **the
+shape is invisible in the number**, so publish the per-document table beside it. **Counting a known
+set: enumerate every member, including the ones that pass.** Cases: `GATES.md`.
 
 ⭐ **NAME THE REGION IN THE CLAIM.** *"Not in `specs/`, `guides/`, or the archive's
 `v7.0-core-revision/`"* is reviewable; *"we have never studied this"* is not — **a negative cites
-nothing, so nothing can contradict it.** Grep the index to find a document, grep the archive to prove
-an absence, **open the document to say anything about what it contains.**
+nothing, so nothing can contradict it.** And **open the document** to say anything about what it
+holds: an index finds it, a grep proves an absence, neither reads it.
 
 **The commands and every measurement above: `docs/agents/GATES.md`.** `docs/LEGACY-ARCHIVE-INDEX.md`
 is the one place that names the archive's location — do not scatter that path through the corpus.
@@ -314,7 +316,7 @@ byte-identically to a clean run.**
 
 ⚠ **ALWAYS pass the root a gate asks for** — `--namespace-root`, `--proposal-root`, `--peers`,
 `SPEC_CORPUS`. Without it the sibling repo is unreachable and the gate reports **confident findings
-rather than an error**: *could-not-look wearing a verdict's clothes*, shipped nine times.
+rather than an error**: *could-not-look wearing a verdict's clothes*.
 
 ⚠ **The baselines only ever LOWER** — widening one to get green is the single move the ratchet exists
 to prevent. **If an edit fails a narrative rule, move the sentence into the proposal.** ⚠ **Numbers are
@@ -324,11 +326,10 @@ NOT carried in this file** — run the gate.
 
 **A specification is implemented by someone who has never heard of this cohort.** It does not name a
 seat, quote which peer argued what, carry `[ruled <date>]` stamps, or cite commit hashes. That material
-is **rationale, and rationale lives in the proposal.** ⛔ **The cost is a stale claim about a peer that
-outlives its truth.** **A build-state claim inside a spec is
-re-read as a rule**, so **the fix is removal, never a fresher pin.** It is also the second-order
-failure of skipping the lifecycle: fold with no proposal and **the rationale has nowhere to go but the
-spec.**
+is **rationale, and rationale lives in the proposal.** ⛔ **A build-state claim inside a spec is
+re-read as a rule** and outlives its truth, so **the fix is removal, never a fresher pin.** It is also
+the second-order failure of skipping the lifecycle: fold with no proposal and **the rationale has
+nowhere to go but the spec.**
 
 **Before editing any `specs/` file:** ① **Is there a proposal?** If not and the change is normative,
 write one first (`docs/proposals/active/<tier>/`); wording-only hygiene may go direct. ② **Have you read
@@ -338,21 +339,20 @@ gate will fail you for it.** Cases: `docs/agents/GATES.md`.
 
 ## Verify build state before you assert it — READ THE LIVE WORKTREE
 
-⛔ **Failed five times here — the most-repeated defect in the arch record; the fifth was pinned and
-still false.** Before any arch document asserts what an implementation has, has not, or
-no longer has built:
+⛔ **The most-repeated defect in the arch record, and one failure was pinned and still false.**
+Before any arch document asserts what an implementation has, has not, or no longer has built:
 
-1. **Read the sibling's LIVE worktree** — not a transcript, a status summary, a peer's dated report, or
-   your own earlier note. `git -C <sibling> status --short` + `rev-parse --short HEAD`, **then read the
-   actual source file.** A commit title is not evidence a thing works.
+1. **Read the sibling's LIVE worktree** — not a transcript, a summary, a peer's dated report or your
+   own note. `git -C <sibling> status --short` + `rev-parse --short HEAD`, **then read the actual
+   source file.** A commit title is not evidence a thing works.
 2. **`git log --since=<date-of-the-claim>`** on every sibling the claim touches.
 3. **Cite `(repo, commit, date)` at the point of claim** and say how it was observed. **A build-state
    sentence without a pin does not go in.** HEAD moved ⇒ **void until re-taken.**
 4. **A peer's correction outranks your inference, immediately.** Verify in their tree and fold it.
 
-⭐ **The stale claim is always PLAUSIBLE** — true recently, from a real measurement, and it passes every
-review that does not open the tree. **Only opening the worktree catches it. Check BOTH directions:** a
-note can be wrong by being *ahead* of reality too. **The cases: `docs/agents/GATES.md`.**
+⭐ **The stale claim is always PLAUSIBLE** — true recently, from a real measurement, and it passes
+every review that does not open the tree. **Check BOTH directions:** a note can be wrong by being
+*ahead* of reality too. **Cases: `docs/agents/GATES.md`.**
 
 ## Code style (spec authoring)
 

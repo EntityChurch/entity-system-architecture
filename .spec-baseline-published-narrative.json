@@ -15,7 +15,7 @@
       "proposal-citation"
     ],
     "seeded": "proposal-artifact-unnamed seeded as accepted debt when the rule was added; every other entry byte-unchanged. New findings gate.",
-    "total": 2481
+    "total": 2479
   },
   "categories": {},
   "debt": {
@@ -153,7 +153,7 @@
     "docs/proposals/active/process/PROPOSAL-THE-VOCABULARY-LIFECYCLE-TRANSITIVE-COMPATIBILITY-AN-EXPERIMENTAL-SEGMENT-AND-THE-FREEZE-TRIGGER.md": {
       "proposal-artifact-unnamed": 1
     },
-    "docs/proposals/deferred/PROPOSAL-IDENTITY-CROSS-ALGORITHM-MIGRATION.md": {
+    "docs/proposals/banked/PROPOSAL-IDENTITY-CROSS-ALGORITHM-MIGRATION.md": {
       "impl-team-ref": 9,
       "proposal-artifact-unnamed": 1
     },
@@ -531,9 +531,9 @@
       "proposal-artifact-unnamed": 1
     },
     "docs/research/INDEX.md": {
-      "discipline-letter-ref": 17,
+      "discipline-letter-ref": 16,
       "impl-team-ref": 14,
-      "internal-path-ref": 3,
+      "internal-path-ref": 2,
       "operator-quote": 34
     },
     "docs/research/README.md": {

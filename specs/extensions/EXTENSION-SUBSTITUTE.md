@@ -4,7 +4,7 @@
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+); EXTENSION-CONTENT.md (v3.6+) — this extension exists to be consulted on CONTENT's local-miss path and hooks it at §5; without CONTENT there is no miss to substitute for. (The dependency is one-directional: not installing this leaves CONTENT's 404 behavior unchanged, §1.)
 **Related**: convention extensions registering `system/substitute/<type>:try` (§6; the v1 `http` convention ships here as §7); `EXTENSION-BRIDGE-HTTP.md` **(planned — not yet authored)** (Mechanism B — structurally distinct from this spec's Mechanism A, see the disambiguation above); `GUIDE-BRIDGE-EXTENSION-DEVELOPMENT.md` (what a bridge specification answers)
-**Tier:** Operational — Tier 1 (CDN release v1 critical path).
+**Tier:** Operational — Tier 2b (network), beside RELAY / NETWORK / REGISTRY / ROUTE / SIGNALING and consulted on CONTENT's local-miss path, per `SYSTEM-ARCHITECTURE.md` §13.1. *(This line restates §13.1, which owns the classification; it previously read "Tier 1 (CDN release v1 critical path)", which named a build priority in the classification's vocabulary. Build order is `ROADMAP-EXTENSIONS.md`'s.)*
 
 **The dependency contract** (per `GUIDE-EXTENSION-DEVELOPMENT.md` §3.3 — *"an implementer scanning
 the spec should be able to answer 'what does installing this extension touch' from the header

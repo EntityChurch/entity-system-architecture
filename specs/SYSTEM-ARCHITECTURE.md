@@ -432,7 +432,13 @@ These freeze with V7 itself in the first wave (§13.4).
 
 #### Tier 1 — Core substrate extensions
 
-Irreducible add-ons — a peer fundamentally needs these to run. Together with Tier 0 and V7, they define what a peer is. Twelve members today:
+Irreducible add-ons — a peer fundamentally needs these to run. Together with Tier 0 and V7, they define what a peer is. Eleven members today:
+
+> **`Tier N` is this section's vocabulary, and a release priority is not a tier.** A tier says where an extension sits
+> among the others, which no single document can determine on its own — so unlike `Version` and `Status`, where the
+> spec header is source of truth, **the tier is this table's and a header that states one is restating it and cites
+> this section.** A spec header that uses the words *"Tier N"* for when something is being built is naming a different
+> quantity with the same word; build order is `ROADMAP-EXTENSIONS.md`'s.
 
 | Member | Status | Role |
 |---|---|---|
@@ -447,7 +453,6 @@ Irreducible add-ons — a peer fundamentally needs these to run. Together with T
 | `EXTENSION-HISTORY` | Draft v1.13 | Path-level transition recording. |
 | `EXTENSION-TYPE` | Draft v1.4 | Value-level constraints layered above the Tier 0 type system. Currently deferred in implementation because the team is close enough to the ground to enforce manually; the proper-form-of-types in the system needs it. |
 | `EXTENSION-CLOCK` | Draft v1.3 | System time — wall-clock primarily; logical / vector / HLC sub-pieces are reference research, kept in the spec. |
-| `EXTENSION-SUBSTITUTE` | Active v1.4 | Ordered substitute-source chain consulted on CONTENT's local-miss path, plus the HTTP-as-storage-transport convention. **Placement is the spec's own declaration** (*"Tier 1, CDN release v1 critical path"*) and is the looser fit in this tier: installing it is additive and not installing it leaves CONTENT's 404 unchanged, which is Tier-2 shaped. Its own header says *"Operational — Tier 1"*, which is the ambiguity rather than a resolution of it. |
 
 These freeze in the first wave alongside V7 and Tier 0 (§13.4).
 
@@ -478,7 +483,8 @@ Cross-peer connection, sync, discovery, relay. Architecturally established for s
 | `EXTENSION-RELAY` | Active v1.9 | Peer-to-peer message relay through intermediaries — four canonical modes (Forward / Store-and-poll ship in v1; Aggregate / Circuit named-but-deferred). Reauthored against the v7-substrate model. |
 | `EXTENSION-REGISTRY` | Active v1.29 | Name → target bindings, the peer-local resolver chain and its backend vocabulary, supersession and revocation. **Placement is the spec's own declaration.** |
 | `EXTENSION-ROUTE` | Active v1.1 | The next-hop *decision* — a tree-bound, cap-scoped routing table. **Relay forwards one hop; routing decides the hop, and the algorithm is never relay's.** Placement and sibling set are the spec's own declaration. |
-| `EXTENSION-SIGNALING` | Draft v1.3 | Connectivity establishment — candidates, observed addresses, punch coordination — composed through NETWORK's live-establishment seam. Placed here by dependency; the spec declares no tier of its own. |
+| `EXTENSION-SUBSTITUTE` | Active v1.4 | Ordered substitute-source chain consulted on CONTENT's local-miss path, plus the HTTP-as-storage-transport convention. **Placed here by this tier's own criterion:** a single peer runs without it — not installing it leaves CONTENT's 404 unchanged — and what it is needed for is a production content-distribution deployment, which is what Tier 2 means. It fetches from remote sources over HTTP, so it is network rather than management. *(It sat in Tier 1 on the strength of its own header's "Tier 1, CDN release v1 critical path", which was naming a build priority.)* |
+| `EXTENSION-SIGNALING` | Draft v1.4 | Connectivity establishment — candidates, observed addresses, punch coordination — composed through NETWORK's live-establishment seam. Placed here by dependency; the spec declares no tier of its own. |
 
 ##### Tier 2c — Operational management
 
@@ -593,7 +599,7 @@ ENTITY-CORE-PROTOCOL (Tier 0 substrate; v7.48)
 │   └── EXTENSION-NETWORK               (cross-dep)
 │
 ├── EXTENSION-CONTENT                   (Tier 1; content store ingestion; independent)
-│   └── EXTENSION-SUBSTITUTE            (Tier 1; consulted on CONTENT's local-miss path; CONTENT required)
+│   └── EXTENSION-SUBSTITUTE            (Tier 2b; consulted on CONTENT's local-miss path; CONTENT required)
 ├── EXTENSION-COMPUTE                   (Tier 1; programs as entities; independent)
 ├── EXTENSION-HISTORY                   (Tier 1; path-level transitions; independent)
 ├── EXTENSION-CLOCK                     (Tier 1; system time; independent)
