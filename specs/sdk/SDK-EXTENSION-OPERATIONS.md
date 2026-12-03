@@ -1,6 +1,6 @@
 # SDK Extension Operations — Draft
 
-**Version**: 0.13
+**Version**: 0.14
 **Status**: Active
 **Depends**: SDK-OPERATIONS.md (v1.7+), ENTITY-CORE-PROTOCOL.md (v7.40+), SYSTEM-COMPOSITION.md (v1.5+), EXTENSION-COMPUTE.md (v3.18+); SDK-IDENTITY-INFRASTRUCTURE.md (v0.1+) for the identity stack
 
@@ -1229,7 +1229,7 @@ feature rests on and what every implementation of an extension offers; read the 
 | `DOMAIN-LOCAL-FILES` | `local/files` | `read`, `write`, `list`, `delete`, `watch` | — | §3.1 |
 
 **No handler, by design:** `EXTENSION-ENCRYPTION` (a library; its decryption bridge is wired by the installer),
-`EXTENSION-DURABILITY` (registers no handler), `EXTENSION-ROUTE` (ordinary `tree:put` / `tree:get`). Dispatch is a core
+`EXTENSION-ROUTE` (ordinary `tree:put` / `tree:get`). Dispatch is a core
 procedure (V7 §6.5), not an operation.
 
 ### 14.2 What the SDK composes
@@ -1337,6 +1337,7 @@ This applies to: continuation `install`, subscription `subscribe`, role `assign`
 
 ## 17. Document History
 
+- **v0.14:** the retired exploratory durability extension is no longer listed among extensions with no handler. Informative; no normative token moved.
 - **v0.13:** §11 byte extraction restated from `EXTENSION-CONTENT` §3.4. The consumer form of `Reassemble` takes the entities a capability-checked `system/content:get` returned; a store-handle form is confined to handler context and the L0 peer-owner surface. The earlier text published a store-handle `Reassemble` as a public consumer call, which §3.4 forbids — it reads every blob the store holds, whatever the caller's capability covers. Implementation names and library paths removed from §11. §14.1's registry row gains `renew-request` and `revoke-request` (`EXTENSION-REGISTRY` §6a.9), which it had omitted. §15 no longer copies each extension's version and status: the copy went stale with every header bump and nothing checked it.
 
 - **v0.12:** §14 rebuilt from each extension's own operation manifest, with the manifest named per row and stated as the authority; the *SDK orchestration* column removed — `pull`, `push`, `diff`, `cherry-pick`, `revert` and `find-ancestor` are convenience handler operations (`EXTENSION-REVISION` §4.2), and §14.2 lists only what the SDK composes. Added the operations the table had omitted (capability `configure`, connection `renew`, `system/signature:keep`, revision `merge-config` / `fetch-diff` / `branch` / `tag` / `checkout`, network `observe-address` / `check-reachability`, clock `tick`, content `ingest`, role's seven) and the extensions it had omitted (discovery, signaling, relay, registry, substitute, attestation, quorum, identity, group, local files). §15 carries version and status from each header, and no longer copies dependencies.

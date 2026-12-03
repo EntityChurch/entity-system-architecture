@@ -1,5 +1,5 @@
 {
- "complete_floor": 26,
- "scanned": 26,
- "note": "count of extension specs carrying all seven GUIDE-EXTENSION-DEVELOPMENT \u00a73.3 header fields. Rises only."
+ "complete_floor": 25,
+ "scanned": 25,
+ "note": "count of extension specs carrying all seven GUIDE-EXTENSION-DEVELOPMENT §3.3 header fields. Rises only, except when a spec leaves the set: 26 -> 25 on 2026-11-17, when the retracted EXTENSION-DURABILITY was retired to docs/archive/specs/ (25 of 25 still complete)."
 }

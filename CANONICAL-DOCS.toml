@@ -180,6 +180,10 @@ why  = "the implementer guides — the other half of the product, and the surfac
 # study that produced the family framing rejected it outright. See SYSTEM-ARCHITECTURE
 # §13.1. `.release-removals` carries the deletion half.
 #
+# `specs/extensions/EXTENSION-DURABILITY.md` — RETIRED 2026-11-17 and moved to `docs/archive/specs/`.
+# A retracted exploratory design, not in use, kept only as the anti-example. Do not re-declare it.
+# `.release-removals` carries the deletion half.
+#
 # `specs/ENTITY-SYSTEM-REFERENCE.md` — RETIRED 2026-09-08 and moved to `docs/archive/`.
 # A condensed restatement is the class `SPECIFICATION-FORMAT.md` §8.4.3 forbids authoring,
 # and it was never a citation target. Do not re-declare it; do not author a successor.

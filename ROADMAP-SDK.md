@@ -21,7 +21,7 @@ reference surface; the specs ratify the empirical baseline as a cross-impl targe
 | spec | version | hdr | maturity | scope |
 |---|---|---|---|---|
 | `SDK-OPERATIONS` | 1.16 | Active | **M2** (tracks V7; §11.6.9 service-owning handlers folded) | core SDK surface: put/get, dispatch, connection, handler registration |
-| `SDK-EXTENSION-OPERATIONS` | 0.13 | Working draft | **M2** | per-extension SDK surface: Content closure (`EnsureClosure`), Continuation assembly, Subscription, Revision, Compute (expression builder + lowering toolkit) |
+| `SDK-EXTENSION-OPERATIONS` | 0.14 | Working draft | **M2** | per-extension SDK surface: Content closure (`EnsureClosure`), Continuation assembly, Subscription, Revision, Compute (expression builder + lowering toolkit) |
 | `SDK-IDENTITY-INFRASTRUCTURE` | 0.7 | Draft (the identity cluster is under redesign) | **M2** | identity-stack tooling: bundle wire-shape, Bootstrap-vs-Restore, role/identity SDK surface |
 | **Guides** (7) | — | — | doc | `GUIDE-SDK-PATTERNS`, `GUIDE-IDENTITY-SDK`, `GUIDE-PERSISTENCE`, `GUIDE-SHELL-FRAMING`, `GUIDE-PEER-CONCERNS-AND-NAMESPACES`, `GUIDE-IMPL-DISCIPLINE`, `GUIDE-ENTITY-WORKBENCH-APP` |
 
@@ -42,7 +42,7 @@ authorization, `included` preservation, concurrency paragraph, `put_cas` three-v
 ops, Subscription `include_payload` + cross-peer mirror recipe, Revision diff/merge-config,
 Compute expression builder (E7) + lowering toolkit (E7.1) + typed conveniences (E7.2). **Phase
 discipline:** the SDK surface follows the extension, never leads it — an extension landing is
-the trigger for its SDK section. DURABILITY is explicitly *not* normative SDK surface.
+the trigger for its SDK section.
 
 **Stage — Identity-stack SDK (CONVERGING).** `SDK-IDENTITY-INFRASTRUCTURE` ratifies the
 Go-team empirical baseline (`ext/role/sdk/`, `ext/identity/sdk/`) as a cross-impl target. The v1

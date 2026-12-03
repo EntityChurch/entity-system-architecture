@@ -52,7 +52,7 @@ categories / fixture corpus / GUIDE-CONFORMANCE §9). These are the shippable v1
 | `EXTENSION-REVISION` | 3.16 | revision chains, diff/merge-config, deletion markers |
 | `EXTENSION-SUBSCRIPTION` | 3.21 | reactive subscriptions, cross-peer mirror |
 | `EXTENSION-CONTINUATION` | 1.31 | forward continuations, structural-transform chains |
-| `EXTENSION-INBOX` | 5.13 | message inbox, delivery |
+| `EXTENSION-INBOX` | 5.14 | message inbox, delivery |
 | `EXTENSION-HISTORY` | 1.13 | parent-ref history walk |
 | `EXTENSION-QUERY` | 1.11 | entity query / path-prefix |
 | `EXTENSION-COMPUTE` | 3.37 | expression evaluation, the lowering toolkit |
@@ -134,7 +134,6 @@ entity-chat-on-the-async-floor.** #2/#3 are parallel/deferred; #4 is opt-in.
 | extension | ver | state |
 |---|---|---|
 | `EXTENSION-TRANSACTION` | 0.3 | initial design, pre-review |
-| `EXTENSION-DURABILITY` | 0.1 | exploratory, extracted from INBOX §10; optional, not active |
 
 ## Stage BX — Bridge extensions (`specs/bridge-extensions/`)
 

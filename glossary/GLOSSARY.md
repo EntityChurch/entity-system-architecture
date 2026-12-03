@@ -11420,6 +11420,19 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *See also:* [frame](#frame), [pre-admission refusal](#pre-admission-refusal)
 
+<a id="synchronous"></a>
+### synchronous
+
+*Also:* synchronous consumer, Phase 1, asynchronous notification, Phase 2
+
+1. *(SYSTEM-COMPOSITION)* Of an emit-pathway consumer: it runs inside the write's own sequence. Synchronous (Phase 1) consumers fire in priority order, each runs to completion before the next starts, and their own writes cascade inside that sequence. The write settles when the last one finishes, and the operation returns after that. Asynchronous (Phase 2) delivery happens after the write settles, unordered against the caller's return. The word is about order, not time. — **Home:** SYSTEM-COMPOSITION §1.3; SDK-OPERATIONS §3.2. ***Definition owed.***
+   *Not to be confused with:* Not a call that must return without waiting. A step may take as long as its storage takes, and the order is the same.
+
+2. *(SDK-OPERATIONS)* Of Level 0 store access: a direct read or write of the content store and location index, without handler dispatch. The text says *"synchronous read/write"* in the programming-language sense, a call that returns its result. — **Home:** SDK-OPERATIONS §2.7. ***Definition owed.***
+   *Not to be confused with:* Not sense 1. That a call returns its result does not mean the store answers without waiting, or answers from memory.
+
+*See also:* [settled state](#settled-state), [emit pathway](#emit-pathway), [cascade](#cascade), [synchronous consistency](#synchronous-consistency)
+
 <a id="synchronous-consistency"></a>
 ### synchronous consistency
 

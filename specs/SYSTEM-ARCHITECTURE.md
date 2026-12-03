@@ -1,6 +1,6 @@
 # Entity System — Architecture Overview
 
-**Version**: 0.10
+**Version**: 0.11
 **Status**: Active
 **Audience:** Architecture team, paper team, implementation teams (core + platform). Future audiences as scope expands: implementers getting started, spec reviewers, developers targeting the system, paper readers cross-referencing specs.
 
@@ -436,7 +436,7 @@ Irreducible add-ons — a peer fundamentally needs these to run. Together with T
 |---|---|---|
 | `EXTENSION-TREE` | Draft v4.15 | Snapshots / diffs / merges / view-trees over the core-protocol tree. (Top-level in `specs/`, not nested under `extensions/` — a placement choice reflecting its tight coupling to V7's tree handler.) |
 | `EXTENSION-CONTENT` | Draft v3.8 | Content store ingestion. |
-| `EXTENSION-INBOX` | Draft v5.13 | Async delivery handler. |
+| `EXTENSION-INBOX` | Draft v5.14 | Async delivery handler. |
 | `EXTENSION-SUBSCRIPTION` | Draft v3.21 | Publish-subscribe / cross-peer reactivity. |
 | `EXTENSION-CONTINUATION` | Draft v1.31 | Chained execution / cross-peer dispatch. |
 | `EXTENSION-COMPUTE` | Draft v3.37 | Embedded expression language; programs-as-entities; the standard-IR floor (nav primitives, MUST collection stdlib, pinned integer model). Foundational for entity-native compute. |
@@ -519,7 +519,7 @@ Preserved reference design after a retraction or before a driver is identified. 
 
 | Member | Status | Role |
 |---|---|---|
-| `EXTENSION-DURABILITY` | v0.1 Exploratory | Retracted from spec. The lifted material is preserved verbatim; the durability contract is not normative for any tier. |
+| — | — | No member. |
 
 #### Bridge extensions — beside this classification, not a tier in it
 
@@ -1075,6 +1075,7 @@ The work the architecture team should plan to complete before publishing:
 
 ## 14. Document History
 
+- **v0.11:** Tier 4 (Exploratory) has no member: the retracted durability extension is retired from `specs/`. `EXTENSION-INBOX` is v5.14. Informative; no normative token moved.
 - **v0.10:** the proposal-state diagram shows `banked/` and `declined/` (was `deferred/`, *parked on purpose*). Informative; no normative token moved.
 - **v0.9:** §13.5b's six are restated as **CONTEXTS rather than classes of person** — the same individual moves between them within an hour, so a reader is never *an* audience; they are in a context, and **the failure is a document that answers the wrong question first**, which is a placement defect and never a permissions one. Also lands the **rising-threshold** frame: a deferred organizational choice is not a free option, because every week of interconnection and adoption raises the price of exercising it, and the expiry is set by third-party adoption rather than by us. Informative; no normative token moved.
 - **v0.8:** §13.5b answers the question it is titled for. **There is not one reader — there are six classes, and the model was already distributed across 27 `Audience:` declarations where nothing could collect it.** The column that decides organization is the shape of question each class arrives with, and ⭐ **the corpus's two organizing axes turn out to be two of those readers made structural**: *what mechanism is this* is the extension author's question, *who is this about* is the deployment operator's. **Adds the tiebreak for when they conflict, and its basis is not a preference: rank by which comprehension failure is RECOVERABLE.** An author's wrong model costs time and the build corrects it; a deployment operator's is a misauthorization, which cannot be undone and lands on the party who read nothing. **Two clauses are part of the rule — it applies only to genuine conflicts, and it is a lean rather than a law that leaves the cost side of the ledger unchanged.** Also notes the party named constantly and addressed nowhere: *user* is defined in no glossary and is the declared audience of no document, which is why a design argument invoking it is using a word nothing here can check. Informative; no normative token moved.

@@ -109,3 +109,7 @@ docs/DISCIPLINE-CHARTER.md
 # then confirm each removed `active/` path exists under `implemented/`. Re-run it at each
 # cut; it is the whole audit and it took under a minute.
 docs/proposals/active
+
+# ── 2026-11-17 — the retracted exploratory durability extension is retired (operator) ──
+# Moved to docs/archive/specs/. Not in use; kept only as GUIDE-EXTENSION-BUILDER §7's anti-example.
+specs/extensions/EXTENSION-DURABILITY.md

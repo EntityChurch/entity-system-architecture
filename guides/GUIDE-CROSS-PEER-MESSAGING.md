@@ -1,10 +1,10 @@
-# GUIDE: Cross-Peer Messaging (Delivery, Durability, Tracking)
+# GUIDE: Cross-Peer Messaging (Delivery, Retention, Tracking)
 
 **Status**: Active
 
 **Audience:** application developers and peer operators wiring cross-peer requests where the result may come back later, reliably, or through a peer too small to run extensions.
 
-**What this guide is — and is not.** This is *one pattern*: cross-peer messaging with delivery and durability options. It is **not** the peer-compositions concept. "Peer compositions" is the broader structural idea — you define a composition by the *set of extensions you install* plus the *topology/network shape* you wire peers into, and that framework accommodates *any* coupling pattern, of which this is one. The composition concept, the substrate kernel properties (liveness / path-scoped dispatch / bounded cascade), the named-composition catalog and the no-reactive-cycle topology discipline live in `EXPLORATION-PEER-COMPOSITIONS.md` (v2) and the (deferred) `PROPOSAL-PEER-COMPOSITIONS-AND-DELIVERY-CLASSES.md` thread, whose own guide deliverable is separate. This guide stays in its lane: the delivery/durability mechanics.
+**What this guide is — and is not.** This is *one pattern*: cross-peer messaging with delivery and retention options. It is **not** the peer-compositions concept. "Peer compositions" is the broader structural idea — you define a composition by the *set of extensions you install* plus the *topology/network shape* you wire peers into, and that framework accommodates *any* coupling pattern, of which this is one. The composition concept, the substrate kernel properties (liveness / path-scoped dispatch / bounded cascade), the named-composition catalog and the no-reactive-cycle topology discipline live in `EXPLORATION-PEER-COMPOSITIONS.md` (v2) and the (deferred) `PROPOSAL-PEER-COMPOSITIONS-AND-DELIVERY-CLASSES.md` thread, whose own guide deliverable is separate. This guide stays in its lane: the delivery mechanics.
 
 ---
 
@@ -27,29 +27,29 @@ The scenario matrix (§3) is the *delivery* layer and assumes the sender can alr
 - **REGISTRY: name → peer (the DNS analog).** Resolve a recipient name to a `peer_id`. (Today — `EXTENSION-REGISTRY.md` v1.0.)
 - **The inbox-relay declaration: where to store when I'm offline (the MX analog).** A peer publishes a signed `system/peer/inbox-relay` naming the relay(s) that hold its mail. Self-certifying (signed by the peer's own key), served always-on by REGISTRY. (Today — `EXTENSION-RELAY.md` v1.0 §3.5; closed RELAY Q2.)
 - **RELAY Mode S: store-and-forward (the SMTP queue / mailbox analog).** Put an envelope at a namespace; the receiver polls it on reconnect. (Today — `EXTENSION-RELAY.md` v1.0 §3.2/§4.2/§6.2.1.)
-- **The three knobs on a request.** All optional, all independent; set none → today's behavior unchanged.
+- **The two knobs on a request.** Both optional, independent; set neither → today's behavior unchanged.
   - **wait or don't** — block until the receiver answers, or fire and move on.
   - **`deliver_to`** — return the result to me, or route it onward (the receiver proxies it with the capability I gave it). A sender's "send onward" *is* the next peer's "something arrived": the sender's outbox and the receiver's inbox are one store from two ends. (A field — V7 §3.2.) A peer that does not implement inbox delivery silently ignores this field and returns a normal EXECUTE_RESPONSE — that is V7 v7.46's behavior; the briefly-introduced no-silent-ignore rule (v7.47) was reverted with the durability retraction.
-  - **durable** *(exploratory, not in V7)* — store this reliably and let me find it again, by request id: `(author, request_id)` already uniquely identifies a request (V7:661) and the stored inbox delivery already carries `original_request_id` (EXTENSION-INBOX:84). The supporting machinery lives in the optional, exploratory `EXTENSION-DURABILITY.md`; it is not required by V7 or by any other extension.
+  - **There is no durability knob.** What a receiver keeps, and for how long, is its storage and its deployment's (§6). Its answer reports what its write did, never a storage medium (`SYSTEM-COMPOSITION` §2.7).
 
 ## 3. The scenario matrix (read this first)
 
 Every sender/receiver/knobs combination, concrete paths, and a verdict. Lifted from `EXPLORATION-DELIVERY-DURABILITY-SCENARIO-MATRIX.md` §3 — the file:line-grounded backing **independently verified by entity-core-go and entity-workbench-go**. The exploration is the proof; this is the readable copy.
 
-**Legend:** **OK** = works today · **EXPL** = behavior described by the exploratory, optional `EXTENSION-DURABILITY.md`; not normative for V7 or for any peer that does not install that extension · **GUIDE** = a convention a deployment must arrange (not a spec gap).
+**Legend:** **OK** = works today · **GUIDE** = a convention a deployment must arrange (not a spec gap).
 
 | # | Sender | Receiver | Knobs | What happens | Verdict |
 |---|--------|----------|-------|--------------|---------|
-| 1 | core-only | core-only | sync, no `deliver_to`, not durable | A→B, B does the op, returns the result on the response. | **OK** — today, unchanged |
-| 2 | core-only | inbox | sync, `deliver_to`, not durable | B does the op; forwards the result as an EXECUTE to the `deliver_to` URI; B's sync return to A is the **202 accepted** receipt, not the result. | **OK** — existing 202-ack (EXTENSION-INBOX:389) |
+| 1 | core-only | core-only | sync, no `deliver_to` | A→B, B does the op, returns the result on the response. | **OK** — today, unchanged |
+| 2 | core-only | inbox | sync, `deliver_to` | B does the op; forwards the result as an EXECUTE to the `deliver_to` URI; B's sync return to A is the **202 accepted** receipt, not the result. | **OK** — existing 202-ack (EXTENSION-INBOX:389) |
 | 3a | core-only | inbox | sync, `deliver_to` (default op) | The delivered result is an EXECUTE with `operation: "receive"` at `system/inbox` — the inbox extension's conformance handler (EXTENSION-INBOX:53, :306, :420, :426). A core-only target has no such handler → the result is lost. **A core-only peer cannot accept the default delivered result.** | **GUIDE/precondition** — target needs the inbox extension |
 | 3b | core-only | core-only + matching domain handler | sync, `deliver_to` with `system/delivery-spec.operation` overridden | The override (optional, V7 §3.11; defaults to `receive`, EXTENSION-INBOX:441) names a domain op the target *does* implement → a plain EXECUTE to that handler; no inbox needed. Works **only if that handler exists**; else silently lost. | **GUIDE** — state the precondition |
 | 3c | core-only (embedded) | inbox + continuation on a **capable** peer | `deliver_to` → an inbox on a capable peer, continuation installed there | The canonical embedded-participation pattern — see §5. | **GUIDE pattern** (grounded; not a spec gap) |
-| 4 | core-only | inbox | sync, durable, no `deliver_to` | B preserves A's request at `/peer-B/system/inbox/{rid_A}` (B-namespace, B-signed). B's response says **what durability was actually applied vs. asked, and why if less**. A's later handle = that path in the universal namespace. | **EXPL** for the response; storage + handle **OK** |
-| 5 | core-only | inbox + durable peer C | async, durable, `deliver_to` set | The durable A→B→C path — see §4-walkthrough. | **OK** addressing/sync; **EXPL** verdict |
-| 6 | core-only / embedded | full | any | Embedded peer emits durable/`deliver_to` (understands the semantics, offloads realization) but as a *receiver* only does plain sync request/response. **Not-required durability:** it now *says* "no durable store; handled normally" (`200`, `applied: none, reason: no_durable_store`) instead of silently ignoring the ask. **Required durability:** an embedded receiver with no durable store cannot meet it → **`412` refused** (operation not performed), not a `200` — same refuse-at-acceptance rule as any other receiver. | **OK** + **EXPL** (response says so, both the not-required and required paths) |
-| 7 | full | inbox + continuation | async, durable, `deliver_to` = inbox path with a continuation | Stored at the inbox path (write-ahead); a continuation exists there → inbox hands off to continuation `advance` (EXTENSION-INBOX:148). Inbox owns "stored"; continuation owns "interpret." | **OK** — two existing extensions compose |
-| 8 | full | inbox | durable; A wants to track/replay | A subscribes to `/peer-B/system/inbox/{prefix}` — subscription keeps the cache current (V7:179). Inbox = store; subscription = freshness; replay = re-read retained entries. | **OK** — three extensions compose |
+| 4 | — | — | — | Retired with the durable knob. A receiver's answer reports what its write did; what it keeps is its storage (§6). | — |
+| 5 | core-only | inbox + retaining peer C | async, `deliver_to` set | The A→B→C path — see §4-walkthrough. | **OK** |
+| 6 | core-only / embedded | full | any | Embedded peer emits `deliver_to` (understands the semantics, offloads realization) but as a *receiver* only does plain sync request/response. | **OK** |
+| 7 | full | inbox + continuation | async, `deliver_to` = inbox path with a continuation | Stored at the inbox path (write-ahead); a continuation exists there → inbox hands off to continuation `advance` (EXTENSION-INBOX:148). Inbox owns "stored"; continuation owns "interpret." | **OK** — two existing extensions compose |
+| 8 | full | inbox | A wants to track/replay | A subscribes to `/peer-B/system/inbox/{prefix}` — subscription keeps the cache current (V7:179). Inbox = store; subscription = freshness; replay = re-read retained entries. | **OK** — three extensions compose |
 
 **Wait vs. don't-wait, when `deliver_to` is set.** Both return a 202-class receipt, not the operation result. Waiting blocks the caller until the receiver returns the 202 — i.e. until the receiver has *accepted responsibility for the forward*. Not-waiting means the caller does not even learn that much. That confirmation-of-acceptance is the meaningful difference; it is **not** confirmation the final target received it — no synchronous channel through an intermediary can give that. (EXTENSION-INBOX:324, :389.)
 
@@ -170,15 +170,15 @@ Alice knows only the name `bob.example`; Bob is offline.
 closed RELAY Q2). **What has no mechanism is the unhappy path** — nobody is told when the envelope
 left at step 4 expires unread.
 
-## 4. Worked example — the durable A→B→C path (Scenario 5)
+## 4. Worked example — the A→B→C path (Scenario 5)
 
-1. **A → B**, durable, `deliver_to` set, don't-wait.
+1. **A → B**, `deliver_to` set, don't-wait.
 2. **B preserves** A's request at `/peer-B/system/inbox/{rid_A}` — B's namespace, B-signed-authoritative. A's lookup handle is the *origin* id `(author=A, request_id=rid_A)`, stable regardless of who serves it.
 3. **C caches/syncs B's inbox namespace.** The entry appears on C, structurally identical, authority = B's signature (V7:185). Nothing moved into a "special composition" — this is the universal namespace operating exactly as specified.
 4. **Sync is freshness; the deployment provides retention.** V7:179 keeps C's copy *current* — it does not decide C *keeps* it. "C is the durable host" is a deployment role; retention is C's storage choice, not a property sync grants.
-5. **The response.** If the exploratory `EXTENSION-DURABILITY` is installed on B, B reports durability via status + the `durability` field per that extension's §5 (strengths B self-determines at acceptance → `200` with `applied` = that level and `handle` = the path where the entry can be read; replication-class → `202` accepted, `committed` = the replication target, `handle` = where to observe it propagate; the response never claims a durability it does not yet have). If `EXTENSION-DURABILITY` is not installed, B's response is V7 v7.46's normal EXECUTE_RESPONSE — no `durability` field — and the durability marker, if sent, is silently ignored. (Exploratory — `EXTENSION-DURABILITY.md`; PROPOSAL-DELIVERY-AND-DURABILITY.md Status: RETRACTED.)
+5. **The response.** B's answer reports what B's write did (`SYSTEM-COMPOSITION` §2.7): the entry landed, or where its chain stopped. It never claims a storage medium or a number of copies. Whether C keeps the entry is C's storage and the deployment's (step 4).
 
-## 5. Worked example — an embedded peer in a durable async flow (Scenario 3c)
+## 5. Worked example — an embedded peer in an async flow (Scenario 3c)
 
 The canonical pattern for a peer too small to run the inbox extension to still take part.
 
@@ -187,28 +187,24 @@ The canonical pattern for a peer too small to run the inbox extension to still t
 3. The result lands in the capable peer's inbox; the inbox hands off to the continuation's `advance` (EXTENSION-INBOX:31, :148).
 4. The continuation is independent of how the result arrived (EXTENSION-CONTINUATION:38) and is a general dispatch (:68-78). Its step dispatches a **plain EXECUTE back to the embedded peer's own op**, authorized by a `dispatch_capability` rooted at the embedded peer's conferred authority (cross-peer provenance spec-closed; EXTENSION-CONTINUATION §4.2/§4.3).
 5. The embedded peer receives an ordinary request for an op it implements — **pure core protocol, no inbox extension on it**.
-6. **Composes with durability:** the durable record persists in the capable peer's inbox (addressable by request id). The re-dispatch is the active push. If the embedded peer is unreachable the push fails into the continuation error model (`on_error` is best-effort compensation and can itself fail with no observable surface — EXTENSION-CONTINUATION §3.4 lost-error marker, :546; the `on_error` field is :96/:98) **but the record persists** and can be pulled later. The Kafka shape — store it, keep it, deliver/read it back by id.
+6. **Composes with retention:** the record persists in the capable peer's inbox, for as long as that peer keeps it, (addressable by request id). The re-dispatch is the active push. If the embedded peer is unreachable the push fails into the continuation error model (`on_error` is best-effort compensation and can itself fail with no observable surface — EXTENSION-CONTINUATION §3.4 lost-error marker, :546; the `on_error` field is :96/:98) **but the record persists** and can be pulled later. The Kafka shape — store it, keep it, deliver/read it back by id.
 
 **Preconditions (state them, do not paper over):** the embedded peer implements the callback op (a plain handler, *not* the inbox extension) and confers the dispatch capability. With none of: the inbox handler, a `delivery-spec.operation` override to an implemented domain handler, or this composition — a delivered result is **silently lost**, the failure class this whole line of work exists to kill.
 
-## 6. Deployment roles for durable messaging
+## 6. Deployment roles for retained messaging
 
-Which peer plays which role so the pattern realizes a durability tier:
+Which peer plays which role, so the pattern keeps what the deployment needs kept:
 
 - **Originator** — holds the origin `(author, request_id)`; the stable lookup handle forever.
-- **Preserver** — the receiver that writes the durable entry into its own namespace, signed-authoritative.
+- **Preserver** — the receiver that writes the entry into its own namespace, signed-authoritative.
 - **Durable host / replica** — a peer that caches/syncs the preserver's inbox namespace and is *assigned by the deployment to retain it*. Sync = freshness; retention is this host's storage choice.
 - **Resolver** — whichever peer serves the freshest copy is a routing/partial-projection concern; the address and content hash are stable across hosts.
 
-These are deployment configuration. The same messaging pattern under different role assignments yields best-effort, retained-on-one-peer, or replicated durability — which is exactly why the durability strength list stays illustrative and is **not** frozen into an enum (PROPOSAL-DELIVERY-AND-DURABILITY.md Decision 2). (How these roles are assigned and wired is a *peer-compositions/topology* question — that broader concern lives in the peer-compositions thread, not here.)
+These are deployment configuration. The same messaging pattern under different role assignments yields best-effort, retained-on-one-peer, or replicated retention. None of them is a protocol level, and no peer's answer names one. (How these roles are assigned and wired is a *peer-compositions/topology* question — that broader concern lives in the peer-compositions thread, not here.)
 
-## 7. The durability contract — see EXTENSION-DURABILITY (exploratory, optional)
+## 7. Durability is not a protocol property
 
-The durability surface previously described in this section was retracted from the spec. The architecture team concluded the thread had broached too far into user-space semantics — it pattern-matched on log-system conventions (durability levels, status branching, advertisement) without an actual deployment driver. The lifted material is preserved as a standalone exploratory extension at `EXTENSION-DURABILITY.md`. It is **not normative for V7 or for any other extension**; no deployment is required to install it; EXTENSION-INBOX does not depend on it.
-
-If a peer installs `EXTENSION-DURABILITY`, that extension's §5 defines the response shape (status code + `durability` field, with `applied` = physically-in-place-now and `committed` = the async target on 202), §6 defines the lookup handle, and §8 defines the conformance obligations. If a peer does not install it, durability markers on requests are silently ignored — V7 v7.46's default behavior.
-
-The open question on whether anything narrower (e.g. a one-line V7 rule requiring an explicit refusal status when a peer cannot honor a request-side marker) belongs in the core protocol is left for a future session. See `proposals/PROPOSAL-DELIVERY-AND-DURABILITY.md` (Status: RETRACTED) for the design history and the cross-impl validation record.
+An earlier durability contract (levels, a `durability` response field, status branching on them) was retracted. It pattern-matched on log-system conventions with no deployment driver (`GUIDE-EXTENSION-BUILDER` §7), and every level it named is a rung of storage that only the peer's own author can check. **What the protocol says instead is order:** a write's answer reports what its chain did (`SYSTEM-COMPOSITION` §2.7), and anything a peer says about its own storage is a claim. Keeping data across failures is replication, which a deployment arranges with the roles in §6.
 
 ## 8. Pitfalls
 
@@ -220,13 +216,11 @@ The open question on whether anything narrower (e.g. a one-line V7 rule requirin
   never failure and never success.** If your application must distinguish them, arm your own
   deadline and treat the result as advisory. See §3A's DSN note for what is and is not covered.
 - **Sync is freshness, not durability.** "C synced it" ≠ "C will keep it." Retention is a deployment role (§6).
-- **If you do install `EXTENSION-DURABILITY`, don't freeze the strength list.** "accepted / stored-and-retried / replicated" is illustrative; a fixed durability enum repeats the mistake that started — and ended — that thread.
 - **A continuation with no `on_error` whose forward target persistently returns non-2xx is observable, not invisible.** Forward continuations are fire-and-forget by design — handler-level non-2xx responses are classified as completed forward dispatches and decrement `remaining_executions` rather than triggering retry or error routing. If you want compensation logic on failure, configure `on_error`. If you just want to *see* failures (the common case during dev/debug or during operator triage of a mis-scoped dispatch cap → repeated 403), implementations bind a `system/runtime/chain-error-lost` marker at `system/runtime/chain-errors/lost/{chain_id}/{step_index}` with `reason: "forward_dispatch_non2xx"` on every non-2xx occurrence (idempotent re-binding; SHOULD-bind per EXTENSION-CONTINUATION v1.13 §3.4). Same marker shape covers the A.1 case (`on_error` dispatch itself fails — `reason: "on_error_dispatch_failed"`). Aggregate from `system/runtime/chain-errors/lost/` for diagnostics; the marker is informational, never reactive.
 - **A chain step receives the prior result *double-wrapped* — decode twice.** When a continuation step (or a trampoline handler bridging two compute steps) is delivered the previous step's result, its `params` is a `system/inbox/delivery` entity carrying `.status` and `.result` (EXTENSION-INBOX §receive — `extracted_result = message_entity.data.result`). And `.result` is the **full entity envelope** of the prior result (`{type, data, content_hash}`), *not* the bare value — so reaching the value is two decodes: `params → .result` (an entity) `→ .data` (or the value field). This is easy to get wrong (workbench-go surfaced it building a multi-step `compute → trampoline → compute` chain — `compute_chain_multistep_test.go`); the shape isn't obvious from reading `EXTENSION-CONTINUATION` alone. SDKs SHOULD provide an `UnwrapChainStepDelivery(params) → (status, innerValue)` helper that does both decodes (SDK-EXTENSION-OPERATIONS §8 E7.2); a hand-written trampoline must replicate the two-level peel.
 
 ## 9. Cross-references
 
-- `EXTENSION-DURABILITY.md` — the exploratory standalone extension carrying the lifted §10 material.
 - `GUIDE-PEER-COMPOSITIONS.md` — **the composition framework this guide is one pattern inside**: peers
   wired by capability grants and coupling, the named catalog, the two stall classes, and the liveness
   invariant the catalog rests on. *Transferred into this corpus 2026-09-13; it was cited here by name

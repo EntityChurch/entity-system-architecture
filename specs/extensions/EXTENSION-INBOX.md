@@ -1,6 +1,6 @@
 # Inbox Extension — Normative Specification
 
-**Version**: 5.13
+**Version**: 5.14
 
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+)
@@ -18,7 +18,7 @@ because it is the answer to *"where does an async result go":*
   payloads to an inbox URI (§2.2; that type is canonical in subscription, not here).
 - `EXTENSION-CONTENT` — large payload delivery by content reference rather than inline params.
 - `EXTENSION-COMPUTE` · `EXTENSION-NETWORK` · `EXTENSION-RELAY` · `EXTENSION-SIGNALING` ·
-  `EXTENSION-ENCRYPTION` · `EXTENSION-ROLE` · `EXTENSION-DURABILITY` — each routes async results or
+  `EXTENSION-ENCRYPTION` · `EXTENSION-ROLE` — each routes async results or
   events to an inbox path.
 
 **Owned namespaces:**
@@ -138,8 +138,7 @@ Step 7 is the key integration point. The inbox handler uses write-ahead processi
 >   `system/encrypted` failed** (`recipient_key` *is* `content_hash(pubkey)`, so its rename would have broken
 >   every published key), and it is what makes the two rulings consistent rather than contradictory — the
 >   encryption revert is not precedent for reverting this one.
-> - **Condition 1 — durable by design, factually empty.** §7 / §2 above make the inbox a **persistent mailbox**
->   and `EXTENSION-DURABILITY.md` §108 reads *stored* deliveries. Under §8.4.4's clarification, that is a
+> - **Condition 1 — durable by design, factually empty.** §7 / §2 above make the inbox a **persistent mailbox**. Under §8.4.4's clarification, that is a
 >   question of fact about data that exists, and in a no-installed-base ecosystem the answer is no. What it
 >   does change is *how the rename lands*:
 >
@@ -613,6 +612,6 @@ Per §9 #7:
 
 Chain-error markers bound on inbox dispatch failures per §3.6 are themselves **local-namespace** per EXTENSION-CONTINUATION.md §6.5 (the canonical home for chain-error marker locality).
 
-## 10. Durability Contract — extracted
+## 10. Durability Contract — removed
 
-Durability was extracted from this spec into a separate optional extension. See `EXTENSION-DURABILITY.md` (exploratory, optional). The previously-published §10.1–§10.8 content is preserved verbatim in that file. See the v5.9 changelog entry for rationale.
+Removed. This extension specifies no durability contract. What a delivery's answer reports is what the receiving peer's write did (`SYSTEM-COMPOSITION` §2.7); what a peer keeps, and for how long, is its storage and its deployment's.

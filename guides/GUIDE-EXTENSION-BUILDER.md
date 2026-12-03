@@ -19,7 +19,7 @@ Two roles for extensions today:
 
 A third category exists as a placeholder for *withdrawn* designs:
 
-- **Exploratory.** Reference designs preserved with a strong "not actively developed" status header. `EXTENSION-DURABILITY` is the first instance. Exploratory extensions are not normative for anything; no deployment is required to install them; they are kept on disk because the analysis behind them may be useful if a concrete driver emerges.
+- **Exploratory.** Reference designs preserved with a strong "not actively developed" status header. Exploratory extensions are not normative for anything; no deployment is required to install them; they are kept on disk because the analysis behind them may be useful if a concrete driver emerges.
 
 ---
 
@@ -116,7 +116,7 @@ The right disposition for anti-fragmentation work: **a first pass is good even i
 
 **Pass.** No — the property requires a new mechanism, not a new composition of existing ones. *Example:* `REVISION`'s three-way merge is not constructible from `CONTENT` + `SUBSCRIPTION` + handler code; it requires the version-trie machinery.
 
-**Fail.** Yes — the property is already reachable in pieces. *Example (the canonical fail):* `EXTENSION-DURABILITY` tried to specify "store reliably and find again by id." Atomic preservation: `TRANSACTION` (multi-binding atomic write with CAS + rollback). Replicated preservation: `REVISION` + sync. Async preservation: `INBOX` + `CONTINUATION` (the request stays in the tree, retrievable by `(author, request_id)`). The space was already covered three ways before durability tried to specify a coordinating contract on top.
+**Fail.** Yes — the property is already reachable in pieces. *Example (the canonical fail):* the retracted durability extension tried to specify "store reliably and find again by id." Atomic preservation: `TRANSACTION` (multi-binding atomic write with CAS + rollback). Replicated preservation: `REVISION` + sync. Async preservation: `INBOX` + `CONTINUATION` (the request stays in the tree, retrievable by `(author, request_id)`). The space was already covered three ways before durability tried to specify a coordinating contract on top.
 
 **Implication.** When a proposal fails this test, the right deliverable is usually a *guide* — describing how to compose existing extensions to get the property — not a new extension. The guide carries the *learning* without the *apparatus*.
 
@@ -145,7 +145,7 @@ This is **not** a new bureaucratic step. It is naming an existing implicit step 
 If the cold reviewer cannot answer §3.1 ("name the specific deployment") with evidence, the proposal does not land normative. Three legitimate outcomes:
 
 1. **Land as a standard extension** with the deployment driver named explicitly in the Status header.
-2. **Land as exploratory** if the work is real but no deployment driver exists yet. `EXTENSION-DURABILITY` is the model.
+2. **Land as exploratory** if the work is real but no deployment driver exists yet.
 3. **Retract at the proposal stage** before any spec text touches V7 or any standard extension. Lowest cost; preserve the analysis in the proposal file as design record.
 
 The choice depends on the apparatus / property ratio (3.3) and whether the proposal touches V7 (high bar) vs. only the proposing extension (lower bar).
@@ -160,7 +160,7 @@ Extension and proposal headers carry status. Use the vocabulary deliberately. Fi
 - **Core / derived.** Addresses a concrete problem the system inherently has — irreducible given the distributed-content-addressed-peer model. Defensible by deployment driver or by the inevitability test. *Examples:* `REVISION`, `CONTINUATION`, `IDENTITY`, `INBOX`, `SUBSCRIPTION`, `NETWORK`, `CONTENT`, `ROLE`, `GROUP`, `COMPUTE`, `QUERY`, `HISTORY`, `TYPE`. (HISTORY and TYPE are *deferred-but-irreducible*: the proper form is real even when the prototype enforces it manually.)
 - **Extra / parity.** Borderline — could be built in userspace entirely, but the tie-ins (request/response surface, capability-bearer, dispatch) make it look like it should be a system extension. These reach parity with legacy / familiar shapes — Kafka-like durability, RDBMS-like isolation levels, MQ-like credit-flow. May be useful; not irreducible. Authors should explicitly justify why this is a system extension rather than a guide describing composition of existing extensions (§3.7).
 - **Operational.** Held in reserve. Some extensions will be discovered to belong as operations-driven additions only when production deployments surface their need. Reserved as a vocabulary slot so the team can mark cleanly when it emerges.
-- **Exploratory.** Preserved as reference design after a retraction or before a driver is identified. Not actively developed. No deployment is required to install. *Example:* `EXTENSION-DURABILITY` (the first).
+- **Exploratory.** Preserved as reference design after a retraction or before a driver is identified. Not actively developed. No deployment is required to install.
 
 The boundary between *core* and *extra* is the **inevitability test**: does the underlying problem exist whether or not we want it? Cross-peer merge: yes (CRDTs are forced). Path-level audit history: yes (records the system has anyway). Durability-property guarantee: no — the property is already reachable through composition (§3.7).
 
@@ -199,7 +199,7 @@ Two of the moves the proposal made *did* succeed:
 - The `handle`-in-response model (Amendment 1) was a real spec improvement — it collapsed three earlier ambiguities. **Sound work that simply belonged in a different file.**
 - The pinning of reason codes (`no_durable_store`, `durability_required_unmet`, `unknown_level`, `duplicate_request_id`) was rigorous cross-impl discipline. **Same.**
 
-Both moves now travel with the lifted material in `EXTENSION-DURABILITY.md`. Sound analysis, wrong location.
+Both were retired with the extension. Sound analysis, wrong location, and the location was the failure.
 
 ---
 
@@ -264,7 +264,6 @@ This question is the gate. Everything else in this guide is technique for answer
 ## 11. Cross-references
 
 - `EXPLORATION-SCOPE-OVERREACH-RETROSPECTIVE.md` — the retrospective and triage this guide rests on.
-- `EXTENSION-DURABILITY.md` — the canonical anti-example, preserved as reference design.
 - `proposals/PROPOSAL-DELIVERY-AND-DURABILITY.md` — the retracted proposal, kept as design record.
 - `proposals/PROPOSAL-INDEPENDENT-ITEMS-CATCHUP.md` — board carries the scope-overreach watchlist row.
 
