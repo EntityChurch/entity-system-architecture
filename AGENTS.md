@@ -400,7 +400,7 @@ conventions, `bridge-extensions/`) and `guides/` (user-facing `GUIDE-*` only). E
 
 **Workspace** — `docs/research/` (`explorations/` + `reviews/`) · `docs/proposals/` (the ratifiable unit) ·
 `docs/status/` (dated status, handoffs, `TRACKER-*`) · **`docs/outbox/` (packets SENT)** · `docs/archive/` ·
-**`docs/agents/` (tier-3 lookups: gate histories and the long-form rules moved out of this file)**. See
+**`docs/agents/` (tier-3: gate histories, long-form rules, `CHECKLIST-FINDINGS-TO-FOLD`)**. See
 `docs/research/README.md` for the lifecycle.
 
 ## Boundaries — do NOT modify

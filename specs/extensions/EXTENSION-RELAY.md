@@ -1,6 +1,6 @@
 # EXTENSION-RELAY
 
-**Version**: 1.7
+**Version**: 1.8
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.27+) — the only prerequisite; a relay peer is just a peer running `system/relay`, and the origin's capability chain passes through unchanged (§1).
 **Related**: EXTENSION-ROUTE.md (consulted for a next hop only when a `forward-request` carries no source route — one of three sources, §3.1.1); EXTENSION-INBOX.md, EXTENSION-CONTINUATION.md, EXTENSION-NETWORK.md, EXTENSION-REGISTRY.md, EXTENSION-DISCOVERY.md (composition surfaces named in §1); EXTENSION-ENCRYPTION.md (peer-mode payloads carried opaquely)
@@ -189,7 +189,13 @@ A relay is at the **terminal hop** when `next == destination` (the destination i
 next hop / directly reachable from this relay). Otherwise it is at an **intermediate hop**.
 
 - **Intermediate hop.** The relay forwards a `forward-request` to `next` (with `ttl_hops`
-  decremented) as a `system/relay:forward` EXECUTE. The next relay is another RELAY peer.
+  decremented) as a `system/relay:forward` EXECUTE, under the capability the next relay granted it (§5.2
+  `relay-forward`) — what that relay's policy delivered when this relay connected to it
+  (`ENTITY-CORE-PROTOCOL.md` §4.4), or has issued it since. The next relay is another RELAY peer. One that
+  grants this relay nothing refuses the hop `capability_denied`/403 (§5.4). **A refused hop is not an unreachable
+  one:** §6.2.1's fallback store is for a destination with no live session and does not fire on a refusal.
+  Whether the relay then returns the refusal or tries another next hop is routing, which this extension leaves to
+  the deployment (§5.4).
   When the inbound request carried a **source route**, the forwarded request MUST set
   `route' = route[1:]` (pop the head) and `next_hop' = route'[0]` (or null if `route'` is
   empty); `destination` and `envelope_inner` are unchanged. (Intermediate forwards MUST
@@ -763,6 +769,8 @@ Circuit relay for NAT traversal is structurally distinct (bidirectional virtual 
 ---
 
 ## Document History
+
+**v1.8:** §3.1.1 — the intermediate hop names the capability it forwards under, the next relay's `relay-forward` grant, delivered by that relay's policy when this relay connects (`ENTITY-CORE-PROTOCOL.md` §4.4) or issued since; and states that a refused hop is not an unreachable one, so §6.2.1's fallback does not fire on it. Both were already decided by §5.4 and §6.2.1; the terminal hop already named its capability, and the intermediate hop did not.
 
 **v1.7:** the core verifies a request carried by another peer on its own (`ENTITY-CORE-PROTOCOL.md` §4.2a, 0.8.3.27), so §3.1.1 no longer states that a session refuses one; the terminal hop is unchanged. §3.1 — the originator's deadline is also the carried EXECUTE's own `expires_at`, which the core requires of every request that leaves its author's session. The core floor is `0.8.3.27`; §6.1, §6.2 and §14 cite the current INBOX and CONTINUATION.
 

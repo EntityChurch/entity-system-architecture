@@ -366,9 +366,40 @@ a request.
 Part II folds when two implementations have built R-1, R-2, I-1, I-2 and N-1 and X-1 to X-6 pass between them. N-2,
 N-3, E-1 and §11 fold separately when their open questions are answered. **Until then the landed text is Part I's.**
 
+## §14 Amendment 1 (DRAFT 1, 2026-10-17, not folded) — the post-merge review
+
+**Origin:** the post-merge review of the `0.8.3.27` fold (F141), re-read against the landed text; reviewed with the
+core amendment `PROPOSAL-POST-0.8.3.28-THE-FOLD-IS-CORRECTED-WHERE-IT-CONTRADICTS-ITSELF` before anything folds. Every
+F141 site is in landed Part I text. **Nothing here is ruled.** Core `once` (§4.2b) stays as folded, and Part II's
+reliance on it is unchanged.
+
+### §14.1 One `once` sentence that is false as landed
+
+ENCRYPTION §13.3 says a sealed request *"runs at most once only where its author asked with `once`"*. On the INBOX path
+§3.2a's admission makes it at most once whether or not it carries `once`. Proposed: *"A sealed request is a carried
+request: its `audience` and the `expires_at` its author signed bound it (`ENTITY-CORE-PROTOCOL.md` §4.2a), and it runs
+at most once where its author asked with `once` (§4.2b) or where an inbox admits it (`EXTENSION-INBOX.md` §3.2a)."*
+
+### §14.2 F141 — the landed extension text
+
+| id | site | class | amendment |
+|---|---|---|---|
+| a | NETWORK §6.5.1 | wording | *"(`ENTITY-CORE-PROTOCOL.md` §4.3)"* → *"(§4.0, §4.0a)"* |
+| **b** | NETWORK §6.5.2d `webrtc` | **defect** | the profile carries *"bare ECF envelopes"* with no §1.6 framing, so it runs no binding, has no C-0, and no session proof is possible. Core §4.0 already names the road: a reliable ordered WebRTC data channel **is a byte stream a binding runs over**, message boundaries carry no meaning, the receiver reassembles by its binding's lengths (as ECS §6 does for WebSocket); the DTLS beneath is the transport's and authenticates nothing for §4.6. Amendment: the *"Once open, it is ordinary"* bullet says so; §6.5.1's *"`webrtc` carries no address and no `channel`"* → *"carries no address; its `channel` names the binding run over the data channel, absent meaning `ecs`"*. **A wire change for any implementation of the bare form.** |
+| c | NETWORK §6.5.2c live `http` | defect, kept deliberately by Part I | its `endpoint` is published with no `channel` (core §4.0a). A status sentence: *"This profile runs no channel binding and is not a session address; its `endpoint` MUST NOT be dialed as one."* **And Part II N-1 (*"a POST is not a channel and runs no session"*) meets core §4.0 *Scope* (*"A connection carries EXECUTEs"*)** — N-1 needs either a core sentence that a lone carried request is not a connection, or a different framing. Open before N-1 folds. |
+| **d** | INBOX §3.2a steps 1–2 | open choice | runs signature before `audience`, and answers a lapsed deadline `403 capability_expired`; core §5.2 runs the address gate first and answers `request_expired`. Step 5 claims *"every step of … §5.2's order"* and steps 1–3 pre-empt it. Proposed: step 1 = structure (`400`: no `deliver_to`; the entity's `audience`/`expires_at` differing from the carried EXECUTE's; `audience` ≠ local peer; past `carried_horizon_ms`); step 2 = the entity's signature by the EXECUTE's `author` (`401`); the EXECUTE itself judged in core order, which yields `request_expired`. §7.1 rows and the §9.1 line follow. |
+| **e** | INBOX §3.2a steps 3–5 | **defect** | the admission record is written **before** step 5 verifies, so a request refused at step 5 stays recorded and its re-deposit answers `409` — *"admitted"* when it was not. Proposed: 3. verify the carried EXECUTE in core order through operation-existence and, if it carries `once`, §4.2b's step, a refusal writing no record; 4. check-and-insert, one atomic step (`409 duplicate_request_id` if recorded), kept until `expires_at + S`, in place before the handler; 5. run under its own `capability`. |
+| f | ENCRYPTION header | wording | *"The core's session secures every direct connection"* → *"A secure channel binding protects a direct connection, link by link (`ENTITY-CORE-PROTOCOL.md` §4.0, §4.0a); over `plain` nothing does;"* |
+| g | SDK-OPERATIONS header | wording | *"Depends: `ENTITY-CORE-PROTOCOL.md` (v7.40+)"* → *"(0.8.3.27+)"* |
+| §2.6 | INBOX §2.4, RELAY §3.1 | open choice | two signed deadlines, no relation stated. Proposed: the carried entity's `audience` and `expires_at` MUST equal the carried EXECUTE's own, else `400 invalid_request` (§3.2a step 1); RELAY §3.1 cites the EXECUTE's. |
+
+**Not in this amendment:** `EXTENSION-DURABILITY` line 130 cites core §3.2 for *"`(author, request_id)` uniquely
+identifies a request"*, a sentence the `0.8.3.27` fold deleted — found during this read, independent of `once`; logged
+for DURABILITY's next revision.
+
 ## Cell disclosure
 
-**Read from:** `entity-core-keystone` `8378fafe` `2026-10-16`, `tools/scope-cell-table.py` (L1 `check_permission`, L2
+**Read from:** the conformance anchor's scope-cell table, 2026-10-16 (L1 `check_permission`, L2
 `check_path_permission`, L3/L4 `scope_subset`, across the four dimensions).
 
 **No cell:** no edit in Part I or Part II changes a grant dimension or a scope-matching function. Part I corrects
@@ -376,6 +407,8 @@ statements of the core and adds an optional address field; Part II moves where a
 core verifies it with the matching functions it already has.
 
 ## Amendment log
+
+- **Amendment 1, DRAFT 1, 2026-10-17 (not folded).** §14: the post-merge review's F141 re-read against landed Part I. Core `once` stays as folded; DRAFT 0's holding of the Part II items that rely on it is withdrawn.
 
 - **DRAFT 0, 2026-10-16.** Written from the exploration's §5 and the carried-request proposal's Q-4 and Q-8. Part I
   folded with core `0.8.3.27`; Part II drafted.
