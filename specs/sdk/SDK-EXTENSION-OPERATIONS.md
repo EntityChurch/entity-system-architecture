@@ -1,6 +1,6 @@
 # SDK Extension Operations — Draft
 
-**Version**: 0.15
+**Version**: 0.16
 **Status**: Active
 **Depends**: SDK-OPERATIONS.md (v1.7+), ENTITY-CORE-PROTOCOL.md (v7.40+), SYSTEM-COMPOSITION.md (v1.5+), EXTENSION-COMPUTE.md (v3.18+); SDK-IDENTITY-INFRASTRUCTURE.md (v0.1+) for the identity stack
 
@@ -169,6 +169,8 @@ pipeline = peer.continuation.chain()
     .build()
 ```
 
+On a created event the notification carries no `previous_hash`. The recipe MUST still send `expected_hash` present, null or `ZERO_HASH`, so that the first write is CAS-create (`EXTENSION-SUBSCRIPTION.md` §2.2, *Bootstrap*); a binding that drops the key when its source is missing makes an unconditional put and does not satisfy it.
+
 The chain stays declarative end-to-end — no opaque handler step is needed because `deref_included` resolves the bundled entity from the envelope's `included`, and `result_merge` flattens the dynamic notification fields into the static `tree:put` params.
 
 **Status:** The pipeline builder API above is aspirational (L3/L4). The raw operations (advance, resume, abandon) are L1 — they work through execute().
@@ -236,7 +238,7 @@ unsubscribe(subscription_id: string) → Status
 6. Notification dispatched to Peer A via connection (remote EXECUTE)
 7. Peer A's inbox receives notification + the bundled entity
 8. Continuation chain applies: deref_included → tree:put with CAS (expected_hash = notification.previous_hash,
-                               or zero-hash for created events — see SDK-OPERATIONS §3.2 put_cas)
+                               or a present null / ZERO_HASH for created events — see SDK-OPERATIONS §3.2 put_cas)
 ```
 
 This is the convergent-mirror recipe (normative: `EXTENSION-SUBSCRIPTION.md` §2.2 for the CAS pins, §6.3 for the properties a deployment MUST exhibit). With `include_payload`, the subscriber needs no follow-up cross-peer GET — the entity is delivered alongside the notification, and the local `put_cas` with the threaded `previous_hash` (or zero-hash for bootstrap) prevents stale-lap amplification. Without `include_payload`, the flow is unchanged: hashes-only notification, subscriber pulls via `tree:get` on demand.
@@ -372,7 +374,7 @@ fetch_diff(prefix: string, base: hash) → DiffEnvelope
 
     subscribe head → fetch-diff(prefix, base=$notification.previous_hash) → tree:merge
 
-  Pass base = zero-hash for a full-closure bootstrap.
+  Pass base = ZERO_HASH (ENTITY-CORE-PROTOCOL §1.2) for a full-closure bootstrap.
 
   DiffEnvelope := system/envelope        ; The changed-closure bundle.
 
@@ -1338,6 +1340,7 @@ This applies to: continuation `install`, subscription `subscribe`, role `assign`
 
 ## 17. Document History
 
+- **v0.16:** §2's mirror chain, §3's walkthrough and §4's `fetch-diff` base follow `EXTENSION-SUBSCRIPTION.md` 3.23 (§2.2, *Bootstrap*): `expected_hash` is present on a created event, null or `ZERO_HASH` (`ENTITY-CORE-PROTOCOL.md` 0.8.3.42, §1.2, §3.9).
 - **v0.15:** `EXTENSION-ONCE`'s `execute` is listed in §14.1. Informative; no normative token moved.
 - **v0.14:** the retired exploratory durability extension is no longer listed among extensions with no handler. Informative; no normative token moved.
 - **v0.13:** §11 byte extraction restated from `EXTENSION-CONTENT` §3.4. The consumer form of `Reassemble` takes the entities a capability-checked `system/content:get` returned; a store-handle form is confined to handler context and the L0 peer-owner surface. The earlier text published a store-handle `Reassemble` as a public consumer call, which §3.4 forbids — it reads every blob the store holds, whatever the caller's capability covers. Implementation names and library paths removed from §11. §14.1's registry row gains `renew-request` and `revoke-request` (`EXTENSION-REGISTRY` §6a.9), which it had omitted. §15 no longer copies each extension's version and status: the copy went stale with every header bump and nothing checked it.

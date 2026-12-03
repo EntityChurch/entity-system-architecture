@@ -1,8 +1,8 @@
 # System Tree Extension
 
-**Version**: 4.15
+**Version**: 4.16
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.42+)
 **Encoding**: ENTITY-CBOR-ENCODING.md (ECF)
 
 **The dependency contract** (per `GUIDE-EXTENSION-DEVELOPMENT.md` §3.3 — *"an implementer scanning
@@ -1760,9 +1760,10 @@ Merge requires `put` authorization on every path it writes. The handler **MUST**
 |-----------|-----------|--------|-------------|
 | `put` | `invalid_request` | 400 | **The submitted `entity` is not a `core/entity`** — the structural step of `ENTITY-CORE-PROTOCOL` §6.3's two-step admission. It is not an entity when it is not a map, or `type` is absent / empty / not a text string, or `data` is absent, or `content_hash` is absent or its length does not match its format code (§1.2). The generic structurally-invalid case — §3.3's 400 default, not a tree-specific code *(v4.4; predicate stated v4.5)* |
 | `put` | `hash_mismatch` | 400 | A structurally valid entity whose carried `content_hash` does not equal `content_hash({type, data})`. **Distinct from the 409 below**, and the same code `EXTENSION-CONTENT` Appendix A uses for this failure. **Reached only after the row above passes** — a submission that is both malformed and mis-hashed is the row above *(v4.4; ordering stated v4.5)* |
-| `put` | `hash_mismatch` | 409 | A CAS `expected_hash` precondition lost a race — another writer committed first. **A different failure from the 400 row**: 400 says *this entity is not what it claims to be* and is a defect in the submission; 409 says *someone else wrote first*, is nobody's defect, and is retryable *(v4.4 — tabulated; the behaviour is `ENTITY-CORE-PROTOCOL` §3.6 and `EXTENSION-SUBSCRIPTION` §2.2)* **Reached only after the path check:** a caller that may not write the path gets `403` whatever it sent (`ENTITY-CORE-PROTOCOL` §6.3). |
+| `put` | `hash_mismatch` | 409 | A CAS `expected_hash` precondition lost a race — another writer committed first. **A different failure from the 400 row**: 400 says *this entity is not what it claims to be* and is a defect in the submission; 409 says *someone else wrote first*, is nobody's defect, and is retryable *(v4.4 — tabulated; the behaviour is `ENTITY-CORE-PROTOCOL` §3.9 and `EXTENSION-SUBSCRIPTION` §2.2)* **Reached only after the path check:** a caller that may not write the path gets `403` whatever it sent (`ENTITY-CORE-PROTOCOL` §6.3). |
+| `put` | `invalid_params` | 400 | `expected_hash` is present and not a well-formed `system/hash`: it does not decode, or its length does not match a format code this peer runs (`ENTITY-CORE-PROTOCOL` §3.9). Judged at the `expected_hash` precondition, after the path check and admission (`ENTITY-CORE-PROTOCOL` §6.3). *(v4.16)* |
 | `put` | `not_found` | 404 | A removal (`entity` absent or null) of a path with no binding. Reached after the path check and the `expected_hash` precondition. `ENTITY-CORE-PROTOCOL` §6.3 is the authority. |
-| `put` | `unsupported_content_hash_format` | 400 | The submitted entity's `content_hash` is well-formed but names a format code this peer does not support. **Not the `invalid_request` row** — the value is a structurally valid hash and the peer simply cannot verify it. `ENTITY-CORE-PROTOCOL` **§4.7's `unsupported_content_hash_format` row** is the authority for this code; the row is restated here because `put` is one of its ingest surfaces *(v4.5)* |
+| `put` | `unsupported_content_hash_format` | 400 | The submitted entity's `content_hash`, or a present `expected_hash`, names a format code this peer does not run (`ENTITY-CORE-PROTOCOL` §1.2, §3.9). An `expected_hash` that is `ZERO_HASH` is recognized before this test and is never this row (§1.2). **Not the `invalid_request` row** — the value is a structurally valid hash and the peer simply cannot verify it. `ENTITY-CORE-PROTOCOL` **§4.7's `unsupported_content_hash_format` row** is the authority for this code; the row is restated here because `put` is one of its ingest surfaces *(v4.5)* |
 | `snapshot` | `invalid_prefix` | 400 | Non-empty prefix doesn't end with `/` |
 | `snapshot` | `tree_not_found` | 404 | Referenced tree_id doesn't exist |
 | `diff` | `snapshot_not_found` | 404 | Referenced snapshot hash not in content store |
@@ -1797,6 +1798,8 @@ The location index remains a flat path → hash map. The trie is a content-addre
 ---
 
 ## Document History
+
+**v4.16:** Appendix A's `put` rows follow `ENTITY-CORE-PROTOCOL.md` §3.9 and §4.11 (0.8.3.42): a present `expected_hash` that is not a well-formed `system/hash` is `400 invalid_params`; the `unsupported_content_hash_format` row covers a present `expected_hash` as well as the submitted entity, and `ZERO_HASH` (§1.2) is recognized before the format test; the 409 row cites §3.9, where the precondition lives, not §3.6. Core floor 0.8.3.42.
 
 **v4.15:** §3.3a — the publisher keeps its signature over a published root through `system/signature:keep`, at its own absolute invariant pointer, before the head pointer is bound, holding the root under a retention until then: the head binding is what makes a new root reachable. The transport-set note cites the same absolute carriage. §5.4 — informative: a merge is a write under the caller's capability and verifies no signature it writes at a pointer; a reader verifies what it reads, and two copies that both verify can make roots and `diff` differ without disagreeing about what was signed. Core floor 0.8.3.31. §2 and Appendix A — a removal of a path with no binding is `404 not_found` and changes nothing, and `409 hash_mismatch` is reached only after the path check (`ENTITY-CORE-PROTOCOL.md` §6.3, 0.8.3.31).
 

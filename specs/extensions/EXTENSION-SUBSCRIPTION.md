@@ -1,9 +1,9 @@
 # Subscription Extension — Normative Specification
 
-**Version**: 3.22
+**Version**: 3.23
 
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+), EXTENSION-INBOX.md (v5.0+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.42+), EXTENSION-INBOX.md (v5.0+)
 **Related**: EXTENSION-NETWORK.md (v1.0+) — subscription restoration after reconnection
 
 **The dependency contract** (per `GUIDE-EXTENSION-DEVELOPMENT.md` §3.3 — *"an implementer scanning
@@ -191,7 +191,7 @@ Notifications report what changed and where. By default they carry only `hash` /
 
 **Mirror recipe — CAS pins for convergence (normative).** A receiver mirroring a source path applies each transition to its local mirror path with a single continuation: extract the entity from `included`, then `tree:put` with `expected_hash = notification.previous_hash`. CAS makes a stale lap fail (409 `hash_mismatch`) instead of rolling state back — this is the amplification fix.
 
-- **Bootstrap (first write to a fresh mirror path):** a *created* event carries `previous_hash` absent/zero; the recipe threads it as the **zero hash** into `expected_hash`, which ENTITY-CORE-PROTOCOL.md §3.9 treats as **CAS-create** (succeed only if the path is unbound). The first write is a clean create, and a stale created-lap arriving after the path is bound fails CAS rather than overwriting.
+- **Bootstrap (first write to a fresh mirror path):** a *created* event carries no `previous_hash`. The recipe MUST build `put`'s params so that `expected_hash` is present on every event `[MUST]`: on a created event it is null (a `select` mapping `expected_hash` from `previous_hash` yields null for the missing source, EXTENSION-CONTINUATION.md §2.2) or `ZERO_HASH` (ENTITY-CORE-PROTOCOL.md §1.2), each of which ENTITY-CORE-PROTOCOL.md §3.9 reads as **CAS-create**: the first write succeeds only if the mirror path is unbound. The first write is a clean create, and a stale created-lap arriving after the path is bound fails CAS rather than overwriting. A recipe that passes the notification through, so that `expected_hash` is absent on a created event, makes an unconditional put and is not this recipe.
 - **Removed events:** `notification.hash` absent ⇒ a `tree:put` with the entity absent (remove), still under `expected_hash = previous_hash` (the prior bound hash). CAS applies to removes (ENTITY-CORE-PROTOCOL.md §3.9), so a stale removal does not regress a newer binding.
 
 ### 2.3 Subscribe Request
@@ -822,7 +822,7 @@ The delegation chain is included in the subscribe EXECUTE's envelope. The server
 
 ### 6.3 Convergent mirroring — required properties (v3.17)
 
-A **mirror** is a peer that reproduces another peer's subtree by subscribing to it and applying each reported transition locally. The mechanism is already normative and split across three specs — `include_payload` and the CAS pins (§2.2/§2.3 here), CAS-create on the zero hash (ENTITY-CORE-PROTOCOL.md §3.9), the `deref_included` transform_op that lets a plain continuation consume the bundled entity (EXTENSION-CONTINUATION.md §2.2), and request-side `included` preservation so the map reaches that continuation (ENTITY-CORE-PROTOCOL.md §3.3). **This section pins what that mechanism must produce**, because the mechanism being conformant per-message does not by itself establish that a ring of mirrors terminates.
+A **mirror** is a peer that reproduces another peer's subtree by subscribing to it and applying each reported transition locally. The mechanism is already normative and split across three specs — `include_payload` and the CAS pins (§2.2/§2.3 here), CAS-create on a present null or `ZERO_HASH` `expected_hash` (ENTITY-CORE-PROTOCOL.md §1.2, §3.9), the `deref_included` transform_op that lets a plain continuation consume the bundled entity (EXTENSION-CONTINUATION.md §2.2), and request-side `included` preservation so the map reaches that continuation (ENTITY-CORE-PROTOCOL.md §3.3). **This section pins what that mechanism must produce**, because the mechanism being conformant per-message does not by itself establish that a ring of mirrors terminates.
 
 **Why it is stated as an observable property, not only as a recipe.** The failure this prevents is *stale-lap amplification*: a slow lap carrying an old `previous_hash` arrives at a peer that has already advanced, an **unconditional** local `tree:put` rewrites that peer backwards, the rollback is itself a real tree change, and it propagates forward and collides with newer laps. Measured on a 4-peer ring, 20 external writes produced ~87 laps, bounded only by the cascade-depth backstop. Every individual write in that trace is conformant. The defect is only visible in the aggregate, across a peer boundary — so the aggregate is what gets pinned.
 

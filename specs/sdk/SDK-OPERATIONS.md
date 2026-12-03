@@ -1,6 +1,6 @@
 # SDK Operations — Normative Specification
 
-**Version**: 1.16
+**Version**: 1.17
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.40+), SYSTEM-COMPOSITION.md (v1.5+), EXTENSION-COMPUTE.md (v3.18+)
 
@@ -302,15 +302,15 @@ put_cas(path: string, type: string, data: any, expected_hash: hash?) → hash
     409  Current binding does not match expected_hash.
 ```
 
-**V7 §3.9 v7.50 cross-reference (normative).** The SDK's `expected_hash` parameter maps to V7 §3.9's three-value `system/tree/put-request.expected_hash` semantics:
+**`ENTITY-CORE-PROTOCOL.md` §3.9 cross-reference (normative).** The SDK's `expected_hash` parameter maps to §3.9's `system/tree/put-request.expected_hash` cases, where the key's presence decides whether the put is conditional:
 
 | SDK call | V7 wire `expected_hash` | Semantics |
 |---|---|---|
 | `put(...)` (no CAS) | field absent | unconditional |
-| `put_cas(... expected_hash=null)` (or equivalent language sentinel) | zero-hash | expect-absent — succeeds only if path is currently unbound (CAS-create) |
-| `put_cas(... expected_hash=H)` for non-zero `H` | `H` | succeeds only if current binding equals `H` |
+| `put_cas(... expected_hash=null)` (or equivalent language sentinel) | `ZERO_HASH` (`ENTITY-CORE-PROTOCOL.md` §1.2) or null, present | expect-absent — succeeds only if path is currently unbound (CAS-create) |
+| `put_cas(... expected_hash=H)` for any other well-formed `H` | `H` | succeeds only if current binding equals `H` |
 
-SDK implementations **MUST** translate the language-native "null" sentinel into V7's zero-hash on the wire. A server receiving a `put-request` with `expected_hash = zero-hash` treats it as CAS-create per V7 §3.9 v7.50; the previously-undefined zero-value case is now distinguished from the absent-field case.
+SDK implementations **MUST** send the language-native "null" sentinel as a **present** `expected_hash`, `ZERO_HASH` or null, never by omitting the key: §3.9 reads both as CAS-create, and an absent key is an unconditional put (`ENTITY-CORE-PROTOCOL.md` §1.3, §3.9).
 
 ### 3.3 list
 
@@ -1646,6 +1646,7 @@ The SDK wraps these into an application-facing interface. The types referenced i
 
 ## 19. Document History
 
+- **v1.17:** §3.2's `put_cas` table follows `ENTITY-CORE-PROTOCOL.md` 0.8.3.42: CAS-create is a present `ZERO_HASH` (§1.2) or a present null, and the SDK never expresses it by omitting `expected_hash`.
 - **v1.16:** §3.3–§3.4 restated as bindings of the core's `get` and `put` (`ENTITY-CORE-PROTOCOL.md` §3.9, §6.3). The earlier text gave `list` its own entry shape with every field populated and an implementation-defined order, and let `remove` succeed silently on an unbound path. The core's listing has an optional `hash`, a lexicographic order, scope filtering before paging, and `next_page`, and its removal answers `404`. §3.9, the §11.2A grant example and §16.1 follow. Corrections of restatements to their authority.
 
 - **v1.15:** Session establishment follows the core's channel bindings (`ENTITY-CORE-PROTOCOL.md` 0.8.3.27): a connection runs over the binding its address names, and `plain` encrypts nothing (§2.2). A compiled handler the builder installs with an empty grant scope receives no grant, and an entity-native handler always receives its grant (§8.1, §11.4).

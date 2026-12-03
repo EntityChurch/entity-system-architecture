@@ -1,8 +1,8 @@
 # Network Extension — Normative Specification
 
-**Version**: 1.21
+**Version**: 1.23
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.38+), EXTENSION-INBOX.md (v5.0+), EXTENSION-CONTINUATION.md (v1.2+), EXTENSION-SUBSCRIPTION.md (v3.3+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.4+), EXTENSION-INBOX.md (v5.0+), EXTENSION-CONTINUATION.md (v1.2+), EXTENSION-SUBSCRIPTION.md (v3.3+)
 **Optional**: EXTENSION-REVISION.md (v2.0+) — reconnection catch-up via revision pull
 **Encoding**: ENTITY-CBOR-ENCODING.md (ECF)
 
@@ -478,8 +478,23 @@ The handler:
 5. Ensures the §5.0 keepalive loop is running for the connection — on an established full-duplex connection it already is, whichever side dialed it
 6. Returns session info
 
+**A relationship begins when it is established** `[MUST]`. A relationship with a peer exists from the first
+`maintain-peer` call that connects and installs steps 2–4, until `release-peer` (§4.2); a graph that survives a
+restart in the tree is one. A call on an existing relationship installs nothing new and answers that relationship's
+`session_id`, `chain_id` and `subscriptions`.
+
+**A failed connect** `[MUST]`. On a call with `reconnect` on, where a relationship exists, it answers `200` and the
+retry stays armed (§4.1.1): `maintain-peer` maintains, and a peer unreachable this instant is what it maintains
+against. Otherwise it answers `502 connection_failed`, and the call installs nothing and leaves nothing bound. A
+`200` means *established and armed*, not *connected*: `system/peer/status/{peer_id}` says which.
+
+**Concurrent calls** `[MUST]`. For one `peer_id`, every answer and the state the calls leave are what some order of
+the same calls run one at a time produces. A call that waited on another's failed first establishment answers `502`
+(`ENTITY-CORE-PROTOCOL.md` §4.10(i)); calls that succeed together install one graph and answer one `session_id`.
+
 ```
 handle_maintain_peer(ctx, params):
+  ; Calls for one peer_id run as if one at a time (§4.1, Concurrent calls).
   peer_id = params.peer_id
   session_id = generate_id()
   ; Amendment 12 §A6.6. A chain_id MUST be a SINGLE PATH SEGMENT (declared at
@@ -493,13 +508,19 @@ handle_maintain_peer(ctx, params):
   chain_id = "network-maintain-" + session_id
 
   ; 1. Connect if needed
+  relationship = existing_relationship(peer_id)        ; the graph is installed, in memory or in the tree
   current_status = ctx.entity_tree.get("system/peer/status/" + peer_id)
   if current_status is null or current_status.data.status != "connected":
     ; A dial names the peer (ENTITY-CORE-PROTOCOL.md §4.0, §4.6, §4.7, 0.8.3.26):
     ; the session exchange and both identity proofs run on every connection.
     connect_result = connect(peer_id, params.address or resolve_address(peer_id))
     if not connect_result.ok:
-      return error(502, "connection_failed")
+      if relationship is not null and params.reconnect != false:
+        arm_retry(relationship)                         ; §4.1.1
+        return {status: 200, result: relationship.result}
+      return error(502, "connection_failed")           ; nothing installed, nothing left bound
+  if relationship is not null:
+    return {status: 200, result: relationship.result}  ; nothing new installed
 
   ; 2. Create reconnection continuation (if reconnect enabled)
   if params.reconnect != false:
@@ -793,8 +814,7 @@ dialer's loop runs from establishment, so its first ping arrives within one idle
 client that never pings is never probed, and a silent one is detected only when the transport fails.
 
 **Pings are bounded `[MUST]`.** A ping is legal only on an established session; before
-establishment nothing but `authenticate` and what is pipelined behind it is admitted, and a frame
-that is neither ends the session with no frame (`ENTITY-CORE-PROTOCOL.md` §4.6, 0.8.3.26). On an
+establishment `ENTITY-CORE-PROTOCOL.md` §4.2 governs. On an
 established session an end that does not implement this extension answers `501`. A loop MUST NOT have more than one ping outstanding
 on a connection. An end MUST answer every ping it receives, with a `system/network/pong` or with a
 coded refusal, and MUST NOT drop one silently. An end MAY bound the pings it serves on a connection and
@@ -2170,7 +2190,7 @@ See ENTITY-CORE-PROTOCOL.md §6.8 for the general write authorization model.
 
 ### 12.1 MUST Implement
 
-- Handler at `system/network` with `maintain-peer`, `release-peer`, `status`, `close` operations (§3, §4)
+- Handler at `system/network` with `maintain-peer`, `release-peer`, `status`, `close` operations (§3, §4); a relationship begins when it is established, a failed connect answers `502` unless a relationship exists and `reconnect` is on, and concurrent calls for one peer answer as one-at-a-time calls (§4.1)
 - Keepalive ping/pong exchange (§5) — **the accepting end probes an initiator only once it has shown it serves (it pinged); pings only on an established connection, one outstanding per loop, every ping answered by a pong or a coded refusal (`429 rate_limited` permitted), never dropped;** run at both ends of every established full-duplex connection, whichever side dialed, and on `http` by the end that originates requests; an inbound ping is answered and counts as activity, and a duplicate ping is not an error; every end that implements this extension serves the ping, including one that serves no handlers and runs no loop; any correlated response, a core-only end's `501` included, is an answer and not a miss (§5.0, §5.4)**
 - **`suspect → disconnected` escalation survives connection eviction (§5.4a)** — the escalation is owed by the failure episode, not the connection; it fires whether the episode opened at an idle keepalive miss or at the Amendment 12 §A1 transport seam, and carries the episode's originating `reason`. Both halves are vectored (`NET-LIVENESS-ESCALATE-AFTER-EVICTION-1` + `NET-LIVENESS-NO-ESCALATION-WITHOUT-EPISODE-1`); the negative half is not optional, because escalating on *any* unbound peer rather than any `suspect` peer satisfies the positive vector and breaks the §A1 seam scope. **The negative half is wire-driven where an evict-without-demote path is installed and in-process with a declared exclusion otherwise — see §5.4a**; what is never acceptable is reporting an in-process result as a cross-impl vector pass.
 - Peer status tracking via `system/peer/status/*` entities (v7.9 §3.13)
@@ -2335,6 +2355,10 @@ Browser peers (running in WASM environments) differ from native peers in several
 
 ## Document History
 
+> **1.23 — before establishment, the core's §4.2 governs pings (§5.0; `ENTITY-CORE-PROTOCOL.md` §4.2, 0.8.4).** *Pings are bounded* restated the core's pre-establishment admission in its `0.8.3.26` wording, under which a frame pipelined behind an `authenticate` is admitted before establishment; it now refers to the core's one statement of that rule. No obligation of this extension moves. Core floor 0.8.4.
+>
+> **1.22 — concurrent `maintain-peer` calls answer as one at a time, and a relationship begins when it is established (§4.1, §12.1; `ENTITY-CORE-PROTOCOL.md` §4.10(i), 0.8.3.42).** A relationship exists from the first call that connects and installs the graph, until `release-peer`; a call on one installs nothing new. A failed connect answers `200` with the retry armed only where a relationship exists and `reconnect` is on, and otherwise `502 connection_failed`, installing nothing and leaving nothing bound, so a first call to an unreachable peer answers `502`. Concurrent calls for one `peer_id` answer, and leave the state, that some one-at-a-time order of them would: a waiter on a failed first establishment answers `502`, and calls that succeed together install one graph and answer one `session_id`. Core floor 0.8.3.42.
+>
 > **1.21 — one live handshake token per remote (§6.6; `ENTITY-CORE-PROTOCOL.md` §4.2, §6.2 CAP-4, 0.8.3.38).** A fresh mint revokes the token it replaces, so `minted_capability` names every live handshake token delivered to the remote, and CAP-4's withdrawal reaches all of them. Core floor 0.8.3.38.
 
 > **1.20 — `minted_capability` is an index beside the issuance record (§6.6; `ENTITY-CORE-PROTOCOL.md` §4.2, §5.1, §5.5, 0.8.3.34).** The handshake token a peer records per remote is an index; root trust reads the token's issuance record, written at mint before the response carries it. Reuse also requires the record to be held. Core floor 0.8.3.34.

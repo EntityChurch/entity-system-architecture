@@ -1,6 +1,6 @@
 # PROPOSAL — an embedded capability is what the request carries, and creator authority reads no store
 
-**Status:** DRAFT 2 — 2026-11-30. For build. **DRAFT 2** corrects E3, which said `subscribe`'s chain goes only through the helper: the deliver token's provenance step reads the chain first, and an implementation read it from the store there. That site is placed by the deliver-token proposal's Amendment 4, and `subscribe`'s G7-c answer is its code. E3 also records INBOX's `deliver_to` accept, a fourth caller of the helper. **A security fix (a disclosure the current text has).** It folds with
+**Status:** **IMPLEMENTED — FOLDED 2026-12-01** into `EXTENSION-CONTINUATION` 1.33 (§3.2 step 4, §4.3, §8.1) and `GUIDE-CAPABILITIES` §3.1, §8.5 and §9.1, with core `ENTITY-CORE-PROTOCOL` `0.8.3.42` (`-41-B` G7). E3 moved no text. What the fold rests on, and the homes found at it: §7. It is now a design record. **Was:** DRAFT 2 — 2026-11-30. For build. **DRAFT 2** corrects E3, which said `subscribe`'s chain goes only through the helper: the deliver token's provenance step reads the chain first, and an implementation read it from the store there. That site is placed by the deliver-token proposal's Amendment 4, and `subscribe`'s G7-c answer is its code. E3 also records INBOX's `deliver_to` accept, a fourth caller of the helper. **A security fix (a disclosure the current text has).** It folds with
 `PROPOSAL-POST-0.8.3.41-B-THE-ROWS-FOLLOW-THEIR-HOMES-AND-SIX-INPUTS-GET-ONE-ANSWER` G7 (DRAFT 6), the core change it
 follows, and not before.
 
@@ -76,3 +76,44 @@ drives their install or subscribe operations, and readers of `GUIDE-CAPABILITIES
 
 E1 and E2 fold with `-41-B` G7, when two ground-up peers that host `EXTENSION-CONTINUATION` pass E1-a and G7-c. Each
 extension's version moves by one at the fold.
+
+## §7 Fold record
+
+**Folded 2026-12-01**, with `PROPOSAL-POST-0.8.3.41-B-THE-ROWS-FOLLOW-THEIR-HOMES-AND-SIX-INPUTS-GET-ONE-ANSWER` G7, into
+core `ENTITY-CORE-PROTOCOL` `0.8.3.42`.
+
+**What it rests on.** §6's condition, as `-41-B` §7 states it for this release. The three ground-up reference
+implementations pass the round's rows at 0 failures at both hash formats, among them G7-a, G7-b and G7-c, and E1-a,
+which the round drives beside G7-c's continuation arm. A pass over the generated implementations passes every row that
+applies to them at 0 failures; those implementations share one generation lineage, so that pass shows them consistent with one another,
+not independent convergence, and none of them hosts `EXTENSION-CONTINUATION`, `-SUBSCRIPTION` or `-COMPUTE`, so E1-a and G7-c's
+extension arms are not applicable there. **The second, independent check set's blind run has not yet run;** it follows
+the release.
+
+**What moved.**
+
+| item | home | change |
+|---|---|---|
+| E1 | `EXTENSION-CONTINUATION` §3.2 step 4 | `dispatch_capability` is read with `lookup(…, ctx.included)`; the miss message reads *"Referenced capability entity not carried in the request"* |
+| E1 | `EXTENSION-CONTINUATION` §8.1 | the `chain_unreachable` item reads *"missing from the request's `included`, whatever the local content store holds"* |
+| E1 | `EXTENSION-CONTINUATION` §4.3 *Capability Lifecycle* | **a home §2 did not list.** It said the caller *"MUST ensure the capability entity is in the local content store"* and, for a local install, *"MUST `content_store.put` the capability entity explicitly"*: the store arm, restated as the caller's obligation. It now says the caller carries the capability and its chain in the `install` request's `included`, local or cross-peer, because install reads them from nowhere else |
+| E2 | `GUIDE-CAPABILITIES` §3.1, §8.5 | as §2 gives them |
+| E2 | `GUIDE-CAPABILITIES` §9.1 | **a home §2 did not list.** The `404 dispatch_capability_not_found` row read *"isn't in store or envelope"*; it reads *"is not carried in the request's `included`"* |
+| E3 | `EXTENSION-SUBSCRIPTION` §3.1, `EXTENSION-COMPUTE` §3.3, `SDK-EXTENSION-OPERATIONS` §15.1 | re-read at the fold; no text names the store for a request's chain, and no version moves. `EXTENSION-INBOX` §2.3's `deliver_to` accept is not yet folded |
+
+**Homes read and left as they are.** `SDK-EXTENSION-OPERATIONS`' `install` summary (*"Persists the cap and its chain to
+the local content store"*) and `EXTENSION-CONTINUATION` §8.1's persistence item describe what the handler stores, not
+what a request is verified from. `GUIDE-CAPABILITIES` §9.2 and `GUIDE-COMPUTE-PROGRAMMING` §5.3 call the in-chain check
+*"chain-root"*: a wording defect of another subject, recorded rather than folded here. `GUIDE-MULTISIG`'s site-4 row
+names the helper and no store.
+
+**Version moves.** `EXTENSION-CONTINUATION` 1.32 → 1.33. `EXTENSION-SUBSCRIPTION` and `EXTENSION-COMPUTE` do not move:
+§6 moves *each extension's* version, and E3 changed no text in either.
+
+## Cell disclosure
+
+**Read from:** the conformance anchor's scope-cell table, 2026-12-01 (146 cells; 12 collapsed; 134 live), whose cells
+are the scope matchers `check_permission`, `check_path_permission` and `scope_subset`.
+
+**No cell:** E1 and E2 change where an embedded capability and its chain are read from, not how a scope is evaluated.
+

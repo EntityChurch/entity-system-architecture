@@ -1,6 +1,6 @@
 # PROPOSAL — NETWORK reactive lifecycle: the liveness write + continuation build-out (Amendment 12)
 
-**Status:** **IMPLEMENTED — RATIFIED 2026-07-14, BUILT + green three-way, and FOLDED IN FULL 2026-08-15.** All Amendment 12 spec deltas are now in `EXTENSION-NETWORK`. This document is the **design record**, not a to-do. **BUILD LANDED — rungs 1–3 built + validated green three-way 2026-07-15…07-17** (go/rust/py; reports `2026-07-15-a12-liveness-harness`, `2026-07-19-reconnect-disconnect-crossimpl`; re-proven live 2026-07-28).
+**Status:** **IMPLEMENTED — RATIFIED 2026-07-14, BUILT + green three-way, and FOLDED 2026-08-15, except §A6.1a.** §A6.1a (`maintain-peer`'s answer to a failed connect) never reached `EXTENSION-NETWORK` §4.1, and its two sentences disagree for a first call; `PROPOSAL-CONCURRENT-MAINTAIN-PEER-CALLS-ANSWER-AS-ONE-AT-A-TIME-AND-A-RELATIONSHIP-BEGINS-WHEN-IT-IS-ESTABLISHED` carries it (2026-12-01). Every other Amendment 12 delta is in `EXTENSION-NETWORK`. This document is the **design record**, not a to-do. **BUILD LANDED — rungs 1–3 built + validated green three-way 2026-07-15…07-17** (go/rust/py; reports `2026-07-15-a12-liveness-harness`, `2026-07-19-reconnect-disconnect-crossimpl`; re-proven live 2026-07-28).
 
 > **CORRECTION 2026-08-13 — this header claimed "§7.2 remote-peer re-subscribe (unbuilt all three)". That was
 > false, and it is the sixth carried-forward absence assertion of this cycle.** §7.2 is built in all three:

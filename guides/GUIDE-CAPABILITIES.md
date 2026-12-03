@@ -123,9 +123,9 @@ check_creator_authority(cap, writer_identity, ctx) → (found, chain, error)
 
 Three outcomes:
 
-- `error(ChainUnreachable)` — some link in the chain is missing from both the EXECUTE envelope's `included` map and the local content store. Reject with **404 `chain_unreachable`**.
+- `error(ChainUnreachable)` — some link in the chain is missing from the request's `included`. Reject with **404 `chain_unreachable`**. What the local content store holds does not count: a capability not carried is not presented (V7 §6.5, §6.8).
 - `(false, chain)` — chain is reachable, but the writer's identity is not in it. Reject with **403 `embedded_cap_unauthorized`**.
-- `(true, chain)` — chain is reachable and the writer is in it. Accept. The handler MUST persist the capability and its full chain to the content store so future operations can resolve them without re-walking the envelope.
+- `(true, chain)` — chain is reachable and the writer is in it. Accept. The handler MUST persist the capability and its full chain so that the handler can verify and bundle the authority it stored (V7 §6.5, *a handler that stores authority for later*).
 
 ### 3.2 Why in-chain, not "your scope covers what you embed"
 
@@ -400,9 +400,9 @@ A grant that lets an actor write role definitions but not assign them is sensibl
 
 ### 8.5 Forgetting chain reachability
 
-R1 walks the embedded cap's authority chain. If any link is missing from both the EXECUTE envelope's `included` map and the local content store, the operation fails with **404 `chain_unreachable`** (V7 §5.5).
+R1 walks the embedded cap's authority chain. If any link is missing from the request's `included`, the operation fails with **404 `chain_unreachable`** (V7 §5.5), whatever the local content store holds.
 
-When testing, you'll see this if you serialize a request without including the parent caps. The fix is including the chain in the envelope. The install/subscribe handlers persist the chain on success, so subsequent operations work without re-shipping it.
+When testing, you'll see this if you serialize a request without including the parent caps. The fix is including the chain in the envelope. The persisted chain serves the handler's own later dispatch; a new install or subscribe carries its chain again. Content addressing dedups the second copy at the receiver.
 
 ### 8.6 Treating L0 store access as "the same as admin"
 
@@ -424,7 +424,7 @@ L0 is the peer-owner's prerogative within the local process. It's not a way to a
 | 403 `scope_exceeds_authority` | A mint at a caller's request asks for more than the caller's presented capability covers, each side read in its own frame: `request`, `configure`, `register`, ROLE's RL2 (`assign`, `define`), IDENTITY's caller-requested `configure`, CONTINUATION's `deliver_to` (`ENTITY-CORE-PROTOCOL` §6.2, §5.5a) |
 | 403 `deliver_token_insufficient` | Subscription deliver_token scope doesn't cover the inbox URI |
 | 404 `chain_unreachable` | Embedded cap's authority chain has a missing link |
-| 404 `dispatch_capability_not_found` | Continuation install — the referenced cap entity isn't in store or envelope |
+| 404 `dispatch_capability_not_found` | Continuation install — the referenced cap entity is not carried in the request's `included` |
 
 ### 9.2 Helpers (V7 §5.5)
 

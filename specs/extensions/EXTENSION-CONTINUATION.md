@@ -1,8 +1,8 @@
 # Continuation Extension — Normative Specification
 
-**Version**: 1.32
+**Version**: 1.33
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.42+)
 
 **The dependency contract** (per `GUIDE-EXTENSION-DEVELOPMENT.md` §3.3 — *"an implementer scanning
 the spec should be able to answer 'what does installing this extension touch' from the header
@@ -505,10 +505,12 @@ handle_install(ctx, params):
   ; Uses check_creator_authority (V7 §5.5) which collects the full authority
   ; chain via collect_authority_chain, verifies reachability, then checks
   ; whether the writer's identity appears as granter anywhere in the chain.
-  cap_entity = resolve(continuation.data.dispatch_capability, ctx)
+  ; The capability and its chain are what the request carries: read from
+  ; ctx.included, never from the content store (ENTITY-CORE-PROTOCOL §6.5, §6.8).
+  cap_entity = lookup(continuation.data.dispatch_capability, ctx.included)
   if cap_entity is null:
     return error(404, "dispatch_capability_not_found",
-      "Referenced capability entity not in content store or envelope")
+      "Referenced capability entity not carried in the request")
   (found, chain, err) = check_creator_authority(cap_entity, ctx.execute.data.author, ctx)
   if err == ChainUnreachable:
     return error(404, "chain_unreachable",
@@ -1536,7 +1538,7 @@ This ensures every continuation's dispatch authority is explicit, inspectable, s
 
 ### 4.3 Capability Lifecycle
 
-The dispatch capability token is created by the caller when setting up the continuation. The caller MUST ensure the capability entity is in the local content store before or at the time the continuation is created. For cross-peer creation via EXECUTE, the capability entity MUST be included in the EXECUTE envelope's `included` map per the general rule in ENTITY-CORE-PROTOCOL.md §3.1 / §3.2 (all entities referenced by hash from the EXECUTE's `data` fields must be present in `included`) — the receiving peer ingests it during normal envelope processing. For local creation, the caller MUST `content_store.put` the capability entity explicitly. The token's TTL bounds the continuation's effective dispatch window — if the token expires, the continuation cannot dispatch and advancement fails.
+The dispatch capability token is created by the caller when setting up the continuation. The caller MUST carry the capability entity and its authority chain in the `install` request's `included` map, whether the install is local or cross-peer: install reads them from what the request carries and from nowhere else (§3.2 step 4; ENTITY-CORE-PROTOCOL.md §6.5, §6.8), so a capability the local content store already holds is not presented by being held. The general rule in ENTITY-CORE-PROTOCOL.md §3.1 / §3.2 places the leaf (all entities referenced by hash from the EXECUTE's `data` fields must be present in `included`); the chain above it travels for the same reason, because `check_creator_authority` reads it there (ENTITY-CORE-PROTOCOL.md §5.5). The token's TTL bounds the continuation's effective dispatch window — if the token expires, the continuation cannot dispatch and advancement fails.
 
 For **cross-peer dispatch to a remote target**, envelope inclusion is *not* limited to the leaf `dispatch_capability`: the **full** authority chain up to the root the target peer recognizes MUST travel in the dispatched EXECUTE's `included` map — see §4.2 ("Chain transport"). The general ENTITY-CORE-PROTOCOL.md §3.1 / §3.2 rule places only the leaf cap (it alone is referenced from the EXECUTE `data` fields); the transitive parent/granter chain is referenced from *within* the cap entities and MUST be bundled explicitly by the dispatching peer.
 
@@ -1685,7 +1687,7 @@ A conformance suite SHOULD assert the install-time and additive MUSTs (§8.1) no
 - Install handler MUST persist the embedded `dispatch_capability` and its full authority chain to local content store after the in-chain check succeeds (§3.2 step 5)
 - `transform_ops` (when transforms are supported): MUST implement the agreed op set with total/pure/bounded semantics, apply ops after `extract`/`select` and before the `*_extract` fields, and reject an unrecognized `op` at install (fail-closed) with `400 unknown_transform_op` — never silently skip (§2.2)
 - Cross-peer / remote-target dispatch (§4.2 case 3): the `dispatch_capability` chain MUST be rooted at the target peer's conferred authority, with the installer in-chain as the re-attenuation leaf granter (a chain rooted at the installer is non-conformant for a remote target), **and granted to the dispatching host peer — the `grantee` MUST be the identity that authors the dispatched EXECUTE (the continuation's host peer), so the target's `grantee == author` check (ENTITY-CORE-PROTOCOL.md §5.2) passes; granting to the installer (self-wielded) is non-conformant whenever the installer is not the host peer**; and the **full** authority chain (leaf → target-recognized root) MUST travel in the dispatched envelope's `included` map (the leaf-only reading of §4.3 is insufficient cross-peer)
-- Install handler MUST surface 404 `chain_unreachable` when any link in the cap's authority chain is missing from envelope `included` and local content store
+- Install handler MUST surface 404 `chain_unreachable` when any link in the cap's authority chain is missing from the request's `included`, whatever the local content store holds (ENTITY-CORE-PROTOCOL.md §5.5, §6.5)
 - **Bundle completeness (v1.22, §4.3):** the transported chain MUST carry a `system/peer` identity entity for **every** `granter` and `grantee` in it; a bundler that cannot resolve one MUST fail at bundle time with `chain_unreachable` rather than dispatch an incomplete bundle. Best-effort omission is non-conformant
 - **Result deliver_token (v1.22, §3.6a):** when `deliver_to` is set, the dispatched EXECUTE MUST carry a `deliver_token` self-rooted at the peer that owns `deliver_to`, granted to the servicing peer, and scoped to that one handler / path / operation. A receiver whose `deliver_token` is absent or does not name it MUST refuse the delivery and MUST NOT substitute the session capability, the inbound dispatch capability, or any other held credential
 - **Advance authority (v1.22, §3.6b):** the advance's caller capability MUST be the continuation's own `dispatch_capability`; an implementation MUST NOT let the advance's onward dispatch run under the authority of the delivery that triggered it. The `dispatch_capability` MUST cover the `resource` of the dispatch it authorizes (§4.2), not only the handler and operation
@@ -1774,6 +1776,8 @@ All codes in §A.1 conform to V7 §1.4 path-segment rules and are safe for use a
 ---
 
 ## Document History
+
+**v1.33 — an embedded capability is what the install request carries** (§3.2 step 4, §4.3, §8.1). Step 4 reads `dispatch_capability` from the request's `included`, as `subscribe` reads its deliver token; a capability not carried is `404 dispatch_capability_not_found` whether or not the content store holds it. `check_creator_authority` reads the chain from what the request carries (`ENTITY-CORE-PROTOCOL.md` §5.5, §6.5, §6.8, 0.8.3.42), so a link not carried is `404 chain_unreachable` whatever the store holds. §4.3: a local install carries the capability and its chain as a cross-peer one does. Core floor 0.8.3.42.
 
 **v1.31 — §7.2 lists `install`** (§7.2). The standard-operations table omitted the operation §3.2 defines and the header lists.
 
