@@ -92,7 +92,7 @@ Landed as specs; implementation converging. This is the **release-critical work-
 | `EXTENSION-ROUTE` | 1.0 | M3 | source-routed multi-hop; Go build-tested, cohort catching up |
 | `EXTENSION-SIGNALING` | 1.2 | M3 | `system/signaling` rendezvous carrier + `system/nat/*`; built three ways, unwrapped surface + punch not yet built |
 | `EXTENSION-SUBSTITUTE` | 1.3 | M4 | CDN release v1 (Tier-1) — Mechanism-A storage substrate |
-| `EXTENSION-REGISTRY` | 1.26 | M2→M3 | substrate + local-name + peer-issued resolve landed; **v1 NOT complete** (see Stage E) |
+| `EXTENSION-REGISTRY` | 1.27 | M2→M3 | substrate + local-name + peer-issued resolve landed; **v1 NOT complete** (see Stage E) |
 | `EXTENSION-DISCOVERY` | 1.2 | M2→M3 | mDNS peer-finding; impl-ready |
 | `EXTENSION-ENCRYPTION` | 1.1 | M2→M3 | self/peer/group; BLOCK-0 byte-pin green 3-way; **BLOCK-1 end-to-end gating v1.0** (Stage E) |
 

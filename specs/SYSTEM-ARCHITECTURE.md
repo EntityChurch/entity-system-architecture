@@ -473,7 +473,7 @@ Cross-peer connection, sync, discovery, relay. Architecturally established for s
 | `EXTENSION-NETWORK` | Draft v1.16 | Sync, peer connection, bootstrap conventions. |
 | `EXTENSION-DISCOVERY` | Active v1.2 | Peer discovery beyond ad-hoc connection (mDNS / local + registry-assisted resolution). Authored as a normative extension. |
 | `EXTENSION-RELAY` | Active v1.5 | Peer-to-peer message relay through intermediaries — four canonical modes (Forward / Store-and-poll ship in v1; Aggregate / Circuit named-but-deferred). Reauthored against the v7-substrate model. |
-| `EXTENSION-REGISTRY` | Active v1.26 | Name → target bindings, the peer-local resolver chain and its backend vocabulary, supersession and revocation. **Placement is the spec's own declaration.** |
+| `EXTENSION-REGISTRY` | Active v1.27 | Name → target bindings, the peer-local resolver chain and its backend vocabulary, supersession and revocation. **Placement is the spec's own declaration.** |
 | `EXTENSION-ROUTE` | Active v1.0 | The next-hop *decision* — a tree-bound, cap-scoped routing table. **Relay forwards one hop; routing decides the hop, and the algorithm is never relay's.** Placement and sibling set are the spec's own declaration. |
 | `EXTENSION-SIGNALING` | Draft v1.2 | Connectivity establishment — candidates, observed addresses, punch coordination — composed through NETWORK's live-establishment seam. Placed here by dependency; the spec declares no tier of its own. |
 

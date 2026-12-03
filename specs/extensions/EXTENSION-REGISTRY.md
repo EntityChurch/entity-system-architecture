@@ -1,6 +1,6 @@
 # EXTENSION-REGISTRY
 
-**Version**: 1.26
+**Version**: 1.27
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.40+); EXTENSION-ATTESTATION.md (v1.3+) — the supersedes-chain discipline that binding revocation and superseded-binding retention are defined against (§3, §6.5, §7)
 **Related**: EXTENSION-RELAY.md (Mode S can host a registry peer's tree; Mode A gates cross-registry federation, deferred from v1 — §8.2); EXTENSION-CONTENT.md (binding entities live in the content tree); EXTENSION-DISCOVERY.md (the sibling mechanism — peer-finding, not name lookup); EXTENSION-NETWORK.md (bootstrap endpoints)
@@ -1207,7 +1207,7 @@ data: {
 }
 ```
 
-The request **MUST carry a `system/signature` by `target_peer_id`** (target-matching, V7 §5.2; invariant-pointer at `system/signature/{hex(request.content_hash)}`). This is **ownership-proof layer 1** and is always required: it proves the requester holds the key they are binding the name to, so no one can register *someone else's* peer-id under a name. Handler op:
+The request **MUST carry a `system/signature` by `target_peer_id`** (target-matching, V7 §5.2; invariant-pointer at `/{target_peer_id}/system/signature/{hex(request.content_hash)}` — **the requester's namespace**, because V7 §3.5 keys a signature slot by its signer, and an issuer reads the proof there, never in its own namespace). This is **ownership-proof layer 1** and is always required: it proves the requester holds the key they are binding the name to, so no one can register *someone else's* peer-id under a name. Handler op:
 
 ```
 system/registry/peer-issued:register-request(request)
@@ -1916,6 +1916,8 @@ status. The test is the failure named, never the status shared.
 ---
 
 ## Document History
+
+**v1.27:** §6a.9 — the ownership proof's invariant pointer names its namespace: the requester's (`target_peer_id`), which signs it. The text gave the path without the namespace, and an issuer that read the proof from its own namespace passed its own tests while disagreeing with every peer that stored the proof where V7 §3.5 puts it.
 
 **v1.26:** §2.3 and §12 — two claims about reverse `peer_id → endpoint` lookup are withdrawn. §2.3 said `:resolve` is *"name-keyed by contract"* and scoped reverse lookup to the identity extension; §12 said that scoping *"lives in an EXTENSION-IDENTITY amendment, separately authored."* **No such amendment exists, the two clauses cited each other, and the widening went beyond what §2.3's fallback-loop argument establishes** — which is only that the transport-fallback loop re-resolves the original *name*. **Reverse peer-id → transport lookup is `EXTENSION-NETWORK` §6.5.1c's `system/peer/transport-set`**, which needs neither a name nor a registry. A registry MAY serve or index one; that is lookup machinery and is not the same as defining the record.
 

@@ -115,6 +115,8 @@
 load-bearing arch rulings (*static IS relay*; *relay is transport, not authority*), to Mode F/S
 normative behaviour, or to V7. **No V7 amendment.**
 
+> **Amended (2026-10-06), read before building:** Mode C's constraints — a circuit is its own transport connection at each end, spliced; the endpoints run the core session through it; reservation, one-time circuit token, limits, truncation, advisory source — are fixed by `PROPOSAL-A-CARRIER-IS-A-TRANSPORT-OR-A-HOLDER-AND-WHAT-IT-HOLDS-IS-SEALED` C-2, and the raw terminal hop is deleted (C-1).
+
 ---
 
 ## §0 Why this is a proposal and not a correction
