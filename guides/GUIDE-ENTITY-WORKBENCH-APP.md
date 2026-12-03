@@ -270,7 +270,7 @@ updated_at     uint          # epoch ms; staleness signal
 
 **Status note (absorbed from the cross-impl alignment cycle).** The named action-event vocabulary below and the wire shape `(window_id, event_name, value)` are **speculative / schema-anchor for cross-impl wire persistence and replay** — NOT a load-bearing runtime requirement today.
 
-**Verified cross-impl reality:** no implementation in the workbench ecosystem (entity-browser-rust, workbench-go, Godot) currently emits named action events as distinct wire-shape triples. Cross-panel co-orientation rides on **selection state updates** (writes to `app/{app_id}/workspace/selection`) in all three impls. The vocabulary below exists as schema documentation — entity-browser-rust's `src/action_event.rs` explicitly notes "zero in-repo call sites by design... no Rust callers until wire-shape persistence/replay lands."
+**What is emitted today:** named action events are not emitted as distinct wire-shape triples by any workbench implementation. Cross-panel co-orientation rides on **selection state updates** (writes to `app/{app_id}/workspace/selection`). The vocabulary below is schema documentation, with no emitter until wire-shape persistence and replay land.
 
 **Normative position:**
 - Named action events are **SHOULD-level for cross-impl wire persistence/replay**. Implementations that persist or replay action history SHOULD use the vocabulary below.

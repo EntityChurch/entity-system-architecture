@@ -1,6 +1,6 @@
 # PROPOSAL — `APP-CONVENTION-APPLICATION`: the app wrapper — release, catalog, datasets, requests, and the adoption record
 
-**Status:** DRAFT 7 — 2026-11-10, **amendment 1 2026-11-13** (`tags`, `derivation`, a file set dedups code), **amendment 2 2026-11-20** (*the same app* is the same code and the same ask; holding is not claiming; a release hash shown for comparison is 64 bits). **A prototype specification: build against it, and it is refined by
+**Status:** DRAFT 7 — 2026-11-10, **amendment 1 2026-11-13** (`tags`, `derivation`, a file set dedups code), **amendment 2 2026-11-20** (*the same app* is the same code and the same ask; holding is not claiming; a release hash shown for comparison is 64 bits), **amendment 4 2026-11-27** (a release's closure is named, and *installed* means adopted and holding it). **A prototype specification: build against it, and it is refined by
 amendment as hosts and app publishers build.** It folds once two independent hosts exchange apps
 through it. *DRAFT 4 is DRAFT 3 after both hosts built it and the deployed suite's publisher read it cold:
 a `web-document` payload may be more than one file, so code a release ships is never assembled at run
@@ -922,6 +922,21 @@ descriptions.
   one yet. The worker-origin fact is measured; the rest of the browser binding's form is reasoned.
 
 ---
+
+## Amendment 4 to DRAFT 7 (2026-11-27): a release's closure, named — and *installed* means adopted and holding it
+
+From an app publisher's ask (A-152: *installing = holding an app's whole closure; a holder can serve it*). Amendment 3
+says holding *"binds the release's closure"* and §3's live road lists what a publisher binds, **but no sentence names the
+set.** Serving one you did not publish is already answered (`SYSTEM-DATA-EXCHANGE` §2.2.1; R7, R13).
+
+| change | why |
+|---|---|
+| **A release's closure is:** the release entity · its detached signature (R13) · the `payload` and, for a file set, every file of it (§5.2) · for each dataset whose `supplier` is `"publisher"`, its `index` and every further page by `next` (§2.3), and every `blob` an entry names. Each blob counts with its chunks (`EXTENSION-CONTENT` §2.1–§2.2). **It is exactly the set §3's live road requires a publisher to bind, plus the release and its signature**, and it is enumerable from the release alone, by hash references | one set, named once, so *hold*, *install*, *serve* and *remove* all mean the same bytes at every host. Equal closures are equal hashes, so two holders of one release hold one set of blobs (content-store dedup) |
+| **Installed = adopted and held**: the person has an adoption record (§2.5) **and** this peer holds the whole closure (Amendment 3's *hold*). The two are independent: *adopted, not held* is usable while online; *held, not adopted* is a mirror's or a serving peer's state, and is not installed. **[MUST NOT]** A host says an app is installed, or available offline, while any member of the closure is missing. A partially held closure is *downloading* or *incomplete*, never *installed* | a sentence about what the person holds must be true of what they hold (`RT-27`); and a peer that only carries an app for others has not installed it |
+| **Data that does not come from the publisher is not in the closure.** A dataset with `supplier` `"source"` or `"person"`, data an app reaches over the network (§7), and an app's workspace and saves are outside it. **[MUST NOT]** A host says *works offline* about a release that declares any of these, unless the app says so of itself. *Installed* still holds, because the closure is finite and held | the closure is the publisher's signed state, which is finite. Everything else is the app's or the person's, and no host can count it |
+
+**Rests on:** hash references in the release and dataset index (`ENTITY-CORE-PROTOCOL` §1.1) · a blob's chunks
+(`EXTENSION-CONTENT` §2.1–§2.2) · R13 for the signature · §3's live road for the set. **No new field, operation or grant.**
 
 ## Amendment 3 to DRAFT 7 (2026-11-20)
 

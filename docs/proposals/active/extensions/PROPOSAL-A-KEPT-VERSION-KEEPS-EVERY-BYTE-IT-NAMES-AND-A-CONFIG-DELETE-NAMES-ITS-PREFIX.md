@@ -11,7 +11,7 @@ its patterns, in the prefix's frame; (H-7) `pull` declares its params, and `pull
 `deletion_resolution` beside the per-call `strategy`, so a caller that holds a prefix's rule can apply it to one merge
 without writing a peer-wide config.
 **Retargeted 2026-11-25: this draft now folds as `EXTENSION-REVISION` 3.18.** Landed 3.17 is a different revision (§9.2, the history gate). Wherever the corpus says *REVISION 3.17* and an H-item, it means this draft.
-**Status:** DRAFT 4 — 2026-11-11 (DRAFT 1 — 2026-11-06; DRAFT 2 adds H-5; DRAFT 3 adds H-6; DRAFT 4 adds H-7; amended 2026-11-19 with H-8; amended 2026-11-20 with H-9 to H-12, from an application host's three findings and one gap of ours; **amended 2026-11-21 (§3f): H-10 withdrawn and replaced, H-11 and H-12 sharpened, H-13 added**). **Amended 2026-11-25 (§3h): H-3 and H-4 rewritten on core §6.8 and the binding-admission proposal, partial holding, and a `keep` selector on `pull`; DRAFT for review.** **H-5 to H-13 are ready to build.** **H-1 and H-2 are ready to build. H-3 and H-4 are NOT**: their delivery rule (§2.2)
+**Status:** DRAFT 4 — 2026-11-11 (DRAFT 1 — 2026-11-06; DRAFT 2 adds H-5; DRAFT 3 adds H-6; DRAFT 4 adds H-7; amended 2026-11-19 with H-8; amended 2026-11-20 with H-9 to H-12, from an application host's three findings and one gap of ours; **amended 2026-11-21 (§3f): H-10 withdrawn and replaced, H-11 and H-12 sharpened, H-13 added**). **Amended 2026-11-25 (§3h): H-3 and H-4 rewritten on core §6.8 and the binding-admission proposal, partial holding, and a `keep` selector on `pull`; DRAFT for review.** **Amended 2026-11-26 (§3i): §3h.2–§3h.5 withdrawn and replaced. A byte is reached by a named hop, each prefix keeps a record of the bytes it holds, records bind before bytes, and the selector is evaluated against the head; DRAFT for review, not for build.** **§3i withdrawn 2026-11-26 (`APP-CONVENTION-FILES` Amendment 10): a folder's bytes travel by `app/files` `get-request`, which the hosts built. §3h.2–§3h.5 stay withdrawn. H-3 and H-4 stay not ready, and both they and §3i are inputs to a later design round, not build.** **H-5 to H-13 are ready to build.** **H-1 and H-2 are ready to build. H-3 and H-4 are NOT**: their delivery rule (§2.2)
 did not survive an independent review, which found that the binding primitives it rests on can bind a hash nobody
 supplied (§2.3); that floor is now its own proposal, `PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ`. Build H-1 and H-2. Do not build §2.2 as written.
 **Target:** `EXTENSION-REVISION` §4.4.4, §4.4.5, §4.4.7, §4.4.8, §4.4.9, §4.4.12, §4.4.15, §4.4.16, §4.4.17, §6.6, §7.3,
@@ -826,6 +826,8 @@ Implementations SHOULD build from this draft (proposal → build → validated �
 
 ## §3h Amendment 2026-11-25 — H-3 and H-4 rewritten on the core's admission rule, and a `pull` chooses which closure members it keeps
 
+⚠ **§3h.2 to §3h.5 are withdrawn and replaced by §3i (2026-11-26).** §3h.1 stands. The text below is kept as the record.
+
 **Why now.** A folder's records travel by `pull`, and its bytes have no REVISION road: §4.4.7 step 3 admits trie
 members only, so a blob a record names is refused. Every host therefore builds its own byte leg, and each builds it
 differently. This amendment closes that here, beside H-1, H-3 and H-4, rather than in a second proposal. **H-1 is
@@ -924,3 +926,159 @@ system/revision/keep-selector := {
 
 **Status of this amendment:** DRAFT, for review by implementers before it is for build. **Version:** H-3, H-4 and
 §3h fold with this proposal as `EXTENSION-REVISION` 3.18.
+
+## §3i Amendment 2026-11-26 — §3h's byte road withdrawn and replaced: a byte is reached by a named hop, a prefix records what it holds, and records bind before bytes
+
+⚠ **Withdrawn 2026-11-26 by `APP-CONVENTION-FILES` Amendment 10.** Kept as the record and as input to a later design round.
+
+**Why.** Implementers reviewed §3h and found four defects. Each one by itself stops the road from being built:
+
+- **A closure found through declared `system/hash` fields is too blunt to serve from.** It cannot tell a byte reference
+  from an identifier: a granter or a prior record version is also a `system/hash`. It needs the responder to hold every
+  application's schema, so two peers holding different type sets compute two closures for one version. The sentence
+  also contradicts itself, because a field's declaration lives in the application type it says is never read.
+- **"Delivered into the prefix" has no record behind it.** It describes a condition at the moment a member entered the
+  prefix, and no implementation records that condition. Serving by reachability instead fails KS-2 and KS-4.
+- **Mixed holding deadlocks.** §3h.3's last bullet answers `409` for an admitted member the supplier cannot deliver. A
+  device that keeps everything, pulling from one that keeps some, then cannot bind the version at all.
+- **The selector does not work as written.** `max_size` reads a size declared inside the very blob the selector decides
+  whether to fetch, and that size is the sender's claim. A selector evaluated against the *incoming* records fetches
+  nothing on widening, because an up-to-date pull has no incoming records. Narrowing is not specified.
+
+**H-1 is unchanged.** Retention through declared `system/hash` fields errs toward retaining more, which is the safe
+direction, and H-1 already suspends collection when a type cannot be resolved. **This amendment replaces §3h.2, §3h.3,
+§3h.4 and §3h.5. §3h.1 stands.**
+
+**Why bytes may ride REVISION.** The pre-split design kept content bytes off the version handler and gave them to the
+domain handler that owns the data, *with its own capability model*. Its reason was that the content handler serves any
+hash it holds, so authority attached to a hash and not to the data naming it. §3i.1 meets that reason directly. The
+authority checked is the caller's read on a **path**; the record at that path has to name the hash; and the hash has to
+be held for this prefix. A hash that the caller cannot reach through a record it may read is not served. The one input
+specific to a domain, which fields carry bytes, is a parameter. The domain handler's own road stays where a convention
+defines one, and serves a reader that browses without keeping a copy.
+
+### 3i.1 A byte is requested by a named hop `[MUST]`
+
+`fetch-entities` accepts, beside a bare trie or record hash (§4.4.7 as it stands), two **hop** forms:
+
+```
+system/revision/byte-hop := {
+  fields: {
+    snapshot: {type_ref: "system/hash"}                    ; a version this prefix serves
+    path:     {type_ref: "system/tree/path"}               ; the record that names the bytes
+    field:    {type_ref: "primitive/string"}               ; a top-level key of that record
+    blob:     {type_ref: "system/hash", optional: true}    ; present when `hash` is a chunk of this blob
+    hash:     {type_ref: "system/hash"}                    ; the member requested
+  }
+}
+```
+
+The responder serves `hash` only if all four of these hold:
+
+1. **the caller reads `path`** under §9.3. Where the caller is scoped to a view, the check is against the view;
+2. **the record bound at `path` in `snapshot` has the key `field`**, and its value equals the blob hash: `hash` itself,
+   or `blob` when `blob` is present. This is a lookup in a CBOR map. **No schema is read and no application type is
+   resolved**;
+3. when `blob` is present: **`blob` is a `system/content/blob` whose `chunks[]` names `hash`**;
+4. **`hash` is in this prefix's kept set** (§3i.2).
+
+A hop that fails any check is answered `not_held`. **The chunk hop names the path, not only the blob.** A request
+naming only a blob would let a caller whose view is scoped below the prefix reach the chunks of any blob the prefix
+holds.
+
+`pull-params` gains **`content_fields`**, the list of top-level record keys whose values are blob hashes. A convention
+supplies it (for a folder, `["content"]`). **Absent means none**, and the pull then brings records only. REVISION reads
+no application type. The §7.1 sentence *"no content handler dependency"* stays true.
+
+### 3i.2 Each versioned prefix keeps a record of the bytes it holds `[MUST]`
+
+A peer keeps, per versioned prefix, a **kept set**: the hashes of blobs and chunks it holds **for that prefix**. It is
+local, durable, and never on the wire.
+
+- **Only an act that supplies bytes writes an entry:** a local write into the prefix, a `pull` that received the bytes
+  and verified them by hash, or a `push` whose `included` carried them. A record naming a hash is never such an act.
+- **A blob enters only when every chunk it names is held for the prefix.** A blob with a missing chunk is not kept,
+  and nothing of it is served.
+- **Nothing in this version removes an entry.** Eviction, and the copy-count floor that must arrive with it, are not
+  specified here (§3i.6).
+- **This is the record that H-4's "delivered" describes.** Bytes held for another prefix are not in this prefix's
+  kept set, so they are not served from it, and KS-4 holds by construction.
+
+### 3i.3 Records bind first; bytes follow, from any source that holds them `[MUST]`
+
+- **A `pull` binds the trie and the records exactly as before**, and nothing about a byte member changes whether a
+  version binds. `409 entities_not_delivered` remains for a trie node or a record only.
+- **Then the byte phase.** The pull computes the members its selector admits (§3i.4) minus the kept set, and requests
+  each one by hop. A member it does not obtain is **absent**, with a reason. That is never an error of the pull.
+- **A byte may come from any peer holding it under the same checks.** Every responder applies §3i.1 against its own
+  grants and kept set, and the bytes verify by hash. So a caller may ask any source it reads for the prefix, not only
+  the one that supplied the version.
+
+### 3i.4 `keep` — a closed selector, evaluated against the head on every pull `[MUST]`
+
+```
+system/revision/keep-selector := {
+  fields: {
+    mode:    {type_ref: "primitive/string"}                                       ; "all" | "none" | "match"
+    include: {type_ref: "array_of", element: "primitive/string", optional: true}  ; §2.4 glob_match, relative to prefix
+    exclude: {type_ref: "array_of", element: "primitive/string", optional: true}  ; §2.4 glob_match, relative to prefix
+  }
+}
+```
+
+- **Absent means `all`.** `none` is *records only*. Under `match`, the bytes named by the record at path `p` are
+  admitted when `p` matches some `include` (none given means every path) and matches no `exclude`.
+- **Admission reads paths, never holdings.** A selector over its own holdings flip-flops: a file kept because it is
+  absent is then present, and dropped because it is present. **The work of a pull reads holdings:** it is the
+  admitted set minus the kept set.
+- **The selector is evaluated against the records of the head the pull ends on, every time**, and not against the
+  records the pull happened to receive. So **widening takes effect on the next pull** with no change at the source.
+- **Narrowing stops further fetches and evicts nothing.**
+- **The selector is a per-call value, and REVISION never stores it.** Whoever calls `pull` owns the choice. REVISION
+  manages no synchronization (§6.3).
+- **Bounds.** The number of `include` plus `exclude` patterns is a finite declared bound (core §4.10; recommended
+  default 64). Above it, or with an unknown `mode`, the answer is `400 invalid_params`, before anything is fetched.
+  **There is no size term in this version.** The size a blob declares is its sender's claim. A receiver that bounds
+  what it accepts counts the bytes it **received**.
+- **§2.4's `glob_match` scoping clause (item 3) widens** from three fields to five: `include` and `exclude` of
+  `keep-selector`.
+
+### 3i.5 A response is bounded, and says why a member is not in it `[MUST]`
+
+A `fetch-entities` response fits the frame budget (`EXTENSION-CONTENT` §4.2's *"as many as fit"*), and it carries
+**at least one member or a refusal**, never only deferrals. Each member it does not carry gets exactly one answer:
+
+| answer | means | the caller |
+|---|---|---|
+| `not_held` | not in this prefix's kept set, or a hop check failed | does not ask this peer again in this pull |
+| `deferred` | held, and did not fit this response | asks again in this pull |
+| `pending` | admitted at this peer and not yet fetched by it | may ask another source, or this one later |
+
+An entity larger than the frame budget is refused under the chunk-size proposal's domain rule (C1), and is never
+answered `deferred`.
+
+### 3i.6 Not in this version, named so nobody assumes it was considered
+
+- **Eviction, and the last copy.** Nothing here drops held bytes, and the device that wrote a file holds it. A file is
+  lost only when its writing device is lost while every other device's selector excludes it. A copy-count floor
+  arrives with eviction, as a count that is a property of the data and not of one peer.
+- **A size term** in the selector.
+
+### 3i.7 Conformance requirements
+
+| id | requirement |
+|---|---|
+| KS-1 | a `pull` with no `keep` and `content_fields: ["content"]` fetches every blob and chunk; `fetch-entities` serves them by hop to a caller holding the versions grant |
+| KS-2 | `keep: none`: the records bind and no blob is fetched. A hop to this peer for any blob answers `not_held` |
+| KS-3 | `match` with `exclude: ["*.iso"]` keeps everything except the `.iso` blobs; changing local holdings between two pulls does not change what is admitted |
+| KS-4 | a record naming a hash this peer holds for another prefix → a hop for it from this prefix answers `not_held` |
+| KS-5 | a blob with one chunk undelivered is not kept: a hop for it answers `not_held`, and so does a hop for any of its chunks |
+| KS-6 | members exceeding the frame budget: the response respects the frame, carries at least one member, and marks the rest `deferred` |
+| KS-7 | a selector over the declared pattern bound is `400 invalid_params`, and nothing is fetched |
+| KS-8 | **widening:** `keep: none` to convergence, then `keep: all` with no change at the source → the next pull fetches every blob |
+| KS-9 | **mixed holding:** A keeps all, B keeps `match` excluding one path, C keeps all. C pulls from B, then from A → the version binds at once, and the excluded path's blob arrives from A |
+| KS-10 | **the hop check:** a hop whose `path` the caller cannot read, whose record does not carry `field` equal to the blob, or whose chunk is not in the named blob's `chunks[]` → `not_held` in each case |
+| KS-11 | **a view below the prefix:** a caller scoped to `docs/` requests a chunk of a blob named only under `private/` → `not_held` |
+
+**Status of this amendment:** DRAFT, **for review, not for build.** It is an input to moving folder sync into the peer, which waits for review against the byte road that implementations have built and measured (`app/files` `get-request`).
+**Version:** H-3, H-4 and §3i fold with this proposal as `EXTENSION-REVISION` 3.18.

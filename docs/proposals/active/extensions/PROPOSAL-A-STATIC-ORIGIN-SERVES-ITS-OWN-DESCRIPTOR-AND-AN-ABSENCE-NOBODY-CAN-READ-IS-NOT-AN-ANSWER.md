@@ -12,23 +12,26 @@ divergence two landed documents carry, and names the two-surfaces split no docum
 deployment. **Both obligations are already enforced by a running cross-implementation check** (an edge-conformance
 probe over three independently-implemented servers × seven fixtures) **and met by five live apexes** — so this is the
 rare case where the META-RULE's exercise precedes the prose rather than chasing it.
-**Status:** DRAFT 1 — 2026-11-21. **For build.** Authored from the live deployment and the probe, not from first
-principles alone: §2's shape is what production serves today, and the proposal's job is to decide what of it is
-normative. **Not yet reviewed.** Two parties must agree before it folds: the implementation that emits the
-descriptor today, and the verifier that measures the edge. Both are asked in §7.
+**Status:** DRAFT 2 — 2026-11-27 (DRAFT 1 2026-11-21). **For build.** DRAFT 2 replaces §2 whole: the emitting
+implementation measured that DRAFT 1 named the wrong file and that its JSON body was a second encoding of the profile
+(§2 banner, §2.5). **The descriptor is now the peer's existing signed `system/peer/transport-set` at a fixed path keyed
+by peer id — a path literal is the whole addition.** §3–§4 unchanged. Two parties must agree before it folds: the
+implementation that emits it, and the verifier that measures the edge (§7).
+**Rests on:** `EXTENSION-NETWORK` §6.5.1c (the record and consumer rules 1–8) · §6.5.4 (*no retrieval path is a trust
+boundary*; refuse rather than guess) · `ENTITY-CORE-PROTOCOL` §1.1 (the `{root, included}` envelope) · RFC 8615.
 **Target:** `EXTENSION-NETWORK` §6.5.3, §6.5.3.1, §6.5.6 (`4.x` → next) · `guides/GUIDE-SERVING-MODE.md` ·
 `guides/RUNBOOK-CDN-BROWSER-DEPLOYMENT.md` §2.1.
 **Depends:** nothing. **Required by:** nothing drafted. **Register:** `PB-1`, `PB-2`, `PB-3`, `PB-5`; extends `V-1`…`V-4`.
 **Kind**: proposal · **Authority**: non-binding until folded · **Governed-by**: `SPECIFICATION-FORMAT.md`
 **Audience**: implementers of a static publisher, of a consumer that reads one, and of an edge in front of either.
 **Terms:** static origin — an origin that serves files uploaded ahead of time and resolves nothing at request time; the `freshness: "static-immutable+signed-pointer"` profile of §6.5.3
-**Terms:** deployment descriptor — the out-of-band object by which a static origin states its own transport profile, named here for the first time
+**Terms:** deployment descriptor — the out-of-band object by which a static origin states its own transport profile; in DRAFT 2, the publisher's signed `system/peer/transport-set` served at §2.2's path
 **Terms:** the two surfaces — the entity routes and the site projection, served from one apex
 **Terms:** entity routes — the request paths §6.5.3's route demux defines: the `content` and `manifest` literals, `peers{tree_listing_suffix}`, and a parseable-peer-id first segment
 **Terms:** site projection — rendered documents published beside the entity routes on the same origin, addressed as ordinary web paths and read by a browser rather than by a resolver
 **Terms:** apex — the bare registrable domain an origin is served at, as distinct from a path prefix beneath it
 **Terms:** browser consumer — a consumer executing inside a web page's origin, so subject to the user agent's cross-origin rules; the class §3 is about
-**Configuration space:** one new declared choice (§5, the descriptor's presence on a content-only mirror); `PB-3` **removes** a choice two documents currently offer.
+**Configuration space:** one new declared choice (§2.4, the set's presence on a content-only mirror); `PB-3` **removes** a choice two documents currently offer.
 
 ---
 
@@ -52,82 +55,95 @@ prevent, and it happened silently because no map carried this leg.
 
 ## §1 The rule, stated once
 
-> **A static origin that advertises a `signed_pointer` MUST serve a deployment descriptor at a fixed well-known path,
-> carrying the transport profile a consumer needs to build a URL; and every response from an entity route, including
+> **A static origin that advertises a `signed_pointer` MUST serve, for each peer whose tree it serves, that peer's signed
+> `system/peer/transport-set` at `/.well-known/entity/{peer_id}/transport-set`; and every response from an entity route, including
 > every error response, MUST carry `Access-Control-Allow-Origin: *`.**
 
 The two halves are one rule from the consumer's side: **the first makes the routes addressable, the second makes
 their answers readable.** Either alone leaves a browser consumer unable to distinguish *"not published"* from
 *"I could not ask."*
 
-## §2 The descriptor
+## §2 The descriptor — the peer's signed transport-set, at a fixed path keyed by peer id
 
-### §2.1 Path — `/.well-known/entity-deployment.json`, and the production path kept as an alias
+> **DRAFT 2 (2026-11-27) replaces DRAFT 1's §2 whole.** DRAFT 1 named `/entity-deployment.json` and gave it a JSON body
+> carrying a profile. **Measured wrong by its emitting implementation**: that file is the deployer's *posture* document
+> (which surface boots, kiosk, home site, the registry pin) and has never carried a profile; the profile is served
+> today as an ECF `system/peer/transport/http-poll` entity under the publish prefix. **And DRAFT 1 contradicted
+> itself**: a JSON body carrying a profile *is* the second encoding of it that the same section said it did not add.
+> The three roads that measurement named, and why this draft takes none of them as stated, are in §2.5.
 
-**Normative path: `/.well-known/entity-deployment.json`.** RFC 8615's registry is the one place a stranger looks for
-*"what does this origin claim about itself"*, it cannot collide with a peer-id first segment (§6.5.3's route demux
-parses the first segment as a peer id, and `.well-known` fails that parse — as the reserved literals do), and it is
-the only candidate that is already a convention rather than ours.
+### §2.1 What is served — no new object
 
-**`/entity-deployment.json` at the apex root is a conformant alias and MUST be accepted by a consumer that fails to
-find the well-known path.** Five live apexes serve it and a probe measures it; a spec that invalidates a running
-deployment to gain a tidier path has bought nothing. **A publisher MAY serve either or both; a consumer MUST try the
-well-known path first and the alias second.**
+**The out-of-band object §6.5.3 requires of a static publisher is the publisher's `system/peer/transport-set`
+(§6.5.1c), served with its signature.** That record already exists, already carries every profile **inline**, is
+already the peer's *complete* signed statement of where it is, and already has consumer rules 1–8. §6.5.4 already
+names it as the road a consumer may take, and already states the principle this draft rests on: ***a signature makes
+the data valid; serving is not authority*** — so **no retrieval path is a trust boundary**, and a fixed path on an
+origin is one more retrieval path.
 
-⚠ **One ordering consequence, and it is the whole reason the alias is second rather than only:** an origin shared with
-unrelated content can have `/entity-deployment.json` meaning something else. `.well-known` is reserved and cannot.
+⇒ **This proposal adds a path literal and nothing else.** No field, no record type, no encoding, no conflict rule.
 
-### §2.2 Body
+### §2.2 Path — `/.well-known/entity/{peer_id}/transport-set`
 
-A JSON object. **The transport profile it carries is §6.5.3's, unchanged** — this proposal adds no field to the
-profile and no second encoding of it.
+- **Keyed by peer id**, because an apex may serve several peers (§6.5.3's multi-peer-shared-domain case, S3/S4) and a
+  single per-origin document would have to become a directory of them. **Keying costs the consumer nothing**: it must
+  already hold the peer id from somewhere other than the origin (`P-7` — a name handed to you by the host that served it
+  is not a name), and §6.5.4's `(origin, peer_id)` is exactly the pair this section starts from.
+- **Apex-relative and outside every publish prefix.** The emitting implementation measured the hole this closes: a
+  profile written under `/{prefix}/` cannot be found by a consumer holding only the apex.
+- **Under `.well-known`** (RFC 8615): reserved, cannot collide with a peer-id first segment in §6.5.6's demux, and
+  cannot mean something else on an origin shared with unrelated content. ⚠ **The `entity` well-known name needs IANA
+  registration before this is more than a convention**; the path is written as if registered.
+- **No alias.** DRAFT 1 kept `/entity-deployment.json` as an alias so as not to invalidate running deployments. Read
+  correctly, no running deployment serves a profile there, so the alias would preserve nothing.
 
-```
-{
-  "peer_id":    "<peer id, base-N as elsewhere>",         ; MUST
-  "profile":    { <a §6.5.3 http-poll transport profile> },; MUST
-  "name_registry_pin": { "peer_id": "...", "origin": "https://..." }  ; MAY (§2.4)
-}
-```
+### §2.3 Body, headers, cache
 
-- **`profile` MUST carry `content_layout`, `content_url_prefix`, `tree_url_prefix`, `manifest_url_prefix`,
-  `tree_leaf_suffix`, `tree_listing_suffix`, `freshness` and `supported_ops`** — the closed set a consumer needs and
-  may not synthesize. A descriptor missing any of them does not discharge the consumer's obligation, and the consumer
-  **refuses rather than guesses**, exactly as if no descriptor were served.
-- **`freshness` MUST be `"static-immutable+signed-pointer"`** in a descriptor served by a static origin. The field is
-  not informative here: it is the consumer's signal that the signed-pointer walk is available and that no EXECUTE
-  route exists.
-- ⛔ **The descriptor is NOT authority for anything it says about the peer.** It is an unsigned hint whose only job is
-  to let a consumer *construct a URL*; every claim in it is then checked by the machinery it bootstraps — the
-  `published-root` is verified against `peer_id`, and content is verified against its hash. **A descriptor that lies
-  produces a failed verification, never a trusted wrong answer.** This is why it may be unsigned, and saying so is
-  load-bearing: the obvious objection to a well-known JSON file is *"what signs it"*, and the answer is *nothing has
-  to.*
-- **A consumer MUST NOT accept a `peer_id` from the descriptor for any purpose other than selecting which signed root
-  to verify.** `P-7`'s rule unchanged — a name handed to you by the host that served it is not a name.
+- **Body:** the set and its signature in the core's envelope shape `{root, included}` (`ENTITY-CORE-PROTOCOL` §1.1:
+  `included` is the flat pool keyed by content hash, and *signatures are found by scanning `included` for
+  `system/signature`*) — `root` the `system/peer/transport-set`, `included` its signature — so one `GET` obtains both,
+  as §6.5.1c's *"a party that serves a set serves its signature with it"* requires. The core's receive-boundary rule
+  applies unchanged: every `included` key is checked against its entity.
+  `Content-Type: application/cbor`.
+- **Cache:** a mutable binding, **never `immutable`** — the §6.5.3 tree-binding rule, for the same reason: the set is
+  republished with a higher `seq`.
+- **Consumer:** §6.5.1c rules 1–5 verbatim (verify, `seq` floor keyed on `peer_id` alone, `expires_at`, `published_at`
+  is not freshness, a member with a foreign `peer_id` rejects the set). **Additionally, a set whose `peer_id` differs from
+  the `{peer_id}` path segment is discarded entire** — the path selects, the signature decides. **No set, or no
+  verifying set ⇒ the consumer holds no profile and refuses rather than guesses** (§6.5.4), exactly as today.
 
-### §2.3 Who must serve one
+⭐ **What changed in the security reading.** DRAFT 1's descriptor was an unsigned hint, defended by *"a descriptor that
+lies produces a failed verification, never a trusted wrong answer."* That held for the root and the content it led to,
+**not for the profile itself**: an unsigned profile could point a consumer at a withholding origin, and §6.5.4 already
+records that a wrong layout and a withholding origin are byte-identical at the consumer. **A signed set closes that** —
+the publisher, not the host that served the file, states where its bytes are.
+
+### §2.4 Who must serve one
 
 | the origin | obligation |
 |---|---|
-| static, advertises `signed_pointer` | **MUST** serve a descriptor |
-| static, content-only mirror (no `signed_pointer`) | **MAY**. The §6.5.6 carve-out is unchanged, and a mirror whose consumers arrive with a profile in hand needs nothing |
-| live peer | **MAY**. It has a live surface to answer on, and the descriptor is a static-origin construct |
+| static, advertises `signed_pointer` | **MUST** serve a transport-set for every peer whose tree it serves |
+| static, content-only mirror (no `signed_pointer`) | **MAY**. A mirror whose consumers arrive with a profile in hand needs nothing |
+| live peer | **MAY**. It has a live surface and §6.5.1c's other retrieval paths |
 
-**Declared choice (`docs/CONFIGURATION-SPACE.md`):** *does a content-only mirror serve a descriptor?* — publisher's
-choice, no interop consequence either way, because a consumer that finds none is in exactly the position §6.5.3
-already governs.
+**Declared choice (`docs/CONFIGURATION-SPACE.md`):** *does a content-only mirror serve a set?* — publisher's choice, no
+interop consequence, because a consumer that finds none is where §6.5.4 already governs.
 
-### §2.4 The registry pin rides along, and it is not ours to add
+### §2.5 The three roads, and why none was taken as stated
 
-`name_registry_pin` is the emitting implementation's and already shipping. **It is admitted as an OPTIONAL member and not
-specified here** — it is REGISTRY-family surface and belongs with `EXTENSION-REGISTRY`, not in a transport
-descriptor's definition. ⚠ **It is named in the schema anyway, as MAY, because a schema that omits a field five live
-deployments carry would be read as forbidding it.** Unknown members are MUST-ignore (`[ADR-0002]`), so this costs a
-consumer nothing.
+| road | what it would do | ruling |
+|---|---|---|
+| ① the well-known path serves the **profile entity** | one encoding, fixed path | **the nearest, refined**: serve the **set**, not a member. A bare profile is unsigned and incomplete — a server handing over two of three profiles is indistinguishable from a peer that has two (§6.5.1c's DNSSEC note). The set is signed and complete |
+| ② a normative **JSON** descriptor | a second encoding of a signed object | ⛔ **refused.** Two encodings of one object can disagree, which needs a conflict rule, which is the defect. And it would be an unsigned copy of something the core lets the publisher sign |
+| ③ the descriptor is **posture**, `PB-1` splits | what runs | **the split is right; the posture document is not ours.** Which surface boots, kiosk lock and home site are **application-tier configuration of one implementation**, not protocol, and specifying them in `EXTENSION-NETWORK` would put an app's settings in a transport extension. ⇒ `PB-1` splits: **`PB-1a`** the set's path (this proposal) · **`PB-1b`** the posture document, the implementation's own, **unspecified by us** · `name_registry_pin` stays REGISTRY-family and is not in this proposal (§2.6) |
 
-⇒ **An ask for the emitting implementation, not a ruling:** is `name_registry_pin` the right home, or does it want its own
-object? Theirs to answer; `PB-1` does not block on it.
+### §2.6 The registry pin — not in this proposal
+
+DRAFT 1 admitted `name_registry_pin` as a MAY member of the JSON descriptor. With no JSON descriptor, it has no host
+here. **Its emitting implementation keeps it in its posture document, and says it should stay there** (*the one string a
+consumer holds a priori*, needed before any transport exists). That is consistent with §2.5 ③: a bootstrap pin is
+configuration of the party that holds it. If the pin becomes cross-implementation surface, its home is
+`EXTENSION-REGISTRY`.
 
 ## §3 CORS on every response, including every error
 
@@ -204,12 +220,12 @@ about whichever server it was written against first.
 
 | cell | drives | state |
 |---|---|---|
-| descriptor present and parses | §2.1 | ⭐ **driven** — `E2`, and it checks the **body parses as JSON**, not just the status, which is what catches the SPA fallback |
-| descriptor carries the full profile field set | §2.2 | ⛔ **not driven** — the probe checks presence and parseability, not membership. **Owed, and it is the cell that matters**, because a descriptor missing `content_layout` fails at a visitor's browser indistinguishably from a registry being down |
+| set present at the path and decodes | §2.2–§2.3 | ⚠ **driven against DRAFT 1's target** — `E2` checks `/entity-deployment.json` parses as JSON. **Re-pointed by DRAFT 2**: the path, and a CBOR `{root, included}` decode. The JSON-parse check is what caught the SPA fallback; the decode catches it the same way (an `index.html` does not decode) |
+| the set verifies against the path's `peer_id`, and its `http-poll` member carries the full field set | §2.3 | ⛔ **not driven** — the probe checks presence and parseability, not membership. **Owed, and it is the cell that matters**, because a descriptor missing `content_layout` fails at a visitor's browser indistinguishably from a registry being down |
 | `*` on a success response | §3.3 | **driven** — `E4`, and it rejects a named origin |
 | `*` on an error response | §3.1 | ⭐ **driven** — `E5`, against a deliberately absent path, and **a `200` there is scored a failure** rather than a pass |
 | no catch-all fallback over entity routes | §4 | **driven**, as a side-effect of `E2`'s body check. **Should be its own cell** — a side-effect that happens to catch something is not a check for it |
-| a consumer refuses when no descriptor is obtainable | §2.2 | ⛔ **not driven, and not the probe's job** — this is a consumer-side vector. **Owed by a reference implementation**, and it is the `CN-11` refusal path |
+| a consumer refuses when no verifying set is obtainable | §2.3 | ⛔ **not driven, and not the probe's job** — this is a consumer-side vector. **Owed by a reference implementation**, and it is the `CN-11` refusal path |
 
 ⛔ **Per the META-RULE, §2 and §3 are claims about what bytes a route returns and are NOT validated by this
 document.** Two of the six cells are driven today by a single-author probe; `ONE ORACLE CANNOT MEASURE ITSELF`
@@ -241,9 +257,10 @@ at all — and the probe.**
 
 | # | ask | whose |
 |---|---|---|
-| **1** | **Is `/.well-known/entity-deployment.json` right, with the apex path as an accepted alias?** | the implementation that emits the descriptor |
-| **2** | **Is `name_registry_pin` in the right object?** (§2.4) | the same |
-| **3** | **Add the two owed conformance cells** — profile field-set membership, and the fallback as its own check (§5) | the edge verifier |
+| ~~**1**~~ | ~~Is `/.well-known/entity-deployment.json` right, with the apex path as an accepted alias?~~ ✅ **answered by the emitter (2026-11-27): that file is posture, not a profile** — which is DRAFT 2 | — |
+| ~~**2**~~ | ~~Is `name_registry_pin` in the right object?~~ ✅ **answered: it stays in the posture document** (§2.6) | — |
+| **1′** | **Emit the signed transport-set at §2.2's path**, for every peer whose tree a publish serves. The signing half is the one you already run for the published root (`system/signature:keep`, §6.5.1c *Signature carriage*). Does keying by peer id fit every deployment you publish? | the implementation that emits it |
+| **3** | **Re-point `E2`** at the path and a CBOR `{root, included}` decode, and **add the two owed cells** — the set verifying against the path's `peer_id` with a full `http-poll` member, and the fallback as its own check (§5). ⚠ The first needs a signature check, which a pure HTTP probe does not do today | the edge verifier |
 | **4** | **`E1`'s requirement is right and its rationale is not** (§6). Re-ground it on the signed transport-set | the same |
 | **5** | ⭐ **Is `E5`'s collapse reproducible?** Cross-origin, against an origin that strips CORS from error pages, request an absent path: does **anything distinguishable from a network error** reach the resolution layer? **If it does, §3 is wrong** | a browser consumer |
 | **6** | Does any live deployment serve a **named** origin rather than `*` — i.e. does `PB-3` break anything running? | the publish driver |

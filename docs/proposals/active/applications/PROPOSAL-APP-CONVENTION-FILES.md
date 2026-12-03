@@ -1,6 +1,6 @@
 # PROPOSAL — `APP-CONVENTION-FILES`: the person's files — a folder is an id with a label, a file is its bytes and nothing a disk observed, and every attachment hangs off the folder
 
-**Status:** DRAFT 6 — 2026-11-13, **amended 2026-11-19** (Amendment 1 to DRAFT 6: A-D6-5, A-D6-6, A-D6-7), **2026-11-21** (Amendment 4: a versions grant alone admits nothing; F-12's byte grant names a resource no grant can hold), **2026-11-23** (Amendment 5: a folder's bytes are read through the folder, at one named handler), **2026-11-25** (**Amendment 8: a folder is kept current by DATA-EXCHANGE's follow, and FILES supplies the rule, the keep selector, the mount and the share grant; the one-handler ruling withdrawn in part; DRAFT for review.** Amendment 6: a folder on three or more of the person's peers is one folder with no origin; **Amendment 7: F-1's adoption rule and Amendment 6's means are withdrawn. The folder a `pull` writes is its caller's `prefix`, chosen under the caller's grant, with any remote**) **and 2026-11-20** (Amendment 2: A-D6-5 waits for L-1, the order is redrawn each round, the order field is not bounded by a clock. Amendment 3: F-1's means named, *My files* removed, content merge by file type is a named hole, a shared space is a folder). **A prototype specification: build against it, and it is refined by amendment as
+**Status:** DRAFT 6 — 2026-11-13, **amended 2026-11-19** (Amendment 1 to DRAFT 6: A-D6-5, A-D6-6, A-D6-7), **2026-11-28** (Amendment 12: `get-request`'s input is `app/files/get-request`; a follower's watch is on the head, inside the versions grant; a folder's members cost one grant per pull; a remove names the record it read), **2026-11-27** (Amendment 11: after the person's first Save, an app may save that file again without asking; Q7 does not gate it), **2026-11-21** (Amendment 4: a versions grant alone admits nothing; F-12's byte grant names a resource no grant can hold), **2026-11-23** (Amendment 5: a folder's bytes are read through the folder, at one named handler), **2026-11-26** (**Amendment 10, for build, revised the same day from two implementations' reviews: A10-1 states the outcome (a kept file it lacks is asked for again with no further write; one file's failure does not stop the rest), and A10-8 names what is open, each with its home. A folder is kept current by a pull and then the kept files it lacks, over `app/files`, wherever they run; a peer's own package may be the host; the handler's response is bounded; `app/files` joins the closed `app/` set. Amendments 8 and 9 are withdrawn.** Amendment 9, now withdrawn: a folder kept current by `system/replica`), **2026-11-25** (**Amendment 8, withdrawn by Amendment 10 except A8-5 and A8-6: a folder is kept current by DATA-EXCHANGE's follow, and FILES supplies the rule, the keep selector, the mount and the share grant; the one-handler ruling withdrawn in part; DRAFT for review.** Amendment 6: a folder on three or more of the person's peers is one folder with no origin; **Amendment 7: F-1's adoption rule and Amendment 6's means are withdrawn. The folder a `pull` writes is its caller's `prefix`, chosen under the caller's grant, with any remote**) **and 2026-11-20** (Amendment 2: A-D6-5 waits for L-1, the order is redrawn each round, the order field is not bounded by a clock. Amendment 3: F-1's means named, *My files* removed, content merge by file type is a named hole, a shared space is a folder). **A prototype specification: build against it, and it is refined by amendment as
 hosts build.** It folds once two independent hosts hold one folder between them through it. *DRAFT 6 makes* keep both
 *the default for a folder (F-13, closing Q6): when two devices each change one file while out of touch, both end with both files, and a
 default folder never holds an open conflict. DRAFT 5 corrects how
@@ -712,7 +712,298 @@ Three sentences:
 - **§6:** `FILES-KEEP-BOTH`, new. `FILES-RULE-OUTRANKS-CONFIG`'s second arm holds under either resolving rule.
 - **§7:** Q6 closed.
 
-## Amendment 8 to DRAFT 6 (2026-11-25): a folder is kept current by DATA-EXCHANGE's follow, and FILES supplies its parameters
+## Amendment 12 to DRAFT 6 (2026-11-28): the byte road's input has a name, the follower's watch is on the head, a folder's members cost one grant per pull, and a remove names what it read
+
+**Why.** Two hosts built this draft against each other and three of its sentences each admitted two readings, each
+built by one of them: the type of `get-request`'s input, the resource a follower's watch names, and what a folder on
+many members costs to authorize. A fourth was data loss at one host: a remove done blind unbinds a newer version that
+sync landed while the person acted, and nothing here forbade it. Each is answered from the text it rests on.
+
+### A12-1 — the input of `app/files` `get-request` is `app/files/get-request` `[MUST]`
+
+> The input entity of A5-1's `get-request` has the type **`app/files/get-request`**, with the fields `EXTENSION-CONTENT`
+> §4.2 gives the convention: `blob_hash` (`system/hash`, required) and `hashes` (array of `system/hash`). Its output is
+> `system/content/content-response`. A handler refuses an input of any other type, or one without `blob_hash`, with
+> **`400 invalid_params`**.
+
+**From the text.** `system/content/get-request` is already a type, the system content handler's `get` input, and its
+schema is `{hashes}` (`EXTENSION-CONTENT` §6.2). A type is one schema, so that name cannot also carry `blob_hash`. §4.2
+reuses the system type for the **response** and says so; it says no such thing of the input, and calls the operation
+the handler's and *"not a system-level op"*. A handler's input type sits beside the handler, as the record types do
+(A5-1, *Why the handler has this name*). `blob_hash` is required because A5-1 item 2 judges every requested hash
+against it.
+
+**Rests on:** `EXTENSION-CONTENT` §4.2 (the operation and its fields) and §6.2 (the response, and the system input this
+one is not) · A5-1 (the handler and its resource). **No new operation or grant; one type named.**
+
+### A12-2 — a follower's watch is on the folder's head, and it is part of the versions grant `[MUST]`
+
+> **The versions grant (F-12) is `system/revision` `fetch` and `fetch-entities` on the folder's prefix, and
+> `system/subscription` `subscribe` / `unsubscribe` on that prefix's head path, `system/revision/{H}/head`**, with `{H}`
+> the prefix hash of the granter's absolute folder prefix (`EXTENSION-REVISION` §3.1). It names that one path, never
+> `system/revision/*`. The read grant's watch is unchanged: `subscribe` / `unsubscribe` over the folder's prefix.
+
+**From the text.** F-11's standing follow subscribes on the other side's head (`EXTENSION-REVISION` §6.3 step 1), and
+the head path is not under `files/{id}/`. A grant that names only the prefix does not reach it, so a host that follows
+F-11 is refused by a host that granted F-12, which is what two hosts measured. The head watch is useful only to a
+follower that then pulls, which already needs the versions grant, so it belongs there. It discloses when the head
+moved and the hash it moved to, which grants nothing (core P-13). A reader without the versions grant keeps a live
+view (F-12) by watching the prefix.
+
+**Rests on:** `EXTENSION-REVISION` §3.1 (the head path and `{H}`) and §6.3 (the follow) · `EXTENSION-SUBSCRIPTION`
+`subscribe` (the resource is the path subscribed). **No new operation.**
+
+### A12-3 — what a folder's members cost to authorize `[informative]`
+
+**Each pull needs a grant from the member it pulls** (F-12; no share implies a grant back, A7-2). So the cost of a
+folder on `n` members is **one versions grant per pull edge** the hosts run, and the folder converges when those edges
+connect every member to every other, following direction. Every member pulling every other is `n(n−1)` grants. A star
+(one member pulls each of the others, and each pulls it) is `2(n−1)`. A single directed cycle is `n`, at the cost of
+`n − 1` hops for a change to reach the last member. **Which edges run is the hosts' choice, and every connected choice
+is authorized and safe** (A6-2, A7-3). The convention requires none of them.
+
+**Rests on:** F-12 (what a pull needs) · A7-2 (no sender authors a grant for the receiver) · A8-5 (three or more members
+merge in `deterministic` order, so the order of arrival does not change the result).
+
+### A12-4 — a remove, and a rename's remove, names the record it read `[MUST]`
+
+> A host that removes a file record by a person's act, or as the second half of a rename, removes it **only while it
+> is the record that act read**: a `system/tree` `put` with `entity` absent and `expected_hash` the hash of the record
+> read. On **`409 hash_mismatch`** the remove does not happen, a rename's new binding is taken back the same way, and
+> the person is told the file changed. **A delete of a whole folder** is an act on the folder, not on what the person
+> saw in it, and MAY remove what is there when it runs; a version that landed in between stays recoverable from the
+> retained versions before the delete (F-11).
+
+**Why.** On this road a remote edit landing while the person acts is the normal case (F-11). F-2's *a rename is a
+re-bind* and F-11's *a delete is a version* say what the result is, and neither said the unbind names what it read, so a
+host that removed blind was conformant and lost the newer version, and a move left the older one at the new path.
+
+**Rests on:** `system/tree` `put` with `entity` absent (a removal) and its `expected_hash` precondition, `409
+hash_mismatch` (`EXTENSION-TREE` Appendix A; `ENTITY-CORE-PROTOCOL` §6.3). **No new operation, parameter or grant.**
+
+### A12-5 — §6 gains three requirements
+
+| id | requirement | mode |
+|---|---|---|
+| `FILES-GET-REQUEST-TYPED` | a `get-request` whose input is `system/content/get-request`, and one whose `app/files/get-request` input lacks `blob_hash`, are each refused `400 invalid_params`; one with both fields is served as A5-1 says | one peer, then two independent hosts |
+| `FILES-FOLLOW-ON-THE-HEAD` | a host that is granted a folder with the versions grant subscribes on the granter's `system/revision/{H}/head` and is admitted; a host granted the read grant alone is refused there and admitted on the prefix | two peers, two independent hosts |
+| `FILES-REMOVE-NAMES-WHAT-IT-READ` | a person's delete of one file, and a rename, are begun; a pull lands a newer version at the old path before the remove; the remove is refused `409`, the newer version is still bound, a rename's new path is unbound, and the person is told | one host, with a second peer driving the pull |
+
+## Amendment 11 to DRAFT 6 (2026-11-27): after the person's first Save, an app may save that file again without asking — and Q7 does not gate it
+
+**Why.** An app team asked (`TO-ARCHITECTURE` A4; leaned 11-13, never ruled) whether an app may autosave into the
+person's files. Their next phase waited on the answer because the lean tied it to Q7. **It is not tied to Q7.** Q7 asks
+what a folder that is **auto-versioned by its own writes** does when it is also kept current from another peer. That is a
+property of the folder's version setting and the merge, and it holds the same whether a write came from a person's
+click or an app's timer. How often an app writes is the *upstream mechanism* `EXTENSION-REVISION` §6.2 already leaves
+to the writer: auto-version *"does not itself debounce."*
+
+### A11-1 — the rule `[MAY]` / `[MUST NOT]`
+
+- **[MAY]** Once the person has saved a file to a place in their files (the Save names the file, and the Save's pick
+  is the grant), the app MAY write that same file again **without a new pick** — within the run, and across runs only
+  where the pick is a kept pick (`APP-CONVENTION-APPLICATION` §6.4, conditions 1–4).
+- **[SHOULD]** It coalesces: it writes after an idle interval, at a bounded maximum rate, and on close. **The values are
+  the app's.** The convention fixes none, because no interop outcome depends on them.
+- **[MUST NOT]** It does not write over a file in a kind it cannot round-trip. An app that opened a file as a lossy
+  projection of its kind writes it back only through an explicit Save, so an autosave never silently drops what the
+  app could not represent.
+- **[MUST NOT]** Before that first Save, a draft stays in the app's workspace. **`APP-CONVENTION-APPLICATION` R17 stands:** the only road from a
+  workspace into the person's files is a write the person caused.
+
+**Rests on:** the Save's pick, and a kept pick across runs (`APP-CONVENTION-APPLICATION` §6.4), for the grant · `system/tree` `put` on the file's
+path for the write · `EXTENSION-REVISION` §6.2 for why the rate is the writer's. **No new operation, parameter or grant.**
+
+### A11-2 — what Q7 still decides
+
+Q7 is unchanged. A host that keeps a folder current from another peer **MAY hold auto-version off around `pull`**
+until two kernels are measured after the A-153 fix (§7). An app's autosave into such a folder is then a sequence of
+ordinary writes that the next pull carries. Coalescing (A11-1) is what keeps that sequence short. **It is not a
+correctness requirement of the merge.**
+
+## Amendment 10 to DRAFT 6 (2026-11-26): a folder is kept current by a pull and a byte sweep, wherever they run, and Amendments 8 and 9 are withdrawn
+
+**Why.** Two hosts built F-11, F-14 and Amendment 5 separately, and both arrived at the same loop: a records `pull`,
+then a sweep over every file whose bytes the device keeps, fetching only missing chunks through `app/files`
+`get-request` at the file's path. Both survive a restart, and both are tested between two peers. Amendments 8 and 9
+each replaced that loop with a new mechanism, and nothing built needs either one. **This amendment states the loop
+that runs as the rule, and says where it may run**, so a peer with no application keeps a folder the same way a host
+does.
+
+**The ladder, walked** (`PROPOSAL-GUIDE-APPLICATION-COMPOSITION` §0). *Step 1:* the records rest on
+`system/revision` `pull` (F-11). *Step 2:* the bytes rest on `EXTENSION-CONTENT` §4.2 `get-request`, at the handler
+Amendment 5 names. *Step 3:* the trigger rests on `system/subscription` `subscribe` on the other side's head, as F-11
+already says. **Only two things are designed here: a timer, which is host-local and has no wire form, and who may
+register `app/files`.**
+
+### A10-1 — keeping a folder current: the records by a pull, then every kept file it lacks `[MUST]`
+
+*Revised the same day, before any host built it, from two implementations' reviews (A10-8). It states the outcome a
+host must reach. Today's full sweep is one way to reach it.*
+
+- **A run pulls the folder's records** (F-11), **then asks `app/files` `get-request` at each file's path for the chunks
+  it lacks**, for every file whose bytes this device keeps (F-14) and does not hold (A5-1).
+- **[MUST] A file this device keeps and lacks is asked for again on a later run, with no further write to the folder
+  at either end.** So a run starts on a trigger that does not depend on the other side's head moving, a timer or
+  equivalent, as well as on head changes. The interval is the host's. *A host with no such trigger leaves a file the
+  holder once failed to serve waiting until somebody edits the folder.*
+- **A full sweep of every kept file on every run meets this rule** and is what both hosts run today. A host that keeps
+  its own list of what it lacks meets it too. **What a run lacks is decided from the store's presence of each hash,
+  never by reading bytes it holds** `[SHOULD]`, so a run's cost scales with what is missing, not with the folder.
+- **One file's failure does not stop the rest `[MUST]`.** A fetch that fails, or does not complete within a bound
+  the host sets, is a failure for that file on this run, and the run goes on to the next file. **A holder found
+  unreachable ends the byte leg toward that holder for this run** `[SHOULD]`, rather than spending every file's
+  retries against it.
+- **A hash refused as `too_large`** (`PROPOSAL-A-RESPONSE-THAT-STOPS-AT-THE-FRAME-BUDGET-DEFERS-THE-REST-AND-MISSING-STAYS-TERMINAL`
+  D-5) **is not asked for again on that connection**, and the surface says why (F-14's sentence for an unavailable
+  file, with this reason).
+- **[MUST] What a device keeps, and which peers it keeps the folder in step with, survive a restart.** The record is
+  off the folder (F-14) and belongs to the peer that keeps it. **Off the folder does not mean unwritable from
+  elsewhere:** another of the person's devices may write it under a grant that peer gives, and the record's shape and
+  that grant are open (A10-8, Q10). After a restart the next run resumes. Nothing is written at the far end.
+
+F-11's prohibitions stand: no convergence walk of a host's own, and no content mirror.
+
+### A10-2 — a host is whatever keeps the person's `files/` domain at a peer `[MUST]`
+
+**"Host" in this convention names a role, not a kind of process.** An application process, or a package a peer
+installs for itself, keeps the folder by the same rules. Nothing on the wire tells them apart: the records, the
+handler's name, its admission (A5-1, A5-2) and its response are the same.
+
+- **A peer registers `app/files` once.** A peer whose own package serves the folder does not also register an
+  application's handler at the same name.
+- **A peer that keeps no folder registers no `app/files`**, as Amendment 5 already says.
+- **No core or extension specification names `app/files`, and no kernel conformance check requires it.** A kernel
+  that ships the handler ships it as an opt-in package, and a peer without it is fully conformant to the core and
+  every extension.
+
+### A10-3 — the handler's response is bounded `[MUST]`
+
+`app/files` `get-request` is `EXTENSION-CONTENT` §4.2's convention, so the connection's frame budget bounds its
+response, and what does not fit is deferred
+(`PROPOSAL-A-RESPONSE-THAT-STOPS-AT-THE-FRAME-BUDGET-DEFERS-THE-REST-AND-MISSING-STAYS-TERMINAL` D-1). **This adds no
+rule.** It states where an existing rule applies, because a handler that inlines a file's whole chunk set sends a
+response the caller is required to refuse once the file is larger than the budget.
+
+### A10-4 — the name is in the closed set `[MUST]`
+
+`GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.1b's closed set of `app/` names gains **`app/files`**, declared by this
+convention. Without it, an application may claim the app-id `files`, and its private state then occupies the name the
+handler is registered at. **§5.3 gains this as its fourth sentence.**
+
+### A10-5 — what is withdrawn
+
+- **Amendment 9, whole**, with the drafts it rests on as far as this convention is concerned:
+  `PROPOSAL-A-REPLICA-KEEPS-A-PREFIX-CURRENT-ACROSS-ITS-MEMBERS-UNDER-ITS-DECLARER-S-AUTHORITY` and
+  `PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX` §3i.
+- **Amendment 8**, except A8-5 and A8-6, which stand.
+- **Nothing that either amendment withdrew from DRAFT 6 or Amendments 1 to 7 stays withdrawn.** F-14's second leg is
+  the host's again, and Amendment 5's handler serves both a reader browsing a folder and a device keeping a copy.
+
+### A10-6 — §6 gains five requirements
+
+| id | requirement | mode |
+|---|---|---|
+| `FILES-SWEEP-RETRIES` | the holder refuses or drops one file's `get-request`; with no further write to the folder, the follower's next run fetches it | two peers. **The falsifier for A10-1's timer** |
+| `FILES-ONE-FILE-HANGS` | the holder never answers one file's `get-request`; every other kept file arrives on the same run, and the hung file arrives on a later run once the holder answers | two peers. **The falsifier for A10-1's failure rule** |
+| `FILES-RESTART-MID-SYNC` | a follower restarted part-way through a sweep resumes and completes it, and the folder's head hash is unchanged at both ends | two peers |
+| `FILES-OVER-ONE-FRAME` | a file whose chunk set exceeds the connection's frame budget arrives whole through `app/files` `get-request` | two peers. **The falsifier for A10-3** |
+| `FILES-THREE-PEERS` | one folder kept across three peers in a chain, the middle one keeping it with no application loaded; an edit at each end reaches the other end, records and bytes | three peers. **The falsifier for A10-2** |
+
+**The fold condition is unchanged:** two independent hosts hold one folder between them through this convention.
+
+### A10-7 — realization
+
+The F-11 and F-14 rows of §2a stand as written. **A10-1's timer has no row:** it is host-local and rests on no
+operation. A10-2 adds nothing to §2a, because the rows already name operations, never processes.
+
+### A10-8 — what A10 leaves open, each with its home
+
+From two implementations' reviews of A10 as first written. **Nothing here blocks I1.** Each row names where it is
+decided, so none of it is answered by default.
+
+| | open | where it is already ruled, or decided |
+|---|---|---|
+| deletes | a delete travels as F-11 says. **No bytes are reclaimed under this convention**; a host that reclaims does so outside it | reclamation: open, after the I3 measurements |
+| conflicts | F-13, unchanged | — |
+| what a reader shows while records are ahead of bytes | F-14's *not available until*, unchanged | — |
+| a pull's apply after a crash | REVISION's (one act is one version) | the kept-version proposal's H-11 |
+| **Q10** — **who may tell a peer to keep a folder, the keep record's shape, and a status another device can read** | three keep shapes and two status shapes exist today, one per seat | `PROPOSAL-A-PERSON-S-DEVICE-TELLS-ANOTHER-OF-THEIR-PEERS-WHAT-TO-KEEP-AND-READS-HOW-IT-IS-GOING` (DRAFT 0). **Blocks I2's gate** |
+| **Q11** — which peers serve a folder's bytes: the one pulled from (a star, today) or any member holding them | — | the research round, after I2 |
+| **Q12** — devices apart longer than a host's history depth come back in conflict | a host's own depth (`EXTENSION-REVISION` §4.4.6's shallow boundary) | measured in I1's run first; a finding only if it is not the host's constant |
+| cost | A10-1's presence SHOULD; no bound beyond it | I3-S's measurements at 1k and 10k files |
+
+## Amendment 9 to DRAFT 6 (2026-11-26): a folder is kept current by `system/replica`, and Amendment 8's follow is withdrawn — ⛔ **withdrawn by Amendment 10**
+
+**Why.** Amendment 8 placed the follow in a general data-exchange mechanism. Review by the implementations that build
+it found that the mechanism gives a folder nothing it needs. It also imports constraints written for public feeds, and
+those constraints hurt a folder: a source offline at start-up is never dialed again, there is one source per intent, and
+a signed root is required. Its draft text also named no authority for the writes a follow makes. **A folder's members
+are few and know each other.** The handler that keeps one current is its own small extension, `EXTENSION-REPLICA` 0.1
+(`PROPOSAL-A-REPLICA-KEEPS-A-PREFIX-CURRENT-ACROSS-ITS-MEMBERS-UNDER-ITS-DECLARER-S-AUTHORITY`). The bytes travel by
+REVISION's `fetch-entities`, reached by a named hop
+(`PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX` §3i).
+**What FILES supplies is unchanged in kind: parameters.**
+
+### A9-1 — keeping a folder current is declaring a replica `[MUST]`
+
+A host keeps a folder current by `system/replica` `declare`, with:
+
+| intent field | from FILES |
+|---|---|
+| `prefix` | the folder's local prefix, the caller's own (Am. 7) |
+| `sources` | every member this device keeps the folder in step with, and the folder's prefix at each |
+| `rule_path` | `.folder`. F-13's `merge` field is the rule |
+| `default_rule` | **F-13's constant default**: `keep-both` with `preserve-on-conflict` |
+| `content_fields` | `["content"]`, the file record's blob field (F-2) |
+| `keep` | **the device's choice (F-14).** Absent means `all`. *Records only* is `mode: none` |
+| `authority` | the capability of the person declaring it, which holds `pull` and `tree put` on the folder |
+
+F-11's prohibitions stand, and they are met by construction: a host MUST NOT write its own convergence walk, and MUST
+NOT keep a folder current by a content mirror. **A host that keeps its folders current through `system/replica` MUST
+NOT also run a loop of its own for them.** A host whose loop predates the replica retires that loop in its next feature
+round. This obligation is the host's own, and it never turns on when another implementation ships something.
+
+### A9-2 — what is withdrawn
+
+- **Amendment 8's A8-1, A8-2's follow clause, A8-3, A8-4 and A8-7.** A8-2's first clause stands: `app/files` keeps
+  `get-request`, the road for a reader who browses a folder without keeping a copy (Am. 5). **A8-5** stands with its
+  citation moved to `EXTENSION-REPLICA` §3 step 2. **A8-6** stands.
+- **F-14's "bytes are a second leg"**, as an obligation on the host. The replica brings the bytes `keep` admits.
+
+### A9-3 — the mount `[MUST]`
+
+F-7's mount is `DOMAIN-LOCAL-FILES`' reverse write. **A file is written to the disk when its blob enters the folder's
+kept set** (`EXTENSION-REPLICA` §7, amending `DOMAIN-LOCAL-FILES` §5.3). A file whose bytes are not kept is not written
+to the disk, and no placeholder is written. **A host shows it from `explain`:** *excluded by choice* and *not arrived
+yet* are different sentences to a person, and the replica's answer tells them apart.
+
+### A9-4 — the grant a share gives `[MUST]`
+
+Sharing a folder with a member gives that member, on the folder's prefix:
+- `EXTENSION-REPLICA` §5's set: the versions grant, `system/tree` `get`, and subscription on the head;
+- **and `app/files` `get-request`** (A5-1, A5-3), the road for a reader who browses without keeping a copy.
+
+No `system/content` grant is given (Am. 4). *A host that can follow a folder and cannot share one gives a person half of
+the act.*
+
+### A9-5 — a host's surface for what a device keeps `[SHOULD]`
+
+A host SHOULD offer `keep: all` as the default, and a surface that narrows a device's `keep` SHOULD say that a narrowed
+device does not hold a copy of what it excludes. *Nothing in this version detects that the last copy of a file is gone
+(`EXTENSION-REPLICA` §9), so the first report would be a person opening the file.*
+
+### A9-6 — realization, the rows this amendment replaces
+
+| rule | rests on |
+|---|---|
+| F-11 kept current | **standing:** `system/replica` `declare` / `withdraw` / `reconcile` (`EXTENSION-REPLICA` §2), whose pass is `system/revision` `pull` (§4.4.8) with `pull-params` (H-7, §3i) · **on demand:** `system/replica` `reconcile`, or a single `system/revision` `pull` |
+| F-14 the device's bytes | `system/revision` `fetch-entities` by hop (§3i.1), against the kept set (§3i.2), under the `keep` selector (§3i.4) · browsing without a copy: `app/files` `get-request` (A5-1) |
+| F-7 the mount | `DOMAIN-LOCAL-FILES` §5.3's reverse write, triggered when a blob enters the kept set (`EXTENSION-REPLICA` §7) · state: `system/replica` `explain` |
+
+## Amendment 8 to DRAFT 6 (2026-11-25): a folder is kept current by DATA-EXCHANGE's follow, and FILES supplies its parameters — ⛔ **withdrawn by Amendment 10, except A8-5 and A8-6**
+
+⚠ **Withdrawn in part by Amendment 9 (2026-11-26):** A8-1, A8-2's follow clause, A8-3, A8-4 and A8-7. A8-5 and A8-6 stand. The text below is kept as the record.
 
 **Why.** The previous ruling made the follow FILES' own handler, so that serving and following were one handler. A
 wider search found the follow already specified one layer down. DATA-EXCHANGE §6.6 covers

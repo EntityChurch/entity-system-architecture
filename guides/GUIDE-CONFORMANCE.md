@@ -313,6 +313,15 @@ failure it did not understand, and it would be the most attractive escape hatch 
 ⭐ **This does not carve an exception into "a skip counts as a failure" — it removes cases that were
 never skips.** The ecosystem rule is about *unmeasured* behaviour. A permitted absence is measured.
 
+**2a. A figure measures the profile it claims, and a check outside that profile is not in it `[MUST]`.**
+A check outside the claimed profile is not a skip, a pass, or a failure of that figure, and the figure does not
+count it: a `--profile core` result reports only core-profile checks in its total and in its P/W/F/S. **A check
+inside the claimed profile that does not run is a SKIP, and a SKIP counts as a failure.** If a rule the claimed
+profile binds is tested only by a check outside the profile, the defect is in the check set: the check moves into
+the profile, or a check inside it is added. Reading the figure differently is not the fix. A row whose input a
+peer cannot have under the specification, such as `ENTITY-CORE-PROTOCOL` §3.3's 404 row at a peer that registers a
+catch-all, is item 2's `not-applicable` with its condition named and verified, not a skip.
+
 **3. A declared precondition that did not hold makes the run a SKIP, whatever the assertion did
 `[MUST]`.** Where a requirement declares a setup precondition and the precondition was not
 established, the observation is not evidence about the requirement, and **an assertion that happens
@@ -631,6 +640,16 @@ one routes work to a seat that does not author it.** Before writing *"needs a ve
 | **host-seam check** | an assertion about a peer's **in-process API** — `register_handler` and what it binds — **driven** by the peer's own harness and **asserted** over the wire. The one class `validate-peer` structurally cannot drive alone, because it speaks TCP and the surface under test is a function call | harness: generated per peer · assertion: the `validate-peer` transport | **architecture** authors the reference handler and its expected observable; the generator builds the harness; `entity-core-go` carries the transport. **See §7d** |
 | **unit / property / fuzz test** | impl-internal correctness, not cross-impl and not conformance | each repo's own test files | that repo, its own concern |
 
+**A behavioural check has two layers, and the first one is language-neutral.** The **check-set definition** is a
+specification document: one item per behaviour, each naming the requirement it drives, its setup, drive, expected
+observable and negative control, in prose, with no implementation in it (`SPECIFICATION-FORMAT` §8.5a item form).
+**Suites** are implementations of it, and `validate-peer` is one. `entity-system-conformance` authors the definition
+for each specification and builds further suites from it alone. The inventory of what to define is the oracle's
+generated citation register; the expected values come from the cited text, never from the oracle's source. An item
+carries the `validate-peer` check it corresponds to, which is the key a differential between suites joins on. **This
+is §8's *declarative expectations*, made a document.** One oracle cannot tell its own errors from a peer's. Two
+suites built independently from one definition can, and where they disagree the specification decides (§1).
+
 **`entity-core-keystone` authors none of these.** It **consumes** the oracle: it pins a version
 (`tools/oracle-pin.env`), runs `--profile core` across the peer matrix, and publishes
 `CONFORMANCE-MATRIX.md`. A new behavioral check therefore reaches keystone **only** as an oracle re-pin —
@@ -673,7 +692,7 @@ Both use `primitive/any` params/results, ECF. Mechanism, reentry model, and cont
 
 **`system/validate/dispatch-outbound` — operation `dispatch`** — proves §6.13(b)/§6.11: the target **originates**, not just responds. No continuation/INSTALL/subscription/compute.
 - **params**: `{ target: text` (pattern to invoke **at the caller**, e.g. `system/validate/echo`)`, operation: text, value: <any>, reentry_capability, reentry_granters, reentry_cap_signatures, reentry_ancestors?, deadline_ms?: uint }` — **`deadline_ms` is OPTIONAL and independent of the `reentry_*` triple's all-or-none rule below**; it composes with the presented arm and the ambient arm alike. See §7a.1b for what it obliges. — the last three are the caller-minted authority for the reentry direction (this peer → caller). **`reentry_granters` and `reentry_cap_signatures` are PLURAL carriers `[0.8.2.19]`** — arrays, and the single-granter case is an array of one. **They were singular, and that made one normative rule ungateable:** `ENTITY-CORE-PROTOCOL` §1.4's multi-signature root rule needs a K-of-2 root to drive it, which requires **two** granter identities and **two** signatures; a single-credential carrier cannot express the input, so every seat drove it in-process only. **The set is all-or-none:** supplying the three selects the presented arm, omitting all three selects the ambient arm, and a partial set is `400 invalid_params` — a partial credential is malformed, not ambient.
-- **`reentry_ancestors` carries a credential's parent links, in-band.** An array of capability entities: the leaf's parent first, then each link up to and including the root. **Absent, the leaf is a root**, as before. With it, `reentry_granters` holds every granter identity in the chain and `reentry_cap_signatures` holds one signature for every link, leaf and ancestors alike. It belongs to the presented arm: supplied without the triple, it is `400 invalid_params`. **Why it exists:** a sender-side rule about a chain (a link's own validity window, a delegation cap measured per link, a forward-dated parent) needs a chain of two or more links to drive, and a carrier for a single credential cannot express that input. The plural carriers were added for the same reason. The ancestors ride in params, not in the envelope's `included`, for the reason §7a.2a gives for the rest of the credential.
+- **`reentry_ancestors` carries a credential's parent links, in-band.** An array of capability entities: the leaf's parent first, then each link up to and including the root. **Absent, the leaf is a root**, as before. With it, `reentry_granters` holds every granter identity in the chain and `reentry_cap_signatures` holds one signature for every link, leaf and ancestors alike. It belongs to the presented arm: supplied without the triple, it is `400 invalid_params`. **Why it exists:** a sender-side rule about a chain (a link's own validity window, a delegation cap measured per link, a forward-dated parent) needs a chain of two or more links to drive, and a carrier for a single credential cannot express that input. The plural carriers were added for the same reason. The ancestors ride in params, not in the envelope's `included`, for the reason §7a.2a gives for the rest of the credential. **Who builds it, and when:** a seat's `dispatch-outbound` accepts `reentry_ancestors` as part of building the core rule its first rows drive, a chain-level check at the sender (rows A-b and A-d of the core proposal post-0.8.3.37 -A). A seat that has not built that rule's wire rows is not yet obliged to accept it, and a check set does not drive it there.
 - **behavior**: originate **exactly one** outbound EXECUTE via the §6.11 reentry sender → `operation` on `target`, **back to the caller over the same inbound connection** (see §7a.2a) → await the response.
 - **result**: `{ status: uint, result: <downstream result entity> }`
 
@@ -1249,7 +1268,7 @@ consumers are present, so no single extension's spec owns it.
 | — | concrete bugs | session required/optional inversion (checks OPTIONAL `minted_capability`, never REQUIRED `held_capability`); revision/auto_version gate-path mismatch; `content.go` library-self-tests split out; Go-convention thresholds (75% chunk-reuse, error-substring) → WARN; spec-ref hygiene (V4→V7, proposal-§→landed-§); `decode_reject` assert the error code; `conformance_passthrough` reject → FAIL not WARN | rolling |
 | — | the oracle itself was never security- or spec-reviewed | do both (F12 + S4 prove it has blind spots) | with S4 |
 
-**Longer arc (the de-Go-coupling):** core-gate vs per-extension vectors (§7 map); **declarative expectations** (handshake legs, status tables, grant shapes) so the oracle is data the harness drives, not Go code asserting Go assumptions; language-neutral so any peer emits into it (the conformance-corpus model of §§1–6 already proves this shape for wire — generalize it).
+**Longer arc (the de-Go-coupling):** core-gate vs per-extension vectors (§7 map); **declarative expectations** (handshake legs, status tables, grant shapes) so the oracle is data the harness drives, not Go code asserting Go assumptions; language-neutral so any peer emits into it (the conformance-corpus model of §§1–6 already proves this shape for wire — generalize it). **The definition is the check-set document of §7.0**, authored independently of the oracle and run by suites beside it.
 
 **Sequencing for this round.** After the v7.60/v7.61 spec amendments land and peers update: Go updates `validate-peer` (new multisig assertions already exist; add the connect-auth/PoP probes per the handshake catch-up §6 and the S4 security probes), runs the cross-impl matrix, the cohort goes green, sign-off. **Capability handler landed V7 v7.62**; its conformance (validate-peer + this guide) updates in turn — `validate-peer` vectors for the new ops + status codes per §9; Rust + Python land `is_revoked` + `capability_path_for` impls as cross-impl follow-on.
 

@@ -4,7 +4,7 @@
 `EXTENSION-DATA-EXCHANGE` (Tier 2b), `SYSTEM-DATA-EXCHANGE` (the composition half),
 `SDK-DATA-EXCHANGE` (the entry point an application actually touches) and a developer guide — plus
 corrections to `EXTENSION-SUBSCRIPTION`, `APP-CONVENTION-FEED` and `APP-CONVENTION-EMBED`.
-**Status:** DRAFT 2026-09-12 · **revision 6 (2026-11-25, §18): the first slice, `EXTENSION-DATA-EXCHANGE` 0.1 for a versioned prefix, DRAFT for review.** Previously revision 5. **PARTIALLY FOLDED and stays `active/`** (L3): the
+**Status:** DRAFT 2026-09-12 · **Revision 6 (2026-11-25, §18) is withdrawn (2026-11-26):** keeping a versioned prefix current across a few known peers is `EXTENSION-REPLICA` (`PROPOSAL-A-REPLICA-KEEPS-A-PREFIX-CURRENT-ACROSS-ITS-MEMBERS-UNDER-ITS-DECLARER-S-AUTHORITY`), not a slice of this mechanism. Previously revision 5. **PARTIALLY FOLDED and stays `active/`** (L3): the
 closure chapter has landed as `specs/SYSTEM-DATA-EXCHANGE.md` v0.1 (`D20`, `D24`) and the gathered-view
 corrections into `APP-CONVENTION-FEED` (`D25`, `D26`); everything else is open. Revision 3 restored the
 closure property as the spine; **revision 4 is what happened when one seat BUILT it and the other read
@@ -2199,6 +2199,18 @@ than one gate**, because the second is counted. *Both gates now say in their own
   and `D26` have landed.
 
 ## §18 Revision 6 (2026-11-25) — the first slice: a versioned prefix kept current, run by the peer
+
+⚠ **Withdrawn (2026-11-26).** Review by the implementations that would build it found that this slice gives a folder
+no rule it needs. It also imports constraints written for this proposal's own problem, public exchange with readers the
+publisher does not know, and they hurt a small group of known peers: no re-dial of a source that was offline at
+start-up, one source per intent, and profile A's signed root. And it named no authority for the writes a follow makes.
+The handler is `EXTENSION-REPLICA`
+(`PROPOSAL-A-REPLICA-KEEPS-A-PREFIX-CURRENT-ACROSS-ITS-MEMBERS-UNDER-ITS-DECLARER-S-AUTHORITY`). **This mechanism may
+later describe it as an instance, once both are built.** Two lessons from the review stay with this proposal. ① The
+2,000-file measurement cited in §18.3 was a drop at the **sending** peer's subscription shards, before the wire, so
+coalescing at the receiver does not answer it; only a sweep that is independent of notifications does. ② A recorded
+retry list that lives only in a droppable position contradicts §6.4's droppable MUST; the work has to be recomputed
+from the head. The text below is kept as the record.
 
 **Why now.** Keeping a folder current across one person's peers is the first consumer that needs this mechanism
 built rather than described. Four implementations built the follow, in three shapes, and every one is missing the same things: a durable record of *what follows what*, a follow that resumes

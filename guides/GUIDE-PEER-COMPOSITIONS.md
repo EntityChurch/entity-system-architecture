@@ -130,7 +130,7 @@ In an A → B composition where A should not reactively depend on B:
 
 ---
 
-## 5. The catalog — seven named compositions
+## 5. The catalog — eight named compositions
 
 | # | Composition | Gives you | Coupling | Typical mode | Liveness-sensitive coupling |
 |---|---|---|---|---|---|
@@ -141,6 +141,7 @@ In an A → B composition where A should not reactively depend on B:
 | 5.5 | **Recovery cluster** | Identity recovery without single-party trust; K-of-N quorum | Recovery peers hold quorum-attested-op caps granted at setup | Flat | Quorum round **timeout**, not stall |
 | 5.6 | **Bridge** | Connect mutually distrusting domains; boundary policy; format translation | Bridge subscribes one domain, emits to the other; asymmetric per side | Either | Slower boundary → Class I **or II by wiring** |
 | 5.7 | **Compute pool** | Isolate expensive computation; scale compute independently; per-member accounting | App peer holds dispatch cap; members hold reverse delivery caps; results via continuation | Either | Result-delivery queue → Class I |
+| 5.8 | **Replica mesh** | Durability by replication across equal peers; no always-on member, no install step | Every member holds read/subscribe caps to the others and merges what it follows; no member is the authority for another's namespace | Flat | ⛔ **The loop is closed by design** → Class II unless re-observation is inert (§5.8) |
 
 ### 5.1 Operational peer
 
@@ -181,6 +182,11 @@ A hub holding authoritative state with spokes following, **without shared storag
 depending on each other.** Spokes are independently restartable. **Not** where the hub's single point of
 failure is unacceptable without HA, and not where spokes need to coordinate among themselves.
 
+**The hub governs; it is not infrastructure the spokes own.** That is the difference from §5.1, where the
+secondary peer serves the feature peer. A durable desktop peer with browser front ends following it is this
+composition. ⚠ **A hub that also follows a spoke is not** — its dependence is then two-way, and it is §5.8
+with one durable member.
+
 ### 5.5 Recovery cluster
 
 A K-of-N quorum of recovery peers can collectively rotate or recover an identity that would otherwise be
@@ -195,7 +201,7 @@ holds **different capability sets for each side.** **Not** needed when both side
 identity system — direct grants suffice — and **not** usable where the bridge would have to be
 transactional across both domains, since there is no protocol-level cross-peer transaction.
 
-⛔ **The bridge has the highest cycle risk of the seven and its §4 audit is non-trivial.** It is also the
+⛔ **The bridge has the highest accidental cycle risk in the catalog (§5.8 closes its cycle on purpose) and its §4 audit is non-trivial.** It is also the
 composition most often misused as a general gateway inside a single trust domain, which is unnecessary
 capability layering.
 
@@ -209,6 +215,37 @@ tree, which closes a cycle.
 ⚠ **Today, continuation chains stay within a single peer or a single endosymbiotic identity**, because
 cross-peer dispatch-capability provenance is an open gap (§7). Cross-composition flow uses a single
 EXECUTE plus subscription.
+
+### 5.8 Replica mesh
+
+**Gives you** durability that no single member provides: the data survives the loss of a member because
+another member holds it. Every member is equal, may be semi-persistent (a browser tab whose store the user
+agent may evict), and none needs to be always on. **It is the composition a set of browser peers forms over
+direct links with no installed peer at all.**
+
+**Coupling.** Each member reads or subscribes to the members it follows and merges what it receives into its
+own tree. **Each member remains the authority for its own namespace** (local-view authority): replication
+copies another member's state, it does not let one member write another's. Shared data is merged through
+the revision extension, never by overwriting.
+
+⛔ **This is the one composition in the catalog that closes the §4 cycle on purpose** — A follows B and B
+follows A is the whole arrangement. It is safe only if **re-observation is inert**: a member that receives a
+version it already holds must bind nothing new, so the write that a merge produces is not observed as a
+change by the member it came from. Content addressing is what makes that achievable (the same version is the
+same hash), but **the guide states it as the audit condition, not as a guarantee**: a merge that mints a new
+version for already-held state — a fresh timestamp, a merge record per receipt — turns the mesh into a
+Class II spin, and each member's merge path must be audited for exactly this.
+
+**Durability is a property of the arrangement, not of any store.** Three things survive or do not,
+independently: the member's identity, the member's own store, and the data held somewhere in the mesh. ⚠ **A
+member can return with its identity and without its data** — an evicted browser store — and must then
+re-obtain from the others rather than publish its empty state as current.
+
+**Use it** where members are cheap to add and none can be relied on to stay up. **Do not** use it where one
+party must be authoritative for shared state (§5.4), or where replication must be complete before an
+operation is acknowledged — the mesh is eventually consistent by construction. A deployment over direct
+browser links also needs the connection infrastructure those links need: a signaling rendezvous, address
+reflectors, and a relay for the address pairs that cannot meet directly.
 
 ---
 
@@ -257,7 +294,7 @@ same durable state.
 re-hydrate, outboxes drain.
 
 ⚠ **The open gap is cross-peer continuation resumption** — cross-peer dispatch-capability provenance.
-Today chains stay within a single peer or a single endosymbiotic identity. **None of the seven
+Today chains stay within a single peer or a single endosymbiotic identity. **None of the eight
 compositions *requires* cross-peer continuation**, so this bounds the catalog rather than blocking it.
 
 ---
@@ -308,7 +345,7 @@ is 2–4 against a 32-hop ceiling — ample headroom.
 - **Ephemeral peers** — born per request, dead after result. The lifecycle inverts the catalog: no stable
   identity is wanted, capability bootstrap *is* the request latency, and the result must reach a
   surviving peer before teardown — a Class I concern at exactly the teardown moment. **Deliberately not
-  forced into the seven**; it may be the limiting case that pressure-tests what a composition is.
+  forced into the catalog**; it may be the limiting case that pressure-tests what a composition is.
 - **Catalog growth** — ratified centrally, or accreted from usage.
 - **Composition identity** — in endosymbiosis mode, what the externally visible identity is, and whether
   composition rotation differs from single-peer rotation given multiple rotation boundaries.

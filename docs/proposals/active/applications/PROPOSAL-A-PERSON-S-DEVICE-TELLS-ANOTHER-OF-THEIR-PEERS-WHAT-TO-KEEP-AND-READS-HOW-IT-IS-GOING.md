@@ -1,0 +1,71 @@
+# PROPOSAL — a person's device tells another of their peers what to keep, and reads how it is going
+
+**Status:** DRAFT 0 — 2026-11-26. **The question, stated and walked down the ladder. Not designed, and not for build.**
+It is designed when file sync's second increment starts, from the shapes the hosts already run. Until then a peer
+with no application is configured locally, which is a first step and not the answer.
+
+**Proposes:** two record types (a keep record and its status), the paths they live at, and the grant set that lets one of a person's devices write the first and read the second at another of their peers, in `APP-CONVENTION-FILES` or a companion convention. DRAFT 0 states the question only.
+
+**Tier:** applications (`specs/applications/`), as a part of `APP-CONVENTION-FILES` or its own convention. Which one is
+decided at DRAFT 1.
+
+**Answers:** `APP-CONVENTION-FILES` Amendment 10, A10-8 Q10.
+
+**Kind**: proposal · **Authority**: non-binding until folded · **Governed-by**: `SPECIFICATION-FORMAT.md`
+
+---
+
+## §1 The question
+
+A person works in a browser and wants *"my home peer keeps this folder too."* The home peer has no application. Three
+things are needed and nothing specifies them:
+
+1. **Authority:** what lets one of the person's devices set what another of their peers keeps, and nothing more.
+2. **The keep record:** one shape for *this peer keeps folder F in step with peers P, and keeps these bytes*, readable
+   and writable by any of the person's hosts. Today each host has its own, and none is portable.
+3. **Status:** one shape a device reads from another peer to say how a folder is going: in step, behind, which files
+   are unavailable and why (F-14's sentences, and A10-1's *too large for this connection*).
+
+**Why it matters:** this is where *easy to understand and configure* is decided. A peer configured only from a shell
+on its own machine is a peer the person has to visit.
+
+## §2 What exists — three keep shapes and two status shapes, one per seat
+
+| | keep record | status |
+|---|---|---|
+| a browser host | a per-app kept-folder record under its own `app/{app-id}/` | a per-folder sync-status record, shown on a card |
+| a desktop host | a per-app folder-follow record under its own `app/{app-id}/` | a run record and per-file byte state, on its CLI |
+| a kernel's follow | a stored continuation at the follow's inbox | none |
+
+Each is host-private by construction (under the host's own app-id, or the kernel's own inbox), so no other host can
+read or write it. **That is the defect in kind:** the record is correct for one host and invisible to every other.
+
+## §3 The ladder, walked (`PROPOSAL-GUIDE-APPLICATION-COMPOSITION` §0)
+
+- **Step 1, the core and the extensions:** a record at a path on another peer is written by core tree `put` under a
+  core capability grant, and read by tree `get`. A change is observed by `system/subscription` `subscribe`. **So
+  writing another peer's keep record, and reading its status, need no new operation.**
+- **Step 2, the authority:** the keeping peer issues the person's other devices a grant for `tree` `put` on its keep
+  record's path, and `get` on its status path, by core `system/capability` `configure`, exactly as F-12 issues a
+  share's grants. **No new authority mechanism.** What is open is only *which path*, so that the grant names nothing
+  else.
+- **Step 3, the hole:** **the two record shapes and the paths they live at.** That is a convention's job, and nothing
+  above it decides them.
+
+**So the design is narrow:** two types, two paths and one grant set, all resting on operations that exist.
+
+## §4 What DRAFT 1 has to decide
+
+| | decision | constraint already ruled |
+|---|---|---|
+| K-1 | the keep record's path: not under `files/{id}/` (F-14: what may differ per device never travels with the folder), and not under any one host's `app/{app-id}/` | F-14 · GUIDE-PEER-CONCERNS §4.1 |
+| K-2 | the keep record's fields: the folder id, its local prefix (A7-2: the keeping peer's own), the peers it keeps in step with and their prefixes, and what bytes it keeps (F-14's choice) | A7-2 · F-14 |
+| K-3 | the status record: per folder, and per file only where a file is unavailable, with F-14's reasons and `too_large` | F-14 · the deferred proposal's D-5 |
+| K-4 | the grant set: `put` on one keep record, `get` on its status, and nothing on the folder itself, which a share's own grants already govern | F-12 · A5-1 |
+| K-5 | whether the keeping peer must accept a keep it cannot serve (no grant at the named peer) or refuses it, and how that shows in status | — |
+
+## §5 What a check set will drive (requirements, sketched)
+
+A device writes a keep record at a second peer that has no application; that peer then keeps the folder in step with a
+third peer, records and bytes; the first device reads the second's status and sees the folder in step. A device
+without the grant is refused, and the folder is unchanged.

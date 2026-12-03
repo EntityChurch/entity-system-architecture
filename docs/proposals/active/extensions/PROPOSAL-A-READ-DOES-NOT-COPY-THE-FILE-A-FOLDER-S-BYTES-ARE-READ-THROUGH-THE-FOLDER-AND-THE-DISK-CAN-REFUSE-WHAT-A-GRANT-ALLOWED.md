@@ -1,6 +1,6 @@
 # PROPOSAL — `DOMAIN-LOCAL-FILES` v1.6: a read does not copy the file, a folder's bytes are read through the folder, and the disk can refuse what a grant allowed
 
-**Status:** DRAFT 4 — 2026-11-06 (DRAFT 3 2026-11-04; §13a lists what DRAFT 4 changed — the bridge becomes the edge
+**Status:** DRAFT 4 — 2026-11-06, **amended 2026-11-26 (§11b: a reverse write waiting for bytes runs when they arrive)** (DRAFT 3 2026-11-04; §13a lists what DRAFT 4 changed — the bridge becomes the edge
 of the person's files, and a disk view it could not complete never unbinds; DRAFT 2 2026-11-03; §14 lists what the first measurement on a real disk changed, §15 what an independent review changed in DRAFT 1). **A prototype specification: build against it, and it is refined by
 amendment as implementations build.** It folds once two implementations serve a mounted folder through
 it to a reader on another peer.
@@ -646,6 +646,29 @@ The nouns now have a home outside the bridge, and the bridge depends on it.
 - **L-7 — a mount's name is local.** A folder that travels is identified by its folder id and labelled by its
   folder record, never by a directory's basename. One folder may have two mounts on one host, and each mount's
   root name is that host's.
+
+## §11b Amendment 2026-11-26 — a reverse write waiting for bytes runs when they arrive
+
+**The defect.** §5.3 returns when a file's blob or chunks are not yet in the content store, and it says the write
+completes *"when subsequent chunk arrivals fill the gap and the subscription fires again."* **A chunk arriving is not
+a tree change, so the subscription never fires again.** Under `APP-CONVENTION-FILES` Amendment 10, a folder's records
+arrive by `pull` and its bytes arrive later, by the byte sweep. The tree write that §5.1 subscribes to therefore
+happens before the bytes, and the arrival of the bytes produces no notification at all. A mounted folder kept current
+that way would list every file and write none of them to the disk.
+
+- **L-8 — a reverse write that returned for absent bytes is pending for that path `[MUST]`.** It is recorded exactly
+  as a refused write is (§8's pending record, with the same bounds, clearing and *never in a loop*).
+- **L-9 — it runs when the bytes arrive `[MUST]`.** Whatever fetches a file's bytes for a mapped folder signals the
+  handler for that path once the file's chunks are all held, and the handler retries the pending write. Under
+  `APP-CONVENTION-FILES` that is the byte sweep (A10-1), at the end of a file. The signal is local to the peer and has
+  no wire form. **It is an event, not a poll**, so §9 item 5's *never in a loop* holds.
+- **A file whose bytes this device does not keep** (`APP-CONVENTION-FILES` F-14) is never written to the disk, and no
+  placeholder is written. The pending entry for it clears when the person's keep choice for it is withdrawn.
+
+**Realization.** L-8 rests on §8's pending record. L-9 rests on §5.3's `reverse_write`, re-entered for one path. No
+operation is added. **A check set drives `LF-LATE-BYTES`:** a mapped folder pulled before its bytes, with the bytes
+fetched by a later sweep, has every kept file on the disk with the right content, and no tree write has happened
+since the pull. *Two peers, one with a mount.*
 
 ## §12 Not in this amendment
 
