@@ -1,6 +1,6 @@
 # PROPOSAL — `APP-CONVENTION-FILES`: the person's files — a folder is an id with a label, a file is its bytes and nothing a disk observed, and every attachment hangs off the folder
 
-**Status:** DRAFT 6 — 2026-11-13, **amended 2026-11-19** (Amendment 1 to DRAFT 6: A-D6-5, A-D6-6, A-D6-7). **A prototype specification: build against it, and it is refined by amendment as
+**Status:** DRAFT 6 — 2026-11-13, **amended 2026-11-19** (Amendment 1 to DRAFT 6: A-D6-5, A-D6-6, A-D6-7) **and 2026-11-20** (Amendment 2: A-D6-5 waits for L-1, the order is redrawn each round, the order field is not bounded by a clock. Amendment 3: F-1's means named, *My files* removed, content merge by file type is a named hole, a shared space is a folder). **A prototype specification: build against it, and it is refined by amendment as
 hosts build.** It folds once two independent hosts hold one folder between them through it. *DRAFT 6 makes* keep both
 *the default for a folder (F-13, closing Q6): when two devices each change one file while out of touch, both end with both files, and a
 default folder never holds an open conflict. DRAFT 5 corrects how
@@ -27,7 +27,7 @@ the glossary every host uses.
 
 **Depends on:** `GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.2a (the `files/` and `imports/` domains and their MUSTs) ·
 `EXTENSION-TREE` (a path may hold an entity and have children) · `EXTENSION-CONTENT` §2 (blob and chunk) ·
-`EXTENSION-IDENTITY` (agent certificates: which peers are the person's, F-1) · core capabilities (`ENTITY-CORE-PROTOCOL` §6.2: a share's grants, F-12) ·
+`EXTENSION-DISCOVERY` §2 and `EXTENSION-IDENTITY` (an admission decision or an agent certificate: which peers are the person's, F-1) · core capabilities (`ENTITY-CORE-PROTOCOL` §6.2: a share's grants, F-12) ·
 `EXTENSION-SUBSCRIPTION`, `EXTENSION-INBOX`, `EXTENSION-CONTINUATION` (a standing pull, F-11) · `EXTENSION-HISTORY` (an audit of changes a host may show beside the versions; never what a share carries) ·
 `APP-CONVENTION-SHARE` (the share record, F-12) · `EXTENSION-REVISION`, with `PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX`
 H-1, H-3, H-4 and H-7 (a kept version keeps a folder's bytes; a share reads them; a merge admits only what was delivered;
@@ -47,7 +47,6 @@ a `pull` carries a merge rule for that call).
 **Terms:** folder, folders — `files/{id}/` with its folder record; the hub (F-1)
 **Terms:** folder prefix — the tree prefix `files/{id}/`, to which every attachment is bound (F-7)
 **Terms:** mounted — a folder with one or more mounts; a mounted file is a file under one (F-7)
-**Terms:** My files — a host's usual name for the place showing the person's folders; a presentation word, not a record (§3)
 **Terms:** composed, decomposed — a name in Unicode Normalization Form C, and one in a decomposed form (F-4)
 **Terms:** the person's devices, person devices — the peers of one identity; between them a folder keeps its id (F-1)
 **Terms:** kept current — a folder whose versions are pulled from another peer and merged, by `EXTENSION-REVISION` `pull` (F-11)
@@ -83,7 +82,7 @@ versions — attaches to a **folder**. The folder is the person's, held by their
 | attachment: **app slot** | a folder granted to an app | the grant | `APP-CONVENTION-APPLICATION` §6.2, §6.4 |
 | attachment: **versions** | every change to a folder kept, with its bytes | the version DAG | `EXTENSION-REVISION` (auto-version) |
 | attachment: **publication** | a folder offered beyond the people granted it | an explicit act | `GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.2a, `APP-CONVENTION-SHARE` |
-| **presentation** | a Files window, places, *My files*, *Open with* | — | **the host** |
+| **presentation** | a Files window, places, *Open with* | — | **the host** |
 
 | id | rule | the principle |
 |---|---|---|
@@ -164,9 +163,11 @@ app/files/folder := {
   the person's act**, because a label is the person's word and not a statement that the contents are one.
 - ⛔ **An id is adopted only from the person's own peers `[MUST]`.** A copy of one of the person's folders, arriving from
   another of the person's peers, keeps its id: that is what makes it the same folder. **"The person's peer" means a peer
-  whose capability signer holds an agent certificate under the person's identity** (`EXTENSION-IDENTITY`). A peer id
-  alone is not an identity, and one host may run an agent per identity it serves. A host that cannot verify that
-  certificate treats the sender as anyone else. **A folder
+  the receiving host has established as one of the person's own, by a means the sender does not assert and the host
+  can state**: a DISCOVERY decision the person made admitting that peer as their device (`EXTENSION-DISCOVERY` §2, the
+  `decide` draft), or an agent certificate under the person's identity (`EXTENSION-IDENTITY`). A peer id alone is not
+  an identity, and one host may run an agent per identity it serves. A host that has neither for a sender treats it as
+  anyone else. A table the host keeps beside DISCOVERY is not such a means (A-137). **A folder
   shared by anyone else is given a new id by the receiving host**, and the share maps the sender's prefix to it (`fetch`
   takes a `remote_prefix`). Otherwise a sender who learned the id of one of the recipient's folders could offer a folder
   under that id, and its versions would be grafted onto a folder it has nothing to do with (`EXTENSION-REVISION` §8.7.3).
@@ -565,7 +566,7 @@ some other way than its row builds a second answer, and two hosts that each did 
 
 | rule | rests on |
 |---|---|
-| F-1 folder, record, id | core tree `get` / `put` (`ENTITY-CORE-PROTOCOL` §6.2, §6.3) · which peers are the person's: `EXTENSION-IDENTITY` §4.2 (agent certificates), §11.3 |
+| F-1 folder, record, id | core tree `get` / `put` (`ENTITY-CORE-PROTOCOL` §6.2, §6.3) · which peers are the person's: `EXTENSION-DISCOVERY` §2 (an admission decision, through `decide`) or `EXTENSION-IDENTITY` §4.2 (agent certificates), §11.3 |
 | F-2 file record | `EXTENSION-CONTENT` `ingest` (§6.3), `get` (§6.2); blob and chunks §2 · core tree `put` |
 | F-3 unchanged bytes | the writer compares content hashes before `put`; no operation |
 | F-4 names | the record's shape · the core's path rules (`ENTITY-CORE-PROTOCOL` §1.4) |
@@ -596,7 +597,7 @@ some other way than its row builds a second answer, and two hosts that each did 
 | **kept here** | a file whose bytes are in this device's own store (F-14) | *synced*: a pulled folder is synced and may keep none of its bytes here |
 | **import** | a subgraph staged under `imports/` until placed | anything the person made |
 | **kept copy** | the second file a `keep-both` merge binds beside the first, named by `EXTENSION-REVISION` §2.3 (F-13) | a conflict entity, and a duplicate the person chose to make: it is an ordinary file from then on, and travels like one |
-| **place** | a host's view over the tree (*My files*, *Saves*, *Offered*) | a container: a place shows records; it holds none |
+| **place** | a host's view over the tree (*Saves*, *Offered*; the place showing the person's folders is named by the host) | a container: a place shows records; it holds none |
 
 **Two words to keep off a surface.** *Sync folder* names either a mount or a share depending on who says it, so say which
 one. (*Kept on your other devices* is a share between the person's own devices, F-11.) *Delete*, for a person's data, means unbind: copies another party received are theirs (`APP-CONVENTION-FEED` §7.5).
@@ -691,7 +692,7 @@ Three sentences:
 
 - **A host with no disk** (a browser host): the three records, F-1 to F-6 and F-8, versions on the files prefix, the
   merge rule on the record (F-13) and the second leg (F-14). A
-  host that already plans *My files* as the root and a Files window with folders is building this document; it needs
+  host that already plans a place for the person's folders as the root and a Files window with folders is building this document; it needs
   only the type tags and the delivery rule.
 - **A host with a disk** (a desktop host): the same records, plus the mount through the `DOMAIN-LOCAL-FILES` v1.6
   proposal (DRAFT 4 §11a), and a share record that references a folder by prefix rather than carrying a host directory. A
@@ -709,6 +710,92 @@ Three sentences:
   the person's own records (A-143's `copy_of`).
 - **§6:** `FILES-KEEP-BOTH`, new. `FILES-RULE-OUTRANKS-CONFIG`'s second arm holds under either resolving rule.
 - **§7:** Q6 closed.
+
+## Amendment 3 to DRAFT 6 (2026-11-20): F-1's means, *My files* removed, content merge by file type, and a space is a folder
+
+From the first host, four items held since 11-10 to 11-14.
+
+**F-1 — how a host knows a peer is the person's own (A-133).** F-1 required an agent certificate under
+`EXTENSION-IDENTITY`. That put the simplest configuration this document has (*my laptop and my browser hold one
+folder*) behind an extension still being exercised. **The property F-1 protects** is that a sender cannot graft its
+versions onto a folder by offering it under that folder's id (`EXTENSION-REVISION` §8.7.3). It is served by any
+discriminator that **the sender does not choose** and **the receiver can verify**. A decision the person made, in
+front of the receiving machine, admitting the peer as their device, is one. **F-1 now names two means**: a DISCOVERY
+decision (`EXTENSION-DISCOVERY` §2, recorded through the `decide` operation in
+`PROPOSAL-DISCOVERY-RECORDS-A-DECISION-THROUGH-ITS-OWN-OPERATION-AND-THE-OPERATION-IS-WHERE-THE-IDENTITY-CHECK-IS-ENFORCED`),
+or an agent certificate. A host-private table is not a means, because a second host cannot read it (A-137). *Residual,
+named:* a peer the person admits may serve more than one identity. A host SHOULD say so in the admission dialogue when
+it knows.
+
+***My files* is removed** from Terms and from every example (A-155 §2). The name of the place showing the person's
+folders is the host's choice (`PROPOSAL-GUIDE-APPLICATION-COMPOSITION` §0, step 6). A suggested name led every reader to a word that means *on my computer*,
+which is not what a folder here is.
+
+**Content merge by file type is a named hole, with its floor ruled now (A-145).** The diagnosis stands, verified
+against the text: REVISION §5.1's per-type cascade sees one entity type for every file, the per-path form is excluded
+by F-13 (*"it names code at a path on one peer"*), and §5.3's handler receives records, not the bytes behind them.
+**Ruled now, as the floor any design must keep:** a content merge produces bytes its media type accepts, or it
+declines. A decline lands as the folder's catch-all (`keep-both` by default, a conflict otherwise), never as merged
+bytes. **Owed:** the proposal that makes it a road: a dispatch key a file can match (the declared `media_type`), a
+named merge vocabulary a second device can be assumed to have, and how a handler's output blob reaches the other side.
+It is sequenced after REVISION 3.17's H-8, which it builds on.
+
+**A shared space between devices is a folder (A-155 §1).** Multiplayer between devices is an app writing into a
+folder kept current both ways (F-11, F-12), one writer per path, watched. That walks §0's ladder to step 2, a
+composition of FILES, `pull` and a subscription, so no delivery road is designed. When `APP-CONVENTION-SPACE` is
+written, it is a layout over FILES (genesis, members, one append-only lane per writer), never a second road.
+
+## Amendment 2 to DRAFT 6 (2026-11-20): A-D6-5 waits for L-1, the order is redrawn every round, and the order field takes no clock bound
+
+From the first host's measurement of Amendment 1: five arms, two live peers, the kernel's own `pull`. Four asks, each
+ruled here.
+
+**A-D6-5 is built only after `L-1` `[sequencing]`.** A-D6-5 orders a collision by `modified_at` because it is the
+writer's declaration (F-2). At the one mount road measured, the field is still the disk's observation: the bridge stamps
+`info.ModTime()` into the record on every write. That is the reading `DOMAIN-LOCAL-FILES` v1.6 `L-1` removes (the disk's
+observation moves to the stat-cache record, and the bound record carries a declaration or nothing). Two devices holding
+the same bytes then declare different times, so the order is no longer the same on both devices, and that sameness is
+the property A-D6-5 was chosen for. **Until `L-1` is built at a host's mount road, that host builds the landed hash
+order and not A-D6-5.** The hash order is at least the same on every device. A host that writes no `modified_at` gets
+the hash order from A-D6-5 anyway, because an absent value falls back to it. So building A-D6-5 there changes nothing,
+and the host owes the declaration on its writers first.
+
+**The order is redrawn every round, not once per collision.** Amendment 1 said *"decided by hash order, once per
+collision."* That was wrong. Each round's heads are new versions, so their order is drawn again, and under the landed
+order a stale side can hold the path in round 1, lose it in round 2 and hold it again in round 3. Each flip leaves a
+kept copy under a new name. The measured worst case is three kept copies of one file for two changes a person made.
+**No change a person made was lost in any arm.** What the landed order loses is which file is the file. That makes
+A-D6-5 more necessary, not less.
+
+**A touch against an edit is `H-8`'s reproducer.** Device A edits a file and device B only re-stamps it. Under the
+landed `keep-both`, B's stamp counts as a change to the record. After one round, both devices bind the file's name to
+the superseded bytes and exile A's edit to a kept copy, with `conflicts=0`. That is a presentation defect in landed
+text: the bytes are preserved, but the person's file loses its name to what they replaced. `H-8` item 1 (three-way
+first, and keep both only where `content` differs) is what closes it. The arm is the reproducer `H-8` cites, ahead of
+§3d.1's two cases.
+
+**`keep_both_order` gets no clock bound. Declined, with the reason.** The proposal was: *"a value ahead of the merging
+peer's clock is treated as absent."*
+- *It breaks the property A-D6-5 exists for.* Each device merges for itself, and both must reach the same version
+  (`EXTENSION-REVISION` §7.2). A rule that reads the merging peer's own clock gives two devices different answers for
+  any value inside their clock skew. One treats it as present, the other as absent, and they produce different versions.
+  That is the failure that declined Amendment 1's arriving-side binding.
+- *The `created_at` rule it was compared with has a different shape.* That rule is applied once, by the minter, to its
+  own value. No second party has to agree with it. A merge order is applied by every party, and every party must agree.
+- *Every convergent bound found is decided by the writer.* A merge's inputs are each side's records and versions, and
+  every time in them was written by the party being bounded. So a bound computed from them limits honest mistakes, not
+  a hostile writer.
+- *What remains, named.* A counterpart who declares a far-future `modified_at` keeps the path on every collision with
+  that file. They capture the name, never the bytes: `keep-both` keeps both sides, and nothing a person changed is
+  lost. Only a party that already writes into the folder can do it. That is a party the person has granted versions
+  to (F-12). **A host SHOULD show a kept copy's origin** (whose change it is) so the person can see which file was moved
+  aside and by whom.
+
+**The kept copy's name is carried, not ruled.** The `hex8` of the losing side's content hash changes whenever the
+loser changes, so a redraw strands the old copy under a name nobody collects. A name derived from the collision would
+be stable across redraws: the base version and the author peer of the moved side. Carried to DRAFT 7 with the
+question that decides it: is a name both devices compute alike available from the merge's inputs alone? A date is
+not, because it is a writer's clock. A-D6-5 removes most redraws by itself, so this waits on A-D6-5 being built.
 
 ## Amendment 1 to DRAFT 6 (2026-11-19): which side keeps the path, a collision that changed no bytes, and a corrected declaration
 

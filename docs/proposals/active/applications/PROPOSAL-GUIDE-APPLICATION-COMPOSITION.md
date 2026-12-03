@@ -6,14 +6,14 @@ that moves a part. *Amendment 1 (2026-11-11) follows `PROPOSAL-APP-CONVENTION-FI
 folder's records and its bytes are a second leg; `pull` is one operation a host reaches, not three it assembles; the
 attachment is* versions*, which is `EXTENSION-REVISION`; and a folder's merge rule is the folder's. §12 lists the
 changes. Amendment 2 (2026-11-11) follows FILES DRAFT 5: a folder's rule is passed on the `pull`, never written as a
-peer-wide merge config; every version binds a delete. §12a.*
+peer-wide merge config; every version binds a delete. §12a. Amendment 3 (2026-11-20): §2's parts are named, not numbered as layers, and placed in `SYSTEM-ARCHITECTURE` §2's stack. §12b.*
 
 **Proposes:** a new guide, `guides/GUIDE-APPLICATION-COMPOSITION.md` (`Kind`: `subject-guide`). The tier has a guide
 for authoring a convention (`GUIDE-APPLICATION-DEVELOPMENT`) and one for building an extension
 (`GUIDE-EXTENSION-DEVELOPMENT`). **Nothing tells a host author which parts of the substrate a person-facing feature
 is made of**, and without that a host builds beside the substrate instead of on it. This guide is that map.
 
-**Rests on:** `SYSTEM-ARCHITECTURE` §2 (the layers), §13.5a (constraint regimes; design divergence by band), §13.5b
+**Rests on:** `SYSTEM-ARCHITECTURE` §2 (the layers, which §2 here places its parts in), §13.5a (constraint regimes; design divergence by band), §13.5b
 (the ladder must be walkable) · `GUIDE-APPLICATION-DEVELOPMENT` §2 (a convention defines format), §4 (composition
 recipes are guides) · `SDK-EXTENSION-OPERATIONS` §14 (the operation surface) ·
 `EXPLORATION-THE-PERSON-S-FILES-AND-APPS-AS-ONE-SYSTEM-ONE-SYNC-ROAD-THREE-APP-KINDS-AND-THE-SEAMS-TO-GET-RIGHT` §1
@@ -84,20 +84,22 @@ amended; a second, independent host builds it and finds the assumptions the firs
 scenario is done only when two independent hosts run it against each other**, because every scenario crosses a peer
 boundary, and a reading that holds locally can collapse distinctions that spring apart there.
 
-## §2 The layers, and what each must not know
+## §2 The parts, and what each must not know
 
-| layer | owns | must not know |
-|---|---|---|
-| **0 machine** | disk, operating system, hardware | anything above |
-| **1 the substrate** — core and extensions | bytes and their addresses (core tree, `EXTENSION-CONTENT`); versions (`EXTENSION-REVISION`, `EXTENSION-HISTORY`); who may do what (core capabilities, `EXTENSION-ROLE`, `EXTENSION-GROUP`); who is who (`EXTENSION-IDENTITY`, `EXTENSION-ATTESTATION`); reactions (`EXTENSION-SUBSCRIPTION`, `EXTENSION-INBOX`, `EXTENSION-CONTINUATION`); finding (`EXTENSION-QUERY`); reaching other peers (`EXTENSION-DISCOVERY`, `EXTENSION-SIGNALING`, `EXTENSION-NETWORK`, `EXTENSION-RELAY`, `EXTENSION-REGISTRY`); running programs (`EXTENSION-COMPUTE`) | files as a person thinks of them; apps |
-| **1a the disk bridge** — `DOMAIN-LOCAL-FILES` | mapping a disk directory onto a folder; watching; writing back; the edge of the person's files | apps; which peers a folder is kept current with |
-| **2 the substrate SDK** | calling layer 1 from a host or peer: the bindings, parameter builders, the peer builder (`SDK-*`) | any convention's records |
-| **3 conventions** — files, application, share, feed, site, chat | the records two independent hosts must agree on, and **which layer-1 operations each rule rests on** | any one host's interface |
-| **4 host** | enforcement, consent, the picker, the person's windows, which app kinds it can run | an app's formats |
-| **5 the host↔app contract** | the messages a running app and its host exchange: offer, pick, list, read, write, watch, versions, refusals | tree paths, peers, hashes |
-| **6 app kinds** | how one kind of payload is run and wired to the contract: a web document, an entity-native program, a peer image, a native or WASI binary, a machine | what the person's files are made of |
-| **7 the app SDK** | helping an app speak layer 5 well | the substrate |
-| **8 apps** | their formats | where anything is |
+**These are parts, not layers.** *Layer* is `SYSTEM-ARCHITECTURE` §2's stack, and the last column places each part in it. Everything from *conventions* down this table lives inside that stack's L5.
+
+| part | owns | must not know | in `SYSTEM-ARCHITECTURE` §2 |
+|---|---|---|---|
+| **machine** | disk, operating system, hardware | anything above | below L_native |
+| **the substrate** — core and extensions | bytes and their addresses (core tree, `EXTENSION-CONTENT`); versions (`EXTENSION-REVISION`, `EXTENSION-HISTORY`); who may do what (core capabilities, `EXTENSION-ROLE`, `EXTENSION-GROUP`); who is who (`EXTENSION-IDENTITY`, `EXTENSION-ATTESTATION`); reactions (`EXTENSION-SUBSCRIPTION`, `EXTENSION-INBOX`, `EXTENSION-CONTINUATION`); finding (`EXTENSION-QUERY`); reaching other peers (`EXTENSION-DISCOVERY`, `EXTENSION-SIGNALING`, `EXTENSION-NETWORK`, `EXTENSION-RELAY`, `EXTENSION-REGISTRY`); running programs (`EXTENSION-COMPUTE`) | files as a person thinks of them; apps | L0–L2.5 |
+| **the disk bridge** — `DOMAIN-LOCAL-FILES` | mapping a disk directory onto a folder; watching; writing back; the edge of the person's files | apps; which peers a folder is kept current with | L5, bridge extensions |
+| **the substrate SDK** | calling the substrate from a host or peer: the bindings, parameter builders, the peer builder (`SDK-*`) | any convention's records | L3–L4 |
+| **conventions** — files, application, share, feed, site, chat | the records two independent hosts must agree on, and **which substrate operations each rule rests on** | any one host's interface | L5 |
+| **host** | enforcement, consent, the picker, the person's windows, which app kinds it can run | an app's formats | L5 |
+| **the host↔app contract** | the messages a running app and its host exchange: offer, pick, list, read, write, watch, versions, refusals | tree paths, peers, hashes | L5 |
+| **app kinds** | how one kind of payload is run and wired to the contract: a web document, an entity-native program, a peer image, a native or WASI binary, a machine | what the person's files are made of | L5 |
+| **the app SDK** | helping an app speak the host↔app contract well | the substrate | L5 |
+| **apps** | their formats | where anything is | L5 |
 
 **There are two SDKs, and they face opposite ways.** The substrate SDK faces the substrate: a host is built on it, and
 a host that does not inventory it rebuilds it. The app SDK faces the contract: an app is built on it and never sees the
@@ -319,3 +321,14 @@ Follows `PROPOSAL-APP-CONVENTION-FILES` DRAFT 5.
   binds a delete, by `commit` and by auto-version alike.
 - **§4 the merge rule:** *each host sets its `merge-config` from it* becomes *each host passes it on the `pull`*.
 - **§7 S4:** the row rests on `pull`'s per-call rule, not on `merge-config`.
+
+## §12b Amendment 3 — 2026-11-20
+
+- **§2 is *the parts*, not *the layers*.** It numbered nine rows 0–8, plus a 1a, beside `SYSTEM-ARCHITECTURE` §2's L0–L5,
+  which this draft rests on. That made two numbered stacks, and their numbers collide: this draft's *layer 1* is the
+  substrate, `SYSTEM-ARCHITECTURE`'s L1 is the core alone, and core §6.9a.0's *L1* is an authority mode. One host
+  counted fourteen layers inside its own crate from this vocabulary. The rows are now named, and a column places each
+  in the one stack. *Layer* means that stack and nothing else. The structure inside one implementation is its modules
+  and packages.
+- **The disk bridge is placed with the bridge extensions** (`SYSTEM-ARCHITECTURE` §2's L5 bearing *out*), not between
+  the substrate and its SDK as *1a* placed it.

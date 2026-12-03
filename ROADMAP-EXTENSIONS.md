@@ -55,10 +55,10 @@ categories / fixture corpus / GUIDE-CONFORMANCE §9). These are the shippable v1
 | `EXTENSION-INBOX` | 5.14 | message inbox, delivery |
 | `EXTENSION-HISTORY` | 1.13 | parent-ref history walk |
 | `EXTENSION-QUERY` | 1.11 | entity query / path-prefix |
-| `EXTENSION-COMPUTE` | 3.37 | expression evaluation, the lowering toolkit |
+| `EXTENSION-COMPUTE` | 3.38 | expression evaluation, the lowering toolkit |
 | `EXTENSION-GROUP` | 1.6 | group membership — **Draft, known security defects** (the spec's notice) |
 | `EXTENSION-IDENTITY` | 3.14 | identity convention over the attestation substrate — **Draft, known security defects, under redesign** (the spec's notice) |
-| `EXTENSION-ATTESTATION` | 1.9 | generic attestation edge substrate — **Draft, known security defects** (the spec's notice) |
+| `EXTENSION-ATTESTATION` | 1.10 | generic attestation edge substrate — **Draft, known security defects** (the spec's notice) |
 | `EXTENSION-QUORUM` | 1.6 | K-of-N quorum primitive — **Draft, known security defects** (the spec's notice) |
 | `EXTENSION-CLOCK` | 1.3 | logical/wall clock |
 | `EXTENSION-ROLE` | 2.9 | role assignment + delegation (M4→M5: v2.0 root-cap green round pending) |

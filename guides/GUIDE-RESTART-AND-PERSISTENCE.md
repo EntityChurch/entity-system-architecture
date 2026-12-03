@@ -16,7 +16,7 @@
 
 The protocol takes a simple position: **the tree is the state**. Anything that should survive a stop/restart belongs in the tree. In-memory state in a handler is acceptable as a performance optimization (an index, a cache, a routing structure) provided it can be rebuilt from tree state.
 
-This guide gathers the patterns that follow from that position. It is not normative — implementations are free to satisfy the existing spec requirements (SYSTEM-COMPOSITION §6.7.4 mandates that derived state rebuild after hydration; EXTENSION-ATTESTATION and EXTENSION-COMPUTE already require restart-consistency for their indexes) however they like. The patterns here are observations from impl work, surfaced so the next implementer doesn't rediscover them by hitting the same gaps.
+This guide gathers the patterns that follow from that position. It is not normative — implementations are free to satisfy the existing spec requirements (SYSTEM-COMPOSITION §6.7.4.1 requires that derived state answer only once it is current; EXTENSION-ATTESTATION and EXTENSION-COMPUTE already require restart-consistency for their indexes) however they like. The patterns here are observations from impl work, surfaced so the next implementer doesn't rediscover them by hitting the same gaps.
 
 ---
 
@@ -64,27 +64,25 @@ Handling pattern: write through the normal emit pathway when state changes. The 
 
 Many extensions maintain in-memory state derived from tree entities for performance: subscription routing indexes, attestation graphs, history recorder caches, revision auto-version state, tree root-tracker state, compute dependency indexes.
 
-The pattern: each such handler's tree state is the source of truth. The in-memory structure is a cache over the tree state. At start, the handler reads its tree entries and rebuilds its in-memory structure.
+The pattern: each such handler's tree state is the source of truth. The in-memory structure is a cache over the tree state. The structure is derived from the tree. It is rebuilt at start, rebuilt incrementally on first use, or persisted with the data it indexes — and it answers only once it is current. A full scan at start is the simplest of the three, and its cost grows with what the peer holds.
 
 Each handler's spec describes what state it keeps and where in the tree the source lives:
 
-| Handler | Tree source | In-memory structure | Impl status |
-|---|---|---|---|
-| Subscription | `system/subscription/*` | Routing index (subscriptions, pathIndex) | Go: shipped · Rust: shipped · Python: shipped |
-| Attestation | `system/attestation/*` | Attestation graph (attesting/attested/kind/supersedes) | Go: shipped · Rust: pending · Python: pending |
-| History (recorder) | `system/history/config/*` | Recorder config cache | Go: shipped · Rust: shipped · Python: shipped |
-| Revision (auto-version) | `system/revision/head/*`, `system/revision/config` | Versioning state | Go: shipped · Rust: shipped · Python: shipped |
-| Tree (root-tracker) | `system/tree/root-config` | Tracked roots | Go: shipped · Rust: shipped · Python: shipped |
-| Compute (engine) | `system/compute/processes/*` | Dependency index | Go: shipped · Rust: pending · Python: pending |
-| Query | content store + tree (full scan) | Type / reverse-hash / path-link indexes | Go: shipped · Rust: shipped · Python: shipped |
-| Local-files (watcher) | `system/config/local-files/*` | Active watcher set keyed by root name | Go: **pending** (P2 on `CORE-GO-IMPL-WORK §1.5`; workbench glue-codes the reload at the SDK layer today) · Rust: pending · Python: pending |
+| Handler | Tree source | In-memory structure |
+|---|---|---|
+| Subscription | `system/subscription/*` | Routing index (subscriptions, pathIndex) |
+| Attestation | `system/attestation/*` | Attestation graph (attesting/attested/kind/supersedes) |
+| History (recorder) | `system/history/config/*` | Recorder config cache |
+| Revision (auto-version) | `system/revision/head/*`, `system/revision/config` | Versioning state |
+| Tree (root-tracker) | `system/tree/root-config` | Tracked roots |
+| Compute (engine) | `system/compute/processes/*` | Dependency index |
+| Query | content store + tree (full scan) | Type / reverse-hash / path-link indexes |
+| Local-files (watcher) | `system/config/local-files/*` | Active watcher set keyed by root name |
 
-*The impl-status column comes from the production-readiness amendments (A.6). Initial cells filled from current observations; impl teams update as they ship. The `local/files` row was added in the same pass (PERSISTENCE-FEEDBACK Finding 4 — localfiles handler has no `Load()` method).*
-
-Existing spec material requires this rebuild:
-- SYSTEM-COMPOSITION §6.7.4: "Query indexes and other derived state rebuild after hydration completes."
+Existing spec material requires this structure to be current:
+- SYSTEM-COMPOSITION §6.7.4.1: "A derived index (query, attestation, a handler's routing structure) answers only once it is current, whether it was persisted with the data, rebuilt, or is rebuilt incrementally on first use."
 - EXTENSION-ATTESTATION §5.7: "Implementations MUST guarantee that index lookups are consistent with current tree state across process restarts."
-- EXTENSION-COMPUTE §7.1: "On peer restart, the compute handler MUST rebuild the dependency index by scanning for installed subgraphs."
+- EXTENSION-COMPUTE §7.1: "On peer restart, the dependency index MUST be current before the compute handler evaluates or triggers any subgraph."
 
 Two handlers with state that intentionally does NOT rebuild from the tree:
 
@@ -191,7 +189,7 @@ Three questions to ask:
 
 **1. What state do I keep that needs to survive a restart?**
 
-If durable: it belongs in the tree. Define the entity type, write it through the normal emit pathway when state changes. The handler reads the tree to rebuild any in-memory shadow at start.
+If durable: it belongs in the tree. Define the entity type, write it through the normal emit pathway when state changes. Any in-memory shadow is derived from the tree: rebuilt at start, rebuilt on first use, or persisted with the data, and it answers only once it is current (§3).
 
 If genuinely transient: don't persist anything. Be honest in the handler's spec that this state doesn't survive.
 
@@ -221,3 +219,4 @@ These questions don't have spec answers. They're handler-design questions each e
 
 - Initial. Lifted from PROPOSAL-RESTART-EQUIVALENCE.md §5 (which got bigger than belongs in a spec proposal). Adds §6 known open issues from impl-team analysis (compute mid-flight, subscription TTL, content-store GC, subscriber reconnection, history accumulation) tracked as a table with severity/location/status, and §7 design questions for extension authors. Not normative; complements the spec amendments in PROPOSAL-RESTART-EQUIVALENCE.md (RE-1 invariant, RE-2 self-status type).
 - §6 reframed from "known gaps" prose to a tracked-issues table with per-issue severity, fix location, and status. Five issues now have explicit tracking entries so they don't get lost as separate work items: compute mid-flight recovery (open, EXTENSION-COMPUTE), subscription TTL/cleanup (open, EXTENSION-SUBSCRIPTION), content-store GC (open, needs design pass), subscriber reconnection (operating-as-designed, documented), history accumulation (operator config, documented). Each has its own write-up.
+- §1, §3 and §7 follow `SYSTEM-COMPOSITION` §6.7.4.1 as rewritten (startup readiness): a handler's in-memory structure is rebuilt at start, rebuilt on first use, or persisted with its data, and answers only once it is current. §3's table loses its implementation-status column: a guide does not carry which hosts have shipped what.

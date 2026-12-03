@@ -6,7 +6,9 @@ admitted only when the principal supplied it in the operation or may already rea
 exactly as a hash not held. The rule is the core's (`ENTITY-CORE-PROTOCOL` §6.2, by
 `PROPOSAL-POST-0.8.3.33-L-A-HASH-THE-CALLER-NAMES-IS-AUTHORITY-TO-NOTHING`). This document lists its instances, about
 thirty sites in nine documents, and gives each one's change.
-**Status:** DRAFT 2, Amendment 1 — 2026-11-19 (§11). **Replaces DRAFT 1 in full.** DRAFT 1 put the rule at the binding, and it failed its
+**Status:** DRAFT 3, Amendment 1 — 2026-11-20 (§12, §13): **the first pass.** §12 names the rows that build and fold now with the core
+half, rules the review's eight questions, and adds seven rows. The rest of the class moves to
+`PROPOSAL-EVERY-OTHER-OPERATION-THAT-TAKES-A-HASH-IS-AN-INSTANCE-OF-THE-SAME-RULE` (a placeholder). DRAFT 2, Amendment 1 — 2026-11-19 (§11). **DRAFT 2 replaced DRAFT 1 in full.** DRAFT 1 put the rule at the binding, and it failed its
 independent review the same day (§9 keeps that review). DRAFT 2 states the rule once, at the dereference and in the
 core, and every site is an instance of it. **For build.** It folds with the core half, when two seats have built both and
 §7's rows agree.
@@ -214,3 +216,151 @@ rest of its own code against this list. The sweep matches it, with three additio
    here.
 4. **Confirmed**: TREE `diff` has no path check, so any snapshot hash, including one carried in `included`, expands to a
    full listing (§1's TREE §4.2 row).
+
+## §12 DRAFT 3 (2026-11-20): the first pass
+
+From a reference implementation's review of DRAFT 2 (2026-11-20).
+One reference seat drove the class at about 45 sites and wrote 27 failing tests, then drove six rows over the wire at all
+three reference peers. Five of the six are open at all three; the sixth (a write-only caller's `409` naming the current
+hash) is open at one. **The core floor holds by construction**: every road is an extension operation that takes a hash in
+place of an entity. The core half's Amendment 2 rules the review's questions on the rule itself (anchor, references,
+exemptions, wielding by reference). This section rules the rest and splits the work.
+
+### §12.1 What the first pass is
+
+**The first pass is every row above that a reference seat has driven, plus the rows in §12.3. It builds and folds with
+the core half.** The rows that no seat has driven, and the sites the review found that no row yet states, move to the
+placeholder (§12.4), which folds separately. A site in the placeholder is still bound by the core rule once it folds: the
+placeholder corrects each extension's text, and the behaviour is the core's.
+
+**Build order:** CONTENT (`get` through the namespace, inline chunks, ingest) · TREE `merge`
+(envelope, source, conflict) and TRANSACTION · TREE `diff` and `extract since` · the REVISION family · CONTINUATION and
+SUBSCRIPTION arming · COMPUTE closure bindings · SUBSCRIPTION lean notifications · SIGNALING carriage. The first four are
+the ones open on the wire.
+
+### §12.2 The review's questions, ruled
+
+| ask | ruling |
+|---|---|
+| **G-20a-3** | *Readable* is decided from the anchor the request names, by a walk or by an index that answers as the walk would now (core half, Amendment 2, item 1). **REVISION §4.4.10 `find-ancestor` gains a required `prefix`** (§3's row stands). TREE `diff` and `merge` by `source` gain the anchor in §12.3 |
+| **G-20a-4** | **A version is in a prefix's history when it is reachable from any reference the history keeps**: its head, its branches, its tags, and its remote-tracking references (core half, Amendment 2, item 2). Every REVISION row above that says *"in this prefix's DAG"* means this. A `fetch` writes the remote-tracking reference under the principal's read at the remote (§4's `fetch` row), so `fetch` then `merge` admits the fetched version with nothing carried between the two |
+| **G-20a-5** | **TREE §11's `diff` exemption is an instance of the rule** (core half, Amendment 2, item 3). §4.2's sentence *"operates on stored snapshots — no path-level authorization"* and §11's row are replaced (§12.3) |
+| **G-20a-6** | **No exception for wielding by reference** (core half, Amendment 2, item 4). SIGNALING's instance is corrected (§12.3) |
+| **G-20a-8** | **CONTENT §4.3's inline chunks and §6.5's table are in the first pass** (§12.3) |
+| REVISION `merge` reads `source_envelope` before its path check (review §3 item 6) | **No change.** Storing supplied bytes leaks nothing once holding admits nothing (core L3), as §1's TREE row already says. Admission must precede **binding**, not storage |
+| SUBSCRIPTION `Engine.Load` (review §5, S-3) | **Not a text change: a seat defect against landed text.** SUBSCRIPTION §1.1 and §5.6 put subscriptions at `system/subscription/*`; an engine that arms a subscription-typed entity bound anywhere else arms something no subscribe and no direct put to that namespace wrote. A direct put **inside** the namespace is §4's row (never armed) |
+
+### §12.3 Rows added by DRAFT 3
+
+| site | today | change |
+|---|---|---|
+| **TREE §4.2 `diff`, §11's row** (replaces §3's TREE §4.2 row) | *"Diff operates on stored snapshots — no path-level authorization"*; any held snapshot | **each snapshot is admitted by *supplied* or *readable*.** *Supplied*: its entity and every trie node the diff reads arrived in the request. *Readable*: the request names a `prefix` (new, optional) the principal may `get` under, and the snapshot is that prefix's current snapshot or the snapshot of a version reachable from a reference of its history, which the principal may read. A request with no `prefix` admits by *supplied* only. Otherwise `404 snapshot_not_found`, as for a snapshot not held. §4's note that diff *"does not require tree access"* stays true of a client computing a diff from entities it holds |
+| **TREE §5.4 `merge`, `source`** (sharpens §1's row) | — | the anchor is `source_prefix`: the snapshot is admitted as in the `diff` row with `source_prefix` as its prefix. *"The result of an extract the principal could run now"* is withdrawn: it asked the peer to recompute an extract to answer admission, which is a search |
+| **TREE §6 `extract`, `since`** | a `since` version names a delta base; the answer differs between a version of the prefix and any other held version | `since` is admitted as a REVISION version is (§1, G-20a-4). Otherwise the answer a `since` not held gets |
+| **REVISION §4.4.7 `fetch-entities`** (Amendment 1, item 2) | membership is checked against the caller's `snapshot`, whose root counts as a member | the `snapshot` is admitted first, as a version's snapshot reachable from a reference of this prefix's history. A caller-named root that is not one is `404`, as not held |
+| **CONTENT §4.3 inline include; §6.5's table** | a blob's inline chunks are carried out with it; §6.5 says *"Ownership check: None — serves any hash in scope"* | **each inline chunk is admitted as the blob's chunks are (§4's ingest row)**, so a caller's own blob carries out no chunk it could not read. §6.5's row becomes *"the hash is bound under the namespace (§6.4.2), or the topology is single-trust (§6.4.1)"*, matching §6.2's corrected pseudocode |
+| **COMPUTE §2.3 `compute/scope`, N4 (with §4.3 `load_scope`)** | *"the resolve rides the authorization already granted to the closure … the closure was authorized at creation"*; a closure reached by a caller-named hash (SA-1, a pre-computed closure as an argument) resolves every `kind:"entity"` binding from the store | **N4 holds for a closure this peer's evaluation created**, which is an entity the peer computed from admitted entities. A closure reached by a hash the request names has each binding admitted by *supplied* or *readable*; an inadmissible binding is `scope_unreachable` (N8), exactly as an unheld one |
+| **SUBSCRIPTION §2.3, §4.2, a lean notification** | a caller holding `subscribe` and not `get` receives `hash` and `previous_hash` for every path under the pattern | **a notification names a hash only to a subscriber whose capability covers `get` over the pattern**, checked at subscribe time as `include_payload`'s read is (a pattern subject, core §6.3). A subscription that fails that check is accepted as **hashless**: its notifications carry `subscription_id`, `event` and `uri`, and no hash. Partial coverage is hashless, which fails closed. Both hash fields are already optional, so the type does not change. §2.3's use case, *"react to the fact of a change"*, is kept whole: the fact is the event, and a hash is the content's name, which confirms a guess about the content and is a read |
+| **SIGNALING §6.5, *Symmetric origination authority*, Carriage (the wielding phase)** | the dialer delivers the reciprocal grant's hash; the acceptor wields it by naming that hash in an EXECUTE's `capability` field; the dialer supplies the grant from its ledger | **the dialer delivers the grant as an entity, and the acceptor carries it** in the wielding EXECUTE's `included`, like every other capability. The ledger stays as the dialer's record of what it minted and delivered, and is no longer a resolution source. Core §6.5: *a capability named only by hash is not presented* |
+
+### §12.4 What moves to the placeholder
+
+`PROPOSAL-EVERY-OTHER-OPERATION-THAT-TAKES-A-HASH-IS-AN-INSTANCE-OF-THE-SAME-RULE` carries:
+- **rows above that no seat has driven:** REVISION §4.4.8 `pull` and §4.4.9 `push` skipping held hashes; REVISION §5.3,
+  the delegated merge handler's result (and §5's `max_scope` ruling with it); QUERY §4.1's pathless entities;
+  DOMAIN-LOCAL-FILES' reverse write (already carried by its v1.6 proposal);
+- **sites the review found that no row states:** IDENTITY `publish-attestation` and the attestation family; REVISION
+  `config` and `merge-config` (no path check, and a `409` that names the bound hash); REGISTRY `revoke` and `renew`
+  answering by type; HISTORY rollback's `not_in_history` and the other put-only confirmation oracles (§6, shared with
+  the core backlog);
+- **the second independent review** (§8): the corpus read by subject, every request field typed as a hash, against
+  the landed text and not against these tables.
+
+### §12.5 Conformance
+
+§7's rows stand, with the TREE `diff` row reading *"`404 snapshot_not_found`, identical for a snapshot not held,
+with and without `prefix`"*. Added: **`extract since`** with a version of `/{P}/other/` (the not-held answer); **a
+pre-computed closure** whose binding names H(X) (`scope_unreachable`, as unheld); **a lean subscription** by C on
+`/{P}/other/*`, then a bind there (a notification with `event` and `uri`, no hash); **a wielding EXECUTE** that names a
+reciprocal grant by hash without carrying it (refused as a capability not presented). The reviewing seat's register
+(`TestHoleWire`) drives six of these over the wire already; its rows are requirements a check set meets, and they are
+the seat's.
+
+### §12.6 Review — the seven questions, for the delta
+
+1. **Rules added and removed.** No new rule: every row is the core rule's instance. One sentence withdrawn (TREE §5.4's
+   *"result of an extract the principal could run now"*), one exemption replaced (TREE §4.2 and §11), one resolution
+   source retired (SIGNALING's ledger lookup).
+2. **Remove-one.** Without the `diff` row, any held root lists a private subtree. Without the COMPUTE row, a closure is
+   a read of any held entity. Without the SUBSCRIPTION row, `subscribe` is a read of every hash under a pattern.
+   Without the SIGNALING row, the corpus keeps two ways to present a capability.
+3. **Derivation.** The core rule (`-L` §3) and its Amendment 2.
+4. **Defect first.** Each row is a failing test at one reference seat, and the first four families are open on the
+   wire at all three.
+5. **The ledger.** +0 MUST; one optional request field (`diff.prefix`); −1 resolution source.
+6. **Reduction verdict.** The split leaves one rule and two documents of instances: one for what is driven, one for
+   what is not.
+7. **Band and regime.** Band A: an authority invariant.
+
+## §13 Amendment 1 to DRAFT 3 (2026-11-20): what building the first pass found
+
+From a reference implementation's build of the first pass (2026-11-20). Nine findings, ruled with the core half's
+Amendment 3. **Two of DRAFT 3's own rulings are withdrawn:** §12.2's G-20a-4 row (it said `fetch` writes a
+remote-tracking reference, and in the landed text it writes none) and §12.2's *no change* to staging supplied bytes.
+
+### §13.1 Rows changed or added
+
+| site | DRAFT 3 | Amendment 1 |
+|---|---|---|
+| **REVISION §4.4.6 `fetch`; §9.5's table** | writes no reference; §12.2 said it did | **`fetch` writes `system/revision/{H}/remotes/{peer_id}`** to the remote head it received, under the handler grant, **after** that version's trie is admitted (core half Amendment 3, item 2). §9.5's table gains the row. `push` keeps its row: after a push, the remote's head is the local head, so both writes mean *their last known version* (§3.1) |
+| **REVISION §4.4.8 `pull`, §4.4.9 `push` as receiver, §6.3** | in the placeholder (§12.4) | **in the first pass**, as §4's row: a trie node the remote names is admitted only if it was received in this operation, under the principal's read at the source, or the principal may read it locally. **A held node that is neither is fetched.** Without this row a remote's version can root a trie in a hash held here for someone else, and the reference then makes it reachable |
+| **REVISION §9, the references** | — | one sentence: **a grant of `put` over `system/revision/{H}/` administers that history** (core half Amendment 3, item 3). Operations that move a reference are the handler's, and a principal reaches them through the operation, never by `put` |
+| **REVISION §4.4.10 `find-ancestor`** | gains a required `prefix` | **stands, and it is a breaking change to one SDK whose `FindAncestor` sends none.** That SDK sends the prefix. An optional prefix with *supplied-only* when absent would make the caller carry the whole graph, which no caller of `find-ancestor` can do |
+| **TREE §4.2 `diff`** (replaces §12.3's row) | *readable* includes the snapshot of a version reachable from a reference of the prefix's history | **that arm is withdrawn.** It made TREE's admission depend on REVISION's state. **A snapshot is admitted by *supplied*, or as the current snapshot of a `prefix` the principal may `get` under.** Another state of a prefix is diffed through REVISION §4.4.14, whose versions are history. A caller diffing two snapshots it took earlier carries both tries, or keeps the prefix under REVISION. **Point-in-time TREE `diff` of a non-current snapshot by hash alone is withdrawn**: no peer can tell an old root of this prefix from a root of any other prefix |
+| **TREE §5.4 `merge`, `source`** (sharpens §12.3's row) | admitted *as in the `diff` row* | the same narrowing: `source_prefix`'s current snapshot, or supplied. A merge from a version is REVISION `merge` |
+| **TREE §5.4 `merge`, `included`; REVISION `merge`, `source_envelope`** (replaces §1's *may stay* and §12.2's *no change*) | supplied bytes are stored before the check | **supplied bytes are staged for the operation, and the peer persists only what the operation binds and the nodes it computes `[MUST]`.** `dry_run` and a refused merge persist nothing. Storing first leaks nothing (core L3), but it lets one principal grow the store without bound, and that was half of an earlier storage defect |
+| **TREE §5.4 `merge`, interior nodes** | — | every trie node the merge reads is admitted like a leaf (core half Amendment 3, item 5). Nodes an envelope omits as unchanged are nodes of the target's trie, which the principal reads. **A node that is neither answers as a node not held**, so *held, not admitted* and *not held* give one answer |
+| **SUBSCRIPTION §2.3, §4.2, a lean notification** (replaces §12.3's row) | hashless: `subscription_id`, `event`, `uri` | **each field is carried only to a subscriber whose capability would reveal it**, decided at subscribe, over the pattern, as `include_payload`'s read is: **a hash** with `get`, **the `uri`** with `list` or `get`, and otherwise **`subscription_id` and `event` only**. A `uri` is a path name, and under a content namespace or a signature slot the leaf is a hash, so a path is a read wherever a hash is. Partial coverage takes the narrower answer |
+| **SUBSCRIPTION, the subscription entity; `Engine.Load`** | the verdict is not stored | **`subscribe` stores the verdict on the subscription entity, as `disclosure` (`hashes`, `paths` or `event`), with the hash of the capability the subscriber carried**, whose entity `subscribe` stores. A loading engine reads both, and arms no subscription without them |
+| **SUBSCRIPTION, delivery** | the subscriber's read is checked at subscribe only | **at each delivery the engine checks that the stored capability is still live** (not revoked, not expired, its record held under -K). When it is not, the subscription delivers nothing further and ends. Payload bodies (`include_payload`) are bound the same way. A revoked subscriber otherwise keeps receiving hashes and bodies |
+| **SIGNALING §6.5, carriage** | the end state (§12.3) | **the text states only the end state.** Implementations deploy it in two steps: first every acceptor carries the grant, its signature and the granter's identity when it wields (every receiver already accepts this), and only then does any dialer stop resolving a grant by reference. A dialer that stops first refuses every acceptor that has not moved |
+
+### §13.2 Moved to the placeholder
+
+- REVISION §5.1's strategy `additional_bindings` and §5.3's delegated merge result, which bind without admission (§1's
+  rows, not yet driven).
+- REVISION tag create by `has` (§2's row stands; recorded with its build).
+- **CONTINUATION, arming.** `executeDispatch` arms whatever the entry at the path names. *A direct put is never armed*
+  (§4) needs a mark no peer keeps, the same finding as core half Amendment 3 item 3. The rule that holds without one
+  is core §6.5: the engine presents only a capability it carries, and it carries only what install stored.
+- CONTINUATION install's chain resolver, which falls back to the store for parent links and granter identities.
+- **CONTENT `ingest` of a blob whose chunks are held only for others.** It ranks first in the placeholder, because
+  inline admission (§12.3) rides ingest's bindings.
+- COMPUTE `resolve`, which falls back to the content store for any compute-typed entity.
+- TREE §6 `extract since`, which admits a REVISION version and so has the same layering as the withdrawn `diff` arm.
+
+### §13.3 Conformance
+
+Added to §12.5:
+- **`fetch` then `merge`** of the fetched head: admitted, with nothing carried between the two.
+- **A remote whose version names a root held here for another principal**: the node is fetched, and nothing of the
+  other principal's is bound.
+- **`find-ancestor` with no `prefix`**: the answer a missing required field gets.
+- **TREE `diff` of an earlier snapshot by hash, with `prefix`**: `404 snapshot_not_found`, identical to an unheld one.
+- **A refused merge, and a `dry_run`, carrying N bytes in `included`**: the store holds none of them afterwards.
+- **An interior node held for another principal and not supplied**, against one not held: identical answers.
+- **A subscriber with `list` and not `get`**: a `uri` and no hash. **With neither**: `event` only.
+- **A subscriber whose capability is revoked after subscribing**: no further notification.
+
+### §13.4 Review — the seven questions, for the delta
+
+1. **Rules.** +1 MUST (staging), +1 stored field pair on the subscription, +1 delivery-time check, +1 reference write
+   (`fetch`). −1 admission arm (TREE `diff` by version). Two of DRAFT 3's rulings withdrawn.
+2. **Remove-one.** Without the `pull` row, the remote road of the core half's item 2 is open. Without the delivery
+   check, revocation does not reach a subscription. Without staging, a refused merge grows the store.
+3. **Derivation.** The core rule and its Amendment 3.
+4. **Defect first.** Each is a finding from one seat's build against its own code. The `fetch` premise was checked
+   against `EXTENSION-REVISION` §9.5's table.
+5. **The ledger.** As item 1.
+6. **Reduction.** TREE no longer reads REVISION state for admission. The withdrawn arm is served by REVISION's own diff.
+7. **Band.** A: an authority invariant.

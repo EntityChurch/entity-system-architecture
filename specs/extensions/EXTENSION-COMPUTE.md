@@ -1,6 +1,6 @@
 # Compute Extension — Normative Specification
 
-**Version**: 3.37
+**Version**: 3.38
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+)
 
@@ -2257,7 +2257,7 @@ Each pattern uses existing extensions. Compute does not need its own subtree pri
 
 **Index persistence and rebuild.** The dependency index is a peer-local runtime structure. It is NOT required to be persisted as entities in the tree.
 
-On peer restart, the compute handler MUST rebuild the dependency index by scanning for installed subgraphs:
+On peer restart, the dependency index MUST be current before the compute handler evaluates or triggers any subgraph. Rebuilding it by scanning the installed subgraphs, as below, is one way; persisting it with the subgraphs it indexes is another (`SYSTEM-COMPOSITION` §6.7.4.1):
 
 ```
 rebuild_dependency_index():
@@ -2648,7 +2648,7 @@ These peer-wide defaults apply when the capability's `constraints["system/comput
 - Freeze on cascade depth exceeded (§7.2)
 - Re-installation recovery for frozen subgraphs (§3.3)
 - Independent reactive budget (§7.4)
-- Dependency index rebuild on restart (§7.1)
+- Dependency index current after restart (§7.1)
 - Type definitions for all compute types (§2.1–§2.6) registered at `system/type/{type_name}` tree paths, enabling type-aware tooling discovery
 
 ### 10.3 MAY Implement
@@ -2809,6 +2809,8 @@ conformance ledger for the residual coverage items.)*
 ---
 
 ## Document History
+
+**v3.38 — the dependency index must be current after a restart; how is the implementation's** (§7.1, §10.2). §7.1 required a rebuild by scanning, which fixed the method where a caller observes only whether the index is current. The scan stays as one way to meet it; persisting the index with the subgraphs is another (`SYSTEM-COMPOSITION` §6.7.4.1).
 
 **v3.37 — the header and §9.2 name the operations §3.1 defines** (header, §9.2). The header named an `uninstall-request` type that v3.12 removed and left `uninstall` unnamed; §9.2 listed only `eval`.
 

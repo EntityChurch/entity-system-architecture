@@ -1,6 +1,6 @@
 # Entity System — Architecture Overview
 
-**Version**: 0.11
+**Version**: 0.12
 **Status**: Active
 **Audience:** Architecture team, paper team, implementation teams (core + platform). Future audiences as scope expands: implementers getting started, spec reviewers, developers targeting the system, paper readers cross-referencing specs.
 
@@ -50,7 +50,7 @@ The system has a layered structure with clear responsibilities per layer and cle
 │ L2: SYSTEM-COMPOSITION (COORDINATION LAYER)                 │
 │   Consumer ordering on emit pipeline, cascade depth,        │
 │   convergence classes, well-behaved-consumer patterns.      │
-│   Specifies how multiple actualizers compose over shared    │
+│   Specifies how multiple extensions compose over shared     │
 │   pair-surfaces (ITM, TMX, XP).                             │
 ├─────────────────────────────────────────────────────────────┤
 │ L1: CORE PROTOCOL                                           │
@@ -74,6 +74,8 @@ The system has a layered structure with clear responsibilities per layer and cle
 ```
 
 **The architecture team's direct responsibility is L1 + L2 + L2.5.** L0 is shared across teams (spec-fixed algorithms, architecture-team-influenced via core protocol but implemented per-language). L_native is per-implementation. L3 + L4 are being discovered by platform teams and will crystallize into an SDK spec; no dedicated SDK team yet. L5 is out of scope (and will always be).
+
+**These are the system's layers, and the word means this stack.** A layer here is a position in the dependency order above: L1's text never names L2.5, and nothing in L2.5 names an application. Four other numberings in the corpus are not this stack and do not use the `L`-number as a position in it: **L0 / L1 authority** (`ENTITY-CORE-PROTOCOL` §6.9a.0: the peer's pre-capability write at start-up, then dispatch under capabilities), the **verdict layers** (core §5.10), the **security layers** (core §6.7), and the **Levels** of authorization (core §1.4). The roles inside one L5 host — its substrate, its conventions, the host itself, the contract it offers a running app — are named, not numbered. **The structure inside one implementation is its modules and packages**, which are the language's terms, and is never called a layer.
 
 ---
 
@@ -327,7 +329,7 @@ prototype → feedback → analyze → iterate → three impls → look for ambi
 
 - **Implementations ↔ architecture:** proposals, reviews, ambiguity reports. Implementation ambiguities trigger spec tightening.
 - **Architecture ↔ paper:** framework notes, exploration documents, synthesis. Analysis refines specs; specs ground analysis.
-- **Platform teams ↔ SDK discovery:** the SDK is emerging from platform work. Guides are the current written form of what will become SDK Layer 3/4.
+- **Platform teams ↔ SDK discovery:** the SDK is emerging from platform work. Guides are the current written form of what will become L4 (SDK Layer 3).
 - **Everything ↔ steering:** the user thesis catches drift across all tracks.
 
 ### 9.3 Process evolution
@@ -439,7 +441,7 @@ Irreducible add-ons — a peer fundamentally needs these to run. Together with T
 | `EXTENSION-INBOX` | Draft v5.14 | Async delivery handler. |
 | `EXTENSION-SUBSCRIPTION` | Draft v3.21 | Publish-subscribe / cross-peer reactivity. |
 | `EXTENSION-CONTINUATION` | Draft v1.31 | Chained execution / cross-peer dispatch. |
-| `EXTENSION-COMPUTE` | Draft v3.37 | Embedded expression language; programs-as-entities; the standard-IR floor (nav primitives, MUST collection stdlib, pinned integer model). Foundational for entity-native compute. |
+| `EXTENSION-COMPUTE` | Draft v3.38 | Embedded expression language; programs-as-entities; the standard-IR floor (nav primitives, MUST collection stdlib, pinned integer model). Foundational for entity-native compute. |
 | `EXTENSION-QUERY` | Draft v1.11 | Query operations over the tree. |
 | `EXTENSION-REVISION` | Draft v3.16 | Versioning + three-way merge / cross-peer merge convergence. |
 | `EXTENSION-HISTORY` | Draft v1.13 | Path-level transition recording. |
@@ -460,7 +462,7 @@ How identity, authority, and membership are managed above raw key-pair identity.
 | Member | Status | Role |
 |---|---|---|
 | `EXTENSION-IDENTITY` | Draft v3.14 — known security defects, under redesign | Peer identity, controllers, rotation. |
-| `EXTENSION-ATTESTATION` | Draft v1.9 — known security defects | Substrate primitive *within the operational tier* — generic attestation graph consumed by IDENTITY, QUORUM, ROLE, GROUP. |
+| `EXTENSION-ATTESTATION` | Draft v1.10 — known security defects | Substrate primitive *within the operational tier* — generic attestation graph consumed by IDENTITY, QUORUM, ROLE, GROUP. |
 | `EXTENSION-QUORUM` | Draft v1.6 — known security defects | K-of-N node primitive within the operational tier. |
 | `EXTENSION-ROLE` | Draft v2.9 | Role-based authority. |
 | `EXTENSION-GROUP` | Draft v1.6 — known security defects | Membership / registries. |
@@ -551,8 +553,8 @@ deliberate holdover, and the successor is additive rather than a rename — see
 
 Listed for context — these are not in the L2.5 extension layer but in the SDK and application layers above:
 
-- **SDK Layer 3** (per §2): per-language protocol facade. SDK specs are a separate concern (`specs/sdk/`).
-- **SDK Layer 4** (per §2): shared patterns / standard-library user-space extensions. These are what the team pushes forward as standard-library conventions but they live above the system extensions — UI/UX, application-level conventions, deployment patterns.
+- **L3, SDK Layer 2** (per §2): per-language protocol facade. SDK specs are a separate concern (`specs/sdk/`).
+- **L4, SDK Layer 3** (per §2): shared patterns / standard-library user-space extensions. These are what the team pushes forward as standard-library conventions but they live above the system extensions — UI/UX, application-level conventions, deployment patterns.
 - **L5 applications** (per §2): combinatorial, problem-specific, out of scope.
 
 These are mentioned only to clarify that the L2.5 classification above stops at "system extensions" and the SDK / standard-library / application layers are intentionally separate concerns with their own organizing principles.
@@ -1075,6 +1077,7 @@ The work the architecture team should plan to complete before publishing:
 
 ## 14. Document History
 
+- **v0.12:** §2 states what *layer* means here and names the four numberings that are not this stack. §13.1's *"Tiers above"* list numbered the two SDK layers one higher than §2 does, and now uses §2's numbers. *"Actualizers"* in §2's L2 box is *extensions*. Informative; no normative token moved.
 - **v0.11:** Tier 4 (Exploratory) has no member: the retracted durability extension is retired from `specs/`. `EXTENSION-INBOX` is v5.14. Informative; no normative token moved.
 - **v0.10:** the proposal-state diagram shows `banked/` and `declined/` (was `deferred/`, *parked on purpose*). Informative; no normative token moved.
 - **v0.9:** §13.5b's six are restated as **CONTEXTS rather than classes of person** — the same individual moves between them within an hour, so a reader is never *an* audience; they are in a context, and **the failure is a document that answers the wrong question first**, which is a placement defect and never a permissions one. Also lands the **rising-threshold** frame: a deferred organizational choice is not a free option, because every week of interconnection and adoption raises the price of exercising it, and the expiry is set by third-party adoption rather than by us. Informative; no normative token moved.

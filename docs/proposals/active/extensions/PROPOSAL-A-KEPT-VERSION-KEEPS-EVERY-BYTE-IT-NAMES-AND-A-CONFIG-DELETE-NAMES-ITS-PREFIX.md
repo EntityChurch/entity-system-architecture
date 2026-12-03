@@ -10,7 +10,7 @@ configured prefix auto-versions in whatever namespace it names, and a tracked ro
 its patterns, in the prefix's frame; (H-7) `pull` declares its params, and `pull` and `merge` take a per-call
 `deletion_resolution` beside the per-call `strategy`, so a caller that holds a prefix's rule can apply it to one merge
 without writing a peer-wide config.
-**Status:** DRAFT 4 — 2026-11-11 (DRAFT 1 — 2026-11-06; DRAFT 2 adds H-5; DRAFT 3 adds H-6; DRAFT 4 adds H-7; amended 2026-11-19 with H-8). **H-5, H-6, H-7 and H-8 are ready to build.** **H-1 and H-2 are ready to build. H-3 and H-4 are NOT**: their delivery rule (§2.2)
+**Status:** DRAFT 4 — 2026-11-11 (DRAFT 1 — 2026-11-06; DRAFT 2 adds H-5; DRAFT 3 adds H-6; DRAFT 4 adds H-7; amended 2026-11-19 with H-8; amended 2026-11-20 with H-9 to H-12, from an application host's three findings and one gap of ours). **H-5 to H-9, H-11 and H-12 are ready to build. H-10 is for review.** **H-1 and H-2 are ready to build. H-3 and H-4 are NOT**: their delivery rule (§2.2)
 did not survive an independent review, which found that the binding primitives it rests on can bind a hash nobody
 supplied (§2.3); that floor is now its own proposal, `PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ`. Build H-1 and H-2. Do not build §2.2 as written.
 **Target:** `EXTENSION-REVISION` §4.4.4, §4.4.5, §4.4.7, §4.4.8, §4.4.9, §4.4.12, §4.4.15, §4.4.16, §4.4.17, §6.6, §7.3,
@@ -51,6 +51,10 @@ collected reconstructs to nothing. H-2 blocks nothing and is the smaller item.
 | **H-6** | §6.1's required excludes name subtrees of the local namespace; a config covers one only when `glob_match` on the prefix-relative subject excludes every path under it; the shorthand and every example are restated in the prefix's frame | A validator that reads a pattern in a different frame from the runtime validates a config the runtime does not run | every implementation's validator under `/`; any whose version-root builder and validator disagree |
 | **H-7** | `pull` declares `system/revision/pull-params` (the fetch fields plus `strategy` and `deletion_resolution`, both optional) and forwards both to its `merge`; `merge-params` gains `deletion_resolution`; a per-call value outranks the whole §5.1 cascade for that one merge, and is validated by §2.3's rejection contract at call time | A rule a caller holds for one prefix must be applicable to that prefix's merge alone; a peer-wide config is the wrong scope for it | every implementation: no kernel measured forwards a per-call `strategy` from `pull` today |
 | **H-8** | `keep-both` merges field by field first, keeps both only where a field the caller names conflicts, gives the path to the side ranked first by a per-call **order field**, and keeps the file's extension in the kept copy's name | Two devices that resolve one collision must compute one result (§7.2), and a person's newer change should keep the name | every seat that implements `keep-both` |
+| **H-9** | The conflict entity names which of its two sides is the caller's (`caller_side`), and §2.2 stops saying the caller's document stays at the path | A record a person reads must say which side is theirs; the merge's sides are ordered for convergence, not for the reader | every seat that writes `system/revision/conflict` |
+| **H-10** | A merge version that leaves a conflict open names the open paths (`unsettled`), and a peer that takes that version does not present those paths as settled | A version is a claim about a tree. A claim that a conflicted path is settled is false, and it travels | every seat that fast-forwards; for review |
+| **H-11** ⛔ | A transcription (`merge`, `pull`, `cherry-pick`, `revert`, push-integrate) is one act and records one version: it applies with auto-version suppressed for its own prefix, and head advances once, after the apply | Intermediate versions assert deletions nobody made, and two-way sync carries them to the other peer (data loss). They also cost Θ(N²) | every seat that implements auto-version |
+| **H-12** | `pull` continues `fetch` while `has_more` until the merge base is reachable | An operation that reads one page of a paginated answer reads a truncated history as the whole | every seat that implements `pull` |
 | **H-4** ⛔ | Every operation that binds from another party's version binds only content delivered into the prefix; what is not delivered is fetched from that party, or not bound | A hash names bytes; it does not deliver them | every implementation that skips a fetch for a hash it already holds, on any of the seven binding roads |
 
 ## §1 H-1 — a retained version is retained whole
@@ -581,6 +585,91 @@ versions to keep.
 | `REV-KEEP-BOTH-THREE-WAY-FIRST` | two records with equal `content` differing in different fields; `keep-both` with `keep_both_fields: ["content"]` binds one merged record and no kept copy | wire-observable, one peer |
 | `REV-KEEP-BOTH-NAME` | `notes.txt` kept as `notes.keep-both-{hex8}.txt`; `.profile` kept as `.profile.keep-both-{hex8}`; `Makefile` as `Makefile.keep-both-{hex8}` | wire-observable, one peer |
 | `REV-KEEP-BOTH-CONVERGES` | two peers each merging the other's pre-merge head under the same per-call fields produce one version hash | wire-observable, two peers |
+
+## §3e H-9 to H-12 — whose side a conflict is, an open conflict travels as open, one act is one version, and `pull` reads every page
+
+**Intake:** four findings from an application host building two-way folder sync (`APP-CONVENTION-FILES` F-11) on a
+kernel that follows this text, measured with two peers. H-12 is a gap of our own found while answering them.
+
+### 3e.1 H-9 — the conflict entity names the caller's side `[MUST]`
+
+- *The defect.* §2.2 says `local` is *"what's currently visible at the path"* and that *"the entity at the original
+  path remains the local version — the document never disappears."* But §4.4.4 orders the two sides before it records
+  the conflict, and under the `deterministic` order (§2.4) the side at the path is the one whose version hash sorts
+  first. Measured: in 4 of 8 rounds the merging peer's own edit was replaced at the path by the other peer's. A host
+  that reads `local` as *mine* shows the sides swapped, and its *keep mine* keeps the other person's version.
+- *Why the order stays.* Two peers that merge the same heads must reach one version (§7.2), so the sides are ordered
+  by something both compute alike. The conflict entity is peer-local: §2.2 says it is *"NOT included in version snapshots and
+  … NOT synced to other peers."* So naming the caller's side on it changes no version hash.
+- *The change.* `system/revision/conflict` gains `caller_side: {type_ref: "primitive/string"}`, one of `local` or
+  `remote`: which of the two ordered sides is the head of the peer that ran the merge. **`local` is restated as *the
+  side bound at the path*.** §2.2's two sentences become: *"The entity at the path is the `local` side, which is the
+  caller's side only when `caller_side` is `local`. Both sides stay reachable: the other through `remote` and through
+  history."*
+- *Check* `REV-CONFLICT-CALLER-SIDE`: both orders of one two-sided edit. In each, `caller_side` names the merging
+  peer's own entity. Wire-observable, one peer.
+
+### 3e.2 H-10 — an open conflict travels as open (for review)
+
+- *The defect.* A follower that fast-forwards onto a merge version with an open conflict takes the entity at the path
+  as settled. The conflict entity is peer-local, so the follower is never told. Measured: the follower's own edit was
+  gone from its tip within 18 s, and history was the only place it survived.
+- *The change.* A merge version that leaves conflicts open carries `unsettled: [* tree-path]`, the prefix-relative
+  paths with an open conflict, sorted bytewise. It is part of the version, so every peer that takes it knows. **A peer
+  that takes a version carrying `unsettled`:**
+  - binds every other path as usual;
+  - at each unsettled path it holds a different entity of its own, keeps that entity and records a conflict of its
+    own (§2.2), with `remote` naming the version's entity;
+  - never presents an unsettled path as settled.
+
+  Resolving the conflict produces a new version without the path in `unsettled`.
+- *Scope.* Under `APP-CONVENTION-FILES` DRAFT 6's default (`keep-both`), a folder never holds an open conflict. H-10
+  reaches folders a person set to another rule, and every non-file prefix.
+- *Why for review and not for build.* It adds a field to the version entity and a rule to fast-forward. Both are
+  cross-peer, so they want a second seat's read before they are built. The application host's provisional
+  share-record field (`unsettled: true`) is what this replaces, and it retires at the fold.
+
+### 3e.3 H-11 ⛔ — one act is one version `[MUST]`
+
+- *The defect, in the text as written.* §4.4.4 advances head to `V_merge` and then applies the N merged paths one write
+  at a time. Under auto-version each write mints a version, and §6.1's deletion-marker emission compares it with its
+  parent, which already binds all N paths. So **intermediate `V_i` binds the N−i paths not yet applied to the deletion
+  marker.** Since v3.1 a marker is an explicit delete, not an absence, so *Nested-prefix coordination*'s *"NOT
+  data-corrupting"* does not cover it. If an apply stops at `V_k` on a store that persists each write, the next
+  three-way merge reads those markers as the person's deletions, and two-way sync carries them to the other peer. The
+  cost is Θ(N) per write and Θ(N²) per merge: 1000 files took 16 s natively and froze a browser tab for about 20 s.
+- *From first principles.* A version is a claim about the tree that a writer made. The intermediates are artifacts of
+  the order of apply, and no writer made them. A transcription moves the tree from one version to another, and the
+  only versions it produces are the ones it names.
+- *The change.*
+  1. **`merge`, the `pull` that wraps it, `cherry-pick`, `revert` and push-integrate apply their bindings with
+     auto-version suppressed for their own prefix**, inside the per-prefix serialization §6.1 already requires. §6.1's
+     *"each matching tree write MUST produce a version entry"* gains the carve-out: *"…except a write made by a
+     transcription of this prefix, which the transcription's own version records."*
+  2. **Head, and the active branch, advance once, after the last binding lands.** §4.4.4's *"advance head BEFORE
+     applying bindings"* and its orphan rationale are removed: without intermediates there is nothing to orphan. The
+     *Transient head-vs-tree inconsistency* paragraph and the *"disable auto-version during the merge"* workaround are
+     removed with it.
+  3. **A transcription that does not finish is completed or rolled back before the peer serves the prefix**
+     (`SYSTEM-COMPOSITION` §6.7.4.1). It is never captured as a version. Where the store offers an atomic batch, the
+     apply SHOULD be one batch. Otherwise the transcription records the version it is applying before it starts, at
+     `system/revision/{H}/applying`, and removes it when head advances. A peer that finds it at start completes the
+     apply: re-applying a version's bindings is idempotent.
+  4. **Other writers during the apply** are serialized behind it (§6.1). Their writes are captured by the next
+     auto-version emit, as the version-transcription invariant already says.
+- *Not in H-11:* `checkout`. §4.4.12's *"a new descendant of `target_version`"* is auto-version's doing too, and
+  whether `checkout` moves head to the target itself changes its meaning. Carried, to be ruled on its own.
+- *Checks.* `REV-ONE-ACT-ONE-VERSION`: a `pull` of N new paths into an empty copy under auto-version. Head advances
+  once, to a version whose root equals the tracked root, and no version between the old head and it binds a deletion
+  marker. `REV-APPLY-RECOVERS`: a kill partway through the apply on a persisting store. After restart and before the
+  first answer, head equals the version applied, or the old head with the tree restored. Two peers, wire-observable.
+
+### 3e.4 H-12 — `pull` reads every page `[MUST]`
+
+`fetch-result` carries `has_more` (§4.4.6), but `pull`'s pseudocode (§4.4.8) calls `fetch` once. A pull whose history
+spans more than one page then merges against a truncated history. **The change:** `pull` repeats `fetch`, passing the
+last version received, while `has_more` is true, and merges only after the last page. *Check* `REV-PULL-PAGES`: a
+history longer than one page pulls to the same head as a short one. Wire-observable, two peers.
 
 ## §4 What builds against this draft
 

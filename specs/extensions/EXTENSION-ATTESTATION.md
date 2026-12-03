@@ -1,6 +1,6 @@
 # Attestation Extension — Normative Specification
 
-**Version**: 1.9
+**Version**: 1.10
 
 **Status**: Draft
 **Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+) — the read recipe (§3.5) and the signature handler's `system/signature:keep` (§6.2), through which `:create`, `:supersede` and `:revoke` keep the signatures they carry (§6.1)
@@ -753,7 +753,7 @@ Implementations MAY use any indexing strategy (in-memory map, on-disk B-tree, et
 
 EXTENSION-QUERY provides a general-purpose field-indexing framework for application-level queries on arbitrary entity types and fields. The two are complementary, not redundant: ATTESTATION's four required indexes are a fixed minimal substrate commitment; QUERY's configured field indexes are an app-level extensibility surface. When EXTENSION-QUERY is installed, implementations MAY satisfy ATTESTATION's required indexes by registering them as configured field indexes inside QUERY's framework — the I1–I5 observable contract is identical regardless of mechanism.
 
-**Persistence and rebuild (informative).** The required indexes are derived state: they are functions of the authoritative tree state, not independently authoritative. Implementations MUST guarantee that index lookups are consistent with current tree state across process restarts, peer-state imports, and any other event that invalidates in-memory state. Per `SYSTEM-COMPOSITION.md` §6.7.4 (Startup hydration), persistence rehydrates the content store and tree on peer initialization; query indexes and other derived state — including ATTESTATION's required indexes — rebuild after hydration completes. The mechanism is implementation-defined: persist indexes alongside tree state and reload (with verify-or-rebuild on startup); rebuild by walking `system/attestation` entities in the tree after hydration; or any equivalent. Implementations MUST NOT permit indexes to drift from tree state in observable ways: any `find_attestations_*` call MUST return a result consistent with the tree state at the moment of the call.
+**Persistence and rebuild (informative).** The required indexes are derived state: they are functions of the authoritative tree state, not independently authoritative. Implementations MUST guarantee that index lookups are consistent with current tree state across process restarts, peer-state imports, and any other event that invalidates in-memory state. Per `SYSTEM-COMPOSITION.md` §6.7.4.1 (Startup readiness), a peer's durable state is readable before it serves, and derived state — including ATTESTATION's required indexes — answers only once it is current. The mechanism is implementation-defined: persist indexes alongside tree state and reload (with verify-or-rebuild on startup); rebuild by walking `system/attestation` entities in the tree; or any equivalent. Implementations MUST NOT permit indexes to drift from tree state in observable ways: any `find_attestations_*` call MUST return a result consistent with the tree state at the moment of the call.
 
 ---
 
@@ -887,6 +887,7 @@ The attestation primitive provides the entity TYPE; the consumer provides the st
 
 | Version | Notes |
 |---|---|
+| 1.10 | §5.7, *Persistence and rebuild*: the restart model is `SYSTEM-COMPOSITION` §6.7.4.1's startup readiness, not hydration into memory. The indexes' obligation (consistent with tree state at every call) is unchanged; how they become current stays the implementation's |
 | 1.9 | Status returns to Draft, and a notice before §1 names the known defects. The header and §9.1 placed the binding hook inside capability-chain verification; it is a Layer 2 post-gate (`ENTITY-CORE-PROTOCOL.md` §5.10). No algorithm, type, path, operation or error code changes |
 | 1.8 | Header: `:get` and `:list` are removed from the owned operations — §6 defines `create`, `supersede`, `revoke` and `verify`, and the header named two operations no section defines |
 | 1.7 | §9.1 — the chain walk's depth bound and its work bound are MUSTs, stated in prose: at most `max_depth` attestations, the start included (default 32; a 33-attestation chain is refused), lowerable and never raised above 32; an attestation is explored again only at a smaller depth. Implementations disagreed by one step about where a terminator may sit. §9.2's SHOULD is withdrawn into it. With `ENTITY-CORE-PROTOCOL` 0.8.3.32. |

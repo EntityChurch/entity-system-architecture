@@ -2,17 +2,22 @@
 
 **Status:** DRAFT 3 — 2026-11-19. DRAFT 2 was built by one host's kernel and its browser host through a six-step
 store round. DRAFT 3 is what that round found (§12): **a binding is observable from its commit and not before**,
-and what a crash test can and cannot show. Every other section is DRAFT 2's. DRAFT 1's history is §10. Not folded.
+and what a crash test can and cannot show. Every other section is DRAFT 2's. DRAFT 1's history is §10. **Amendment 1 (2026-11-20, §13)** carries the loading
+rule's four further homes, lists memory-only as a composition, and adds what a deployment states about its store. **Partly folded
+(2026-11-20, §14):** the loading rule's removal only — `SYSTEM-COMPOSITION` 1.10, `EXTENSION-ATTESTATION` 1.10,
+`EXTENSION-COMPUTE` 3.38, `GUIDE-RESTART-AND-PERSISTENCE`. Everything else is DRAFT 3 as amended and is not folded.
 Hosts may build it now (proposal → build → validate → fold). Refiled from `active/core/` to `active/extensions/`: everything it edits
 is extension, SDK or guide text. The two core sentences it needs ride the core revision
 `PROPOSAL-POST-0.8.3.33-K-LOSING-STATE-NEVER-WIDENS-AUTHORITY-A-ROOT-IS-HONORED-ONLY-WHILE-ITS-ISSUER-HOLDS-ITS-RECORD`
 (§6).
 **Proposes:** edits to `specs/SYSTEM-COMPOSITION.md` §2.2, §2.7, §2.7A, §6.7 (opening), §6.7.1, §6.7.2, §6.7.4.1, a new
 §6.7.6, and §8's checklist · `specs/extensions/EXTENSION-QUERY.md` §3.3 · `specs/sdk/SDK-OPERATIONS.md` §2.7, §2.7.1,
-§3.2, §3.3 · `guides/GUIDE-PERSISTENCE.md` §3, a new §3a and §3b, §8.3 · `guides/GUIDE-RESTART-AND-PERSISTENCE.md` §1,
+§3.2, §3.3 · `guides/GUIDE-PERSISTENCE.md` §3, a new §3a and §3b, §8.3 · `specs/extensions/EXTENSION-ATTESTATION.md` §5.7 · `specs/extensions/EXTENSION-COMPUTE.md` §7.1, §10.2 ·
+`specs/extensions/EXTENSION-QUERY.md` §9.1 · `guides/GUIDE-PERSISTENCE.md` §3c (Amendment 1) · `guides/GUIDE-RESTART-AND-PERSISTENCE.md` §7, §1,
 §3 · the glossary's *synchronous* and *synchronous consistency* entries.
 **Configuration space:** adds none. Which composition a peer's storage uses, how strongly it keeps a write, and what it
 keeps in memory stay the implementation's (§6.7.5). This proposal makes the text say so in every place it is read.
+Amendment 1 adds no choice either: it asks a deployment to state the ones it already makes (§13.3).
 **Rests on:** core §6.10 (per-binding atomicity: the commit is the state crossing) · core §3.3 (`207`, `500
 storage_error`, `507 storage_full`) · core §1.11 (the contract is at the boundary) · SYSTEM-COMPOSITION §1.1 (Store then
 Bind), §1.3 (Phase 1 and Phase 2), §2.7 (consumer failure: post-commit, a halt is `207`). **It adds no mechanism.**
@@ -515,3 +520,121 @@ DRAFT 2 text):
 remove it and a failed commit can take back a write a reader already saw, which §6.7.6 item 1 forbids in words but
 did not pin in time. Derivation: the commit (core §6.10) and §3b's waiting read. Reduction: the bound needs no text
 (already §3b). Band A.
+
+## 13. DRAFT 3 Amendment 1 — every home of the loading rule, memory-only as a composition, and what a deployment states
+
+**Why.** §3.7 removes *"MUST hydrate … into memory"* from `SYSTEM-COMPOSITION` §6.7.4.1, and §3.9 and §7.5 follow it
+into the checklist and the restart guide. **Four more sections state the same model, and DRAFT 3 does not reach
+them**, so a fold of DRAFT 3 alone would leave a peer reading a loading or scanning rule in each. The search was by
+subject (startup loading, rebuild at start, full scan, in-memory index) across `specs/` and `guides/`. Two further
+gaps were filed against DRAFT 3 and are closed here: memory-only is not listed as a composition, and §7.1 states a
+build fact. And the store's guide text says what a store must say about each write, but not what a deployment must say
+about itself (`EXPLORATION-A-PEERS-BOUNDS-ARE-ITS-RUNTIMES-WHAT-THE-PROTOCOL-FIXES-WHAT-A-PEER-DECLARES-AND-HOW-A-SYSTEM-GROWS-PAST-ONE-PEER`
+§3–§4).
+
+### 13.1 The four further homes
+
+- **`EXTENSION-ATTESTATION` §5.7, *Persistence and rebuild*.** Replace *"Per `SYSTEM-COMPOSITION.md` §6.7.4 (Startup
+  hydration), persistence rehydrates the content store and tree on peer initialization; query indexes and other
+  derived state — including ATTESTATION's required indexes — rebuild after hydration completes."* with *"Per
+  `SYSTEM-COMPOSITION.md` §6.7.4.1 (Startup readiness), a peer's durable state is readable before it serves, and
+  derived state — including ATTESTATION's required indexes — answers only once it is current."* In the next
+  sentence, *"rebuild by walking `system/attestation` entities in the tree after hydration"* → *"rebuild by walking
+  `system/attestation` entities in the tree"*.
+- **`EXTENSION-COMPUTE` §7.1, *Index persistence and rebuild*.** Replace *"On peer restart, the compute handler MUST
+  rebuild the dependency index by scanning for installed subgraphs:"* with *"On peer restart, the dependency index
+  MUST be current before the compute handler evaluates or triggers any subgraph. Rebuilding it by scanning the
+  installed subgraphs, as below, is one way; persisting it with the subgraphs it indexes is another
+  (`SYSTEM-COMPOSITION` §6.7.4.1):"*. §10.2's *"Dependency index rebuild on restart (§7.1)"* → *"Dependency index
+  current after restart (§7.1)"*. **The obligation is unchanged in what a caller observes.** What it no longer fixes
+  is the method.
+- **`EXTENSION-QUERY` §9.1, *In-Memory Indexes* (implementation notes).** After *"for 1,000,000 entities, seconds."*
+  add: *"That cost grows with the entity count and is paid at every start. §9.2's SQL backend, or any index persisted
+  in the same commit as the data, avoids it (`SYSTEM-COMPOSITION` §6.7.4.1)."*
+- **`GUIDE-RESTART-AND-PERSISTENCE` §7, question 1.** *"The handler reads the tree to rebuild any in-memory shadow at
+  start."* → *"Any in-memory shadow is derived from the tree: rebuilt at start, rebuilt on first use, or persisted
+  with the data, and it answers only once it is current (§3)."* And in §3's table, which §7.5 already edits, **remove
+  the *Impl status* column.** It states which hosts have shipped each pattern, and a guide does not carry build
+  state.
+
+### 13.2 Memory-only is a composition
+
+- **§2's table** gains a first column, **Memory-only**: the stores are in memory; *the commit* lands in memory; *a
+  commit failure* is the same as the others; *after a crash* nothing survives, and the restarted process is a fresh
+  peer (`SYSTEM-COMPOSITION` §6.7.4, *"a deployment choice, not a conformance failure"*).
+- **§3.1's replacement text**: *"A peer's storage takes one of two conformant compositions, or both:"* → *"A peer's
+  storage is memory-only, or takes one of two durable compositions, or both:"*, with a first bullet: *"**Memory-only.**
+  The content store and location index are in memory and nothing survives the process. No persistence consumer is
+  registered, and §6.7.4's restart equivalence is vacuous for it."* The bullet list's closing sentence *"A memory-only
+  peer registers no persistence consumer."* is then removed as redundant.
+- **§7.1**: *"(**persistent** — SQLite in every reference peer today)"* → *"(**persistent**)"*. Which hosts use which
+  composition is not the guide's to say.
+
+### 13.3 New `GUIDE-PERSISTENCE` §3c: what a deployment states about its store
+
+> Every limit on what a peer holds is a choice its builder made (`SYSTEM-COMPOSITION` §6.7.5); the protocol bounds
+> requests, not holdings (core §4.10). A deployment SHOULD state its choices, so that whoever runs it, holds authority
+> at it, or compares it with another knows what it gives:
+>
+> - **the composition** (memory-only, persistent, mirrored, or a combination);
+> - **the failure an answered write survives**: none, the process exiting, or the operating system crashing or losing
+>   power. A host that relaxes its medium's flush survives the first and not the second, and says so. Surviving the
+>   loss of the machine is not a property of one store; it needs a second peer;
+> - **its hard bounds** in bytes, in entity count and in body size, and that it answers `507 storage_full` at each;
+> - **its soft bounds** and its response to them (`GUIDE-GC` §5.1);
+> - **what it keeps in memory**: the index, the headers, a body cache, and their bounds;
+> - **what a restart costs**: proportional to its configuration, or to the entities it holds.
+>
+> The statement is configuration, under `system/config/{concern}` (core §3.13) or wherever the deployment is
+> described. What the store currently holds is operational state beside it (count, bytes, reclaimable space). **A
+> statement is a claim, not a guarantee**: another peer can read it and cannot verify it. What it buys is a contract
+> the peer's own answers are checked against (§8, *a write survives what it was answered for*), and a conformance
+> figure that names the deployment it was measured in.
+
+### 13.4 Two additions to `GUIDE-PERSISTENCE` §3a
+
+Append to §3a's *"must not lie by construction"* list:
+
+> - **A copy that can be incomplete answers *have* or *don't know*, never *absent*.** A cache, a mirror in another
+>   thread or process, and a snapshot taken while bodies are still being read can each lack an entity the store holds.
+>   *Absent* is the store's answer, not the copy's (`SYSTEM-COMPOSITION` §6.7.6 item 5). A snapshot that cannot read a
+>   body waits for it or fails; it does not leave the entry out.
+> - **A read followed by a write binds on what was read.** A writer that reads a value, derives a new one and writes
+>   it binds conditionally: on the hash it read, or on absence for *create if absent*. A blind write after a read is
+>   correct only where one writer owns the path, and a peer that syncs or has two front ends does not have one.
+
+### 13.5 The seven questions, for the delta
+
+Rules added: none at `MUST`. 13.1 replaces one method `MUST` (COMPUTE §7.1) with the outcome it was there to secure,
+and points three sections at the rule §3.7 already states. 13.3 is a `SHOULD` in a guide. Removing 13.1 leaves four
+homes teaching a loading rule the folded §6.7.4.1 no longer has; removing 13.4 leaves the
+one failure observed in the store round's browser host without a rule (a mirror's miss read as absent). Derivation:
+§6.7.4.1 as §3.7 rewrites it; §6.7.6 item 5; core §6.10's single-path write, which makes conditional binding the
+whole of the fix. Band A.
+
+## 14. Partial fold (2026-11-20): the loading rule goes first
+
+**Why ahead of the rest.** The lifecycle folds a proposal once, when it is validated. This part is the exception, and the
+reason is its direction: it only **removes** an obligation. `SYSTEM-COMPOSITION` §6.7.4.1's *"MUST hydrate the in-memory
+stores"* is known wrong (it bounds every durable peer by its memory), no peer has to build anything to meet the
+replacement (a peer that hydrates still conforms), and so there is nothing for a build to validate. The rest of the
+proposal adds rules and waits for its builds.
+
+**Folded:**
+- `SYSTEM-COMPOSITION` 1.9 → 1.10: §6.7.4.1 as §3.7 rewrites it; §6.7.1 item 3 as §3.5 rewrites it; §8's readiness
+  question as §3.9 rewrites it. **One adaptation:** §3.7's *"In mirrored deployments"* is written *"Where a peer serves
+  from memory stores backed by a durable mirror"*, because the folded text does not yet define the two compositions
+  (§3.1 stays DRAFT).
+- **A sixth home, found at the fold:** §6.7.4's *mechanism* paragraph cited §6.7.4.1 as *"store-level hydration"*,
+  quoted its removed sentence as *"the blanket clause"*, and restated COMPUTE §7.1 as a rebuild requirement. All three are
+  rewritten to the folded text. §13.1's search was by subject across `specs/` and `guides/` and did not reach a
+  restatement inside the document it was correcting.
+- `EXTENSION-ATTESTATION` 1.9 → 1.10 and `EXTENSION-COMPUTE` 3.37 → 3.38: §13.1's text.
+- `GUIDE-RESTART-AND-PERSISTENCE`: §7.5's §1 edit, §3's pattern paragraph (its cross-reference to `GUIDE-PERSISTENCE`
+  §3b dropped, as §3b is not folded), §3's *Existing spec material* re-quoted, §13.1's §7 edit and the *Impl status*
+  column removed.
+
+**Held, with the rest of the proposal:** `EXTENSION-QUERY` §3.3 and §9.1, and §3's *Query* row (QUERY's derived index
+is open in the store round, and its persistence wants its own review); §2, §3.1–§3.4, §3.6, §3.8 (§6.7.6, the new
+MUSTs); §5 (SDK); §7.1–§7.4, §13.2–§13.4 (`GUIDE-PERSISTENCE`). **No completeness marker:** this proposal stays in
+`active/`.

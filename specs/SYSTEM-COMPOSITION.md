@@ -1,9 +1,9 @@
 # System Composition Guide
 
-**Version**: 1.9
-**Status**: Active (v1.9 naming normalization — the lone core-spec straggler, the peer-id type-ref at §90, renamed snake → kebab to `system/peer-id` (casing only), per `STYLE-NAMING-CONVENTIONS.md` + the V8 identifier-naming-normalization proposal; placement `system/` vs `system/identity/` is a separate identity-namespace review, not changed here; v1.8 baseline)
+**Version**: 1.10
+**Status**: Active (v1.10 — §6.7.4.1 is startup readiness, not loading into memory: durable state is readable before the peer accepts external EXECUTEs, from memory or from the medium, and a derived index answers only once it is current. §6.7.1 item 3, §6.7.4's mechanism paragraph and §8's checklist follow it. The MUST names the outcome a caller observes (readable), no longer the method (loading into memory). v1.9 naming normalization — the lone core-spec straggler, the peer-id type-ref at §90, renamed snake → kebab to `system/peer-id` (casing only), per `STYLE-NAMING-CONVENTIONS.md` + the V8 identifier-naming-normalization proposal; placement `system/` vs `system/identity/` is a separate identity-namespace review, not changed here; v1.8 baseline)
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.20+), EXTENSION-COMPUTE.md (v3.5+), EXTENSION-HISTORY.md (v1.4+), EXTENSION-SUBSCRIPTION.md (v3.8+), EXTENSION-CLOCK.md (v1.2+), EXTENSION-QUERY.md (v1.4+), EXTENSION-REVISION.md (v2.5+)
-**Source**: PROPOSAL-EMIT-PATHWAY-AND-SYSTEM-COMPOSITION.md (E2-E9); PROPOSAL-REVISION-AUTO-VERSION-FIX.md (§6C); PROPOSAL-CASCADE-SEMANTICS-AND-STATE-MANAGEMENT.md (§§10.1-10.7); PROPOSAL-RESTART-EQUIVALENCE.md (RE-1)
+**Source**: PROPOSAL-EMIT-PATHWAY-AND-SYSTEM-COMPOSITION.md (E2-E9); PROPOSAL-REVISION-AUTO-VERSION-FIX.md (§6C); PROPOSAL-CASCADE-SEMANTICS-AND-STATE-MANAGEMENT.md (§§10.1-10.7); PROPOSAL-RESTART-EQUIVALENCE.md (RE-1); PROPOSAL-AN-ANSWER-ABOUT-A-WRITE-IS-TRUE-AND-WHAT-IS-IN-MEMORY-IS-NOBODY-S-BUSINESS-ABOVE-THE-STORE (§3.7 and the loading rule's other homes, folded ahead of the rest)
 
 ---
 
@@ -692,7 +692,7 @@ A baseline crash-safety property emerges from the combination of:
 
 1. Synchronous persistence consumers (on both content-store and tree-change events) — caller sees OK only after persistence commits.
 2. Content-addressed entity writes (identical retry produces identical hash; idempotent).
-3. Startup hydration (memory rebuilds from persistence on peer init).
+3. Startup readiness (§6.7.4.1).
 4. Backend transactional atomicity (SQLite, IndexedDB, and most embedded KVs provide ACID writes for a single key).
 
 Together these are sufficient for crash safety to last-committed state in the patterns explored so far. After a crash, memory rebuilds from persistence; either the backend committed the failed write (caller's retry is a no-op by hash) or it didn't (caller's retry writes fresh). State converges either way.
@@ -729,15 +729,15 @@ A peer with durable storage that stops and restarts MUST produce externally obse
 
 Memory-only peers (peers with no durable storage) cannot satisfy this invariant: when the process exits, the tree state is gone; when a new process starts, it is a fresh peer regardless of identity. The invariant therefore applies to peers that retain durable state across restart. For memory-only peers it is vacuous. This is a deployment choice, not a conformance failure — the spec does not require any peer to use durable storage.
 
-The mechanism that satisfies this invariant is the combination of §6.7.4.1 below (store-level hydration) plus the per-extension restart-consistency requirements already in place: EXTENSION-ATTESTATION.md §5.7 requires index lookups consistent with current tree state across restarts; EXTENSION-COMPUTE.md §7.1 requires dependency-index rebuild from `system/compute/processes/*` on restart; EXTENSION-SUBSCRIPTION states that the subscription entity is source of truth and internal indexes are caches over those entities. The blanket clause in §6.7.4.1 ("query indexes and other derived state rebuild after hydration completes") covers handlers whose extension specs don't restate the requirement.
+The mechanism that satisfies this invariant is the combination of §6.7.4.1 below (startup readiness) plus the per-extension restart-consistency requirements already in place: EXTENSION-ATTESTATION.md §5.7 requires index lookups consistent with current tree state across restarts; EXTENSION-COMPUTE.md §7.1 requires the dependency index over `system/compute/processes/*` to be current after a restart before any subgraph is evaluated; EXTENSION-SUBSCRIPTION states that the subscription entity is source of truth and internal indexes are caches over those entities. The blanket clause in §6.7.4.1 ("a derived index … answers only once it is current") covers handlers whose extension specs don't restate the requirement.
 
 Patterns for satisfying this invariant — including the descriptive Class D/I/L vocabulary for canonical peer-internal entities and the handler-state rebuild patterns — live in `GUIDE-RESTART-AND-PERSISTENCE.md`. The patterns are advisory; this section's invariant is the normative requirement.
 
-#### 6.7.4.1 Store-level hydration
+#### 6.7.4.1 Startup readiness
 
-Persistence implementations MUST hydrate the in-memory stores at peer startup, before the peer accepts external EXECUTEs. Hydration reads both persisted content and persisted location-index entries into memory. Query indexes and other derived state rebuild after hydration completes.
+A peer with durable storage MUST make its durable state **readable** before it accepts external EXECUTEs: every persisted entity and location-index entry is then answerable by a read, from memory or from the medium, as §6.7.5 leaves to the implementation. **Nothing requires the state to be loaded into memory.** A derived index (query, attestation, a handler's routing structure) answers only once it is current, whether it was persisted with the data, rebuilt, or is rebuilt incrementally on first use.
 
-Hydration is NOT an emit consumer — it runs during peer initialization, outside the emit pathway. It is the inverse of the persistence consumers' normal operation: read from backend → populate memory.
+Where a peer serves from memory stores backed by a durable mirror, readiness is usually reached by hydration — reading the mirror back into the memory store. Hydration is NOT an emit consumer — it runs during peer initialization, outside the emit pathway. It is the inverse of the persistence consumers' normal operation: read from backend → populate memory.
 
 #### 6.7.5 Implementation freedom — the boundary
 
@@ -842,7 +842,7 @@ For a peer combining N system extensions:
 - [ ] Are content-store event consumers dispatched in the order specified in §2.2 (persistence, then query content indexes)?
 - [ ] Do content-event Phase 1 consumers run synchronously during `content_store.put`, completing before the put returns?
 - [ ] Do your persistence consumers abort the operation on failure (Phase 1 semantics, §2.7)?
-- [ ] Does your peer perform startup hydration of both content store and location index before accepting requests (§6.7.4)?
+- [ ] Is your durable state readable — from memory or from the medium — before your peer accepts requests (§6.7.4.1)?
 - [ ] Do your persistence consumers respect a scoping policy for external-backed entities (§6.7.3)?
 - [ ] If your peer is multithreaded, do you hold path-scoped locks across the emit (§6.7.2)?
 - [ ] Does a Phase 1 consumer returning non-200 skip all subsequent consumers for that event (§2.7)?

@@ -6167,7 +6167,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 *Also:* L0, L1, L1+
 
 1. *(core)* L0 is the peer's own pre-capability write authority, used only at start-up to write its seed entries (owner capability, seed policy); everything after start-up is L1, dispatch under capabilities. — **Home:** core §6.9a.0. ***Definition owed.***
-   *Not to be confused with:* Not the §6.7 security layers 0/1 nor type conformance Levels 0/1.
+   *Not to be confused with:* Not the §6.7 security layers 0/1 nor type conformance Levels 0/1, and not L0 and L1 of the system's stack (*layer*, sense 4), which are the algorithm library and the core protocol.
 
 2. *(EXTENSION-ROLE)* In the role extension: direct tree access by code that holds the peer object, with no role, exclusion or capability check, available for the peer's whole lifetime. The peer process is the trust boundary; role and exclusion are L1 concerns. — **Home:** ROLE §4.5.
 
@@ -6202,6 +6202,9 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 3. *(EXTENSION-REGISTRY)* In live registration, the two proof layers: layer 1, that the request is signed by the peer-id being named; layer 2, that this requester may have this name under the issuer policy. — **Home:** REGISTRY §6a.9.1.
    *Not to be confused with:* Not the core verdict layers or security layers.
+
+4. *(SYSTEM-ARCHITECTURE)* A position in the system's dependency stack: L_native platform bootstrap, L0 algorithm library, L1 core protocol, L2 composition, L2.5 system extensions, L3 and L4 the SDK, L5 applications and bridge extensions. Each depends on what is below it and on nothing above it. This is the sense the bare word carries. — **Home:** SYSTEM-ARCHITECTURE §2.
+   *Not to be confused with:* Not a module, package or crate inside one implementation, and not a dependency rank between them; those are the language's terms. Not the L0 / L1 authority modes, whose numbers collide with this stack's.
 
 *See also:* [level](#level), [L0 / L1](#l0-l1), [capability](#capability), [admission](#admission), [issuer policy](#issuer-policy)
 

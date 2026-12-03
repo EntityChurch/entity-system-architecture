@@ -1,6 +1,6 @@
 # PROPOSAL — `APP-CONVENTION-APPLICATION`: the app wrapper — release, catalog, datasets, requests, and the adoption record
 
-**Status:** DRAFT 7 — 2026-11-10, **amendment 1 2026-11-13** (`tags`, `derivation`, a file set dedups code). **A prototype specification: build against it, and it is refined by
+**Status:** DRAFT 7 — 2026-11-10, **amendment 1 2026-11-13** (`tags`, `derivation`, a file set dedups code), **amendment 2 2026-11-20** (*the same app* is the same code and the same ask; holding is not claiming; a release hash shown for comparison is 64 bits). **A prototype specification: build against it, and it is refined by
 amendment as hosts and app publishers build.** It folds once two independent hosts exchange apps
 through it. *DRAFT 4 is DRAFT 3 after both hosts built it and the deployed suite's publisher read it cold:
 a `web-document` payload may be more than one file, so code a release ships is never assembled at run
@@ -922,6 +922,32 @@ descriptions.
   one yet. The worker-origin fact is measured; the rest of the browser binding's form is reasoned.
 
 ---
+
+## Amendment 3 to DRAFT 7 (2026-11-20)
+
+From the first host's reading of Amendment 2 against R7's own text.
+
+| change | why |
+|---|---|
+| **Holding is not R7's act.** Amendment 2's *"is R7's explicit republish"* is withdrawn. Holding binds the release's closure in the person's tree **at the publisher's own paths**: the person's view of the publisher's namespace. R7 governs a different act, binding an app under the holder's **own** `app/application/` or published content namespace. Holding touches neither, so R7 neither permits it nor forbids it | R7 names the holder's own namespace. Reading holding as R7's act made every install a distribution under the person's name, which is the thing R7 exists to prevent |
+| **A held closure is not a cache; the publisher's pointer is.** A closure bound by hash under the publisher's signed release (R13) is anchored to that signature. It is the publisher's state as of that release, and it cannot go stale. The publisher's pointer to its latest release is a head, and a head held by anyone but its owner is cache (`PROPOSAL-WHAT-A-CARRIER-SERVES-IS-CACHE-UNTIL-ITS-OWNER-SIGNED-IT` §0, Principle 1). A host keeps the pointer current and keeps no currency trigger for the closure. **[MAY]** The person removes a held closure as they remove any file of theirs. A pin whose closure is gone is fetched again from any peer that serves it, and checked against the pinned hash | the hash proves the bytes and the signature proves who released them. Neither changes with time; only *which release is latest* does |
+| **The words.** *Republish* keeps the two senses the landed text gives it: a publisher re-signing its own root (`EXTENSION-NETWORK` §6.5.6), and carrying another author's original bytes under that author's signature (`APP-CONVENTION-FEED` §6.1; R7's second sentence). The act under the person's own key is a **fork**, never *republish*. Keeping a release is **hold**. Others reading the publisher's paths from the holder is **serve**, which is grant posture (R7). Amendment 2's third row reads *releasing it under the person's own key* where it said *republishing*. A fork of a held closure binds new references to the same blobs (content-store dedup) and signs a new release over them; only R18's copied saves move | one word was naming two acts. The landed specs fix *republish*, and moving it would move `FEED-R16` under hosts that built it |
+
+## Amendment 2 to DRAFT 7 (2026-11-20)
+
+From the first host's questions on identity, saves and *install* (A-156), and a provenance width (A-129).
+
+| change | why |
+|---|---|
+| **R18's *same code* statement becomes *the same app***: two releases are the same app to a person when their `payload`, `datasets`, `requests` and `requires` are equal, each compared by content hash of its canonical encoding. **[MAY]** A host states it as *the same app, from two publishers*. Where only `payload` is equal, the statement stays *the same code, from two publishers* and the differences are shown, as today | APP-31: the reason two releases are not interchangeable is **equal code with an unequal ask**. Equal code and an equal ask disclose nothing to each other. The test is a function of bytes, so every host computes the same answer |
+| **Holding a release is not claiming it.** *Keeping a publisher's signed release in the person's own tree, to run from there and offline* is R7's explicit republish. Its identity stays `{publisher, id}`: saves stay where they are, nothing is copied, and updates still come from the publisher. **A host MUST NOT call this act anything that says the person became its publisher** | the person's *"I hold it and run it from my tree"* needs no new identity. Claiming it does |
+| **Making it one's own is a fork, and the fork's act may carry the saves.** Republishing a release under the person's own key makes a different app (R1). **[MAY]** When the two are *the same app* (above) at that moment, the act of making it one's own carries a copy of the source's saves, workspace and kept picks to the new identity. This is R18's person-driven copy, made by the act itself, and the host MUST say at the act that it copies them and from which app. The source keeps its own (R12). After the act the two diverge as any two apps do | R18 needs a person's act, and this act is one. Copying at equality hands the person's state to code that asks for exactly what the source asked for, so nothing is newly disclosed |
+| **Compatibility after divergence is the app's to decide** (unchanged): R18's copy, `save_format`, and the app reading what it can. A lineage claim cannot answer it, so **Q16 stays *not yet***. A lineage is needed only for a publisher's key moving to a new key, which is `EXTENSION-IDENTITY`'s hole in R1's row | a publisher's assertion of lineage is as weak as `publisher_name` (R15) |
+| **A release hash shown for a person to compare is 64 bits** (A-129): the first 16 hex characters of the digest, after the format code, the same for every host. **[MUST]** Whether a held release is the pinned one is decided by the host on the full hash and stated as a verified fact. A displayed prefix is never the check | 12 hex characters are 48 bits over bytes the publisher controls, found in hours by a content search. The length is a security parameter, as in R15 |
+
+**Not ruled here, carried:** whether *clone and republish as mine* means the same for sites and feeds (A-156 Q4). The
+hold-versus-claim split is the model for all three. What a claim means for a feed's authorship is that convention's
+question.
 
 ## Amendment 1 to DRAFT 7 (2026-11-13)
 
