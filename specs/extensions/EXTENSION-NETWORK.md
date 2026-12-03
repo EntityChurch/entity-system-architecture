@@ -1,6 +1,6 @@
 # Network Extension — Normative Specification
 
-**Version**: 1.11
+**Version**: 1.15
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.9+), EXTENSION-INBOX.md (v5.0+), EXTENSION-CONTINUATION.md (v1.2+), EXTENSION-SUBSCRIPTION.md (v3.3+)
 **Optional**: EXTENSION-REVISION.md (v2.0+) — reconnection catch-up via revision pull
@@ -475,7 +475,7 @@ The handler:
 4. Creates lifecycle continuations (when `reconnect: true`):
    - Continuation at `system/inbox/network/{peer_id}/on-disconnect` → dispatches reconnection
    - Continuation at `system/inbox/network/{peer_id}/on-reconnect` → dispatches subscription restoration
-5. Ensures the §5.0 keepalive loop is running for the connection — it already is if the connection is pooled, whichever side dialed it
+5. Ensures the §5.0 keepalive loop is running for the connection — on an established full-duplex connection it already is, whichever side dialed it
 6. Returns session info
 
 ```
@@ -578,8 +578,9 @@ handle_maintain_peer(ctx, params):
     }
   })
 
-  ; 5. Start keepalive
-  start_keepalive(peer_id, params.keepalive or defaults)
+  ; 5. Ensure the §5.0 keepalive loop is running (idempotent — on an
+  ;    established full-duplex connection it already is)
+  ensure_keepalive(peer_id, params.keepalive or defaults)
 
   return {
     status: 200,
@@ -747,16 +748,72 @@ Application-level keepalive detects connection liveness independent of transport
 
 ### 5.0 Both ends run the loop `[MUST]`
 
-**A peer MUST run §5.4's keepalive loop for every connection it holds in its pool, from the moment the
-connection is established, whichever side dialed it.** `system/peer/status/{peer}` is each peer's own
-view, and an end that runs no loop has no way to notice, at idle, a counterpart that is transport-alive
-and protocol-unresponsive — its view stays `connected`, §5.4a's escalation is never opened, and §4.1's
-reconnect never fires. §7.4 (*"the responder detects connection loss via keepalive failure"*) relies on
-this.
+**A peer MUST run §5.4's keepalive loop on every established connection it holds open on a
+full-duplex transport — inbound or outbound, whichever side dialed it — from the moment the connection
+is established for as long as it holds it**, subject to the client-style rule below. The full-duplex transports are those §6.5.1b classifies
+so — `tcp`, `websocket`, `webrtc` — and `quic` (§6.5.2). Whether the peer also reuses an accepted
+connection for its own outbound dispatch (§6.5.1b makes that an implementation detail) is irrelevant
+to this obligation: the loop is owed for holding the connection, not for using it. **An end that relies
+on transport errors cannot see a silent counterpart:** a counterpart that stops without closing — a
+dropped NAT mapping, a frozen host, a stalled event loop — produces no read error on an idle
+connection, so that end's `system/peer/status/{peer}`, which is its own view, stays `connected`,
+§5.4a's escalation is never opened, and §4.1's reconnect never fires. §9.2 (*"The responder detects
+connection loss via keepalive failure (§5)"*) relies on this.
 
-**This costs nothing on a healthy link.** An inbound keepalive ping that this peer answers is a
-successful message exchange under §5.4's adaptive suppression, so while one end pings at its interval
-the other end's loop observes activity and sends nothing. It pings only once the other end falls silent.
+**Where the accepting end cannot originate `[MUST]`.** On `http`, which is half-duplex per connection
+(§6.5.1b, §6.5.2c), the accepting end cannot send a request on the connection it accepted: the loop is
+run by the end that originates requests on it, and the accepting end runs none on that connection.
+Two peers that each run an `http` listener hold two connections, and each runs the loop on the one it
+originates. `http-poll` has no session and carries no EXECUTE (§6.5.1b, §6.5.3), so neither end runs
+the loop on it.
+
+**Both loops run at once, and duplicate pings are conformant.** Neither end treats a ping from the
+other as an error, and each answers every ping it receives whether or not its own loop has a ping in
+flight. Each loop **SHOULD** draw every sleep uniformly at random from `[0.75 × interval_ms,
+interval_ms]`, so that two loops started together at establishment drift apart; an end that wakes
+shortly after answering the other end's ping observes recent activity (§5.4) and sends nothing. **The
+idle cost is bounded, not nil:** at most about one ping per interval in each direction, typically one
+per interval in total once the two loops have desynchronized. Jitter only shortens a sleep, so it
+does not lengthen the detection bound (§5.4.1).
+
+**The accepting end does not ping a client-style initiator `[MUST]`.** A ping is a request, and
+core forbids a responder to send an unsolicited request to an initiator that has not indicated it
+accepts inbound dispatch: such a *client-style initiator* does not read inbound EXECUTEs, and the
+request corrupts its next read (`ENTITY-CORE-PROTOCOL.md` §4.1). The accepting end of a connection
+therefore runs its loop toward the initiator only once the initiator has shown it serves inbound
+requests on that connection — by core's inbound-dispatch signal, or by sending a `connect:ping` of its
+own, since every end that implements this extension serves pings (below). Until then the accepting end
+detects the loss of that connection by transport failure alone. Between two peers nothing is lost: the
+dialer's loop runs from establishment, so its first ping arrives within one idle interval. A core-only
+client that never pings is never probed, and a silent one is detected only when the transport fails.
+
+**Pings are bounded `[MUST]`.** A ping is legal only on an established connection; before
+establishment an end that implements it refuses it `409 connection_sequence_error` and one that does
+not answers `501` (`ENTITY-CORE-PROTOCOL.md` §4.7). A loop MUST NOT have more than one ping outstanding
+on a connection. An end MUST answer every ping it receives, with a `system/network/pong` or with a
+coded refusal, and MUST NOT drop one silently. An end MAY bound the pings it serves on a connection and
+refuse the excess `429 rate_limited` (`ENTITY-CORE-PROTOCOL.md` §4.9): a refusal is a correlated
+response and therefore an answer (§5.4), so rate-limiting never demotes a live counterpart.
+
+**Answering is owed by every end, not by a role `[MUST]`.** Every end of an established full-duplex
+connection that implements this extension MUST serve each `connect:ping` it receives on it with a
+`system/network/pong` — including an end that serves no handlers, holds no pool and runs no loop of its
+own, such as a client that only dials. The rest of this section obliges a *peer* to run the loop; the
+answer is owed by whatever holds the other end, because the counterpart's loop cannot tell an end that
+does not answer from one that has gone silent. It demotes that end within the detection bound (§5.4.1)
+and closes a connection that was never broken, with no error at either end. Answering needs no
+authority: `connect` is pre-authorized in every connection state (`ENTITY-CORE-PROTOCOL.md` §4.2), so
+the ping carries no capability to check.
+
+**An end that does not implement this extension answers too, and the loop counts it `[MUST]`.** This
+extension cannot oblige an end that does not implement it. Core does not define `ping`: an end that
+implements core alone answers it `501 unsupported_operation` (`ENTITY-CORE-PROTOCOL.md` §4.2). **That
+`501` is an answer.** It arrives on the connection, correlated to the ping, from an end whose dispatch is
+running — which is everything a keepalive exists to learn. §5.4's loop therefore counts **any**
+correlated `EXECUTE_RESPONSE` as an answer, whatever its status, and counts a miss only when none
+arrives within `timeout_ms` or the connection fails. An end answering `501` runs no loop of its own, so
+its silent counterpart goes undetected on that side. That is the core-only end's loss, and it does not
+change what the probing end concludes.
 
 This is the **liveness view**, not §10.3 obligation 2's mapping: a substrate that keeps a punched mapping
 open discharges that obligation and writes no `system/peer/status`.
@@ -820,7 +877,9 @@ keepalive_loop(peer_id, config):
   sequence = 0
 
   loop:
-    sleep(interval_ms)
+    ; SHOULD jitter (§5.0): desynchronizes the two ends' loops. Never
+    ; longer than interval_ms, so the detection bound is unchanged.
+    sleep(uniform_random(0.75 * interval_ms, interval_ms))
 
     ; The connection this loop was watching may have been evicted by the
     ; Amendment 12 §A1 transport-error seam. Losing the connection does NOT
@@ -828,7 +887,10 @@ keepalive_loop(peer_id, config):
     if not bound(peer_id):
       return escalate_after_grace(peer_id, timeout_ms)
 
-    ; Skip ping during active message exchange
+    ; Skip ping if an exchange succeeded in the last interval_ms — application
+    ; traffic, or an inbound ping this peer answered (§5.0). This loop's OWN
+    ; pings are not activity for this loop: counting them would make the
+    ; pinging end skip alternate ticks and stretch the detection bound.
     if recent_activity(peer_id, interval_ms):
       missed = 0
       continue
@@ -838,7 +900,11 @@ keepalive_loop(peer_id, config):
       timestamp: now(), sequence: sequence
     }, timeout_ms)
 
-    if result is timeout or result is error:
+    ; A MISS is the absence of an answer: no correlated EXECUTE_RESPONSE
+    ; within timeout_ms, or the connection failing under the request. ANY
+    ; correlated response is an answer, whatever its status -- including the
+    ; 501 a core-only end returns for a ping it does not implement (§5.0).
+    if result is timeout or result is connection_failure:
       missed += 1
       if missed >= max_missed:
         ; Connection failed
@@ -866,7 +932,7 @@ escalate_after_grace(peer_id, timeout_ms):
   ; → continuation handles reconnection (§4.1)
 ```
 
-**Adaptive pinging.** When the connection is actively exchanging messages, keepalive pings are suppressed. Any successful message exchange resets the missed counter — **including an inbound keepalive ping this peer answered** (§5.0). Keepalive only fires during idle periods.
+**Adaptive pinging.** When the connection is actively exchanging messages, keepalive pings are suppressed. Any successful message exchange in the last `interval_ms` suppresses the ping and resets the missed counter — **including an inbound keepalive ping this peer answered** (§5.0). **A loop's own pings are not activity for that loop**: a ping proves liveness only at the instant it is answered, and counting it would let the end that pings skip every other tick — so the end that pings keeps its cadence, and the other end, observing those pings, stays silent. Keepalive only fires during idle periods, and a ping received from the other end is answered, never treated as an error, even while this end's own ping is in flight.
 
 #### 5.4.1 `system/peer/status` is transition-written; per-tick freshness is implementation-internal `[MUST]`
 
@@ -886,9 +952,15 @@ then §5.4 put the same amplification on a more heavily subscribed entity.
 - **Superseded operational-state entities are GC-eligible.** §3.13 self-description is explicitly
   non-durable; the collection mechanism is implementation-defined.
 - **Consumers already have a freshness contract and it is not a heartbeat**: `status == connected`
-  plus the §5.4/§A3 demotion envelope (`interval_ms × max_missed + timeout_ms`). **A cadence-visible
+  plus the §5.4/§A3 demotion envelope (below). **A cadence-visible
   heartbeat surface is deliberately deferred** until a consumer demonstrates it needs one — adding it
   speculatively re-introduces the amplification this rule exists to remove.
+
+**The detection bound `[MUST]`.** From the last answered exchange, §5.4's loop writes `suspect` within
+`(max_missed + 1) × interval_ms + max_missed × timeout_ms`, and `disconnected` one grace period
+(`timeout_ms`) later — 150 s and 160 s at the defaults. Suppression lets the first ping wait up to two
+intervals after the last exchange, and each miss costs up to one sleep plus one `timeout_ms` wait. An
+implementation MUST demote within this bound; consumers MAY rely on it.
 
 ### 5.4a The escalation is owed by the failure episode, not by the connection `[MUST]` `[RULED 2026-08-12]`
 
@@ -2070,7 +2142,7 @@ See ENTITY-CORE-PROTOCOL.md §6.8 for the general write authorization model.
 ### 12.1 MUST Implement
 
 - Handler at `system/network` with `maintain-peer`, `release-peer`, `status`, `close` operations (§3, §4)
-- Keepalive ping/pong exchange (§5) — **run at both ends of every pooled connection, whichever side dialed (§5.0)**
+- Keepalive ping/pong exchange (§5) — **the accepting end probes an initiator only once it has shown it serves (it pinged); pings only on an established connection, one outstanding per loop, every ping answered by a pong or a coded refusal (`429 rate_limited` permitted), never dropped;** run at both ends of every established full-duplex connection, whichever side dialed, and on `http` by the end that originates requests; an inbound ping is answered and counts as activity, and a duplicate ping is not an error; every end that implements this extension serves the ping, including one that serves no handlers and runs no loop; any correlated response, a core-only end's `501` included, is an answer and not a miss (§5.0, §5.4)**
 - **`suspect → disconnected` escalation survives connection eviction (§5.4a)** — the escalation is owed by the failure episode, not the connection; it fires whether the episode opened at an idle keepalive miss or at the Amendment 12 §A1 transport seam, and carries the episode's originating `reason`. Both halves are vectored (`NET-LIVENESS-ESCALATE-AFTER-EVICTION-1` + `NET-LIVENESS-NO-ESCALATION-WITHOUT-EPISODE-1`); the negative half is not optional, because escalating on *any* unbound peer rather than any `suspect` peer satisfies the positive vector and breaks the §A1 seam scope. **The negative half is wire-driven where an evict-without-demote path is installed and in-process with a declared exclusion otherwise — see §5.4a**; what is never acceptable is reporting an in-process result as a cross-impl vector pass.
 - Peer status tracking via `system/peer/status/*` entities (v7.9 §3.13)
 - Connection state tracking via `system/connection/*` entities (v7.9 §3.13)
@@ -2125,8 +2197,9 @@ slice every consumer actually blocks on, so it can be shipped first and independ
   the floor is the status writes **plus** the §5 keepalive loop. §12.1 already makes keepalive a MUST;
   **the status writes alone are a build stage, not a claimable conformance point.**
 - **Consumer latency contract.** A consumer of any NETWORK-conformant peer MAY rely on an idle-dead
-  connection demoting within the keepalive envelope (`interval_ms × max_missed + timeout_ms`;
-  defaults ≈ 100 s, values implementation-defined per §12.4).
+  connection demoting within the keepalive envelope (§5.4.1: `suspect` within
+  `(max_missed + 1) × interval_ms + max_missed × timeout_ms`, `disconnected` one `timeout_ms` later;
+  150 s and 160 s at the defaults, values implementation-defined per §12.4).
 - **`system/connection/{peer}` is NOT in the floor.** It remains MUST at full NETWORK conformance
   (above), written on transition per `ENTITY-CORE-PROTOCOL` §3.13. **The floor's observable contract
   is `system/peer/status` only, and a consumer of a floor-only peer MUST NOT assume the connection
@@ -2227,13 +2300,22 @@ Browser peers (running in WASM environments) differ from native peers in several
 
 **Identity model.** Browser peers SHOULD use persistent keypairs stored in IndexedDB for session continuity across page reloads. Ephemeral keypairs (new identity per session) are acceptable but capability grants do not survive page reload. The peer identity model (ENTITY-CORE-PROTOCOL.md §3.5, §4) is unchanged — the keypair source is an implementation decision.
 
-**Timer reliability.** Browser timers (setTimeout/setInterval) are throttled when the page is not visible. Keepalive intervals (§5) may be delayed in background tabs. Implementations SHOULD account for timer throttling when configuring keepalive `timeout_ms` and `max_missed` — more lenient values prevent false disconnect detection for browser peers. Native peers serving browser clients SHOULD tolerate delayed pong responses.
+**Timer reliability.** Browser timers (setTimeout/setInterval) are throttled when the page is not visible. Keepalive intervals (§5) may be delayed in background tabs. Implementations SHOULD account for timer throttling when configuring keepalive `timeout_ms` and `max_missed` — more lenient values prevent false disconnect detection for browser peers. Native peers serving browser clients SHOULD tolerate delayed pong responses. A native peer that accepted a browser's connection runs the §5.0 loop on it too, and this delayed-pong tolerance applies to that loop.
 
 ---
 
 ## Document History
 
-> **1.11 — both ends of a connection run the keepalive loop (§5.0, §5.4, §4.1 step 5, §12.1).** The loop was started only by `maintain-peer`, which is the side that dialed, while §7.4 assumed the accepting side detects loss through it. On a WebRTC link the dialer is whichever end took the signaling initiator role, so one end of every link was blind at idle, chosen per connection. §5.0 makes the loop a property of every pooled connection; an answered inbound ping is activity, so the end that did not dial sends nothing while the other end is alive.
+> **1.15 — §5.0, §5.4.1, §12.1, §12.1.1: a ping is a request, and only an end that serves can answer one.** The accepting end no longer pings a client-style initiator, which core forbids it to send unsolicited requests to; it probes once the initiator has pinged. Pings are bounded: established connections only, one outstanding per loop, every ping answered by a pong or a coded refusal, excess MAY be refused `429 rate_limited`. The detection bound is restated as the pseudocode computes it: `(max_missed + 1) × interval_ms + max_missed × timeout_ms` to `suspect`, 150 s at defaults, where 1.11–1.14 stated ≈ 100 s.
+>
+> **1.14 — §5.0, §5.4: a core-only end's `501` to a ping is an answer, not a miss (§5.0, §5.4, §12.1).** 1.13 obliged every end to answer a ping, which an extension cannot oblige of an end that does not implement it. Core does not define `ping`, and a core-only end answers it `501 unsupported_operation`. §5.4's loop counted any error result as a miss, so it demoted every core-only dialer after the detection bound and closed a healthy connection. The obligation to serve the ping is now stated for an end that implements this extension, and the loop counts any correlated response as an answer: a miss is a timeout or a connection failure.
+>
+> **1.13 — §5.0: answering a ping is owed by every end of the connection, not by a peer (§5.0, §12.1).** 1.12 made both ends of every full-duplex connection probe, and stated the answer obligation only for a *peer*. An end that dials and serves nothing — an SDK client — was under no stated obligation to answer, and the counterpart's loop then demotes it and closes a healthy connection with no error at either end. Every end now MUST answer each `connect:ping` it receives. It needs no capability: `connect` is pre-authorized in every state.
+>
+> **1.12 — §5.0 corrected: the obligation follows the connection, not the pool, and its cost is stated honestly (§5.0, §5.4, §4.1 step 5, §12.1, §14).** 1.11 scoped the loop to connections *in the pool*, and since reusing an accepted connection is an implementation detail (§6.5.1b) that let an implementation define itself out of the rule; it now covers every established full-duplex connection, inbound or outbound, for as long as it is held, because an end relying on transport errors cannot see a silent counterpart. On `http` the end that originates requests runs the loop and the accepting end runs none; `http-poll` has no session. 1.11 said the rule cost nothing on a healthy link, which §5.4 did not support — both loops start at establishment with the same interval: duplicate pings are now explicitly conformant, each sleep SHOULD be jittered within `[0.75 × interval_ms, interval_ms]`, an answered inbound ping counts as activity and a loop's own ping does not, and the idle cost is stated as a bound. §14 now says a native peer that accepted a browser's connection runs the loop on it under the existing delayed-pong tolerance. The detection bound is unchanged. 1.11's citation of a nonexistent §7.4 is corrected to §9.2.
+>
+
+> **1.11 — both ends of a connection run the keepalive loop (§5.0, §5.4, §4.1 step 5, §12.1).** The loop was started only by `maintain-peer`, which is the side that dialed, while §9.2 assumed the accepting side detects loss through it. On a WebRTC link the dialer is whichever end took the signaling initiator role, so one end of every link was blind at idle, chosen per connection. §5.0 makes the loop a property of every pooled connection; an answered inbound ping is activity, so the end that did not dial sends nothing while the other end is alive.
 >
 
 > **Amendment 12 — partial fold: the §A1/§5.4 join (new §5.4a; §5.4 pseudocode corrected; §12.1 bullet; two new vectors) `[2026-08-12]`.** Amendment 12 remains **ratified but not folded** as a whole; this folds the one part a cohort implementation proved was load-bearing, ahead of the rest. `entity-core-go` found that the §A1 transport-error eviction **destroyed the keepalive loop that owes the §5.4 `suspect → disconnected` escalation, at the moment it became owed** — so the peer stayed `suspect` forever, §4.1 reconnect never fired, and the §A3 consumer latency contract was silently unmet on every transport-error-first path (the *common* path — a transport error is how a dead peer is usually noticed first). **Root cause is a fold gap made worse by this spec's own pseudocode:** §A1 lives only in the proposal, §5.4 lives here, nothing owned the composition — and §5.4's reference pseudocode put the escalation *inside* the ping loop, so the defect was a faithful implementation of what this section said. **The pseudocode is corrected, not merely annotated** (the §8.3 containment lesson: when pseudocode and prose disagree, implementations follow the pseudocode). §5.4a states the join as a MUST, pins the `suspect`-guard scope so §10.2 fallback and RELAY terminal-hop evictions still MUST NOT demote, orders the grace `sleep` before the status read, and **rules `reason` preservation** — the escalation carries the episode's *originating* reason (`transport-error` on the seam path, `keepalive-miss` on the idle path), because re-stamping asserts pings that were never sent and destroys the only signal distinguishing the path that was broken. Both halves vectored; the negative half is required, since escalating on any *unbound* peer rather than any *`suspect`* peer passes the positive vector and breaks the §A1 seam scope. **Second gap of this exact shape in two cycles** (after the §5.5a granter frame): a reachable state all impls agree on by construction that **no vector visits**, so conformance-green said nothing about it — found by an implementation, not by prose review, both times. *(Observed: `entity-core-go`, source-read at `b55101f`, 2026-08-12.)*

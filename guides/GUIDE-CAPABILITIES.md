@@ -418,7 +418,7 @@ L0 is the peer-owner's prerogative within the local process. It's not a way to a
 | 200 | Operation succeeded |
 | 400 | Malformed request, missing required fields |
 | 403 `capability_denied` | Capability scope does not cover the request |
-| 403 `permission_denied` | The executing handler's own grant is missing or invalid — the operator's to fix, not the caller's |
+| 403 `permission_denied` | The executing handler's own grant is missing or fails validation. Checked **after** the caller's capability, so a caller the capability check refuses sees `capability_denied`, never this. What separates the two codes is **whether a check of the caller's capability ran**, not whose remedy it is (`ENTITY-CORE-PROTOCOL` §3.3, §6.5, §6.8) |
 | 403 `embedded_cap_unauthorized` | R1 in-chain check failed (writer not a granter anywhere in the cap's authority chain) |
 | 403 `assigner_authority_insufficient` | RL2 — assigner's cap doesn't cover role-derived grants |
 | 403 `deliver_token_insufficient` | Subscription deliver_token scope doesn't cover the inbox URI |

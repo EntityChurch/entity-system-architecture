@@ -152,7 +152,7 @@ Every transition is a tree write through the emit pathway. There is no separate 
 1. `system/connection/{peer_id}` is written with `status: "active"`, the negotiated transport, the remote `address`, the `established_at` timestamp, and any negotiated `parameters` (protocol version, hash format, compression, encryption).
 2. `system/peer/status/{peer_id}` is written with `status: "connected"`, `connected_at: <now>`, `last_seen: <now>`, and `connection: "system/connection/{peer_id}"` (a `system/tree/path`-typed reference).
 
-While the connection is live, `system/peer/status.last_seen` is updated as activity arrives — useful for diagnostics (when did we last hear from this peer?) and as input for keepalive logic.
+While the connection is live, `system/peer/status` is **not** rewritten as activity arrives: it is written only on a transition (`EXTENSION-NETWORK.md` §5.4.1), and per-message freshness is implementation-internal bookkeeping that feeds keepalive logic. `last_seen`, when present, means *"last heard as of this transition"*.
 
 When the connection enters graceful shutdown (the local or remote peer initiates a clean close), `system/connection/{peer_id}` transitions to `status: "draining"` — connection still exists, no new requests accepted, in-flight work completing. This is observable and gives subscribers a chance to react before the connection is fully closed.
 

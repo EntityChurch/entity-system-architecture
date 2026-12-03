@@ -470,7 +470,7 @@ Cross-peer connection, sync, discovery, relay. Architecturally established for s
 
 | Member | Status | Role |
 |---|---|---|
-| `EXTENSION-NETWORK` | Draft v1.11 | Sync, peer connection, bootstrap conventions. |
+| `EXTENSION-NETWORK` | Draft v1.15 | Sync, peer connection, bootstrap conventions. |
 | `EXTENSION-DISCOVERY` | Active v1.2 | Peer discovery beyond ad-hoc connection (mDNS / local + registry-assisted resolution). Authored as a normative extension. |
 | `EXTENSION-RELAY` | Active v1.5 | Peer-to-peer message relay through intermediaries — four canonical modes (Forward / Store-and-poll ship in v1; Aggregate / Circuit named-but-deferred). Reauthored against the v7-substrate model. |
 | `EXTENSION-REGISTRY` | Active v1.26 | Name → target bindings, the peer-local resolver chain and its backend vocabulary, supersession and revocation. **Placement is the spec's own declaration.** |
@@ -485,7 +485,7 @@ Operational concerns above networking. Currently mostly gaps; this is where the 
 |---|---|---|
 | **GC (garbage collection)** | Spec gap; nature unsettled. | Operational storage management. **Borderline question:** is this an extension or implementation-management guidance? Theoretically with unbounded storage a peer never needs GC, so it's optional in a strict sense. The architecture team plans to outline it either way to set expectations; whether it lands as an extension or as a guide is a downstream decision. |
 | **Persistence** | Partial — `GUIDE-PERSISTENCE.md` covers the SDK side (configuration directory / per-peer state / runtime state in tree). No core-protocol-domain extension. | Local-storage substrate. SDK-side guidance exists; core-protocol-domain treatment is the gap. Overlap with GC is real and to be resolved when either lands. |
-| `EXTENSION-ENCRYPTION` | **Active v1.0** | At-rest and in-transit confidentiality, peer and group key-agreement modes, key backup. **Landed, and this row is the one placement in the section that is a judgment rather than a transcription** — the spec declares no tier, its only unconditional dependency is the core protocol, and its tiered internal structure (Tier A…) is its own and unrelated to this classification's tiers. Placed in operational management because a deployment chooses it; revisit if it earns its own sub-group. |
+| `EXTENSION-ENCRYPTION` | **Active v1.1** | At-rest and in-transit confidentiality, peer and group key-agreement modes, key backup. **Landed, and this row is the one placement in the section that is a judgment rather than a transcription** — the spec declares no tier, its only unconditional dependency is the core protocol, and its tiered internal structure (Tier A…) is its own and unrelated to this classification's tiers. Placed in operational management because a deployment chooses it; revisit if it earns its own sub-group. |
 
 These sub-tiers freeze in the second wave (§13.4), after substrate stabilizes in cross-impl.
 

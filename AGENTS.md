@@ -341,8 +341,8 @@ gate will fail you for it.** Cases: `docs/agents/GATES.md`.
 
 ## Verify build state before you assert it — READ THE LIVE WORKTREE
 
-⛔ **Failed four times here — the most-repeated defect in the arch record, and every instance was caught
-by a peer, not by us.** Before any arch document asserts what an implementation has, has not, or
+⛔ **Failed five times here — the most-repeated defect in the arch record; the fifth was pinned and
+still false.** Before any arch document asserts what an implementation has, has not, or
 no longer has built:
 
 1. **Read the sibling's LIVE worktree** — not a transcript, a status summary, a peer's dated report, or
@@ -355,7 +355,7 @@ no longer has built:
 
 ⭐ **The stale claim is always PLAUSIBLE** — true recently, from a real measurement, and it passes every
 review that does not open the tree. **Only opening the worktree catches it. Check BOTH directions:** a
-note can be wrong by being *ahead* of reality too. **The four cases: `docs/agents/GATES.md`.**
+note can be wrong by being *ahead* of reality too. **The cases: `docs/agents/GATES.md`.**
 
 ## Code style (spec authoring)
 

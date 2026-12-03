@@ -94,7 +94,7 @@ Landed as specs; implementation converging. This is the **release-critical work-
 | `EXTENSION-SUBSTITUTE` | 1.3 | M4 | CDN release v1 (Tier-1) — Mechanism-A storage substrate |
 | `EXTENSION-REGISTRY` | 1.26 | M2→M3 | substrate + local-name + peer-issued resolve landed; **v1 NOT complete** (see Stage E) |
 | `EXTENSION-DISCOVERY` | 1.2 | M2→M3 | mDNS peer-finding; impl-ready |
-| `EXTENSION-ENCRYPTION` | 1.0 | M2→M3 | self/peer/group; BLOCK-0 byte-pin green 3-way; **BLOCK-1 end-to-end gating v1.0** (Stage E) |
+| `EXTENSION-ENCRYPTION` | 1.1 | M2→M3 | self/peer/group; BLOCK-0 byte-pin green 3-way; **BLOCK-1 end-to-end gating v1.0** (Stage E) |
 
 **Phase ordering in this family:** NETWORK transport → RELAY/ROUTE forwarding → REGISTRY/DISCOVERY
 resolution → ENCRYPTION confidentiality. The unsolved root under all of it is

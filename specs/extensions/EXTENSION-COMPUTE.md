@@ -2533,6 +2533,8 @@ ECF encoding (ENTITY-CBOR-ENCODING.md; ENTITY-CORE-PROTOCOL.md §1.3) ensures id
 | `count_out_of_range` | `compute/builtins/range` `n` is negative, or exceeds the maximum representable array length (§3.5) |
 | `scope_unreachable` | A `kind:"entity"` scope binding's hash resolves in neither the local content store nor the envelope `included` (§2.3 N8) — error-as-value at status 200 |
 
+**This is compute's error-VALUE registry, carried inside a `200`, and not core's wire-code registry.** Two names meet core's 403 codes and do not mean the same thing: compute's `permission_denied` is the **not-covered** case, which on the wire is `ENTITY-CORE-PROTOCOL.md` §3.3's `capability_denied`; the **no-valid-credential** case is compute's `installation_grant_invalid`, which at the dispatch layer is §3.3's `permission_denied`. A refusal that reaches the wire as a status takes §3.3's code, never this table's.
+
 ### 9.2 Standard Operations
 
 | Operation | Handler | Description |

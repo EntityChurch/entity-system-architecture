@@ -1,6 +1,6 @@
 # EXTENSION-ENCRYPTION
 
-**Version**: 1.0
+**Version**: 1.1
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.40+) — the only unconditional dependency (Tier A, §4.0); EXTENSION-ATTESTATION.md (v1.3+) — **optional, Tier B and above** (the entity shape §3.1, `is_attestation_live` §4.3, and the universal `revocation` kind §3.3 / `find_revocations_for` §5.6 are normative wherever a carrier is an attestation — see §4.4); EXTENSION-IDENTITY.md (v3.10+) — **optional, Tier C only** (owns `system/identity/`, its cert path function, and the temporal-validity MUST §9.3)
 **Related**: EXTENSION-RELAY.md (peer-mode's transport case), EXTENSION-GROUP.md (group-mode membership), EXTENSION-CONTENT.md (encrypted content at rest)
@@ -137,15 +137,17 @@ Standard practice: signing keys and encryption keys are separate. PGP has master
 
 Per the v7.65 – v7.69 multikey-style discipline: every algorithm choice is a varint-encoded byte under a documented registry. Future-compatible by construction. Three registries are owned by this extension.
 
+**The `Status` column has the core's force, and `ENTITY-CORE-PROTOCOL.md` §1.2's `Status` paragraph is its home (v1.1).** **Production** MUST be supported; **Allocated** MAY be — its algorithm and use are fixed, here; **Reserved** is held, not allocated: a peer MUST NOT emit it and MUST refuse it with `400 encryption_unsupported_suite` (§15); the experimental range is deployment-local.
+
 ### §3.1 `enc_key_type` — encryption keypair algorithm
 
 | Byte | Algorithm | Status | Notes |
 |---|---|---|---|
 | `0x00` | reserved | reserved | Mirrors v7.66 `key_type=0x00` carve-out |
 | `0x01` | X25519 | **PRODUCTION** | v1 floor. 32-byte pubkey. Curve25519 ECDH per RFC 7748 |
-| `0x02` | X448 | reserved (next validate slot) | 56-byte pubkey. Pairs with v7.67's Ed448 / SHA-384 validate slot |
-| `0x03` | ML-KEM-768 | reserved (PQ KEM) | 1184-byte pubkey, 1088-byte ciphertext. NIST FIPS 203 |
-| `0x04` | X25519 + ML-KEM-768 hybrid | reserved (recommended PQ upgrade path) | Concatenated key material; both shared secrets HKDF'd together. IETF draft `hpke-pq` style |
+| `0x02` | X448 | **Allocated** (next validate slot) | 56-byte pubkey. Pairs with v7.67's Ed448 / SHA-384 validate slot |
+| `0x03` | ML-KEM-768 | **Allocated** (PQ KEM) | 1184-byte pubkey, 1088-byte ciphertext. NIST FIPS 203 |
+| `0x04` | X25519 + ML-KEM-768 hybrid | **Allocated** (recommended PQ upgrade path) | Concatenated key material; both shared secrets HKDF'd together. IETF draft `hpke-pq` style |
 | `0x05` | ML-KEM-512 | reserved | Smaller PQ KEM |
 | `0x06` | ML-KEM-1024 | reserved | Larger PQ KEM |
 | `0x07–0xEF` | reserved | reserved | Production allocations |
@@ -161,8 +163,8 @@ Per the v7.65 – v7.69 multikey-style discipline: every algorithm choice is a v
 |---|---|---|---|
 | `0x00` | reserved | reserved | |
 | `0x01` | XChaCha20-Poly1305 | **PRODUCTION** | v1 floor. 256-bit key, 192-bit nonce, 128-bit tag. RFC 8439 + XSalsa20 nonce extension. Safe under random nonces |
-| `0x02` | AES-256-GCM | reserved (peer-mode-only in v1) | 256-bit key, 96-bit nonce, 128-bit tag. Hardware-accelerated. v1: ALLOWED in peer mode (per-message ephemeral key avoids nonce reuse); FORBIDDEN in self / group modes for v1 (nonce-reuse hazard with stable keys) |
-| `0x03` | ChaCha20-Poly1305 (IETF, 96-bit nonce) | reserved | Same nonce constraint as AES-GCM. Same v1 restriction |
+| `0x02` | AES-256-GCM | **Allocated — peer mode only in v1** | 256-bit key, 96-bit nonce, 128-bit tag. Hardware-accelerated. v1: ALLOWED in peer mode (per-message ephemeral key avoids nonce reuse); FORBIDDEN in self / group modes for v1 (nonce-reuse hazard with stable keys) |
+| `0x03` | ChaCha20-Poly1305 (IETF, 96-bit nonce) | **Allocated — peer mode only in v1** | Same nonce constraint as AES-GCM. Same v1 restriction (§5.3) |
 | `0x04` | AEGIS-256 | reserved | Future high-performance AEAD |
 | `0x05–0xEF` | reserved | reserved | |
 | `0xF0–0xFE` | experimental / test | per `enc_key_type` convention | |
@@ -173,9 +175,9 @@ Per the v7.65 – v7.69 multikey-style discipline: every algorithm choice is a v
 |---|---|---|---|
 | `0x00` | reserved | reserved | |
 | `0x01` | HKDF-SHA-256 | **PRODUCTION** | v1 floor. RFC 5869 |
-| `0x02` | HKDF-SHA-512 | reserved | Larger output |
-| `0x03` | HKDF-SHA-384 | reserved | Pairs with v7.67 SHA-384 validate slot |
-| `0x04` | Argon2id (KDF mode, not just password hash) | reserved | Memory-hard; used by `self` mode (see §6.2) |
+| `0x02` | HKDF-SHA-512 | **Allocated** | Larger output |
+| `0x03` | HKDF-SHA-384 | **Allocated** | Pairs with v7.67 SHA-384 validate slot |
+| `0x04` | Argon2id (KDF mode, not just password hash) | reserved | Memory-hard. Self mode's Argon2id is the passphrase path of §6.2, not this code |
 | `0x05–0xEF` | reserved | reserved | |
 
 For self-mode passphrase-derivation, Argon2id is mandated (§6.2) — that's a separate path from `kdf_id`, which selects the post-keying-material derivation. Self-mode uses both: Argon2id passphrase → master secret, HKDF (`kdf_id`) → per-entity key.

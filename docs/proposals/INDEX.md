@@ -552,12 +552,24 @@ prefix rename **is** the fold)* · `MATURITY-MODEL-AND-ROADMAP-COMMUNICATION`
 several are deliberately parked — but it is not visible anywhere else, which is why it is stated
 here.
 
-## 2. Implemented — 87 (moved this cycle)
+## 2. Implemented — 89 (moved this cycle)
 
-**`EVERY-END-OF-A-CONNECTION-WATCHES-IT` — FOLDED 2026-09-30 as `EXTENSION-NETWORK` 1.11.** The keepalive
-loop was started only by the side that dialed; §5.0 runs it on every pooled connection at both ends,
-and an answered inbound ping is activity, so the end that did not dial is silent while the other end
-is alive.
+**`A-PING-IS-A-REQUEST-AND-ONLY-AN-END-THAT-SERVES-CAN-ANSWER-ONE` — FOLDED 2026-10-02 as
+`EXTENSION-NETWORK` 1.15.** The accepting end does not ping a client-style initiator (core §4.1 forbids
+unsolicited requests to one) until the initiator has pinged; pings are bounded (established only, one
+outstanding, answered by pong or coded refusal, `429` permitted); the detection bound is restated as
+the pseudocode computes it — 150 s to `suspect` at defaults, not ≈ 100 s.
+
+**`THE-ENCRYPTION-REGISTRIES-CALLED-RESERVED-THE-CODES-THEIR-OWN-MECHANISMS-USE` — FOLDED 2026-10-01 as
+`EXTENSION-ENCRYPTION` 1.1.** §3's registries take the core's `Status` force; the codes §5.3 and §7.3
+specify are Allocated, the rest stay Reserved. Nothing usable becomes unusable.
+
+**`EVERY-END-OF-A-CONNECTION-WATCHES-IT` — FOLDED 2026-09-30 as `EXTENSION-NETWORK` 1.11; revision 2
+FOLDED 2026-10-01 as 1.12; revision 3 FOLDED 2026-10-01 as 1.13; revision 4 FOLDED 2026-10-01 as 1.14** (every end answers a ping, not only a peer; a core-only end's `501` is an answer, not a miss). The keepalive loop was started only by the side that dialed; §5.0 runs it
+at both ends of every established full-duplex connection, and on `http` by the end that originates
+requests. Revision 2 corrects 1.11: the scope was *"the pool"*, which reuse being optional let an
+implementation define itself out of; *"costs nothing"* was false — both loops start together, so
+duplicate pings are now conformant and each sleep SHOULD be jittered; and the fold is **breaking**.
 
 **`THE-BRIDGE-EXTENSION-FAMILY-AND-THE-DIRECTORY-THAT-NAMES-NOTHING` — OPENED AND FOLDED 2026-09-14.**
 `specs/domains/` is retired and **`specs/bridge-extensions/`** replaces it, a **sibling** of

@@ -1,7 +1,8 @@
-# PROPOSAL — `ENTITY-CORE-PROTOCOL` §9.1 and `EXTENSION-HISTORY` §4.2: a 403 that reports a capability DENY takes core's closed set; a 403 that reports a domain refusal is the extension's own
+# PROPOSAL — `ENTITY-CORE-PROTOCOL` §3.3 and `EXTENSION-HISTORY` §4.2: a 403 that reports a capability DENY takes core's closed set; a 403 that reports a domain refusal is the extension's own
 
 **Status:** DRAFT — 2026-09-16.
-**Target:** `ENTITY-CORE-PROTOCOL` §9.1's authorization-path code discipline (one sentence of scope) ·
+**Target:** `ENTITY-CORE-PROTOCOL` §3.3's authorization-path code discipline *(this draft said §9.1 until
+2026-10-01; the paragraph is §3.3's)* (one sentence of scope) ·
 `GUIDE-EXTENSION-DEVELOPMENT` (the rule an extension author needs before minting a 403) ·
 `EXTENSION-HISTORY` §4.2 as the proven instance.
 **Answers:** a finding filed by the generation seat on 2026-09-08, from re-pinning a history spec for
@@ -19,7 +20,7 @@ Verified this session against the landed text of both documents:
   `check_history_access(ctx.capability, …)` — §4.2's dual capability check — and tabulates it in its
   own Appendix A.
 - **`access_denied` occurs ZERO times in `ENTITY-CORE-PROTOCOL`.**
-- Core's §9.1 authorization-path discipline reads: a request-time authorization `DENY` MUST carry
+- Core's §3.3 authorization-path discipline reads: a request-time authorization `DENY` MUST carry
   *"`capability_denied` by default, or a more-specific defined authorization code
   (`scope_exceeds_authority`, `unresolvable_grantee`, `capability_revoked`) where one applies"*, and
   **"implementations MUST NOT surface a generic catch-all default."** That is a **closed set of four.**
@@ -32,7 +33,7 @@ on a **capability check**, which is exactly what core's paragraph governs.
 **Reading the finding produced a bigger number than the finding.** Every `403` code paired with a
 status across `specs/` and `guides/`, counted this session:
 
-**~20 distinct 403 codes** — `permission_denied` (5) · `capability_denied` (5) ·
+**~20 distinct 403 codes** — `permission_denied` (5; resolved since — §6 item 1) · `capability_denied` (5) ·
 `embedded_cap_unauthorized` (3) · `read_only_root` (2) · `peer_excluded_in_context` (2) ·
 `payload_unauthorized` (2) · `assigner_authority_insufficient` (2) · `access_denied` (2) ·
 `type_not_authorized` · `path_traversal_rejected` · `not_subscription_owner` ·
@@ -55,7 +56,14 @@ evaluated after or independently of the capability check — **is the extension'
 conformant. `read_only_root`, `not_subscription_owner` and `path_traversal_rejected` are this kind:
 the caller's capability was sufficient and the extension refused for a reason of its own.
 
-**`CD-3`** — An extension declaring a 403 code **states which of the two it is**, beside the code.
+**`CD-0`** *(added 2026-10-01)* — A `403` that reports that **the executing handler holds no valid
+credential** — its own grant missing or failing §6.8 validation — is neither of the two below: no
+capability check ran, and the condition is core's, not the extension's. **It is core's `permission_denied`**
+(§3.3, defined at `0.8.3.6`; ordered after `check_permission` at `0.8.3.13`), and an extension MUST NOT mint
+a code for it. Core's line between the two 403s is *whether a coverage check ran*, which is the same
+discriminator this proposal's §3 heading states — *what was checked*.
+
+**`CD-3`** — An extension declaring a 403 code **states which of the three it is**, beside the code.
 
 > ⭐ **Why this is the right cut, stated so it can be argued with.** A capability DENY is a statement
 > about **the authorization layer**, and the authorization layer is core's — a caller receiving it
@@ -74,9 +82,9 @@ the caller's capability was sufficient and the extension refused for a reason of
 | | |
 |---|---|
 | `EXTENSION-HISTORY` §4.2, two emit sites + Appendix A | **`access_denied` → `capability_denied`.** Both sites refuse on `check_history_access(ctx.capability, …)`; `CD-1` applies. **Proven, and folded with this proposal** |
-| `ENTITY-CORE-PROTOCOL` §9.1 | one scope sentence, so the paragraph says which 403s it governs |
+| `ENTITY-CORE-PROTOCOL` §3.3 | one scope sentence, so the paragraph says which 403s it governs |
 | `GUIDE-EXTENSION-DEVELOPMENT` | the `CD-1`/`CD-2`/`CD-3` rule, where an extension author meets it |
-| ⛔ **The other ~18 codes** | **NOT swept here, and not asserted non-conformant.** Each needs its emit site opened to decide which side of `CD-1`/`CD-2` it falls on — `permission_denied` (5 occurrences) is the one most likely to be a synonym for `capability_denied` and is the place to start. **A census is not a verdict**, and calling twenty codes wrong from a grep is the error this proposal's own §2 exists to avoid |
+| ⛔ **The other ~18 codes** | **NOT swept here, and not asserted non-conformant.** Each needs its emit site opened to decide which side of `CD-1`/`CD-2` it falls on — ~~`permission_denied` (5 occurrences) is the place to start~~ (resolved: §6 item 1). **A census is not a verdict**, and calling twenty codes wrong from a grep is the error this proposal's own §2 exists to avoid |
 
 ## §5 Conformance
 
@@ -84,7 +92,7 @@ the caller's capability was sufficient and the extension refused for a reason of
 |---|---|---|
 | `CD-R1` | `[MUST]` | A 403 reporting a capability-check DENY carries a code from core's authorization set |
 | `CD-R2` | `[MUST NOT]` | An extension mints a new code for a capability-check DENY |
-| `CD-R3` | `[MUST]` | An extension declaring a 403 code states whether it is a capability DENY or a domain refusal |
+| `CD-R3` | `[MUST]` | An extension declaring a 403 code states whether it is a capability DENY, a domain refusal, or core's own-credential refusal (`CD-0`) |
 
 **Driven by:** `CD-R1`/`CD-R2` are checkable by a corpus analyzer once `CD-R3`'s declaration exists —
 the same shape as the conformance-inventory ratchet, and the same reason it needs the declaration

@@ -503,7 +503,7 @@ Common error codes:
 | Code | What happened |
 |---|---|
 | `invalid_expression` | The expression entity is malformed (missing fields, wrong types, structural violation like `capability` without `resource`). |
-| `permission_denied` | An impure operation (tree read, sub-dispatch) hit a grant the handler or caller cap didn't cover. |
+| `permission_denied` | An impure operation (tree read, sub-dispatch) hit a grant the handler or caller cap didn't cover. **Compute's error value, not core's wire code of the same name** — on the wire this case is `capability_denied` (`EXTENSION-COMPUTE.md` §9.1). |
 | `embedded_cap_unauthorized` | Install audit found a literal `compute/apply.capability` whose chain-root doesn't include the installer (CP1). |
 | `installation_grant_invalid` | Reactive re-eval — installer's grant was revoked between install and re-eval. Subgraph freezes. |
 | `cascade_limit` | Re-evaluation cascade exceeded the depth threshold. Subgraph freezes. |

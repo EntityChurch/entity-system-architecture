@@ -1,6 +1,6 @@
 # SDK Extension Operations — Draft
 
-**Version**: 0.9
+**Version**: 0.10
 **Status**: Active
 **Depends**: SDK-OPERATIONS.md (v1.7+), ENTITY-CORE-PROTOCOL.md (v7.40+), SYSTEM-COMPOSITION.md (v1.5+), EXTENSION-COMPUTE.md (v3.18+); SDK-IDENTITY-INFRASTRUCTURE.md (v0.1+) for the identity stack
 
@@ -860,9 +860,14 @@ These wrappers are L3 ergonomic surface; they do not change the protocol contrac
 ```
 maintain_peer(peer_id: PeerID, address: string) → MaintainResult
 
-  Creates continuation graph for: connect → keepalive → reconnect on failure.
+  Creates continuation graph for: connect → reconnect on failure.
   Sets up subscription restoration after reconnection.
 ```
+
+The keepalive loop is **not** a step of `maintain-peer`. Per `EXTENSION-NETWORK.md` §5.0 it runs on
+every established full-duplex connection, at both ends, whichever side dialed — including a connection
+this peer accepted and never called `maintain_peer` for. `maintain_peer` only ensures it is running on
+the connection it establishes.
 
 **release-peer** — Stop managing a peer relationship.
 ```
@@ -1298,6 +1303,7 @@ This applies to: continuation `install`, subscription `subscribe`, role `assign`
 
 ## 17. Document History
 
+- **v0.10:** §9 (Network): the keepalive loop is per established connection at both ends (`EXTENSION-NETWORK.md` 1.12 §5.0), not a step of `maintain-peer`; the `maintain_peer` continuation graph no longer lists it.
 - **v0.3:** Coherent capability authority alignment. **Continuation**: added `install` operation (creates continuations with R1 chain-root validation on `dispatch_capability`). **Subscription**: added R1 chain-root check note on `deliver_token`, three-cap model clarification. **Compute**: expanded install operation detail (audit, chain-root on static literals, installation grant), added security model subsection (dual-check, resource field, chain-root). **Role**: rewritten from tree-data-only to handler with `assign`, `unassign`, `exclude` operations (R1-equivalent check on derived grants). Added §15.1 cross-cutting coherent capability authority rules (GR1 generalized deliver_token, kernel-vs-handler principle). Updated summary table (continuation +install, role +assign/unassign/exclude). Depends bumped: V7 v7.20+ → v7.30+, added EXTENSION-COMPUTE v3.10+. Source: PROPOSAL-COHERENT-CAPABILITY-AUTHORITY (adopted), PROPOSAL-COMPUTE-APPLY-RESOURCE-CEILING (adopted), EXTENSION-COMPUTE v3.10.
 - **v0.2:** Review fixes. Revision: aligned version entries with structural reality (no message/author/timestamp), separated handler operations from SDK orchestration, branches/tags as tree data. History: noted query name collision. Availability table: added implementation status column, corrected unimplemented extensions from "Stable" to "Designed". Summary table: split handler ops vs SDK orchestration.
 - **v0.1:** Initial working draft. Maps extension handler operations to SDK surface. Source: extension specs + SDK-SYNTHESIS.md.

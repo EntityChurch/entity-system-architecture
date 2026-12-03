@@ -358,7 +358,7 @@ Errors propagate through the expression graph like NaN in arithmetic. If a sub-e
 | `depth_exceeded` | Recursion too deep |
 | `cascade_limit` | Reactive cascade too deep (subgraph frozen) |
 | `invalid_expression` | Malformed expression or non-expression at eval target |
-| `permission_denied` | Capability doesn't cover the operation |
+| `permission_denied` | Capability doesn't cover the operation — compute's error value; on the wire this case is `capability_denied` (`EXTENSION-COMPUTE.md` §9.1) |
 | `installation_grant_invalid` | Installation grant revoked or expired (subgraph frozen) |
 | `index_out_of_range` | `compute/index` index is negative or ≥ array length |
 | `cast_out_of_range` | `compute/numeric-cast` float→integer is out of range, `NaN`, or ±`Inf` |
