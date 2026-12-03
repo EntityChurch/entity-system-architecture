@@ -1,12 +1,23 @@
 # System Identity Composition — Navigation Doc
 
-**Version**: 1.0
-**Status**: Active (promoted Reference → Stable; §6 marked normative for cross-impl ownership)
+**Version**: 1.1
+**Status**: Draft
 **Authoritative scope:** §6 (ownership boundaries) is normative for cross-impl conformance. Other sections are informative orientation.
 **Audience:** New readers needing to understand how identity, attestation, and quorum compose; cross-impl reviewers; spec authors of new extensions that consume the identity stack
 **Scope:** What the three-extension identity stack is; how to read its specs in order; what each extension owns and what it doesn't
 
 ---
+
+> ⚠ **DRAFT — UNDER REDESIGN — KNOWN SECURITY DEFECTS. Do not rely on this document for authority decisions.**
+> It is part of the identity cluster (`EXTENSION-IDENTITY`, `EXTENSION-QUORUM`, `EXTENSION-ATTESTATION`,
+> `EXTENSION-GROUP`, and `EXTENSION-ROLE` where it consumes IDENTITY). A review of the cluster found defects that a
+> remote party who holds, or once held, a key can exploit. They have one structural source: authority is found by
+> search rather than followed by hash, no single function says who holds authority now, and a removal is a separate
+> record that each reader must find. They are not being corrected one at a time; the cluster is being redesigned.
+> **The core protocol is unaffected:** no extension changes a capability verdict (`ENTITY-CORE-PROTOCOL.md` §5.10), and
+> a peer without the cluster grants to keys and interoperates.
+>
+> Each extension specification's own notice lists the defects known in it.
 
 ## 1. Why this document exists
 
@@ -220,6 +231,8 @@ A: `peer-config.trusts_quorum` is a content hash referencing a `system/quorum` e
 ---
 
 ## 10. Document history
+
+- **v1.1 — Draft:** Status returns to Draft with the cluster, and a notice before §1 says why.
 
 - **Stable; §6 normative:** Status promoted Reference → Stable per the identity v3.2 migration-fixes proposal (SI-18). §6 explicitly marked normative for cross-impl ownership boundaries (it is the load-bearing single-page summary that implementations cite when deciding which extension owns a kind, type, validator, or storage path). Other sections remain informative orientation.
 

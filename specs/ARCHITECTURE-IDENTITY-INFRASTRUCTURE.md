@@ -1,7 +1,7 @@
 # Architecture: Identity, Authority, and Deployment Infrastructure
 
-**Version**: 1.0
-**Status**: Active
+**Version**: 1.1
+**Status**: Draft
 **Authoritative scope:** Informative architecture reference. Normative content lives in the underlying specs (V7, EXTENSION-ATTESTATION, EXTENSION-QUORUM, EXTENSION-IDENTITY, EXTENSION-ROLE, EXTENSION-GROUP) and in `SYSTEM-IDENTITY-COMPOSITION.md` §6 (ownership boundaries).
 **Audience:** Architecture reviewers; cross-impl reviewers; new readers needing the full identity-stack picture. Read this first when approaching identity/authority/deployment work.
 **Scope:** Identity, role, group, multi-sig, registry, deployment patterns; how they compose into a flexible decentralized identity-and-authority system.
@@ -15,6 +15,17 @@
 **Lineage:** This document graduated from a tracker proposal that captured the v2.0/v2.1/v2.2/v2.3/v3.0 unified-attestation rewrite cycle, the v3.2 substrate split, the v3.3 / v1.1 / v7.37 cross-impl-feedback batch, and the role v1.6 / v1.7 / v2.0 → v2.0 + Amendments 1-2 cycle. See §13 Document history for the full change log. The originating proposal artifact lives at `proposals/implemented/PROPOSAL-IDENTITY-INFRASTRUCTURE.md`.
 
 ---
+
+> ⚠ **DRAFT — UNDER REDESIGN — KNOWN SECURITY DEFECTS. Do not rely on this document for authority decisions.**
+> It is part of the identity cluster (`EXTENSION-IDENTITY`, `EXTENSION-QUORUM`, `EXTENSION-ATTESTATION`,
+> `EXTENSION-GROUP`, and `EXTENSION-ROLE` where it consumes IDENTITY). A review of the cluster found defects that a
+> remote party who holds, or once held, a key can exploit. They have one structural source: authority is found by
+> search rather than followed by hash, no single function says who holds authority now, and a removal is a separate
+> record that each reader must find. They are not being corrected one at a time; the cluster is being redesigned.
+> **The core protocol is unaffected:** no extension changes a capability verdict (`ENTITY-CORE-PROTOCOL.md` §5.10), and
+> a peer without the cluster grants to keys and interoperates.
+>
+> Each extension specification's own notice lists the defects known in it.
 
 ## 1. What this document is
 
@@ -617,6 +628,8 @@ The architecture-side work for the substrate is now in stable state on disk. Thi
 ---
 
 ## 13. Document history
+
+- **v1.1 — Draft:** Status returns to Draft with the cluster, and a notice before §1 says why.
 
 - **v4.0 staleness sweep + Go team round-2 feedback absorbed:** Following the substrate-stack landing and Go team's `FEEDBACK-IDENTITY-FOUNDATIONS-LANDED-REVIEW.md` plus an internal architecture-team review pass: §2 architecture-in-one-paragraph rewritten with v3.2 vocabulary (controller/agent/identifier; convention-layer framing). §3 layered picture updated for v7.36 (Multikey Change A) and group v1.4 / v1.5-queued. §3a structural matrix updated to v3.2. §4.1 V7 prose extended with the v7.36 Multikey Change A details. §4.5 group section rewritten — describes substrate-primitives reuse (system/quorum + system/attestation) instead of v3.0's `system/identity/quorum` / `system/identity/attestation` paths; clarifies v1.4 nested vs v1.5 top-level path layout. §4.8 GUIDE-IDENTITY pointer corrected to v1.2 with v3.2 alignment status. §5.3, §5.4 progression sections updated to v3.2 vocab (controller / identifier; `identity-rotation-recovery` kind). §6.1, §6.2 cross-extension invariants updated to v3.2 vocab (controller/agent; controllers-never-in-cap-chains framing). §7 decision-log: header note added explaining v2.2 pointers refer to historical commitments still valid in v3.2; entries 9, 20, 21 explicitly track the v2.2-to-v3.2 vocabulary translation. §9.4 known-constraint cross-fleet identity-resolved reachability section reframed for v3.2 identity-cert vocabulary. §11 explorations list preserved (some references kept as historical lineage). §12 lineage, §13 history extended.
 

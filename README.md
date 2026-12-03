@@ -14,9 +14,13 @@ repository; the publishable tooling in `entity-system-arch-tools`.
 ## What's here
 
 - **Extensions** (`EXTENSION-*`) — the capability library. The v1 set (Content, Type, Revision,
-  Subscription, Continuation, Inbox, History, Query, Compute, Group, Identity, Attestation,
-  Quorum, Clock, Role) is mature; the network/resolution family (Network, Relay, Route,
-  Substitute, Registry, Discovery, Encryption) is converging. See the roadmap for stages.
+  Subscription, Continuation, Inbox, History, Query, Compute, Clock) is mature; the
+  network/resolution family (Network, Relay, Route, Substitute, Registry, Discovery, Encryption)
+  is converging. See the roadmap for stages.
+  ⚠ **The identity cluster (Identity, Quorum, Attestation, Group, and Role where it consumes
+  Identity) is Draft, under redesign, with known security defects.** Do not rely on it for
+  authority decisions; each specification's notice lists what is known. The core protocol's
+  capability system is unaffected.
 - **SDK** (`SDK-*`) — cross-impl binding conventions over the type surface.
 - **Applications** (`applications/`) — L5 content-format conventions (Embed, Semantic Content
   Site) that let web / Godot / terminal front-ends render the same bytes.

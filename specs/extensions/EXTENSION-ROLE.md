@@ -1,6 +1,6 @@
 # Role Extension — Normative Specification
 
-**Version**: 2.7
+**Version**: 2.8
 **Status**: Draft
 **Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.32+)
 **Optional**: EXTENSION-SUBSCRIPTION.md (v3.10+) — reactive grant lifecycle
@@ -65,6 +65,21 @@ kind-ownership table (`EXTENSION-ATTESTATION.md` §3.2) — role authority is ca
 ---
 
 > **Path notation.** Paths in this document use peer-relative notation (without leading `/{peer_id}/`). All peer-relative paths resolve to the local peer's namespace: `system/tree` means `/{local_peer_id}/system/tree`. Every path in the entity tree is absolute at rest — rooted at a peer identity. See ENTITY-CORE-PROTOCOL.md §1.4 for the path model. Cross-peer examples use absolute paths with explicit peer identities.
+
+> ⚠ **DRAFT — UNDER REDESIGN — KNOWN SECURITY DEFECTS. Do not rely on its IDENTITY-consuming paths for authority decisions.**
+> It is part of the identity cluster (`EXTENSION-IDENTITY`, `EXTENSION-QUORUM`, `EXTENSION-ATTESTATION`,
+> `EXTENSION-GROUP`, and `EXTENSION-ROLE` where it consumes IDENTITY). A review of the cluster found defects that a
+> remote party who holds, or once held, a key can exploit. They have one structural source: authority is found by
+> search rather than followed by hash, no single function says who holds authority now, and a removal is a separate
+> record that each reader must find. They are not being corrected one at a time; the cluster is being redesigned.
+> **The core protocol is unaffected:** no extension changes a capability verdict (`ENTITY-CORE-PROTOCOL.md` §5.10), and
+> a peer without the cluster grants to keys and interoperates.
+>
+> **Known in this document:**
+> - a capability assigned to an IDENTITY handle cannot be exercised by that identity's agents, because the core requires the grantee to be the request's author (§1.5 RI2; `ENTITY-CORE-PROTOCOL.md` §5.2)
+> - revoking an IDENTITY controller does not reach role-derived capabilities (§5.1)
+> - excluding a delegate does not revoke a delegation stored at the delegate's own peer (§5.6, §6.5)
+> - §5.3 and §9.1 say a role-derived token's `parent` is the issuing handler's grant; §5.1 says it is `null`
 
 ## 1. Overview
 
@@ -1407,6 +1422,8 @@ system/role/group/team-alpha/excluded/{dave_id} → {
 ---
 
 ## Document History
+
+**v2.8 — the IDENTITY-consuming paths carry the cluster's notice.** A notice before §1 names the known defects in those paths and in delegation. No algorithm, type, path, operation or error code changes.
 
 **v2.7 — the header lists `unexclude`, and the examples grant only operations the core defines** (header, §10). The header omitted `unexclude`, which §4's manifest defines. §10's example grants named `list` and `delete` on `system/tree`; the core's tree operations are `get` and `put` — a listing is a `get` on a path ending `/`, a removal a `put` with no entity — so a grant naming the other two authorized nothing.
 

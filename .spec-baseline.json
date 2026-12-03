@@ -10,7 +10,7 @@
       "impl-team-ref",
       "proposal-citation"
     ],
-    "total": 466
+    "total": 463
   },
   "categories": {
     "specs/SYSTEM-COMPOSITION.md": "core-model-spec",
@@ -104,7 +104,7 @@
       "date-in-body": 2,
       "document-history-section": 1,
       "impl-team-ref": 4,
-      "proposal-citation": 3
+      "proposal-citation": 2
     },
     "specs/extensions/EXTENSION-DURABILITY.md": {
       "amendment-provenance": 1,
@@ -201,7 +201,7 @@
     },
     "specs/sdk/SDK-EXTENSION-OPERATIONS.md": {
       "amendment-provenance": 1,
-      "impl-team-ref": 10,
+      "impl-team-ref": 8,
       "proposal-citation": 4
     },
     "specs/sdk/SDK-IDENTITY-INFRASTRUCTURE.md": {

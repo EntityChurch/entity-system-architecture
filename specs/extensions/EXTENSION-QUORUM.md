@@ -1,7 +1,7 @@
 # Quorum Extension — Normative Specification
 
-**Version**: 1.5
-**Status**: Active
+**Version**: 1.6
+**Status**: Draft
 **Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+); EXTENSION-ATTESTATION.md (v1.6+)
 **Related**: EXTENSION-IDENTITY.md (consumes; identity quorums use the `concrete` mode by default; identity registers `identity-resolved` mode for group-style consumers); future consumers — group, cluster, transaction, governance, multi-sig committee
 
@@ -78,6 +78,21 @@ alone"*). Every entry below is derived from this document's own sections, cited 
 > **Path notation.** Paths in this document use peer-relative notation (without leading `/{peer_id}/`). All peer-relative paths resolve to the local peer's namespace. See `ENTITY-CORE-PROTOCOL.md` §1.4 for the path model.
 
 ---
+
+> ⚠ **DRAFT — UNDER REDESIGN — KNOWN SECURITY DEFECTS. Do not rely on this extension for authority decisions.**
+> It is part of the identity cluster (`EXTENSION-IDENTITY`, `EXTENSION-QUORUM`, `EXTENSION-ATTESTATION`,
+> `EXTENSION-GROUP`, and `EXTENSION-ROLE` where it consumes IDENTITY). A review of the cluster found defects that a
+> remote party who holds, or once held, a key can exploit. They have one structural source: authority is found by
+> search rather than followed by hash, no single function says who holds authority now, and a removal is a separate
+> record that each reader must find. They are not being corrected one at a time; the cluster is being redesigned.
+> **The core protocol is unaffected:** no extension changes a capability verdict (`ENTITY-CORE-PROTOCOL.md` §5.10), and
+> a peer without the cluster grants to keys and interoperates.
+>
+> **Known in this document:**
+> - the entity bound at `system/quorum/{hex(q)}` is never compared with `q`, so whoever can bind that path replaces the signer set every K-of-N verdict for `q` rests on (§4.2, §4.3)
+> - the threshold range is checked only by `:update` (§6.2); `verify_k_of_n_signatures` accepts `threshold: 0`, which verifies a statement with no signatures (§4.1)
+> - under `identity-resolved`, a member's key rotation changes the set that judged an earlier update, so the walk can return to a retired set (§4.2)
+> - a fork of the update chain leaves no current set, and K keys of a retired set can create one (§4.2)
 
 ## 1. Overview
 
@@ -767,6 +782,7 @@ The `system/quorum/{quorum_id_hex}/event/...` subtree holds the quorum's self-ev
 
 | Version | Date | Notes |
 |---|---|---|
+| 1.6 | — | Status returns to Draft, and a notice before §1 names the known defects. No algorithm, type, path, operation or error code changes |
 | 1.5 | — | Header: the resolver registration is `register_resolver` (§5.2); the header also named a `register` that no section defines. §6.5's group example cites `EXTENSION-GROUP`, which has landed. Restatements corrected to their authority |
 | 1.4 | — | §4.4 case 3 judges a statement by an own event's set only when it is that event's successor (a `quorum-update`) or its revocation; any other statement whose `supersedes` names an own event is judged by the current set (case 5). A retired set could otherwise sign any statement as the quorum by naming the update that put it in effect. §4.2 — the update walk's kind filter is a MUST at every link, so case 5 cannot re-enter the walk. A revocation is judged by `attested`, never by `supersedes`. With `ENTITY-CORE-PROTOCOL` 0.8.3.32. |
 | 1.3 | — | Every reader applies the core's read recipe (`ENTITY-CORE-PROTOCOL.md` §3.5, 0.8.3.31). §4.1 — signatures are found by `find_signature_by_signer` and verified over the asked hash, dispatched from the signer's `key_type`; `verify_k_of_n_signatures` takes a resolved set. §4.4 (new) — this extension registers a verifier with `EXTENSION-ATTESTATION` §4.0, so a quorum's statement verifies K-of-N at every reader; a statement about the quorum's own event is judged over the set that event puts in effect, and a quorum's revocation of its own event is final. §3.2, §6.2, §6.5 — an update is signed by the set its predecessor puts in effect. §3.3 — a publish's `signers` are keys and are never resolved again; a publish verifies when anchored at the reader's current set and signed by it, or when it continues a verifying, unrevoked chain; the head is defined, two heads are a fork, and a revoked publish is not a head. §4.2 — the walk starts at the quorum entity, counts only verified updates, follows a successor that heads a branch, and returns `quorum_chain_forked` for a fork; the trust-on-arrival and cold-start paragraphs are removed. §4.2.1 — a cache is optional, holds the unresolved set, and must answer as a fresh walk; its triggers and TV-QF12–TV-QF15 are restated on answers, and TV-QF14a is added. §4.2.2 (new) — the receiving side of a sync keeps a synced statement's entitled signatures, resolved by the quorum's mode, before any reader sees it, selecting from what the same write binds. §5.2 — the resolution bound spans every hop of one top-level call, and a failing member voids its own slot rather than the set; TV-Q-V-IDENTITY-2 and its cycle vector are restated, and a slot vector is added. §6 — `:update` and `:publish` name the quorum's path and the derived event path is the caller's access; `max_scope` is declared; `:update` and `:publish` keep their entitled signers' carried signatures; `:verify`'s result gains `reason`. §6.6 (new) — the error-code table: `400 quorum_resolver_unavailable`, `404 quorum_not_found`, `409 quorum_chain_forked`. §8, §9.1 follow. The core floor is `0.8.3.31`; the ATTESTATION floor is v1.6. |

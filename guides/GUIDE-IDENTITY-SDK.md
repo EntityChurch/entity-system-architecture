@@ -1,9 +1,20 @@
 # Guide: Identity SDK
 
-**Status**: Active
+**Status**: Draft
 **Source:** `SDK-IDENTITY-INFRASTRUCTURE.md` v0.1.
 
 ---
+
+> ⚠ **DRAFT — UNDER REDESIGN — KNOWN SECURITY DEFECTS. Do not rely on this guide for authority decisions.**
+> It is part of the identity cluster (`EXTENSION-IDENTITY`, `EXTENSION-QUORUM`, `EXTENSION-ATTESTATION`,
+> `EXTENSION-GROUP`, and `EXTENSION-ROLE` where it consumes IDENTITY). A review of the cluster found defects that a
+> remote party who holds, or once held, a key can exploit. They have one structural source: authority is found by
+> search rather than followed by hash, no single function says who holds authority now, and a removal is a separate
+> record that each reader must find. They are not being corrected one at a time; the cluster is being redesigned.
+> **The core protocol is unaffected:** no extension changes a capability verdict (`ENTITY-CORE-PROTOCOL.md` §5.10), and
+> a peer without the cluster grants to keys and interoperates.
+>
+> This guide teaches the cluster as specified. Each specification's own notice lists the defects known in it.
 
 ## What this guide covers
 

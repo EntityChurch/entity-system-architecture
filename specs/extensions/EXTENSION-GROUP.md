@@ -1,7 +1,7 @@
 # Group Extension — Normative Specification
 
-**Version**: 1.5
-**Status**: Active
+**Version**: 1.6
+**Status**: Draft
 **Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+); EXTENSION-IDENTITY.md (v3.12+) — group reuses identity's three primary entity types (`quorum`, `peer-config`, `attestation`) and six attestation kinds under the group's namespace (one `cert` kind with `function`-discriminated standard + app-defined values; cert lifecycle events; quorum events); EXTENSION-ROLE.md (v1.5+) — group composes with role for in-group authority via R6 multi-role and R10 reserved names
 **Optional**: PROPOSAL-MULTISIG-CORE-PRIMITIVE.md — used for cap-level K-of-N joint authority where deployments need it; no compile-time dependency
 **Related**: PLAN-REGISTRY-AND-DISCOVERY-LANDSCAPE.md — registry layer used for group-name resolution and federation hops; EXTENSION-NETWORK.md — sync and bootstrap conventions
@@ -71,6 +71,22 @@ one asymmetry an installer must implement rather than normalize away.
 > **Path notation.** Paths in this document use peer-relative notation (without leading `/{peer_id}/`). All peer-relative paths resolve to the local peer's namespace: `system/group/{group_id}` means `/{local_peer_id}/system/group/{group_id}`. Every path in the entity tree is absolute at rest — rooted at a peer identity. See ENTITY-CORE-PROTOCOL.md §1.4 for the path model. Cross-peer examples use absolute paths with explicit peer identities.
 
 > **Terminology.** This extension uses **group** for an identity that represents multiple individuals collectively. The word **cluster** is reserved for `system/cluster` (a separate planned extension for runtime-peer coordination — HA, replication, leader election). Groups are an identity-level concept; clusters are an infrastructure-level concept. They are different.
+
+> ⚠ **DRAFT — UNDER REDESIGN — KNOWN SECURITY DEFECTS. Do not rely on this extension for authority decisions.**
+> It is part of the identity cluster (`EXTENSION-IDENTITY`, `EXTENSION-QUORUM`, `EXTENSION-ATTESTATION`,
+> `EXTENSION-GROUP`, and `EXTENSION-ROLE` where it consumes IDENTITY). A review of the cluster found defects that a
+> remote party who holds, or once held, a key can exploit. They have one structural source: authority is found by
+> search rather than followed by hash, no single function says who holds authority now, and a removal is a separate
+> record that each reader must find. They are not being corrected one at a time; the cluster is being redesigned.
+> **The core protocol is unaffected:** no extension changes a capability verdict (`ENTITY-CORE-PROTOCOL.md` §5.10), and
+> a peer without the cluster grants to keys and interoperates.
+>
+> **Known in this document:**
+> - `remove_member` deletes role assignments directly instead of calling `system/role:unassign`, so no revocation marker is written and the removed member's role capabilities stay valid (§6.3)
+> - the text is written against an earlier revision of `EXTENSION-IDENTITY`: it uses types that revision retired, and IDENTITY section numbers that now name other subjects
+> - a removal by deletion (§6.3, §6.6) gives a holder of an already-issued membership or acting-on-behalf-of statement no way to learn it was withdrawn
+> - group governance does not bind role assignment: `system/role:assign` takes no group signature (§7.2)
+> - its statements verify only at a reader that has installed GROUP, IDENTITY and QUORUM (§7.4, §8.2)
 
 ## 1. Overview
 
@@ -766,13 +782,13 @@ system/group/split-request := {
 
 **Dissolve.** Quorum-signed (the group's quorum). Process (composed from identity-extension primitives):
 1. Revoke all member entries (they're no longer authorized within the group).
-2. **For each of the group's agents**, enumerate the live `cert(function=agent)` attestations for that agent across all publication modes (internal, public, per-relationship, embedded-where-locally-stored) and invoke `system/identity:revoke_attestation` (per `EXTENSION-IDENTITY` v3.0 §6.6) on each, passing the attestation's stored path as the resource target. Per `EXTENSION-IDENTITY.md` v3.0 §9.5 (long-lived cap survival across rotation), revocation of the agent certs is what breaks downstream V7 cap chains: outstanding cross-peer caps signed by those agents lose their authorizing identity-graph edge, and contacts processing the revocations through standard sync no longer recognize the agents as the group's. The retirement-of-the-operational-key path (`kind="cert-retirement"` per `EXTENSION-IDENTITY` v3.0 §4.9) is also valid for groups whose dissolve coincides with retiring the controller's key; routine dissolve uses agent-cert revocation alone.
+2. **For each of the group's agents**, enumerate the live `cert(function=agent)` attestations for that agent across all publication modes (internal, public, per-relationship, embedded-where-locally-stored) and invoke `system/identity:revoke_attestation` (per `EXTENSION-IDENTITY` v3.0 §6.6) on each, passing the attestation's stored path as the resource target. Contacts that process the revocations through standard sync no longer recognize the agents as the group's. **The revocations do not end any capability:** a capability verdict is a function of its chain and its revocation markers only (`ENTITY-CORE-PROTOCOL.md` §5.10), so outstanding caps the agents issued stay valid until each issuing peer revokes them by marker or they expire (`EXTENSION-IDENTITY.md` §9.5). The retirement-of-the-operational-key path (`kind="cert-retirement"` per `EXTENSION-IDENTITY` v3.0 §4.9) is also valid for groups whose dissolve coincides with retiring the controller's key; routine dissolve uses agent-cert revocation alone.
 3. Archive (don't delete) the group entity, marking dissolved-at timestamp. Useful for historical record and audit.
 4. Optionally hand off resources to a successor group or to individual members.
 
 Dissolution is structural; it does not automatically destroy the group's data. Application policy decides what happens with shared resources.
 
-**Sync-latency-bounded propagation.** Dissolve's effect on outstanding caps held by third parties propagates through standard V7 cap revocation: once a contact's sync pulls the device-attestation removals, V7 cap chains rooted at the dissolved group's agents fail to validate (the agent is no longer attested as the group's). The window between dissolve and contact-side recognition is sync-latency-bounded; deployments wanting tight dissolve windows configure faster sync. This matches the property already documented for runtime-peer rotation in `EXTENSION-IDENTITY.md` v3.0 §9.5; the group extension does not introduce a separate cache-policy framework.
+**Outstanding capabilities.** Dissolve ends no capability held by a third party. Caps rooted at the dissolved group's agents end only when each agent's peer revokes them by marker (`ENTITY-CORE-PROTOCOL.md` §5.1), or when they expire. A contact that has synced the attestation removals stops recognizing the agents as the group's, but that is a Layer 2 judgement and does not change a capability verdict (`ENTITY-CORE-PROTOCOL.md` §5.10). The same holds for runtime-peer rotation (`EXTENSION-IDENTITY.md` §9.5).
 
 **Merge.** Quorum-signed by BOTH source and target. Process (composed from identity-extension primitives):
 1. Members from source are added to target (their roles may need translation if the role names differ; the optional `role_translation` field maps).
@@ -949,7 +965,7 @@ This is a real trust assumption, but it's no different from any "someone has to 
 
 Standard runtime-peer rotation under the v2 identity primitives. No new mechanism.
 
-**Compromise scenario.** Carol's machine is compromised; the group's runtime-peer keypair is exfiltrated. The group revokes the compromised `cert(function=agent)` attestation via `system/identity:revoke_attestation`; members' verifiers reject signatures from the compromised keypair on next sync (the agent is no longer attested as the group's; downstream cap chains rooted at it fail per `EXTENSION-IDENTITY.md` v3.0 §9.5); the group provisions a new agent on different hardware via a fresh `cert(function=agent)` attestation. Compromise window is sync-latency-bounded; the group survives (its identity is the quorum, not any one agent).
+**Compromise scenario.** Carol's machine is compromised; the group's runtime-peer keypair is exfiltrated. The group revokes the compromised `cert(function=agent)` attestation via `system/identity:revoke_attestation`; members stop recognizing the compromised keypair as the group's on next sync; caps it issued stay valid until its peer revokes them by marker, or until they expire (`EXTENSION-IDENTITY.md` §9.5), so the compromised keypair's caps are revoked at their issuing peer as a separate step; the group provisions a new agent on different hardware via a fresh `cert(function=agent)` attestation. Compromise window is sync-latency-bounded; the group survives (its identity is the quorum, not any one agent).
 
 **Hostile-host scenario.** Carol stops cooperating but won't relinquish hosting. The group's quorum signs revocation of the agent cert for Carol-as-host's runtime-peer keypair (quorum must reach threshold without Carol if Carol is the one being removed; if the agent cert was signed by the group's controller's key alone, revocation is single-sig from that key). The group provisions a new host via a fresh `cert(function=agent)` attestation; members redirect. Carol's old machine still has the old keypair, but signatures from it are rejected by the group's verifiers (the attesting edge in the peer graph is gone). The architecture cannot prevent Carol from running her old keypair; it can only prevent the rest of the group from trusting it. That's sufficient — the group continues without her.
 
@@ -1249,11 +1265,13 @@ Acme and Globex form a joint partnership group:
 4. (Optionally, per §7.4 SHOULD) Acme's and Globex's group infrastructure run bulk-sync flows that propagate opted-in members' agent certs to the partnership's tree.
 5. When a Globex employee Dave accesses partnership_server, partnership_server validates the V7 cap chain (root = partnership_server's own agent keypair, locally rooted per ENTITY-CORE-PROTOCOL.md §5.5), then checks that the EXECUTE signer is one of Dave's agents per the cached `kind="cert", function="agent"` attestations under Dave's identity (synced via the per-relationship or bulk-sync flow above).
 
-When a member leaves the partnership, the bulk-sync flow propagates the agent-cert revocations; partnership_server updates its caches and subsequent caps signed by the departed member's agents fail validation.
+When a member leaves the partnership, the bulk-sync flow propagates the agent-cert revocations; partnership_server updates its caches and its step 5 check stops admitting the departed member's agents. Caps those agents already hold are unaffected until partnership_server revokes them by marker (`ENTITY-CORE-PROTOCOL.md` §5.1).
 
 ---
 
 ## 13. Document History
+
+- **v1.6:** Status returns to Draft, and a notice before §1 names the known defects. §6.5 (dissolve), §7.5 (compromise) and §12.5 said that revoking an agent's certs makes other peers' capability chains fail. Under `ENTITY-CORE-PROTOCOL.md` §5.10 it cannot, and they now say what does end such a cap. No algorithm, type, path, operation or error code changes.
 
 - **v1.5:** §1.1 and §3.7 cite `verify_k_of_n_signatures` at `EXTENSION-QUORUM.md` §4.1, where it is defined. §4.2 gains the keeper on the sync path: the group's sync surfaces carry no signature, so the side that receives a synced member or quorum attestation keeps its entitled signers' signatures through `system/signature:keep`, for the set in effect resolved by the quorum's mode, before the binding that makes the statement reachable, and independent of the order one write binds in. The surfaces are not widened to signers' signature paths. §11.1 gains the conformance line. Core floor 0.8.3.31 (`system/signature:keep`; carrying a signature persists nothing); IDENTITY floor v3.12.
 - **v1.4 — full alignment with EXTENSION-IDENTITY v3.0:** Mechanical sweep aligning the group spec to v3.0's cert/function reorganization. Vocabulary updates throughout: `kind="certification"` → `kind="cert", function="controller"`; `kind="device"` (in v1.x prose) and `kind="runtime"` → `kind="cert", function="agent"`; `kind="contact-face"` → `kind="cert", function="identifier"`; `kind="contact-quorum"` → `kind="quorum-publish"`; `kind="rotation-handoff"` / `kind="rotation-recovery"` → `kind="cert-rotation-handoff"` / `kind="cert-rotation-recovery"`; `kind="retirement"` → `kind="cert-retirement"`. Prose updates: `operational peer` / `operational key` → `controller` / `controller's key`; `runtime peer` → `agent`; `contact-face peer` → `identifier peer`; `contact-quorum` → `quorum-publish`; `multi-operational` → `multi-controller`. Path segments: `attestation/` → `cert/`. Field renames: `operational_grants` → `controller_grants`. Spec references throughout: `EXTENSION-IDENTITY` v2.0/v2.1 → v3.0. §1 / §2.1 / §2.2 stale enumerations of "all eight kinds" updated to "all six kinds" with v3.0 enumeration. New §1.2 paragraph noting group-specific functions (moderator, treasurer, federation-bridge, etc.) compose via v3.0's app-defined-function mechanism without needing new attestation kinds — group inherits this extensibility for free. Status advanced "Draft" → "Stable". No mechanism change; the spec gains v3.0's structural capabilities (app-defined functions; sub-controller chains structurally available for federation hierarchies) at the cost of one mechanical rename pass. Bumps GROUP v1.3 → v1.4.

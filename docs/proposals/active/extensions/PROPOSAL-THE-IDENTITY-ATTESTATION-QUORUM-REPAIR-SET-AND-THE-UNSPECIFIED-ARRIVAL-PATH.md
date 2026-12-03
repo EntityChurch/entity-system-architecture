@@ -1,7 +1,7 @@
 # PROPOSAL — the identity / attestation / quorum repair set: 27 findings, and the one place the extension stack composes is the one place it is unspecified
 
-**Status:** DRAFT (2026-09-09) — **the vehicle for IDENTITY's next revision (§8, 2026-11-06)**; **§1.3 and four arrival-path readings reopened and ruled 2026-11-05 (§7.1–§7.5); §7.6 ruled
-2026-11-07; §7.6 item 4, §7.7 and §7.8 ruled 2026-11-09; §7.7 amended and §7.9 ruled 2026-11-09 (cut D's report); §7.7 and §7.9 amended and §7.10 ruled 2026-11-09 (cut E's report); §7.11 written 2026-11-09; §7.10 and §7.11 amended and §7.12, §7.13 ruled 2026-11-10 (cut F's report); §7.12 amended and §7.14 ruled 2026-11-10 (cut G's report); §7.15 ruled 2026-11-10 (cut H's build at one implementation). **PARTIALLY FOLDED into `EXTENSION-IDENTITY` 3.13 (2026-11-09): §7.1–§7.9 (§9).** §7.4's *until*, §7.10–§7.15, §8.2 and §8.4 are not folded; the rest HELD.** The extension tier was deferred behind core convergence; this document exists so the repair
+**Status:** ⛔ **HELD 2026-11-11 — no further fold or cut. IDENTITY's next step is a foundation review of the design itself; this document is the index of what it must answer.** DRAFT (2026-09-09) — **the vehicle for IDENTITY's next revision (§8, 2026-11-06)**; **§1.3 and four arrival-path readings reopened and ruled 2026-11-05 (§7.1–§7.5); §7.6 ruled
+2026-11-07; §7.6 item 4, §7.7 and §7.8 ruled 2026-11-09; §7.7 amended and §7.9 ruled 2026-11-09 (cut D's report); §7.7 and §7.9 amended and §7.10 ruled 2026-11-09 (cut E's report); §7.11 written 2026-11-09; §7.10 and §7.11 amended and §7.12, §7.13 ruled 2026-11-10 (cut F's report); §7.12 amended and §7.14 ruled 2026-11-10 (cut G's report); §7.15 ruled 2026-11-10 (cut H's build at one implementation); §7.16 ruled 2026-11-11 (the gate cut H passed at all three implementations). **PARTIALLY FOLDED into `EXTENSION-IDENTITY` 3.13 (2026-11-09): §7.1–§7.9 (§9).** §7.4's *until*, §7.10–§7.16, §8.2 and §8.4 are not folded; the rest HELD.** The extension tier was deferred behind core convergence; this document exists so the repair
 set is enumerated, sized and sequenced rather than re-derived when the tier reopens. **Nothing here is
 folded.** §7 is a draft to build from.
 **Target:** `EXTENSION-IDENTITY.md` (v3.12) · `EXTENSION-ATTESTATION.md` (v1.6) ·
@@ -26,6 +26,10 @@ not new terms (§7.12–§7.14): a next step that counts under §7.12 rule 1; is
 a controller of `trusts_quorum`; `trusts_quorum`; the build report a cut's implementations filed. Not terms of the spec.
 **Term:** ended test, judge, recoveries, roads — not new terms (§7.14, §7.15): asking `identity_is_ended`; a procedure
 whose verdict decides a statement; more than one `identity-rotation-recovery`; more than one road. Not terms of the spec.
+**Term:** parent, child, signer's function, follow-on, three-implementation gate — words used plainly (§7.16): a candidate
+step 5's walk takes for the `attesting` key of the statement it extends; that statement; the function §4.1 names for
+whoever signs a kind; the revision after IDENTITY 3.14; one check set run against all three implementations. Not terms of
+the spec.
 
 ---
 
@@ -1018,6 +1022,90 @@ head that comes back is unchanged too: `configure` mints for it, exactly as when
 and to rule 1's two predicates. The two implementations that have not yet built cut H build it in the same pass. **The
 fold of `EXTENSION-IDENTITY` 3.14 and `EXTENSION-ROLE` 2.7 waits on cut H's three-implementation gate, with H-6
 included.**
+
+### 7.16 A link confers on its key the function the statement it authorizes needs, so a retirement is never a root `[MUST]`
+
+*Ruled 2026-11-11, from the gate cut H passed at all three implementations.* One implementation raised a reading while building cut H.
+The other two drove it on the wire, and it is a hole under the text at both of them. Reading the mechanism finds a wider
+defect behind it, so this section rules both. **Only the part that needs no new interface rides the 3.14 fold.**
+
+**The case.** Q retires C, the controller cert for k1, and k1 then signs an agent cert A. Step 5 asks
+`identity_find_authorizing` for k1. C is ended, so it drops out. The retirement R has `attested` k1, and
+`identity_verify_link` passes for it as Q's K-of-N statement. R is not itself ended, and its `attesting` is a quorum, so
+`identity_is_quorum_link(R)` holds. The walk therefore returns `[A, R]`, and A verifies. Under §7.14 item 5 a reader that
+trusts Q then gives A's agent the default role. §4.3 says a retirement *"terminates the chain dead"*, but step 5 treats
+it as the chain's root. **What a quorum does to a key it no longer trusts becomes that key's authority.** No
+check set drove this case, so the gate stayed green.
+
+**The defect behind it.** §4.1 names, for each kind, who signs it:
+
+| kind | signer must hold |
+|---|---|
+| sub-controller cert | `controller` |
+| identifier cert | `controller` |
+| agent cert | `controller` (three-key) or `identifier` (four-key) |
+| app-defined cert | §4.1: *per app rules; default single-sig* |
+| `identity-rotation-handoff` | the function its target confers (4b already checks `attesting == target.attested`) |
+
+Nothing checks that the signer holds that function. `identity_topology_for` gives these kinds
+`expected_signer: att.attesting`, so `att.attesting != topology.expected_signer` can never hold. That makes the check a
+signature check only. Step 5 then takes as a link **any** statement whose `attested` is the signer. A retirement is
+the link that confers **no** function. The other case is a link that confers the **wrong** function: an agent key, whose
+own agent cert is a verified link, signs an agent cert or a sub-controller cert, and that cert verifies through the
+agent's road. §14.1 gives an agent cross-peer capabilities, not certs. §9.6 places the power to sign new agent certs with the
+identifier's or the controller's key. Under the text as written, that power belongs to every agent key, which is the hot
+key on every device. *(Derived from the text. Read in the source of two implementations, where the
+topology is the same tautology. Not driven on the wire anywhere.)*
+
+**The rule — the invariant, stated once.**
+1. **A parent is a link only where it confers on the child's `attesting` key the function §4.1 names for the child's
+   signer `[MUST]`**, as `identity_confers_function` reads it. That function is `controller` for a sub-controller,
+   identifier or app-defined cert, `controller` or `identifier` for an agent cert, and for a handoff the function its
+   target confers. An app that needs another issuer for its function wraps `identity_verify_cert`, which §4.1 already
+   provides for. A retirement confers no function, so it is never a link, and so never a quorum link.
+2. **The walk's `find_authorizing_fn` sees the statement it extends `[MUST]`.** `EXTENSION-ATTESTATION` §5.1 calls it
+   with `current.attesting` only, and rule 1 depends on `current`. ATTESTATION gains `current` as an argument, and the
+   default ignores it. The bound is unchanged. Whether a parent's own road terminates does not depend on which child
+   reached it, so §9.1's *"a node that failed with more steps remaining cannot succeed with fewer"* still holds.
+
+**What rides IDENTITY 3.14 — cut H-8.** One consequence of rule 1 needs neither rule 2 nor a table. **A statement that
+confers no function on its `attested` is never a link, and never a root, in any IDENTITY walk `[MUST]`.** A statement
+confers a function when it is a cert, or a handoff or recovery whose target confers one (`identity_confers_function`'s
+inheritance). This is a property of the candidate alone, so `identity_find_authorizing` can apply it with the interface it
+has. It is strictly implied by rule 1, because a statement that confers no function cannot confer the one a signer needs.
+So building it now is not undone when rule 1 lands. **It is stated over every walk, not over step 5**, because the same
+gap stays open in any walk that takes a quorum-attesting statement by listing what it excludes. The term *root* above
+already requires a root to confer the function, and H-8 makes every walk read it that way.
+
+**Why H-8 rides, and rules 1–2 do not.**
+- **H-8 is validated in the sense this set uses.** One predicate, built at one implementation, prototyped at a second
+  with its suite green, and a wire row that fails before it and passes after.
+- **H-8 is also the precondition for the remedy to the wider defect.** Today the remedy for a compromised agent key is
+  to retire its cert, so that every cert below it loses its road. Without H-8, the retirement is itself that road.
+- **Rules 1–2 change ATTESTATION's interface for every consumer of the walk.** They also make a choice for app-defined
+  functions, have been built nowhere and driven nowhere. The defect is already in the landed 3.13 text, and the fold
+  neither introduces it nor widens it. **Rules 1–2 are the follow-on's first item**, with `EXTENSION-ATTESTATION` 1.9.
+  The 3.14 fold's disclosure names rule 1 as ruled and not enforced.
+
+**Two results from building cut H-6, adopted.**
+- **The resolver's predicate.** Inside a quorum resolution, §7.15 rule 2's *passes* is the set the resolver already
+  evaluates under the resolution's bound (structure; liveness under the default policy; a root's K-of-N by Q at
+  `as_of`), plus step 3 (a revocation verified and live under the bound, by a revoker judged through the same bounded
+  read) and step 4a. That is §7.15 rule 2 under `EXTENSION-QUORUM` §5.2's bound, which §3.6 already requires of every nested call.
+  It folds as written.
+- **A reader with no anchor for Q** resolves a handoff that Q has revoked to its new key. This is the stated cost of the
+  reader's-own-anchor rule: the same reader does not apply Q's recovery either. The proposed fix goes to the follow-on:
+  when resolving Q, Q is the anchor for statements on Q's own rotation roads.
+
+**What a check set must drive (H-8):**
+- **IDENTITY:** C for k1, a retirement of C by Q, and then an agent cert signed by k1 → the create answers
+  `400 attestation_not_verified`. **Control first:** the same agent cert before the retirement is created.
+- **ROLE:** the same sequence on the recognition rig → the agent is not recognized; the control is recognized.
+- **Every walk:** each implementation names the walks in which it takes a quorum-attesting statement, and drives a
+  retirement through each one that was open.
+
+**The fold of `EXTENSION-IDENTITY` 3.14 and `EXTENSION-ROLE` 2.7 waits on H-8's three-implementation gate.** Cut H
+without H-8 passed that gate at all three implementations, so §7.14 and §7.15 are validated.
 
 ## 8. Carried here when the signature companion folded (2026-11-06)
 

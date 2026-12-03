@@ -11,6 +11,8 @@
 **In scope: systems that are deployed, that publish content between independent operators, and that a
 person can join.** SMTP · Usenet/NNTP · Mastodon/ActivityPub · Nostr · ATProto/Bluesky · Matrix ·
 Secure Scuttlebutt · IPFS · libp2p · BitTorrent · Tor · RSS/Atom/WebSub · Willow/Earthstar.
+*(Added 2026-11-11: like-webrtc / Leet Social, on two axes only — relay and authority. The full read is
+`EXPLORATION-LIKE-WEBRTC-AND-LEET-SOCIAL-A-BROWSER-LISTENS-THROUGH-A-RENDEZVOUS-AND-THE-SERVER-THAT-INTRODUCES-MUST-NOT-BE-THE-ONE-THAT-VOUCHES`.)*
 
 **The eight axes are the ones a *federation* question needs:** relay · inbox/outbox · DHT ·
 federation · authority · user-facing identity · change detection · economics.
@@ -59,6 +61,7 @@ point for a measurement, never a substitute for one.
 | **ATProto** | the **Relay** — crawls all PDSes, emits a merged firehose | none for correctness (records are signed); trusted for *completeness* | anyone (~$34/mo full-network) | bandwidth-bound; grows as events × subscribers |
 | **libp2p** | **circuit-relay-v2** — a rendezvous byte pipe for peers that cannot dial each other | none (end-to-end encrypted through it) | any public peer | reservation limits; relay churn |
 | **Tor** | multi-hop onion circuits — relay as *anonymity*, not reachability | none per-hop by construction | volunteers | latency; exit-node scarcity |
+| **like-webrtc** (2026) | **one WebSocket rendezvous** relays SDP/ICE; ICE then punches a direct path, with a TURN server as fallback. A browser "listens" by registering its key on its outbound socket | **total for identity**: the server stamps the caller's key, and the SDP is unsigned, so it can MITM (`EXPLORATION-LIKE-WEBRTC-AND-LEET-SOCIAL-…` LR-1) | the library author; credentials for the default TURN relay are published | one server, a single point of failure and of impersonation; open TURN |
 
 **The distinction most often collapsed:** *addressed forwarding* (SMTP, libp2p circuit) and
 *unaddressed re-broadcast* (fediverse relays, ATProto firehose) are different primitives with
@@ -180,6 +183,7 @@ workarounds (directories, relay lists, admin lore).
 | **Nostr** | **the key holder**, plus per-relay policy | relays choose what to store/serve; no global moderation | **low** — take your key elsewhere; but your *reach* is relay-dependent |
 | **SMTP** | the **domain owner** | everything for that domain | **high** — address is the domain |
 | **Email + own domain** | **the user** (owns DNS) | portability across providers | **low** — this is the pattern the others reinvent |
+| **Leet Social** (like-webrtc app, 2026) | **the group owner's key**: a group id is a public key, and the owner signs every state revision (members, mute, kick, ban) | membership and moderation for that group; the owner is also the only accepted source of history | **total** for the group (it is the owner's key); the person's own identity is a per-browser key, with no multi-device identity |
 
 **The pattern worth extracting:** exit cost is determined by **whether identity is separable from
 hosting.** Mastodon binds them (`@user@instance`) and exit is painful. ATProto separates them (DID ≠

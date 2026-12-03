@@ -9,6 +9,21 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 Development lands on `dev`; `master` carries the last release.
 
+### Changed — the identity cluster returns to Draft, and says what is known to be wrong with it
+
+`PROPOSAL-THE-IDENTITY-CLUSTER-RETURNS-TO-DRAFT-AND-SAYS-WHAT-IS-KNOWN-TO-BE-WRONG-WITH-IT`.
+
+- **`EXTENSION-IDENTITY` 3.14, `-QUORUM` 1.6, `-ATTESTATION` 1.9, `-GROUP` 1.6** go to `Status: Draft`, and
+  **`EXTENSION-ROLE` 2.8** stays Draft. Each carries a notice before its first section naming its known defects, several
+  of them exploitable by a remote party who holds or once held a key. They share one structural source, so they are not
+  corrected one at a time: the cluster is under redesign. `SYSTEM-IDENTITY-COMPOSITION` 1.1,
+  `ARCHITECTURE-IDENTITY-INFRASTRUCTURE` 1.1, `SDK-IDENTITY-INFRASTRUCTURE` 0.7 and the six cluster guides follow.
+- **Removed: a false statement about the core.** IDENTITY §9.5 and §13.4, GROUP §6.5, §7.5 and §12.5, and
+  `GUIDE-IDENTITY` §14.3 and §14.5 said that retiring an agent or dissolving a group makes another peer's capability
+  chain fail. A capability verdict is a function of its chain and its revocation markers only
+  (`ENTITY-CORE-PROTOCOL` §5.10), so it cannot. They now say what does end such a capability.
+- **No algorithm, type, path, operation or error code changes.** The core protocol is unaffected.
+
 ### Changed — RL2 is judged in each side's frame, the attestation walk's bound is a MUST, and a retired quorum set cannot sign as the quorum
 
 With core `ENTITY-CORE-PROTOCOL` `0.8.3.32`, under which a mint at a caller's request reads the minted side in the minting

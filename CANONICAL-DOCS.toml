@@ -234,6 +234,18 @@ path      = "docs/agents"
 kind      = "memory"
 publishes = false
 
+# ── Maps: one living index per family of work ────────────────────────────────
+#
+# Created 2026-11-11. `docs/maps/INDEX.md` says what a map is: for one family, the documents, each one's
+# state, the sequence, the holes, and the studies already run, so a session picking a family back up starts from
+# one page instead of a re-survey. Edited in place and undated, so `reference` rather than `status`. Internal: a
+# map carries ledger ids, tracker names and seat build-state pointers, addressed to us. Its published counterpart
+# is a guide. `spec ledger` resolves every document stem a map names (`map-stem-dangling`).
+[[area]]
+path      = "docs/maps"
+kind      = "reference"
+publishes = false
+
 # Packets whose recipients have acknowledged them. Same claim, same non-publication; split
 # from the live outbox because *archived is not delivered* and the two answer different
 # questions — `docs/outbox/` is "what have we sent", this is "what is closed".

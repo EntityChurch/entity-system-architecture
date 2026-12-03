@@ -1,11 +1,22 @@
 # Groups: User Guide
 
-**Status**: Active
+**Status**: Draft
 **Audience:** Application developers and operators provisioning collective identities (organizations, families, communities, federations) on Entity Core peers. Assumes familiarity with identity (GUIDE-IDENTITY.md) — group reuses identity's four-layer model directly. Familiarity with roles (GUIDE-ROLE.md) is helpful for the in-group authority sections.
 **Spec reference:** `EXTENSION-GROUP.md` (current draft), `EXTENSION-IDENTITY.md` (current draft), `EXTENSION-ROLE.md` (current draft), `ENTITY-CORE-PROTOCOL.md` §5 (capability system).
 **Related guides:** GUIDE-IDENTITY.md, GUIDE-ROLE.md, GUIDE-CAPABILITIES.md, GUIDE-MULTISIG.md.
 
 ---
+
+> ⚠ **DRAFT — UNDER REDESIGN — KNOWN SECURITY DEFECTS. Do not rely on this guide for authority decisions.**
+> It is part of the identity cluster (`EXTENSION-IDENTITY`, `EXTENSION-QUORUM`, `EXTENSION-ATTESTATION`,
+> `EXTENSION-GROUP`, and `EXTENSION-ROLE` where it consumes IDENTITY). A review of the cluster found defects that a
+> remote party who holds, or once held, a key can exploit. They have one structural source: authority is found by
+> search rather than followed by hash, no single function says who holds authority now, and a removal is a separate
+> record that each reader must find. They are not being corrected one at a time; the cluster is being redesigned.
+> **The core protocol is unaffected:** no extension changes a capability verdict (`ENTITY-CORE-PROTOCOL.md` §5.10), and
+> a peer without the cluster grants to keys and interoperates.
+>
+> This guide teaches the cluster as specified. Each specification's own notice lists the defects known in it.
 
 ## A note on naming used in this guide
 
@@ -1085,6 +1096,8 @@ Registry layer                                       ← group name resolution; 
 ---
 
 ## 17. Document history
+
+- **Draft, under redesign:** Status returns to Draft with the cluster, and a notice before the first section says why.
 
 - **v0.4:** Operator-delegation reachability for identity-resolved mode is now formalized in the specs themselves rather than only flagged as an open question in the guide. **Spec changes:** `EXTENSION-GROUP.md §5.6` gains an "Operational requirement for identity-resolved mode" subsection naming three reachability mechanisms (shared infrastructure — formalized; per-relationship publication of operator-delegation — convention only in v1.1; embedded resolution proof — convention only in v1.1) plus a recommended-scope paragraph telling deployments that need cross-fleet identity-resolved validation to prefer dedicated per-group keys in concrete mode until a mechanism is formalized. `EXTENSION-IDENTITY.md §3.3` gains an "Audience and publication mode" note documenting that `operator-delegation` is internal-mode only by default and cross-references the group-extension constraint. **Meta-tracker change:** `PROPOSAL-IDENTITY-INFRASTRUCTURE.md §13.4` tracks the constraint as a known follow-up with a future-amendment trigger (formalize per-relationship publication of operator-delegation if production deployments need cross-fleet identity-resolved validation). **Guide changes (this doc):** §3.7 Option C and §4.2 updated to reference the spec text (not describe the issue as open) and point readers to the spec sections + meta-tracker for the future-amendment context.
 

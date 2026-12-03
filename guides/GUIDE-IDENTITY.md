@@ -1,11 +1,22 @@
 # Identity: User Guide
 
-**Status**: Active
+**Status**: Draft
 **Audience:** Application developers and operators implementing or integrating Entity Core identity management. Assumes familiarity with capabilities (GUIDE-CAPABILITIES.md) and basic V7 concepts (peers, signatures, the tree).
 **Spec reference:** `EXTENSION-IDENTITY.md` v3.3, `EXTENSION-ATTESTATION.md` v1.1, `EXTENSION-QUORUM.md` v1.1, `EXTENSION-ROLE.md` v1.5, `ENTITY-CORE-PROTOCOL.md` v7.37 §1.5a (Identity and Access Management) + §5 (capability system); orientation: `SYSTEM-IDENTITY-COMPOSITION.md`.
 **Related guides:** GUIDE-CAPABILITIES.md, GUIDE-ATTESTATION.md, GUIDE-QUORUM.md, GUIDE-MULTISIG.md.
 
 ---
+
+> ⚠ **DRAFT — UNDER REDESIGN — KNOWN SECURITY DEFECTS. Do not rely on this guide for authority decisions.**
+> It is part of the identity cluster (`EXTENSION-IDENTITY`, `EXTENSION-QUORUM`, `EXTENSION-ATTESTATION`,
+> `EXTENSION-GROUP`, and `EXTENSION-ROLE` where it consumes IDENTITY). A review of the cluster found defects that a
+> remote party who holds, or once held, a key can exploit. They have one structural source: authority is found by
+> search rather than followed by hash, no single function says who holds authority now, and a removal is a separate
+> record that each reader must find. They are not being corrected one at a time; the cluster is being redesigned.
+> **The core protocol is unaffected:** no extension changes a capability verdict (`ENTITY-CORE-PROTOCOL.md` §5.10), and
+> a peer without the cluster grants to keys and interoperates.
+>
+> This guide teaches the cluster as specified. Each specification's own notice lists the defects known in it.
 
 ## 1. What identity is (and what it isn't)
 
@@ -861,13 +872,12 @@ What does change is K_acme_op as the *future* issuer of new caps — subsequent 
 
 ### 14.3 Rotation surface 2: `partnership_server`'s agent retired
 
-The agent retirement is a `system/identity:revoke_attestation` call against the live `kind="identity-cert", function="agent"` attestation(s) for `partnership_server` across all publication modes. Per V7 §5.5 chain root, when `partnership_server` is no longer attested as Acme's agent, every cap chain rooted at `partnership_server`'s keypair loses its authorizing identity-graph edge on next sync to verifying peers. Concretely:
+The agent retirement is a `system/identity:revoke_attestation` call against the live `kind="identity-cert", function="agent"` attestation(s) for `partnership_server` across all publication modes. Contacts that sync the revocation stop treating `partnership_server` as Acme's agent. **That ends none of the caps rooted at `partnership_server`'s keypair.** A capability verdict is a function of its chain and its revocation markers only (`ENTITY-CORE-PROTOCOL.md` §5.10), and an identity statement is neither. Concretely:
 
-- The compute install grant dies (its chain root is no longer recognized as Acme's).
-- Bob's role-derived caps issued by `partnership_server` die.
-- Subscriptions Bob held that were rooted at `partnership_server` die.
+- The compute install grant, Bob's role-derived caps issued by `partnership_server`, and the subscriptions Bob holds rooted at `partnership_server` all stay valid.
+- They end when `partnership_server`'s peer revokes them by marker (`ENTITY-CORE-PROTOCOL.md` §5.1), when they expire, or when that peer stops holding the keypair they are rooted at.
 
-This is by design — the rotating peer is responsible for re-issuing outstanding grants from a new authority and pushing the new caps to consuming peers (the short-TTL / SDK-tracked-re-issuance / accept-loss patterns per `EXTENSION-IDENTITY` v3.0 §9.5).
+So retiring an agent is two acts, not one: the identity statement, and the revocation of what the agent issued. The rotating peer re-issues outstanding grants from a new authority and pushes the new caps to consuming peers (the short-TTL / SDK-tracked-re-issuance / accept-loss patterns, `EXTENSION-IDENTITY` §9.5).
 
 ### 14.4 Rotation surface 3: Bob retires his agent
 
@@ -882,11 +892,9 @@ Each consuming extension uses its standard re-issuance pattern; identity is just
 
 ### 14.5 Rotation surface 4: Acme dissolves
 
-When Acme dissolves (per `EXTENSION-GROUP` §6.5), all of Acme's `kind="identity-cert", function="agent"` attestations are revoked across all publication modes — one `system/identity:revoke_attestation` call per live agent cert per agent. Chain validation rejects everything Acme issued: `partnership_server`'s caps no longer have a live runtime-attestation edge under Acme's identity; downstream caps (Bob's role-derived cap, Bob's compute install grant) fail at the attestation check even if their V7 chains are still structurally intact.
+When Acme dissolves (per `EXTENSION-GROUP` §6.5), all of Acme's `kind="identity-cert", function="agent"` attestations are revoked across all publication modes — one `system/identity:revoke_attestation` call per live agent cert per agent. Verifying peers that sync the revocations stop recognizing Acme's agents. **Chain validation does not reject what Acme issued:** `partnership_server`'s caps and the caps downstream of them (Bob's role-derived cap, Bob's compute install grant) stay valid while their chains and markers are intact (`ENTITY-CORE-PROTOCOL.md` §5.10). A peer that wants dissolve to end them revokes them by marker at the peer they are rooted at.
 
-This is the layered-validation property: V7 chain validity is necessary but not sufficient. Identity attestations layer above; when the agent that signed the cap is no longer attested as a member of the issuing identity, downstream cap validation fails.
-
-The dissolution is sync-latency-bounded — caps stay validatable until the runtime-attestation revocations propagate to verifying peers' trees. See `EXTENSION-GROUP` §6.5 for the full dissolve flow.
+An identity check a peer layers above the chain is local policy (Layer 2). It can refuse a request, but it does not change the chain's verdict, and another peer that does not run it reaches the chain's verdict alone. See `EXTENSION-GROUP` §6.5 for the full dissolve flow.
 
 ---
 
@@ -1033,6 +1041,8 @@ The three-parallel-mechanisms invariant (v3.3 §2.2): V7 capability tokens, `sys
 ---
 
 ## 16. Document history
+
+- **Draft, under redesign:** Status returns to Draft with the cluster, and a notice before §1 says why. §14.3 and §14.5 said that retiring an agent or dissolving a group makes downstream capability chains fail; they now say that no extension changes a capability verdict (`ENTITY-CORE-PROTOCOL.md` §5.10), and that the issuing peer ends those caps by revocation marker.
 
 - **v1.5 — a signature is looked up and kept, and recovery answers to the reader's own anchor:** aligns with `EXTENSION-IDENTITY` v3.12. §3.1: the published handle signs the first `quorum-publish`. §3.2: `configure` ignores a controller cert that does not verify. §4.2, §5.1 and §12: a contact seeds its cached publish only from the head of the chain that the handle has signed, moves it only along that chain, and keeps a revoked one as dead. §8.1: a handoff moves the cached entry to the new key. §8.2: a recovery carries its target and the new key's signature, passes both the current set and the cached snapshot, is judged at the identity's own agents by `trusts_quorum`, and ends its target's function. §9.1: a republish replaces a contact's entry only by linking to it. §15.2–§15.3: a quorum's revocation counts only where it is the reader's own anchor. §15.6: the core section pointers name the read recipe, `system/signature:keep` and who keeps a signature, in place of dispatcher ingestion (`ENTITY-CORE-PROTOCOL.md` §3.5, §6.2, §6.5, 0.8.3.31).
 

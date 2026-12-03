@@ -2,7 +2,10 @@
 
 **Status:** DRAFT 1 — 2026-11-10. **A prototype guide: hosts build against it, and it is refined by amendment as they
 build.** It lands as a guide when the files and application conventions fold, and its map is re-drawn at every fold
-that moves a part.
+that moves a part. *Amendment 1 (2026-11-11) follows `PROPOSAL-APP-CONVENTION-FILES` DRAFT 4: `pull` converges a
+folder's records and its bytes are a second leg; `pull` is one operation a host reaches, not three it assembles; the
+attachment is* versions*, which is `EXTENSION-REVISION`; and a folder's merge rule is the folder's. §12 lists the
+changes.*
 
 **Proposes:** a new guide, `guides/GUIDE-APPLICATION-COMPOSITION.md` (`Kind`: `subject-guide`). The tier has a guide
 for authoring a convention (`GUIDE-APPLICATION-DEVELOPMENT`) and one for building an extension
@@ -14,6 +17,8 @@ is made of**, and without that a host builds beside the substrate instead of on 
 recipes are guides) · `SDK-EXTENSION-OPERATIONS` §14 (the operation surface) ·
 `EXPLORATION-THE-PERSON-S-FILES-AND-APPS-AS-ONE-SYSTEM-ONE-SYNC-ROAD-THREE-APP-KINDS-AND-THE-SEAMS-TO-GET-RIGHT` §1
 (the scenarios), which this document supersedes as the tier's map.
+**DX** below is `PROPOSAL-KEEPING-A-COPY-CURRENT-IS-ONE-MECHANISM-AND-THE-ABSENCE-IT-MUST-EXPLAIN-IS-WHAT-SHAPES-IT`; §6.5 is its
+authority axis.
 
 **Depends on (drafts it maps, each authoritative for its own rules):** `PROPOSAL-APP-CONVENTION-FILES` ·
 `PROPOSAL-APP-CONVENTION-APPLICATION` · `PROPOSAL-APP-CONVENTION-COMPUTE-PROGRAM` ·
@@ -112,7 +117,7 @@ by its own document (F-7):
 |---|---|---|
 | **mount** | the folder bound to a disk directory | `DOMAIN-LOCAL-FILES` §4 (`read`, `write`, `list`, `delete`, `watch`), §5 reverse write, §6 the watcher |
 | **share** | the folder held by another peer, kept current in a direction | `EXTENSION-REVISION` `pull` on the prefix (F-11) and a capability grant (§4) |
-| **history** | every change kept, with its bytes | `EXTENSION-REVISION` `config` with `auto_version` (§4.4.17, §6.1); `EXTENSION-HISTORY` `query` |
+| **versions** | every change kept, with its bytes | `EXTENSION-REVISION` `config` with `auto_version` (§4.4.17, §6.1). Not `EXTENSION-HISTORY`, which is a separate audit of who changed what |
 | **app slot** | the folder granted to an app | `PROPOSAL-APP-CONVENTION-APPLICATION` §6.2, §6.4 |
 | **publication** | the folder offered beyond the people granted it | `GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.2a, `APP-CONVENTION-SHARE` |
 
@@ -126,8 +131,8 @@ file record at every mapped path and keeps what it observed about the disk in a 
 (`EXTENSION-CONTENT` §2). Across producers, chunks dedup only when the producers chunk alike, which is why the chunking
 is pinned (v1.6 §6). **A disk and the content store do not dedup with each other:** the file system keeps its own copy
 in its own layout. A mount that is not versioned and not shared reads through to the disk and copies nothing into the
-store (v1.6 §2.1). A mount whose folder has a history or a share must retain its bytes (v1.6 §2.2), because a version
-has to keep every byte it names, and the disk can change under it. **That second copy is the price of history, and it
+store (v1.6 §2.1). A mount whose folder has versions or a share must retain its bytes (v1.6 §2.2), because a version
+has to keep every byte it names, and the disk can change under it. **That second copy is the price of versions, and it
 is inherent.**
 
 ## §4 Keeping a folder the same, and who may see what
@@ -136,23 +141,36 @@ is inherent.**
 `fetch-entities` (§4.4.7), then `merge` (§4.4.4) in one operation (§4.4.8). Standing: the follower subscribes to the
 other side's head (`system/revision/{H}/head`, `EXTENSION-SUBSCRIPTION`), the notification lands in its inbox
 (`EXTENSION-INBOX`), and a standing continuation (`EXTENSION-CONTINUATION`) runs the pull. **`fetch` alone returns the
-version entries and their root trie nodes; `fetch-entities` is what delivers the files.**
+version entries and their root trie nodes; the pull's `fetch-entities` rounds deliver the folder's records.**
+
+- **`pull` is one operation the host reaches, not three it assembles.** `EXTENSION-REVISION` §4.2 classes it
+  *convenience*: composable by an implementation that holds the content store. Between the fetches it ingests what
+  arrived and walks the version's trie for what is missing, and a host over dispatch has neither. A host whose kernel
+  does not offer `pull` cannot keep a folder current, and does not write its own walk (FILES F-11).
+- **A `pull` converges the records, not the bytes.** Which files exist, at which paths, naming which hashes, is the
+  same on both sides after it. A file's bytes are a second leg, fetched by hash from a holder. When that leg runs is the
+  device's choice, and a host never reports a pull's success as the folder being on this device (FILES F-14).
 
 **Deletes and conflicts are already specified.** A delete is a version binding the canonical deletion marker; mere
-absence is not deletion (`EXTENSION-REVISION` §4.4.4). Delete against edit is the prefix's `deletion_resolution`, and
-edit against edit its merge strategy, both set by `merge-config` (§2.3, §4.4.18). A deleted file is recoverable from
-any version kept before the delete (`checkout`, `revert`; `EXTENSION-HISTORY` `rollback`).
+absence is not deletion (`EXTENSION-REVISION` §4.4.4). Delete against edit is the `deletion_resolution`, and
+edit against edit the merge strategy, both set by `merge-config` (§2.3, §4.4.18). A deleted file is recoverable from
+any version kept before the delete (`checkout`, `revert`).
 
-**A share grants what its policy entries grant, and history is a separate grant.** Reading a folder is `system/tree`
+**The merge rule is the folder's, not each device's.** A folder on one person's several devices has several writers
+and must converge, so it is a `shared` subject, and a shared subject's rule belongs to the subject (`PROPOSAL-KEEPING-A-COPY-CURRENT-IS-ONE-MECHANISM-AND-THE-ABSENCE-IT-MUST-EXPLAIN-IS-WHAT-SHAPES-IT`
+§6.5, §6.5.2). The folder record carries it, each host sets its `merge-config` from it, and a merge applies it only
+when both sides carry the same rule (FILES F-13).
+
+**A share grants what its policy entries grant, and following versions is a separate grant.** Reading a folder is `system/tree`
 `get` over its prefix — a path, or the prefix as a listing (`ENTITY-CORE-PROTOCOL` §6.3) — and `system/content` `get`; watching it is `system/subscription` over the same prefix,
-which discloses *when* something changed and nothing a reader could not already read. **Following its history is
+which discloses *when* something changed and nothing a reader could not already read. **Following its versions is
 `system/revision` `fetch` and `fetch-entities` on the prefix**, and it discloses every kept version, including files
-the person deleted, as deep as the granter's retention goes. Fetched history cannot be recalled. So:
+the person deleted, as deep as the granter's retention goes. Fetched versions cannot be recalled. So:
 
-- **between a person's own devices**, the history grant is what keeping a folder the same means, and it is the default;
-- **between two people**, a share does not carry history unless the person granting it says so, in a sentence that
+- **between a person's own devices**, the versions grant is what keeping a folder the same means, and it is the default;
+- **between two people**, a share does not carry versions unless the person granting it says so, in a sentence that
   names past versions and deleted files;
-- **a reader without the history grant has a live read-only view**, not a folder kept current (F-11);
+- **a reader without the versions grant has a live read-only view**, not a folder kept current (F-11);
 - **the choice is expressed at the wire**, on the share record and as capability policy entries, so every peer reads
   it the same way whatever it is written in.
 
@@ -213,14 +231,14 @@ The scenarios are the tier's acceptance test. Each one is done when two independ
 | # | the person | rests on | not yet specified |
 |---|---|---|---|
 | **S1** | connects two of their machines, over any transport | `EXTENSION-DISCOVERY` §2 (candidate, decision, grant), §5.5 (rendezvous) · `EXTENSION-SIGNALING` §3–§4 · `EXTENSION-NETWORK` §4, §6.5 (transport profiles) · `EXTENSION-RELAY` §4 · core capabilities V7 §6.2, connection `authenticate` · `EXTENSION-IDENTITY` §4.2, §11.3 | discovery's browser-side backends are still being found by building |
-| **S2** | keeps a folder the same on both | FILES F-1, F-11 · `EXTENSION-REVISION` `config` §4.4.17, `pull` §4.4.8 (or `fetch` + `fetch-entities` + `merge`) · standing: `EXTENSION-SUBSCRIPTION` + `EXTENSION-INBOX` + `EXTENSION-CONTINUATION` (REVISION §6.3) · `EXTENSION-CONTENT` §2 | auto-version and follow on one prefix at once (FILES Q7) |
+| **S2** | keeps a folder the same on both | FILES F-1, F-11, F-13, F-14 · the authority axis: a folder on several devices is `shared` (DX §6.5.2) · `EXTENSION-REVISION` `config` §4.4.17, `pull` §4.4.8 · standing: `EXTENSION-SUBSCRIPTION` + `EXTENSION-INBOX` + `EXTENSION-CONTINUATION` (REVISION §6.3) · `EXTENSION-CONTENT` §2 | auto-version and follow on one prefix at once (FILES Q7) |
 | **S3** | edits on one, continues on the other | S2 · a write through the host↔app contract (§5) | the contract's normative text |
-| **S4** | deletes on one; gone on the other, recoverable | `EXTENSION-REVISION` §4.4.4 (marker), §2.3 `deletion_resolution`, §4.4.18 `merge-config`, `checkout` / `revert` · `EXTENSION-HISTORY` `rollback` | a retention bound (H-1 keeps every byte a kept version names; how long a version is kept is not specified) |
-| **S5** | asks an app what a file looked like yesterday | `EXTENSION-HISTORY` `query` · `EXTENSION-CLOCK` · `EXTENSION-REVISION` `log`, `checkout` | a *versions* verb in the contract; a version entry carries no time, so *yesterday* comes from HISTORY, which each peer keeps for itself |
-| **S6** | edits the same file on both while apart; both survive | `EXTENSION-REVISION` §2.3 strategies (three-way, keep-both, manual, handler), §2.2 conflict entity, `resolve` §4.4.5 | whether keep-both is the files default (FILES Q6) |
+| **S4** | deletes on one; gone on the other, recoverable | `EXTENSION-REVISION` §4.4.4 (marker), §2.3 `deletion_resolution`, §4.4.18 `merge-config`, `checkout` / `revert` · FILES F-13 | a retention bound (H-1 keeps every byte a kept version names; how long a version is kept is not specified) |
+| **S5** | asks an app what a file looked like yesterday | `EXTENSION-REVISION` `log`, `checkout` · for *yesterday*: `EXTENSION-HISTORY` `query`, a separate audit each peer keeps for itself · `EXTENSION-CLOCK` | a *versions* verb in the contract; a version entry carries no time, so *yesterday* comes from HISTORY, which each peer keeps for itself |
+| **S6** | edits the same file on both while apart; both survive | FILES F-13 (the folder's rule; `three-way`, `keep-both`, `manual`) · the authority axis (DX §6.5) · `EXTENSION-REVISION` §2.3, §2.2 conflict entity, `resolve` §4.4.5 | whether keep-both is the files default (FILES Q6) |
 | **S7** | takes another person's app and runs it on their files | APPLICATION release, catalog, adoption · `EXTENSION-TREE` §3.3a (signed published root) · `EXTENSION-CONTENT` §6.4 · `EXTENSION-REGISTRY` (names) · §5's contract | app grants as capabilities (Q17); a publisher who is a person rather than one device |
 | **S8** | moves files into and out of an app of any kind, a machine included | §5's contract, wired per kind · `EXTENSION-COMPUTE` for entity-native programs | the `native`, WASI and machine kinds' documents |
-| **S9** | shares a folder with another person, read-only | core capabilities V7 §6.2 · `EXTENSION-ROLE`, `EXTENSION-GROUP` · `APP-CONVENTION-SHARE` · §4's history grant | composing `EXTENSION-ENCRYPTION` with a share |
+| **S9** | shares a folder with another person, read-only | core capabilities V7 §6.2 · `EXTENSION-ROLE`, `EXTENSION-GROUP` · `APP-CONVENTION-SHARE` · §4's versions grant | composing `EXTENSION-ENCRYPTION` with a share |
 | **S10** | fetches a large file a dozen peers hold, quickly | `EXTENSION-CONTENT` §2, §3.6, §6.2, §6.3, §7 · `EXTENSION-SUBSTITUTE` | a batch presence exchange; a ranged chunk read; a many-holder schedule (local policy, §6) |
 | **S11** | uses a disk folder as one of their folders | `DOMAIN-LOCAL-FILES` §4–§6, v1.6 §11a (the bridge binds the hub's record) · §3's dedup | where the bridge's own disk record is bound (v1.6 §13) |
 
@@ -278,3 +296,13 @@ A map that is not checked goes stale and keeps being believed. Three checks keep
   feature rests on, so a deployer can see what leaving one out costs.
 - **Not the scenarios' completeness.** Eleven scenarios are the ones the tier is judged by today; a new one is added by
   amendment, with its parts.
+
+## §12 Amendment 1 — 2026-11-11
+
+- **§4:** `pull` is one operation a host reaches, not three it assembles; it converges records, and the bytes are a
+  second leg whose timing is the device's (FILES F-11, F-14). The merge rule is the folder's (F-13), with the authority
+  axis cited.
+- **§3, §4, S4, S5, S9:** the attachment is *versions* (`EXTENSION-REVISION`). `EXTENSION-HISTORY` appears only where it
+  is used for itself: S5's *yesterday*, as a separate audit.
+- **S2:** the alternative road *"or `fetch` + `fetch-entities` + `merge`"* is removed; S2 and S6 cite the authority
+  axis. S6's strategies are FILES F-13's.

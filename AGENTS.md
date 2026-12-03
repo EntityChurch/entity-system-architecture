@@ -27,10 +27,11 @@ instruction is how a peer report becomes a work order.
 5. **Tell the peers what to do**, and fix their problems when the answer is clear. Arch directs the
    cohort; the cohort does not direct arch. A peer declining work is not an escalation.
 6. **Rule from fundamentals. The operator is not a menu.** A design question is settled by tracing it to
-   first principles — the security properties, the invariants, what breaks when the rule is broken —
-   never offered as options or preference. **Any hint of a security issue gets the full analysis and a
-   ruling in the same session.** A validated proposal folds; do not ask. **Bring to the operator only
-   what fundamentals cannot settle:** release numbers, priorities, facts nobody holds. A peer's
+   first principles — the security properties, the invariants, what breaks when the rule is broken.
+   **Any hint of a security issue gets the full analysis and a ruling — not a cut — in the same
+   session.** A validated proposal folds; do not ask. **Bring to the operator only what fundamentals
+   cannot settle:** release numbers, facts nobody holds, priorities — ⛔ **a real defect is FILED; working
+   it opens a track, and that is the operator's**. A peer's
    operational notes stay with the peer — **the peers manage their own agents.**
 
 **Versioning.** Extension versions are ordinary work — bump as authoring requires.
@@ -400,7 +401,7 @@ conventions, `bridge-extensions/`) and `guides/` (user-facing `GUIDE-*` only). E
 
 **Workspace** — `docs/research/` (`explorations/` + `reviews/`) · `docs/proposals/` (the ratifiable unit) ·
 `docs/status/` (dated status, handoffs, `TRACKER-*`) · **`docs/outbox/` (packets SENT)** · `docs/archive/` ·
-**`docs/agents/` (tier-3: gate histories, long-form rules, `CHECKLIST-FINDINGS-TO-FOLD`)**. See
+**`docs/agents/` (tier-3)** · ⭐ **`docs/maps/`: start work in a family at its map**. See
 `docs/research/README.md` for the lifecycle.
 
 ## Boundaries — do NOT modify

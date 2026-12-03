@@ -1,8 +1,8 @@
 # Identity Extension — Normative Specification
 
-**Version**: 3.13
+**Version**: 3.14
 
-**Status**: Active
+**Status**: Draft
 **Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+); EXTENSION-ATTESTATION.md (v1.7+); EXTENSION-QUORUM.md (v1.3+)
 **Related**: EXTENSION-ROLE.md (consumes the controller's authority via the local peer→controller cap), EXTENSION-NETWORK.md (sync conventions), EXTENSION-GROUP.md (consumes identity as a building block; group quorums use `signer_resolution: "identity-resolved"` mode registered by this extension), PLAN-REGISTRY-AND-DISCOVERY-LANDSCAPE.md (registry layer used for `public/` attestation broadcast)
 
@@ -84,6 +84,22 @@ alone"*). Every entry below is derived from this document's own sections, cited 
 > **Vocabulary note.** This extension models identity as a **cert-chain framework**: a quorum sits at the structural root, certs confer functions (controller / agent / identifier / app-defined) to specific peers, and lifecycle events (`identity-rotation-handoff`, `identity-rotation-recovery`, `identity-retirement`) maintain the cert tree. Quorum self-events (`quorum-update`, `quorum-publish`) live in `EXTENSION-QUORUM.md`. NOT `delegation` — V7 reserves "delegation" for capability-token chain links; identity uses `cert` for structural certification. Every kind name in §4 is namespace-prefixed with `"identity-"` to avoid collisions with V7's vocabulary table and with kinds defined by other consumer extensions. Standard cert function names align with established literature (DID controllers; OCAP agents; PKI/DID identifiers).
 
 ---
+
+> ⚠ **DRAFT — UNDER REDESIGN — KNOWN SECURITY DEFECTS. Do not rely on this extension for authority decisions.**
+> It is part of the identity cluster (`EXTENSION-IDENTITY`, `EXTENSION-QUORUM`, `EXTENSION-ATTESTATION`,
+> `EXTENSION-GROUP`, and `EXTENSION-ROLE` where it consumes IDENTITY). A review of the cluster found defects that a
+> remote party who holds, or once held, a key can exploit. They have one structural source: authority is found by
+> search rather than followed by hash, no single function says who holds authority now, and a removal is a separate
+> record that each reader must find. They are not being corrected one at a time; the cluster is being redesigned.
+> **The core protocol is unaffected:** no extension changes a capability verdict (`ENTITY-CORE-PROTOCOL.md` §5.10), and
+> a peer without the cluster grants to keys and interoperates.
+>
+> **Known in this document:**
+> - a retirement serves as a chain root (§3.6 step 5)
+> - the single-signature arm of `identity_check_signature` compares `att.attesting` with a value `identity_topology_for` derived from it, so it cannot fail: any key that holds a cert can issue certs that verify, and §4.1's issuer column is enforced nowhere (§3.6)
+> - a handoff is signed only by the old and new keys, so a holder of a stolen key can move its function to a key they control (§4.3)
+> - recovery, a revocation that arrives by sync, cert expiry and a handoff each leave the local peer→controller capability presentable (§6.0a, §6.3, §6.4)
+> - a contact cannot seed the anchor §9.4 recovery needs, because §3.6 rejects `quorum-publish` at phase 1 (§6.3)
 
 ## 1. Overview
 
@@ -1726,11 +1742,11 @@ Deployments that opted out of `quorum-publish` publication fall back to out-of-b
 
 ### 9.5 Long-lived third-party-held cap survival across rotation
 
-Long-lived caps held by third parties die when the keys authorizing their issuance are retired. This is a direct consequence of V7 chain validity + identity rotation.
+A long-lived cap held by a third party is rooted at the peer that issued it (`ENTITY-CORE-PROTOCOL.md` §5.5 *Root trust*), and its verdict is a function of its chain and that chain's revocation markers only (`ENTITY-CORE-PROTOCOL.md` §5.10). **An identity event ends no such cap by itself.** It ends when the issuing peer revokes it by marker, when it expires, or when the issuing peer no longer holds the key it is rooted at.
 
 Concretely:
-- When a **controller** is retired (via `identity-retirement` referencing the controller cert), the local peer→controller cap for that controller's key is revoked, and any caps issued by agents under that controller's authorization lose their authorizing chain at the agent's cap-issuance step.
-- When an **agent** is retired (via `identity-retirement` referencing the agent cert, OR `revoke_attestation` for local removal), contacts no longer recognize that agent as part of the identity; cross-peer caps signed by that agent continue to fail verification at the contact's cap-chain check (the agent's signing identity is no longer attested).
+- When a **controller** is retired (via `identity-retirement` referencing the controller cert), the local peer→controller cap for that controller's key is revoked at the peers that apply the retirement (§6.4). Caps that agents issued are roots at each agent's own peer (§12.1). They never chained through the controller cap, so they are unaffected.
+- When an **agent** is retired (via `identity-retirement` referencing the agent cert, OR `revoke_attestation` for local removal), contacts no longer recognize that agent as part of the identity. Caps the agent issued are unaffected at every peer that holds them: no identity statement is a Layer 1 input, and nothing here writes a revocation marker at those peers. They end only as the paragraph above says.
 - When a **sub-controller** is retired, all certs that sub-controller issued cascade-fail at chain validation (the chain breaks at the retired sub-controller link).
 
 Mitigation is the rotating peer's responsibility — re-issue outstanding grants from new authority and push to consuming peers via the consuming extension's normal flow — NOT the consuming extension's. Consuming extensions stay rotation-agnostic.
@@ -1972,7 +1988,7 @@ The laptop is stolen. K_rt (the laptop's agent keypair) is now in attacker hands
 2. Handler removes the per-relationship binding. Bob's three-tier sync of the relationship namespace picks up the deletion.
 3. The user calls `revoke_attestation` again with resource = `system/identity/internal/cert/{rt_internal_hash_hex}`.
 4. Handler removes the internal binding. K_rt is no longer trusted within the fleet.
-5. Bob's peer no longer has an agent cert for K_rt; subsequent caps from K_rt fail verification.
+5. Bob's peer no longer has an agent cert for K_rt, so it stops treating K_rt as Alice's agent. Caps that K_rt issued are unaffected until the peer that issued them revokes them (§9.5).
 
 The user provisions a new agent (new laptop) with a fresh `identity-cert (function=agent)`, promotes it to per-relationship mode for Bob, and continues. Per-mode revocation lets the user manage exposure granularly.
 
@@ -2058,6 +2074,8 @@ Quorum self-events (`quorum-update`, `quorum-publish`) live in `EXTENSION-QUORUM
 ---
 
 ## 15. Document history
+
+- **v3.14 — Draft, under redesign, with its known defects named:** Status returns to Draft, and a notice before §1 names the known defects. §9.5's opening and first two bullets, and §13.4 step 5, said that retiring an agent or a controller makes a contact's capability chain fail. Under `ENTITY-CORE-PROTOCOL.md` §5.10 it cannot, and they now say what does end such a cap. No algorithm, type, path, operation or error code changes.
 
 - **v3.13 — a chain is verified once, `peer_config` is stored authority, and the peer names every controller cap it granted:** §3.6 step 5 walks once and checks each link with `identity_verify_link` (steps 1–4a, defined by omitting the walk); one verdict per statement per top-level verification, a nested verification joins the outer one, and a statement re-entered in progress does not verify (*Verified once*). §9.2 is step 4a, placed by `identity_is_under_public`, and confines the controllers that are not handle-bearing (`identity_confined_keys`); a revocation is exempt and an ended controller's key stays in the set. §3.2 gives `peer_config` `minted_under` and `expires_at` at a caller's request, and every mint that reads it checks its link; §6.0a's controller cap carries no `parent` and no `minted_under`, `created_at` is its mint time, and a record born dead is `403 capability_expired` (§6.5). §6.0e: the peer names every controller cap it granted with its link; §6.4's cascade and a retirement read that, never the slots alone; an ended link ends the caps minted under it; a `configure` withdraws nothing already granted (`ENTITY-CORE-PROTOCOL.md` §6.2 CAP-4). §6.3: a remote `put` is an arrival; one write is judged once, after its last binding, with its local capability effects at its fixed point; phase 2a does not unbind a revocation. §6: `create_quorum` writes no `peer_config`. Requires `EXTENSION-ATTESTATION` v1.7 (the walk bound).
 

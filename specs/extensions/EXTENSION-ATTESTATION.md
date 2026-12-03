@@ -1,8 +1,8 @@
 # Attestation Extension — Normative Specification
 
-**Version**: 1.8
+**Version**: 1.9
 
-**Status**: Active
+**Status**: Draft
 **Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+) — the read recipe (§3.5) and the signature handler's `system/signature:keep` (§6.2), through which `:create`, `:supersede` and `:revoke` keep the signatures they carry (§6.1)
 **Related**: EXTENSION-QUORUM.md (consumes; quorum self-events are attestations); EXTENSION-IDENTITY.md (consumes; identity certs are attestations); future consumers — group, VC, reputation, provenance, cluster, transaction, governance, audit
 
@@ -56,8 +56,9 @@ would either constrain consumers or duplicate every write.
 - **The attesting-verifier hook (§4.0)** — `system/attestation:register_attesting_verifier`, through
   which an extension that defines a party other than a `system/peer` makes that party's statements
   verify as its own (`EXTENSION-QUORUM` registers one for a quorum).
-- **The `IdentityBindingChecker` hook (§10)** — read-only, for grantee-binding lookup during
-  capability-chain verification.
+- **The `IdentityBindingChecker` hook (§10)** — read-only, for grantee-binding lookup by a Layer 2
+  post-gate that runs after capability-chain verification and never changes its verdict
+  (`ENTITY-CORE-PROTOCOL.md` §5.10).
 
 **Extension points consumed:** none. This is a substrate primitive over the core protocol.
 
@@ -82,6 +83,20 @@ hold it finds it:** carried in the request's `included`, or fetched from the sig
 > **Path notation.** Paths in this document use peer-relative notation (without leading `/{peer_id}/`). All peer-relative paths resolve to the local peer's namespace. See `ENTITY-CORE-PROTOCOL.md` §1.4 for the path model.
 
 ---
+
+> ⚠ **DRAFT — UNDER REDESIGN — KNOWN SECURITY DEFECTS. Do not rely on this extension for authority decisions.**
+> It is part of the identity cluster (`EXTENSION-IDENTITY`, `EXTENSION-QUORUM`, `EXTENSION-ATTESTATION`,
+> `EXTENSION-GROUP`, and `EXTENSION-ROLE` where it consumes IDENTITY). A review of the cluster found defects that a
+> remote party who holds, or once held, a key can exploit. They have one structural source: authority is found by
+> search rather than followed by hash, no single function says who holds authority now, and a removal is a separate
+> record that each reader must find. They are not being corrected one at a time; the cluster is being redesigned.
+> **The core protocol is unaffected:** no extension changes a capability verdict (`ENTITY-CORE-PROTOCOL.md` §5.10), and
+> a peer without the cluster grants to keys and interoperates.
+>
+> **Known in this document:**
+> - `default_find_authorizing` is kind-agnostic, so any statement attested to a key is a candidate grant for it (§5.1)
+> - liveness depends on which supersession and revocation edges a reader holds, with no propagation bound (§4.3, §5)
+> - `find_live_head` breaks a tie by values the signer chooses (§5.3)
 
 ## 1. Overview
 
@@ -843,7 +858,7 @@ The attestation primitive provides the entity TYPE; the consumer provides the st
 - **Signatures:** `system/attestation:create` (and `:supersede`, `:revoke`) keeps the signatures of the statement's entitled signers (ENTITY-CORE-PROTOCOL.md §6.2, `system/signature:keep`) as part of its effect, before it binds the attestation (§6.1). Any other reader carries the signature or fetches it (§4.0). This extension stores a signature at an invariant pointer only through `system/signature:keep`, and declares no scope that writes under any `system/signature/` path.
 - Implementations MUST maintain indexes on `attesting`, `attested`, `properties.kind`, and `supersedes` fields for `find_attestations_*` performance and `properties.kind` dispatch performance. Identity v3.2 dispatches on `properties.kind` for every attestation it processes; without an index this is a full-scan per validation. The `supersedes` index supports forward-chain walks (`find_live_head`) and recursive liveness (`is_attestation_live`).
 - Implementations MUST satisfy the index invariants I1–I5 per §5.7 and pass the cross-impl test vectors TV-I1 through TV-I5.
-- Implementations MUST support the `as_of` parameter on liveness checks for time-traveling validation (used by cap chain validation against historical state).
+- Implementations MUST support the `as_of` parameter on liveness checks for time-traveling validation (used by consumers that judge a statement against historical state; capability-chain verification reads no attestation state, `ENTITY-CORE-PROTOCOL.md` §5.10).
 - **The chain walk is bounded `[MUST]` (1.7).** `walk_attesting_chain` accepts a chain of at most `max_depth` attestations, the starting one included — a terminator at most `max_depth − 1` links from the start (default `max_depth: 32`: a 32-attestation chain is accepted, a 33-attestation chain is not). An implementation MAY lower `max_depth`, and MUST NOT raise it above 32.
 - **The walk's work is bounded `[MUST]` (1.7):** an attestation is explored again only when a path reaches it at a smaller depth than any earlier path (§5.1), so each attestation is explored at most `max_depth` times. A global visited set, which refuses a chain that exists, and a path-local one, whose work is exponential in depth, are both non-conformant.
 - Implementations MUST NOT route attestation entities through V7's `verify_capability_chain` machinery — attestations are non-cap entities validated by the helpers in §4.
@@ -872,6 +887,7 @@ The attestation primitive provides the entity TYPE; the consumer provides the st
 
 | Version | Notes |
 |---|---|
+| 1.9 | Status returns to Draft, and a notice before §1 names the known defects. The header and §9.1 placed the binding hook inside capability-chain verification; it is a Layer 2 post-gate (`ENTITY-CORE-PROTOCOL.md` §5.10). No algorithm, type, path, operation or error code changes |
 | 1.8 | Header: `:get` and `:list` are removed from the owned operations — §6 defines `create`, `supersede`, `revoke` and `verify`, and the header named two operations no section defines |
 | 1.7 | §9.1 — the chain walk's depth bound and its work bound are MUSTs, stated in prose: at most `max_depth` attestations, the start included (default 32; a 33-attestation chain is refused), lowerable and never raised above 32; an attestation is explored again only at a smaller depth. Implementations disagreed by one step about where a terminator may sit. §9.2's SHOULD is withdrawn into it. With `ENTITY-CORE-PROTOCOL` 0.8.3.32. |
 | 1.6 | Every reader applies the core's read recipe (`ENTITY-CORE-PROTOCOL.md` §3.5, 0.8.3.31). §4.0 — `find_signature_by_signer` returns the first candidate, from `included` (located by `target` and `signer`) and then the invariant pointer (no field compared), whose bytes verify over the asked hash; `verify_signature` takes that hash and dispatches from the signer's `key_type`, and `algorithm` is gone; a signature not found is not a finding that the signer did not sign. §4.0 gains `register_attesting_verifier`, and §4.1 verifies a statement by its `attesting` party's kind, so a quorum's statement verifies K-of-N at every reader; a party two verifiers claim is undecidable. §4.3 — liveness counts a successor or a revocation only when `admissible` holds for it, by default §4.1; `is_self_revoked` is defined. §5.1 — the walk is existential: `default_find_authorizing` returns every admissible live head in ascending `content_hash` order and the walk returns the first chain that terminates; TV-A3, TV-A5, TV-A8 and TV-A11 are restated. §5.3 — `find_live_head` follows a successor that heads a branch. §6.1–§6.3 — `:create`, `:supersede` and `:revoke` keep their entitled signers' carried signatures through `system/signature:keep` before binding; §6.4 passes the default `admissible`. §9.1 follows. The core floor is `0.8.3.31`. |

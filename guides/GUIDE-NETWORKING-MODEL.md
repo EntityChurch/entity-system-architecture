@@ -205,7 +205,7 @@ requires you to learn an address. From a `peer_id` alone, none of the three has 
 
 | Rung | What you must learn first | Where it comes from today | From a `peer_id` alone? |
 |---|---|---|---|
-| 1 · Direct | a transport profile | `binding.transports` (by **name**), or `system/peer/transport/*` from **prior contact** | ❌ |
+| 1 · Direct | a transport profile | `binding.transports` (by **name**), `system/peer/transport/*` from **prior contact**, or a signed `system/peer/transport-set` served by anyone (`EXTENSION-NETWORK` §6.5.1c) | ✅ **via the transport set** |
 | 2 · Mediated | the signaling pool — §3.4 is a `MUST — same provider`, and a mismatch is a **silent never-meet** | REGISTRY §3b.1 `services`, which rides a **`ResolutionResult`** | ❌ **name-keyed** |
 | 3 · Store-and-forward | the inbox-relay declaration | REGISTRY (*"the A+MX-in-one-zone pattern"*), else a cached copy | ❌ |
 
@@ -219,16 +219,16 @@ either** — there is nothing to look up. Here you hold a `peer_id`: a complete 
 that self-certifies every answer it could possibly be given. **The lookup is missing, not the
 identity**, and that asymmetry is why this is a gap rather than a design choice.
 
-**So: today, `peer_id` → reachable requires either a name or a prior relationship.** That is the
-honest v1 floor. It is not a bug in any one extension — REGISTRY, SIGNALING and RELAY each solve their
+**So: for rungs 2 and 3, `peer_id` → reachable still requires either a name or a prior relationship.** Rung 1
+is answered by the transport set (§4a.3). That is the honest floor. It is not a bug in any one extension — REGISTRY, SIGNALING and RELAY each solve their
 own problem correctly, and each solves it **keyed on a name**, because a name is what a directory
 indexes.
 
-### §4a.3 What closes it — one record, tracked as R-22 / R-25
+### §4a.3 What closes it — one record
 
-**`PROPOSAL-PEER-TRANSPORT-SET` (DRAFT, not ruled).** A `system/peer/transport-set` entity, keyed on
-`peer_id`, **signed by the peer**, carrying its transport profiles and — per R-25 — the intermediary
-locators for rungs 2 and 3.
+**Rung 1 is specified: `EXTENSION-NETWORK` §6.5.1c.** A `system/peer/transport-set` entity, keyed on
+`peer_id`, **signed by the peer**, carrying its transport profiles. **The intermediary locators for rungs 2
+and 3 are not yet specified**; they are the same record's natural extension.
 
 **Why one record rather than three:** the property that makes it work is not the schema, it is the
 key plus the signature. **Anyone may serve it and serving confers nothing**, because the signature is
@@ -242,9 +242,8 @@ stay signed end-to-end and capability chains pass through unchanged (RELAY §1).
 into a credential or a policy has left this record's job; the credential question is
 `EXTENSION-REGISTRY` §3b.0a's and stays there.
 
-**Status:** rung 1 is `R-22`, rungs 2–3 are `R-25`, both **v2**, both on `docs/COHORT-OPEN-ITEMS.md`.
-**Neither is a `EXTENSION-REGISTRY` v1 blocker** — v1's release line is `COHORT-OPEN-ITEMS` §0a and
-none of this touches it.
+**Status:** rung 1 is landed (`EXTENSION-NETWORK` §6.5.1c); rungs 2–3 are open. **Neither is an
+`EXTENSION-REGISTRY` blocker.**
 
 ### §4a.4 What to build against today
 
@@ -279,7 +278,7 @@ none of this touches it.
 | **Torrent-like multi-peer content distribution** | CONTENT (blob manifest = chunk list; any peer with chunks can serve) | ✅ transfer model / ⏳ **chunk-peer discovery** |
 | Direct transport dial; transport profiles | NETWORK §6.5/§10 | ✅ v1 |
 | **Name → reachable (all three rungs)** | REGISTRY binding + `services` + inbox-relay | ✅ v1 |
-| **`peer_id` → reachable, no name, no prior contact** | **nothing — §4a** | ⏳ **R-22 / R-25** (`PROPOSAL-PEER-TRANSPORT-SET`, DRAFT) |
+| **`peer_id` → reachable, no name, no prior contact** | NETWORK §6.5.1c transport set (rung 1) · rungs 2–3: nothing yet — §4a | ✅ rung 1 / ⏳ rungs 2–3 |
 | Async delivery to NAT'd peers | RELAY Mode S (held-outbound) | ✅ v1 |
 | **Bidirectional NAT'd↔public** (push down held outbound socket) | NETWORK §10 `held_connection_client` | ✅ v1 |
 | NAT traversal / hole punching (NAT'd↔NAT'd direct upgrade) | NETWORK reachability + coordination + RELAY fallback | ⏳ named proposal (`PROPOSAL-NAT-TRAVERSAL-AND-WAN-REACHABILITY`) |

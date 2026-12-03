@@ -7,6 +7,17 @@
 
 ---
 
+> ⚠ **DRAFT — UNDER REDESIGN — KNOWN SECURITY DEFECTS. Do not rely on this guide for authority decisions.**
+> It is part of the identity cluster (`EXTENSION-IDENTITY`, `EXTENSION-QUORUM`, `EXTENSION-ATTESTATION`,
+> `EXTENSION-GROUP`, and `EXTENSION-ROLE` where it consumes IDENTITY). A review of the cluster found defects that a
+> remote party who holds, or once held, a key can exploit. They have one structural source: authority is found by
+> search rather than followed by hash, no single function says who holds authority now, and a removal is a separate
+> record that each reader must find. They are not being corrected one at a time; the cluster is being redesigned.
+> **The core protocol is unaffected:** no extension changes a capability verdict (`ENTITY-CORE-PROTOCOL.md` §5.10), and
+> a peer without the cluster grants to keys and interoperates.
+>
+> This guide teaches the cluster as specified. Each specification's own notice lists the defects known in it.
+
 ## 1. What roles are (and what they aren't)
 
 The core protocol gives you per-peer authorization: each peer is a root authority, each peer signs caps, every cap chain bottoms out at a peer-identity entity. That's enough to grant Bob `get` access to one specific path. It is *not* enough to express "Bob is a manager on team-alpha," "Carol is a moderator across all forums," or "every member of this team gets the same five permissions." You can hand-issue identical cap bundles to every member and then revoke them by hand when someone leaves — but that's a management problem the protocol shouldn't make you solve manually.
@@ -1081,6 +1092,8 @@ Assignees (peers in the context)
 ---
 
 ## 16. Document history
+
+- **Draft, under redesign:** Status returns to Draft with the cluster, and a notice before §1 says why.
 
 - **v0.4 — revocation is a marker, and it is 403:** §5.3's in-flight code, the §14.0 exclusion walkthrough and the error table align with `EXTENSION-ROLE` v2.4: unassign, exclusion and re-derive revoke by writing a revocation marker, and a revoked token is refused 403 `capability_revoked` (`ENTITY-CORE-PROTOCOL.md` §5.1, 0.8.3.26).
 

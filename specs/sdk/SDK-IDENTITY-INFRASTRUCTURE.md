@@ -1,12 +1,23 @@
 # SDK Identity Infrastructure — Specification
 
-**Version**: 0.6
-**Status**: Active
+**Version**: 0.7
+**Status**: Draft
 **Depends**: `SDK-OPERATIONS.md` (v1.6+); `EXTENSION-ATTESTATION.md` (v1.2+); `EXTENSION-QUORUM.md` (v1.2+); `EXTENSION-IDENTITY.md` (v3.5+); `EXTENSION-ROLE.md` (v2.0+).
 **Companion**: `GUIDE-IDENTITY-SDK.md` — application-developer-facing tutorial; sister to `GUIDE-IDENTITY.md`.
 **Audience**: SDK implementers (Go peer team, Rust impl, Python impl, future impls). Cross-references for application developers building on top.
 
 ---
+
+> ⚠ **DRAFT — UNDER REDESIGN — KNOWN SECURITY DEFECTS. Do not rely on this SDK surface for authority decisions.**
+> It is part of the identity cluster (`EXTENSION-IDENTITY`, `EXTENSION-QUORUM`, `EXTENSION-ATTESTATION`,
+> `EXTENSION-GROUP`, and `EXTENSION-ROLE` where it consumes IDENTITY). A review of the cluster found defects that a
+> remote party who holds, or once held, a key can exploit. They have one structural source: authority is found by
+> search rather than followed by hash, no single function says who holds authority now, and a removal is a separate
+> record that each reader must find. They are not being corrected one at a time; the cluster is being redesigned.
+> **The core protocol is unaffected:** no extension changes a capability verdict (`ENTITY-CORE-PROTOCOL.md` §5.10), and
+> a peer without the cluster grants to keys and interoperates.
+>
+> Each extension specification's own notice lists the defects known in it.
 
 ## 1. Scope and audience
 
@@ -480,6 +491,8 @@ Until v1.5 lands, applications use `EXTENSION-GROUP` v1.3 directly via `peer.exe
 ---
 
 ## 12. Document history
+
+- **v0.7 — Draft:** Status returns to Draft with the cluster, and a notice before §1 says why.
 
 - **v0.6:** §6 `:revoke_attestation` restated from `EXTENSION-IDENTITY` §6.4 — the cascade writes revocation markers; the earlier text said it unbinds caps, which revokes nothing. §6 `:configure` restated from §6.0e — a cap's signature is kept through `system/signature:keep` at the invariant pointer, not bound at a sibling path. Both are corrections of a restatement to its authority.
 
