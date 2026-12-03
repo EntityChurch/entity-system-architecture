@@ -459,7 +459,7 @@ In v3's unified attestation model, "rotating the controller" composes from two `
 4. Once signatures accumulate (async per `EXTENSION-IDENTITY` v3.3 §8 if signers are offline), Alice invokes `system/identity:create_attestation` for both attestations. The retirement and the new controller cert each land in the same audience tier as the v1 cert they replace — `system/identity/public/cert/{ret_hash_hex}` and `system/identity/public/cert/{cert2_hash_hex}` in the 3-key default (or `internal/cert/...` in 4-key advanced). Path resolution per v3.3 §5.3 is purely a function of `properties.mode` on the attestation; lifecycle events inherit the target cert's tier.
 5. Sync propagates to Alice's agents.
 6. Each agent's `process_attestation` (per v3.3 §6.8) runs on each arrival:
-   - On the retirement: revokes the local peer→K_op_v1 cap (deletes its tree binding).
+   - On the retirement: revokes the local peer→K_op_v1 cap (writes its revocation marker).
    - On the certification: issues a new local peer→K_op_v2 cap.
 
 After rotation:
@@ -607,11 +607,11 @@ In v2, runtime-peer revocation is **per-mode revoke_attestation calls** — one 
 
 ### 10.2 What about caps Bob holds from the revoked peer?
 
-Caps Bob holds from `peer_id_laptop` remain V7-cryptographically valid until standard V7 revocation removes them. The agent's tree binding for the cap has to be deleted, or the chain's root has to be invalidated.
+Caps Bob holds from `peer_id_laptop` remain V7-cryptographically valid until standard V7 revocation reaches them: a revocation marker for the cap, or for any link of its chain (`ENTITY-CORE-PROTOCOL.md` §5.1).
 
 But Bob's *trust judgment* — "this is from Alice" — flips immediately on attestation update. Even if the cap is V7-valid, Bob's peer no longer trusts `peer_id_laptop` as Alice's (no live `kind="identity-cert", function="agent"` attestation). Application policy decides whether to outright reject or to fall back to "anonymous reader" treatment.
 
-For Alice's own resources where the now-stolen laptop is the chain root, V7 standard revocation applies. Alice (as K_op) can remove the tree binding; the chain breaks at the next `is_revoked` check. This is the property documented in `EXTENSION-IDENTITY` v3.0 §9.5.
+For Alice's own resources where the now-stolen laptop is the chain root, V7 standard revocation applies. Alice (as K_op) `revoke`s the cap, which writes its revocation marker; the chain breaks at the next `is_revoked` check. This is the property documented in `EXTENSION-IDENTITY` v3.0 §9.5.
 
 ### 10.3 Replacing the lost device
 
@@ -1031,6 +1031,8 @@ The three-parallel-mechanisms invariant (v3.3 §2.2): V7 capability tokens, `sys
 ---
 
 ## 16. Document history
+
+- **v1.4 — capability revocation is a marker:** §7.1's retirement walkthrough and §10.2 align with `EXTENSION-IDENTITY` v3.11: a cap is revoked by writing its revocation marker, never by deleting its tree binding (`ENTITY-CORE-PROTOCOL.md` §5.1, 0.8.3.26).
 
 - **v1.3 — substrate-stack alignment with EXTENSION-IDENTITY v3.3 + EXTENSION-ATTESTATION v1.1 + EXTENSION-QUORUM v1.1:** Mechanical and structural pass to align the guide with the substrate split (the attestation/quorum primitive extraction and EXTENSION-IDENTITY minimization) plus the v3.2/v3.3 cross-impl-feedback batch. Changes:
   - **Header / spec refs.** v1.2 → v1.3; spec references bumped to v3.3 / v1.1 / v1.1 / v7.37; new substrate explainer paragraph in the status block.

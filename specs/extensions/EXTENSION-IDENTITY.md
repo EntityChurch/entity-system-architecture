@@ -1,6 +1,6 @@
 # Identity Extension — Normative Specification
 
-**Version**: 3.10
+**Version**: 3.11
 
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.40+); EXTENSION-ATTESTATION.md (v1.2+); EXTENSION-QUORUM.md (v1.2+)
@@ -955,6 +955,13 @@ Phase 4: issue_local_caps
     produces N-1 orphaned capabilities at the same canonical path on every
     ceremony re-run (PERSISTENCE-FEEDBACK Finding 1 Q1).
         distinct_controllers = dedupe(verified_certs, by: controller_cert_identity)
+  - **Bounded by the caller (ENTITY-CORE-PROTOCOL.md §6.2 *Mints at a caller's
+    request*, 0.8.3.26).** A `configure` a caller requested mints at its request:
+    `controller_grants` MUST be ⊆ what the caller's presented capability covers,
+    else 403 scope_exceeds_authority and no cap is issued; each cap carries
+    `expires_at` no later than the presented capability's and records its
+    content hash as `parent`. A `configure` the peer runs as its own act at
+    startup (§6.0f) is not at a caller's request.
   - For each verified controller in distinct_controllers:
       cap = mint local-peer→controller cap (V7 §5.5)
       bind cap entity at
@@ -1229,7 +1236,7 @@ Retention is NOT synchronized across peers; controller-events are local-only (no
 
 ### 6.4 `:revoke_attestation` cap cascade (normative, per PI-13)
 
-When `system/identity:revoke_attestation` succeeds, the implementation MUST cascade cap cleanup: walk `system/capability/grants/identity/peer-to-controller/*` and unbind caps whose `grantee` matches the revoked controller's `attested`. Cap signature siblings at `{cap_path}/signature` MUST be unbound alongside the cap entity.
+When `system/identity:revoke_attestation` succeeds, the implementation MUST cascade cap revocation: walk `system/capability/grants/identity/peer-to-controller/*` and, for each cap whose `grantee` matches the revoked controller's `attested`, write a `system/capability/revocation` marker at `system/capability/revocations/{hex(cap_hash)}`. Markers are the only revocation authority (ENTITY-CORE-PROTOCOL.md §5.1, 0.8.3.26): the walk uses the path as an index, and unbinding the cap there MAY follow as bookkeeping but revokes nothing. No signature is removed — a verified signature binding is never displaced (ENTITY-CORE-PROTOCOL.md §3.5).
 
 **Convergence framing.** This describes the ideal-state behavior when state is fully propagated. In a distributed deployment, peers converge toward this state through normal message exchange — a peer that has observed the revocation cascades locally; a peer that has not yet observed it will cascade when the revocation arrives via sync. Cap chains issued by stale peers in the convergence window remain validatable until the revocation propagates; this is consistent with V7's general "caps are revoked at the cap layer" model — the revocation entity arriving is what triggers the cap-layer cleanup.
 
@@ -1662,6 +1669,8 @@ Quorum self-events (`quorum-update`, `quorum-publish`) live in `EXTENSION-QUORUM
 ---
 
 ## 15. Document history
+
+- **v3.11 — the cascade writes markers, and `configure` is bounded by its caller:** §6.4's `revoke_attestation` cascade revokes each peer→controller cap by writing its revocation marker at `system/capability/revocations/{hex(cap_hash)}`; unbinding the cap is bookkeeping and revokes nothing, and no signature is removed (`ENTITY-CORE-PROTOCOL.md` §5.1, §3.5, 0.8.3.26). §6.0a phase 4: a caller-requested `configure` mints within the caller's presented capability — `controller_grants` beyond it is 403 `scope_exceeds_authority` — with `expires_at` and `parent` set from that capability (`ENTITY-CORE-PROTOCOL.md` §6.2 *Mints at a caller's request*).
 
 - **v3.3 Amendment 1 — second-round cross-impl feedback:** Absorbs the IDENTITY v3.2 migration fixes (Amendment 1; sources SPEC-24 / SPEC-25 from the cross-impl migration spec-issues round). Two cross-cutting items moved to V7 v7.37: SPEC-24 (handler-op type registration convention now in V7 §3.7); SPEC-25 (envelope.included signature ingestion now dispatcher-level in V7 §6.5). §6.2 reduced to a one-line pointer at V7 §6.5 (ingestion is no longer identity-owned; substrate and kernel ops also see ingested signatures uniformly). §10.1 conformance updated: SI-11 ingestion MUST replaced with V7 pointer + identity ops MUST NOT implement their own ingestion surface; new SPEC-24 conformance MUST added. Rust's TV-A4 wire-conformance gap (Reading B of §6.2) closes after Rust moves ingestion to dispatcher level. No version bump on identity (v3.3 absorbs); the substantive change lives in V7 v7.37.
 

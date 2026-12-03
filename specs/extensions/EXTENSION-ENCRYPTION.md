@@ -1,8 +1,8 @@
 # EXTENSION-ENCRYPTION
 
-**Version**: 1.1
+**Version**: 1.3
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (v7.40+) — the only unconditional dependency (Tier A, §4.0); EXTENSION-ATTESTATION.md (v1.3+) — **optional, Tier B and above** (the entity shape §3.1, `is_attestation_live` §4.3, and the universal `revocation` kind §3.3 / `find_revocations_for` §5.6 are normative wherever a carrier is an attestation — see §4.4); EXTENSION-IDENTITY.md (v3.10+) — **optional, Tier C only** (owns `system/identity/`, its cert path function, and the temporal-validity MUST §9.3)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.27+) — the only unconditional dependency (Tier A, §4.0); EXTENSION-ATTESTATION.md (v1.3+) — **optional, Tier B and above** (the entity shape §3.1, `is_attestation_live` §4.3, and the universal `revocation` kind §3.3 / `find_revocations_for` §5.6 are normative wherever a carrier is an attestation — see §4.4); EXTENSION-IDENTITY.md (v3.10+) — **optional, Tier C only** (owns `system/identity/`, its cert path function, and the temporal-validity MUST §9.3)
 **Related**: EXTENSION-RELAY.md (peer-mode's transport case), EXTENSION-GROUP.md (group-mode membership), EXTENSION-CONTENT.md (encrypted content at rest)
 **Encoding**: ENTITY-CBOR-ENCODING.md (ECF)
 
@@ -58,8 +58,8 @@ spec.
 - **`EXTENSION-IDENTITY` (v3.10+) — OPTIONAL, Tier C only.** It owns `system/identity/`, its cert
   path function, and the **temporal-validity MUST** (§9.3).
 
-> **Frame-level and entity-level encryption are ORTHOGONAL and both MAY be active (§13.1).** Frame
-> level secures the link against passive wire observation; entity level secures the entity against
+> **Session-level and entity-level encryption are ORTHOGONAL and both are active (§13.1).** The
+> core's session secures every direct connection; entity level secures the entity against
 > everyone except the intended decryptor — **including the relay, the storage layer and any
 > intermediate handler.** Neither replaces the other. **Capability and encryption are likewise
 > independent** (§13.2): the cap protects access to forwarding, the encryption protects
@@ -86,7 +86,7 @@ The user direction for v1: **storage encryption and basic relay-encrypted sendin
 - AEAD additional-data binding (normative), pinned nonce semantics per AEAD, sender authentication via attached signature (default).
 - Defense-in-depth at-rest key storage (Tier 1 platform secure storage + Tier 2 passphrase-wrapped backup with pinned Argon2id parameters; Tier 3 Shamir is a reserved-slot future workstream item).
 - Resource bounds inheriting V7 §4.10 floor.
-- Composition with frame-level (V7 §4.5), relay, inbox, tree, content store, capability.
+- Composition with the core session (`ENTITY-CORE-PROTOCOL.md` §4.0), relay, inbox, tree, content store, capability.
 - 8 conformance vectors (see §16).
 
 **Best-effort for v1 (ship if it lands cleanly; defer to v1.5 otherwise):**
@@ -100,11 +100,11 @@ The user direction for v1: **storage encryption and basic relay-encrypted sendin
 - **Hybrid post-quantum peer mode (`enc_key_type = 0x04`, X25519 + ML-KEM-768).** Byte allocated; KEM combiner shape sketched; first conformant impl can write the vector.
 - **Shamir N-of-K secret-sharing (Tier 3 backup).** Full design sketch (§19.4) — entity shape, distribution, reconstruction, refresh, custody model. **Designed; impl is W2-scheduled, not gating v1.0 ratification but the design is ours.** Companion work to vault/custodians per `WORKSTREAMS.md` W2.
 
-**Sibling extension: `EXTENSION-ENCRYPTED-SESSION` (planned).** Session/streaming/chat encryption (Signal double ratchet, Noise XK, MLS) is a structurally distinct extension built on this extension's shared substrate. Architectural call + scope split in §20. The decision is "two sibling extensions sharing substrate," not "one extension covering both" — the boundary is **stateful interactive (sibling) vs stateless single-shot (this extension).** Naming it now so v1 impls know it's coming + how it composes.
+**No session-encryption sibling (v1.3).** A direct connection's protection is the core's: the session runs over a channel binding, and a secure binding encrypts it (`ENTITY-CORE-PROTOCOL.md` §4.0, §4.0a). This extension protects a **statement**, statelessly and in one shot, wherever it travels or rests. §20 states the boundary.
 
 **OUT entirely (different problem, not this extension's domain):**
 - Searchable encryption / structured queries on encrypted content (separate research direction; tied to query extension, not encryption).
-- Transport-level frame encryption (V7 §4.5 names the negotiated `encryption` field; the frame-encryption mechanism itself is not yet specified).
+- Encryption of a direct connection — the core's secure channel bindings provide it (`ENTITY-CORE-PROTOCOL.md` §4.0, §4.0a, §1.12 P-2). A connection over `plain` has none, and content sealed here stays confidential on it.
 
 The v1 cipher-suite floor is: `enc_key_type=0x01` (X25519) + `aead_id=0x01` (XChaCha20-Poly1305) + `kdf_id=0x01` (HKDF-SHA-256). Every conformant peer MUST support this suite for every mode it implements; other suites are negotiated per encryption-key cert.
 
@@ -119,7 +119,7 @@ Encryption modeled at the entity level unifies two concerns:
 
 Same entity, same model. An encrypted entity is secure wherever it lives — in memory, on disk, in transit, on a remote peer. The encryption is a property of the entity itself, not of the transport or storage layer.
 
-**Why not just transport encryption?** Transport encryption (TLS-equivalent, V7 §4.5 frame-level) protects link-by-link only. Relay sees plaintext; storage sees plaintext; an attacker compromising the relay or the storage layer reads everything. Entity-level encryption survives every intermediary because the entity carries its own ciphertext.
+**Why not just transport encryption?** A secure channel binding (`ENTITY-CORE-PROTOCOL.md` §4.0, §4.0a) encrypts a direct connection, and protects link-by-link only; `plain` encrypts nothing: a relayed or stored statement is signed and not encrypted unless this extension seals it (`ENTITY-CORE-PROTOCOL.md` §1.12, *Not provided*). Relay sees plaintext; storage sees plaintext; an attacker compromising the relay or the storage layer reads everything. Entity-level encryption survives every intermediary because the entity carries its own ciphertext.
 
 **Why not reuse the identity key?** The identity key (Ed25519, `key_type=0x01`) is for **signing** — proving who you are. Using it for encryption is bad practice:
 - **Compromise blast-radius.** If the identity key is compromised, the attacker reads ALL encrypted content ever produced AND impersonates the peer. Separate keys limit blast radius.
@@ -649,7 +649,7 @@ It does **NOT** provide:
 - **Forward secrecy against recipient-key compromise.** If the recipient's encryption private key is later compromised, an attacker holding the persisted (`ephemeral_pub`, `ciphertext`) pair can recover the shared secret using the compromised private + the public ephemeral, and decrypt.
 - **Interactive forward secrecy / future secrecy** of the kind a session ratchet provides.
 
-This is honest framing because the threat model peer mode protects against is **passive observation of the relay / storage path**, not **post-decryption compromise of the recipient**. For the latter, see the future session-encryption extension (out of v1 scope).
+This is honest framing because the threat model peer mode protects against is **passive observation of the relay / storage path**, not **post-decryption compromise of the recipient**. The latter needs a ratcheted exchange, which this extension does not provide and no extension here specifies (§20).
 
 ### §7.2 Wrapper shape
 
@@ -1057,13 +1057,13 @@ Inherits V7 §4.10 floor:
 
 ## §13 Composition
 
-### §13.1 Frame-level (V7 §4.5) vs entity-level (this extension)
+### §13.1 Session-level (core §4.0) vs entity-level (this extension)
 
-Orthogonal layers. Both MAY be active simultaneously (defense in depth):
-- **Frame-level** secures the link against passive wire observation. Selected through V7 §4.5's `encryption` negotiation field (single active value); the core names the field and does not yet specify a frame-encryption mechanism.
+Orthogonal layers, and both are active:
+- **Session-level** is the core's: every direct connection is one mutually authenticated session over a channel binding, and a secure binding encrypts it (`ENTITY-CORE-PROTOCOL.md` §4.0, §4.0a, §1.12 P-2). It protects the bytes on that connection and nothing after they arrive. Over `plain` it protects none of them from being read.
 - **Entity-level** secures the entity against everyone except the intended decryptor — including the relay, the storage layer, and any intermediate handler.
 
-Neither replaces the other. Frame-level disabled is acceptable when transport is already encrypted (TLS at the transport layer below); entity-level disabled is acceptable when content is genuinely public.
+Neither replaces the other. Confidentiality of a statement from a relay or store, or on a `plain` connection, is not a property the core provides: a relayed or stored statement is signed and not encrypted unless this extension seals it (`ENTITY-CORE-PROTOCOL.md` §1.12, *Not provided*). Entity-level disabled is acceptable when content is genuinely public.
 
 ### §13.2 Relay (`EXTENSION-RELAY`)
 
@@ -1073,13 +1073,13 @@ Relay peers forward entity envelopes without reading content. For `system/encryp
 - `ciphertext` is opaque to the relay.
 - Capability over the relay path is independent of the encryption (the cap protects access to forwarding; the encryption protects comprehension of content).
 
-### §13.3 Inbox (`EXTENSION-INBOX` v5.9)
+### §13.3 Inbox (`EXTENSION-INBOX` v5.11)
 
 An encrypted entity arriving at an inbox is matched by `recipient_key` against the receiver's encryption-cert store. The decryption handler unwraps and re-injects the plaintext inner entity into the receiving handler chain. The inner entity's type determines its onward routing.
 
 Inbox does NOT need to know the encryption format; it just delivers the wrapper. The decryption handler is the bridge.
 
-**No replay protection beyond content-hash dedup (F2-5).** Encryption provides confidentiality + integrity + sender-auth (§7.4); it does NOT provide replay or freshness protection. An attacker who captures an encrypted entity can re-deliver it; it decrypts identically. The only built-in dedup is content-hash equality (a byte-identical re-delivery dedups in the content store). A receiving handler whose semantics are sensitive to replay (e.g. "apply this command once") MUST be idempotent per inner-entity `content_hash`, or carry an out-of-band sequence/nonce inside the inner entity. This is a deliberate scope boundary: per-message freshness/ordering is a session-extension concern (§20), not a stateless single-shot one.
+**No replay protection of its own beyond content-hash dedup (F2-5).** Encryption provides confidentiality + integrity + sender-auth (§7.4); it does NOT provide replay or freshness protection. An attacker who captures an encrypted entity can re-deliver it; it decrypts identically. The only built-in dedup is content-hash equality (a byte-identical re-delivery dedups in the content store). A receiving handler whose semantics are sensitive to replay (e.g. "apply this command once") MUST be idempotent per inner-entity `content_hash`, or carry an out-of-band sequence/nonce inside the inner entity. This is a deliberate scope boundary: freshness is not a stateless single-shot concern. **A sealed request is a carried request** (v1.3): its `audience` and the `expires_at` its author signed bound it, and it runs at most once only where its author asked with `once` (`ENTITY-CORE-PROTOCOL.md` §4.2a, §4.2b).
 
 ### §13.4 Tree (`EXTENSION-TREE`)
 
@@ -1309,18 +1309,18 @@ This extension owns a coherent design space. v1.0 ships a subset; the rest carri
 | Sender authentication (signed by default) | **IMPLEMENTED-V1.0** — normative | §7.4 |
 | At-rest key storage Tier 1 + Tier 2 | **IMPLEMENTED-V1.0** — normative two-tier defense in depth | §9.1 + §9.2 |
 | Resource bounds | **IMPLEMENTED-V1.0** — inherits V7 §4.10 + extension-owned ceilings | §12 |
-| Composition (frame-level / relay / inbox / tree / content / cap) | **IMPLEMENTED-V1.0** — composition rules | §13 |
+| Composition (session / relay / inbox / tree / content / cap) | **IMPLEMENTED-V1.0** — composition rules | §13 |
 | 11 conformance vectors (incl. `ENC-GROUP-COMMIT-1`, `ENC-KEY-SEPARATION-1`) | **BLOCK-0 KATs locked 3-way; BLOCK-1 lifecycle/interop/separation vectors gate v1.0 close** | §16 |
 | `mode: "peer-anonymous"` (sealed sender) | **DESIGNED, NOT FULLY SPEC'D** — theory of shape; mode slot reserved | §19.1 |
 | Padding / size hiding | **DESIGNED, NOT FULLY SPEC'D** — theory of shape; AAD-bound length-bucket scheme | §19.2 |
 | Hybrid PQ peer mode (`enc_key_type = 0x04`) | **DESIGNED, NOT IMPLEMENTED** — byte allocated; KEM combiner shape sketched | §19.3 |
 | Shamir N-of-K Tier 3 backup | **DESIGNED, NOT IMPLEMENTED** — full design sketch; impl is W2 (vault/custodians) workstream | §19.4 |
-| Session encryption (Signal/Noise/MLS) | **SIBLING EXTENSION SCOPE** — `EXTENSION-ENCRYPTED-SESSION`, planned | §20 |
-| Group-PFS / TreeKEM / MLS groups | **SIBLING EXTENSION SCOPE** — covered by ENCRYPTED-SESSION's MLS surface | §20.2.c |
+| Ratcheted exchange (double ratchet, MLS) | **OUT — not specified here**; a direct connection's protection is the core's channel bindings | §20 |
+| Group-PFS / TreeKEM / MLS groups | **OUT — not specified here** | §20 |
 | Searchable encryption | **OUT — different extension's domain** (query extension territory) | n/a |
-| Transport-level frame encryption | **OUT — the core's concern** (V7 §4.5 names the negotiation field; no mechanism is specified yet) | V7 §4.5 |
+| Encryption of a direct connection | **OUT — the core's secure channel bindings provide it** | `ENTITY-CORE-PROTOCOL.md` §4.0, §4.0a |
 
-The four DESIGNED-NOT-IMPLEMENTED items in §19 carry enough design pressure that a future impl team is following a sketch, not starting from scratch. The ENCRYPTED-SESSION sibling in §20 establishes the boundary so impls do not accidentally start encoding session-shape state into this extension's wrappers.
+The four DESIGNED-NOT-IMPLEMENTED items in §19 carry enough design pressure that a future impl team is following a sketch, not starting from scratch. §20 states the boundary so impls do not start encoding session-shape state into this extension's wrappers.
 
 ---
 
@@ -1431,59 +1431,22 @@ Path: `/{peer_id}/system/identity/internal/key-share/{share_id}` — local recor
 
 ---
 
-## §20 Sibling extension: `EXTENSION-ENCRYPTED-SESSION` (planned)
+## §20 The boundary: this extension holds no channel state
 
-### §20.1 Architectural ruling
+**There is no session-encryption sibling (v1.3).** The protection of a direct connection is the core's:
+a session runs over a channel binding, and a secure binding gives it confidentiality, integrity and
+replay protection (`ENTITY-CORE-PROTOCOL.md` §4.0, §4.0a). This extension protects the statement
+itself, and is complementary to the channel.
 
-Session encryption (Signal double ratchet, Noise XK, MLS) is a **sibling extension**, not part of this one. The boundary:
-
-| Concern | This extension (`ENCRYPTION`) | Sibling (`ENCRYPTED-SESSION`) |
+| Concern | This extension | The core's channel binding |
 |---|---|---|
-| State | Stateless (per-entity wrapper, no channel) | Stateful (channel state, ratchet chain, MLS group state) |
-| Interaction shape | Single-shot encrypt + send | Handshake → ongoing exchange (Noise XK / X3DH / MLS welcome) |
-| Wire shape | One `system/encrypted` wrapper | Handshake messages + tick messages + state-update messages |
-| Forward secrecy | None (recipient-key compromise reveals all past) | Yes (ratchet provides session-PFS + post-compromise security) |
-| Group | Static key-wrap, ≤ 256 members | MLS / TreeKEM; O(log N) member ops; dynamic groups |
-| Conformance vector set | 8 per-entity KATs | Separate session-handshake KATs |
+| What it protects | One entity, wherever it travels or rests | The bytes on one connection, until they arrive |
+| State | None: one `system/encrypted` wrapper per entity | Per connection |
+| Forward secrecy | None: compromise of the recipient key reveals past sends (§7.1) | The binding's own |
 
-Same shape as the IDENTITY-over-ATTESTATION+QUORUM split: this extension is the **substrate**; ENCRYPTED-SESSION is the **consumer**.
-
-### §20.2 Shared substrate (what ENCRYPTION provides to ENCRYPTED-SESSION)
-
-ENCRYPTED-SESSION builds on this extension's substrate; it does NOT reinvent:
-
-- **Algorithm byte registries (§3).** Session AEADs use the same `aead_id` registry. Session KDFs use the same `kdf_id` registry. Session key-exchange algorithms use the same `enc_key_type` registry.
-- **Encryption-cert publishing model (§4).** Session-capable peers advertise session-protocol support via the SAME `identity-cert` with `function="encryption"`. The cert's `supported_aead_ids` extends to include session-mode AEADs; session protocol version is an additional optional field on the inner pubkey entity.
-- **AAD discipline (§5.2).** Session messages reuse the canonical-CBOR AAD pattern (with session-specific fields added).
-- **Sender authentication (§7.4).** Session messages are authenticated by chained MAC keys derived from session keys; the initial handshake reuses the identity-cert signing model from this extension.
-- **At-rest key storage (§9).** Session state (ratchet chains, MLS group state) is stored under the same Tier 1 + Tier 2 model. Long-lived ratchet chains can be Tier 2-backed up; ephemeral per-message chain keys are never persisted.
-- **Revocation (§11).** Session-capable cert revocation tears down all sessions established under that cert.
-- **Composition (§13).** Session messages flow through the same relay / inbox infrastructure; relays see session-message envelopes the same way they see `system/encrypted` envelopes.
-
-### §20.3 What ENCRYPTED-SESSION owns (out of THIS extension's scope)
-
-- **Session establishment.** X3DH / Noise XK / MLS welcome — handshake to derive shared state.
-- **Ratchet state machine.** Symmetric ratchet (per-message key derivation), DH ratchet (forward secrecy across DH ratchet steps), post-compromise recovery.
-- **Out-of-order / missed-message handling.** Skipped-key cache, replay window, lost-message recovery.
-- **Group-PFS via MLS.** TreeKEM construction, `Update` / `Add` / `Remove` proposals, commit messages, application messages, the full MLS RFC 9420 wire format and state machine.
-- **Session entity types.** `system/encrypted-session/handshake-init`, `system/encrypted-session/handshake-response`, `system/encrypted-session/tick`, `system/encrypted-session/mls-group-state`, etc.
-- **Session error code domain.** Distinct from this extension's `encryption_*` codes.
-
-### §20.4 Candidate architecture (informative, for ENCRYPTED-SESSION authors)
-
-Current literature offers three flagship candidates:
-
-- **Noise framework** (Trevor Perrin). Well-studied protocol family; Wireguard pedigree. Mutual auth via static keys + ephemeral PFS. Stateless from the post-handshake perspective (no out-of-order recovery built in; layer it). Best fit for *two-party live sessions*.
-- **Signal protocol (X3DH + Double Ratchet).** Current chat-app standard. Asynchronous (works with prekey bundles for offline send); PFS + post-compromise security; 1:1 native; group via per-pair sessions or sender-keys.
-- **MLS (RFC 9420).** IETF standard. Group-first design with TreeKEM (O(log N) member ops); group-PFS by construction; 1:1 is degenerate group-of-two. Most flexible; highest complexity.
-
-Arch lean for ENCRYPTED-SESSION: **MLS as the unifying construct** (handles 1:1 + group + future federation under one mechanism); Signal-style is the closest competitor but its 1:1-first design forces awkward group constructions. Final call belongs to ENCRYPTED-SESSION's own pre-impl review when it opens.
-
-### §20.5 When ENCRYPTED-SESSION opens
-
-Sequencing call: ENCRYPTED-SESSION proposal opens AFTER this extension lands v1.0 (substrate must exist for sibling to consume). Likely cycle: v1.0 ENCRYPTION ratifies + cohort impl → ENCRYPTED-SESSION proposal first-pass → cohort + Keystone review → ENCRYPTED-SESSION v1.0 ratify. Estimate: 2-3 weeks after ENCRYPTION v1.0 close, depending on the MLS-vs-Signal-vs-Noise architectural call.
-
-The W2 workstream entry for ENCRYPTED-SESSION will be added concurrently with this extension's v1.0 landing.
+**What is not specified anywhere in this family:** a ratcheted exchange (a double ratchet, MLS),
+forward secrecy across stored or carried statements, and group-PFS. An implementation MUST NOT encode
+ratchet or channel state into this extension's wrappers; such a design is a separate proposal.
 
 ---
 
@@ -1499,4 +1462,3 @@ not self-fold.
 **Release scoping.** v1.x, paired with the Tier-2 dispatch-fallback seam; off the v1 release critical
 path. **Independent of RELAY** — RELAY transports opaque envelopes, ENCRYPTION operates on entity
 contents, and the encrypted-inner-opaque-to-relay path is their composition (§13.2), not a dependency.
-`EXTENSION-ENCRYPTED-SESSION` (§20) opens only after this extension's v1.0 closes.

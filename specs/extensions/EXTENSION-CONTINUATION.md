@@ -1,8 +1,8 @@
 # Continuation Extension — Normative Specification
 
-**Version**: 1.26
+**Version**: 1.28
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (v7.33+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.26+)
 
 **The dependency contract** (per `GUIDE-EXTENSION-DEVELOPMENT.md` §3.3 — *"an implementer scanning
 the spec should be able to answer 'what does installing this extension touch' from the header
@@ -10,7 +10,8 @@ alone"*). Every entry below is derived from this document's own sections, cited 
 
 **Used by (informative)** — eleven of the other extension specs cite this one; it is the deferred-
 dispatch substrate the rest of the family composes through:
-- `EXTENSION-INBOX` — delivery is how a suspended chain resumes (`EXTENSION-INBOX.md` §3.3).
+- `EXTENSION-INBOX` — a delivery advances a continuation waiting at its path (`EXTENSION-INBOX.md`
+  §3.3); a suspended chain resumes only by `resume` (§3.7).
 - `EXTENSION-SUBSCRIPTION` · `EXTENSION-RELAY` · `EXTENSION-NETWORK` · `EXTENSION-COMPUTE` ·
   `EXTENSION-CONTENT` · `EXTENSION-REVISION` · `EXTENSION-TRANSACTION` · `EXTENSION-TREE` ·
   `EXTENSION-ROLE` · `EXTENSION-IDENTITY` — chain composition and deferred results.
@@ -52,7 +53,7 @@ kind-ownership table (`EXTENSION-ATTESTATION.md` §3.2).
 **Extension points consumed:**
 - **The core protocol's capability authority model** — §3.2 step 4 runs `check_creator_authority`
   (`ENTITY-CORE-PROTOCOL.md` §5.5), which collects the full authority chain via
-  `collect_authority_chain`; §5.6 attenuation and §5.1 chain-root revocation are used as-is.
+  `collect_authority_chain`; §5.6 attenuation and §5.1 revocation at every link are used as-is.
 - **The core protocol's envelope `included` map, with a stronger obligation than the general rule
   (§4.3, normative).** At cross-peer advance/dispatch the **full** authority chain — every
   capability entity up to the root, **and the signature entity for every link** — MUST be in the
@@ -516,13 +517,21 @@ handle_install(ctx, params):
     return error(403, "embedded_cap_unauthorized",
       "Writer identity not in dispatch_capability authority chain")
 
-  ; Step 5: Persist the continuation + authority chain to local content store.
+  ; Step 5: Persist the continuation + exactly what verifying its authority
+  ; later needs (ENTITY-CORE-PROTOCOL.md §6.5, 0.8.3.26 — carrying persists
+  ; nothing; a handler that stores authority for later persists exactly this):
+  ; each link, each link's verified signature, and the system/peer of each
+  ; granter and grantee — nothing else from `included`. What is missing is
+  ; decided against durable state, not the request's view.
   ; The chain was already collected by check_creator_authority — no re-walk.
   ; The continuation is bound at install_path under the handler's own grant
   ; (handler-managed namespace per V7 §6.8).
   ctx.entity_tree.put(install_path, continuation)
-  for entity in chain:
-    ctx.content_store.put(entity)
+  for link in chain:
+    persist_if_not_durable(link)
+    persist_if_not_durable(verified_signature_over(link))
+    persist_if_not_durable(system_peer_of(link.data.granter))
+    persist_if_not_durable(system_peer_of(link.data.grantee))
 
   return {status: 200, result: {path: install_path}}
 ```
@@ -1086,6 +1095,10 @@ mint_result_deliver_token(deliver_to, servicing_peer):
   not authorize, and the receiver refuses it correctly.
 - **Transport.** The token entity and the signature entities for its chain MUST ride the dispatched
   EXECUTE's `included` map, per §4.3.
+- **Bounded by the installer `[MUST]` (v1.27).** The token is minted because a caller asked, so it is
+  attenuated from the installer's presented capability (ENTITY-CORE-PROTOCOL.md §6.2 *Mints at a
+  caller's request*, 0.8.3.26): a `deliver_to` beyond the installer's authority is refused,
+  **403 `scope_exceeds_authority`**.
 
 **When `deliver_token` is absent or does not name the delivering peer, the receiver MUST refuse the
 delivery `[MUST]`.** It MUST NOT fall back to the connection's session capability, to the inbound
@@ -1180,9 +1193,12 @@ handle_resume(ctx, params):
   ; Delete suspended entity
   entity_tree.put(suspended_path, null)
 
-  ; Dispatch
-  return dispatch(execute)
+  ; Dispatch under the RESUMER's presented capability — never under the
+  ; continuation handler's own grant (v1.27; see below).
+  return dispatch(execute, capability: ctx.execute.data.capability)
 ```
+
+**Resume dispatches under the resumer's capability `[MUST]` (v1.27).** The reconstructed EXECUTE is dispatched under the capability the resumer presented on the `resume` request, never under the continuation handler's grant (ENTITY-CORE-PROTOCOL.md §6.2 *Mints at a caller's request*, 0.8.3.26). The handler declares the whole dispatch space, and that grant authorizes nothing by itself: every continuation dispatch also presents a capability — `advance` its `dispatch_capability` (§3.6b), `resume` the resumer's. A resumer whose capability does not cover the reconstructed target is refused.
 
 **Resume roots `chain_depth` at 0 (normative).** Resume is an operator-authorized *fresh* dispatch after a suspension — often one *caused by* `bounds_exceeded` on depth (§3.9). It MUST root `bounds.chain_depth` at 0: fresh operator intent is a fresh root, exactly as a fresh external trigger roots a standing continuation (§3.9; ENTITY-CORE-PROTOCOL §3.11, 0.8.1). Otherwise a chain resumed after a depth suspension re-suspends immediately.
 
@@ -1504,7 +1520,7 @@ The `dispatch_capability` field on continuation entities carries the content has
 
   **Root-cap regime — re-attenuation is plain V7, including for role-derived roots (normative clarification — v1.12 / Amendment 4).** The re-attenuation in (ii) is a **standard ENTITY-CORE-PROTOCOL.md §5.6 capability attenuation** of a capability the installer legitimately holds — *not* a role-extension operation, regardless of what kind of cap (i)'s root is. Two consequences, both load-bearing:
 
-  - **Revocation of the root cascades to the `dispatch_capability` for free, via ENTITY-CORE-PROTOCOL.md §5.1 chain-root revocation.** Because the chain *roots at* the (i) authority, B's advance-time `is_revoked` (ENTITY-CORE-PROTOCOL.md §5.1, walk-to-root then check the root's tree binding) revokes the `dispatch_capability` the instant that root's binding is removed at B. When (i) is a **role-derived cap** (EXTENSION-ROLE v2.0 PR-1: role-derived caps are V7 root caps, `parent:null`, `granter=B`), ROLE exclusion / `unassign` / `re-derive` revoke by *deleting the role-derived cap's tree binding* (EXTENSION-ROLE §215/§239 — "V7's `is_revoked` operates on the cap path"); that deletion transitively revokes every `dispatch_capability` rooted at it. No role-specific tracking of the `dispatch_capability` is required or possible — chain-root revocation is exactly the property ROLE itself relies on. `re-derive` (root replaced by a new token hash) correctly revokes `dispatch_capability`s rooted at the *old* hash; the continuation must be re-installed against the new root — fail-safe, not a leak.
+  - **Revocation of any link cascades to the `dispatch_capability` for free, via ENTITY-CORE-PROTOCOL.md §5.1 (0.8.3.26).** Revocation is checked at every link of a chain, and a revocation marker is the only revocation authority. B's advance-time `is_revoked` reads B's marker for each link, so revoking the (i) authority at B revokes every `dispatch_capability` chained through it. When (i) is a **role-derived cap** (EXTENSION-ROLE v2.0 PR-1: role-derived caps are V7 root caps, `parent:null`, `granter=B`), ROLE exclusion / `unassign` / `re-derive` write a revocation marker for the role-derived cap (EXTENSION-ROLE §4.4); that marker transitively revokes every `dispatch_capability` chained through it. No role-specific tracking of the `dispatch_capability` is required or possible. `re-derive` (root replaced by a new token hash) correctly revokes `dispatch_capability`s rooted at the *old* hash; the continuation must be re-installed against the new root — fail-safe, not a leak.
   - **EXTENSION-ROLE PR-8.2 / `system/role:delegate` is OUT OF SCOPE here.** That mechanism governs *member-to-member delegation of role authority* — making **another peer act in the role** with role-tracked, re-derivable authority (EXTENSION-ROLE.md §5.6, §433). A cross-peer continuation `dispatch_capability` is categorically different: a single scoped one-shot V7 cap for one deferred mechanical EXECUTE, wielded by the continuation's host peer, that confers no role membership, nothing re-derivable, and **dies with its root** (above). Routing it through `system/role:delegate` would be a category error (wrong entity shape, wrong lifecycle). Therefore raw V7 re-attenuation (the SDK's `MintReattenuated`-class helper, C-3) is conformant for **any** B-rooted root — connect-grant *or* role-derived; they behave identically under this case. An implementation MUST NOT require `system/role:delegate` for a role-derived root, and MUST NOT treat raw re-attenuation of a role-derived root as a role-delegation-policy bypass.
 
 **The capabilities in a cross-peer continuation** — an **instance of the general three-slot model** in ENTITY-CORE-PROTOCOL.md §5.2 ("Cross-peer capability provenance — the three slots"); mirrors EXTENSION-SUBSCRIPTION.md §1.2/§1.3. The dispatch_capability fills: **root** = B's conferred authority; **grantee** = the dispatching host peer (EXECUTE author); **in-chain granter** = the installer (re-attenuation leaf). Read the V7 note first if the root/grantee/granter distinction is unclear — its omission here is exactly what caused the v1.9→v1.11 corrections:
@@ -1570,7 +1586,7 @@ Suspended continuations are tree entities at `system/continuation/suspended/*`. 
 
 ### 5.3 Resume
 
-The `resume` operation on the continuation handler (§3.6) reconstructs the EXECUTE from suspended state and dispatches with fresh bounds. The `resolution` field in the resume request allows the operator to provide additional context (e.g., conflict resolution choice for a merge conflict).
+The `resume` operation on the continuation handler (§3.7) reconstructs the EXECUTE from suspended state and dispatches it with fresh bounds, under the resumer's presented capability. The `resolution` field in the resume request allows the operator to provide additional context (e.g., conflict resolution choice for a merge conflict).
 
 ### 5.4 Abandon
 
@@ -1759,5 +1775,9 @@ All codes in §A.1 conform to V7 §1.4 path-segment rules and are safe for use a
 ---
 
 ## Document History
+
+**v1.28 — the core floor is the one this text cites.** The `Depends` floor is `0.8.3.26`, the revision whose §5.1, §6.2 and §6.5 rules §3.2, §3.6a, §3.7 and §4.2 cite. The header's account of `EXTENSION-INBOX` says what §3.7 already rules: a delivery advances a waiting continuation, and only `resume` resumes a suspended chain.
+
+**v1.27 — resume is the resumer's, and install persists exactly what later verification needs.** §3.7: `resume` dispatches the reconstructed EXECUTE under the resumer's presented capability, never under the continuation handler's grant (`ENTITY-CORE-PROTOCOL.md` §6.2, 0.8.3.26). §3.6a: the result `deliver_token` is attenuated from the installer's capability; a `deliver_to` beyond it is refused `403 scope_exceeds_authority`. §3.2 step 5: carrying persists nothing, so `install` persists exactly each link, its verified signature and the `system/peer` of each granter and grantee (`ENTITY-CORE-PROTOCOL.md` §6.5, 0.8.3.26). §4.2: revocation is checked at every link and is written as a marker. §5.3 aligned.
 
 **v1.25 — the subject is the EFFECTIVE resource set.** Every operation here resolved its target by indexing `ctx.resource.targets[0]`, while `ENTITY-CORE-PROTOCOL` §5.2's dispatch-level authorizer skips every target covered by the caller's **own** `exclude`. Two layers deriving different sets from one field, with the caller choosing the difference: name a path, exclude the same path, clear the resource check vacuously, and be acted upon. Operations now resolve through **`effective_targets(ctx.resource, ctx.local_peer_id)`** (`ENTITY-CORE-PROTOCOL` §5.2, `0.8.2.20`) and act on `effective[0]`; arity answers on the effective list per §3.3's 400 row, and a single pattern target where a concrete path is required answers `400 malformed_resource`. **The arity check alone does not close it** — `targets:[P,Q] exclude:[P]` with `Q` in-grant has effective size one, so the count passes while `targets[0]` is still `P`. The selection carries the authority.

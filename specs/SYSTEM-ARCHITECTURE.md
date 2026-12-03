@@ -435,11 +435,11 @@ Irreducible add-ons — a peer fundamentally needs these to run. Together with T
 |---|---|---|
 | `EXTENSION-TREE` | Draft v4.14 | Snapshots / diffs / merges / view-trees over the core-protocol tree. (Top-level in `specs/`, not nested under `extensions/` — a placement choice reflecting its tight coupling to V7's tree handler.) |
 | `EXTENSION-CONTENT` | Draft v3.8 | Content store ingestion. |
-| `EXTENSION-INBOX` | Draft v5.9 | Async delivery handler. |
+| `EXTENSION-INBOX` | Draft v5.11 | Async delivery handler. |
 | `EXTENSION-SUBSCRIPTION` | Draft v3.20 | Publish-subscribe / cross-peer reactivity. |
-| `EXTENSION-CONTINUATION` | Draft v1.26 | Chained execution / cross-peer dispatch. |
-| `EXTENSION-COMPUTE` | Draft v3.34 | Embedded expression language; programs-as-entities; the standard-IR floor (nav primitives, MUST collection stdlib, pinned integer model). Foundational for entity-native compute. |
-| `EXTENSION-QUERY` | Draft v1.10 | Query operations over the tree. |
+| `EXTENSION-CONTINUATION` | Draft v1.28 | Chained execution / cross-peer dispatch. |
+| `EXTENSION-COMPUTE` | Draft v3.35 | Embedded expression language; programs-as-entities; the standard-IR floor (nav primitives, MUST collection stdlib, pinned integer model). Foundational for entity-native compute. |
+| `EXTENSION-QUERY` | Draft v1.11 | Query operations over the tree. |
 | `EXTENSION-REVISION` | Draft v3.16 | Versioning + three-way merge / cross-peer merge convergence. |
 | `EXTENSION-HISTORY` | Draft v1.12 | Path-level transition recording. |
 | `EXTENSION-TYPE` | Draft v1.3 | Value-level constraints layered above the Tier 0 type system. Currently deferred in implementation because the team is close enough to the ground to enforce manually; the proper-form-of-types in the system needs it. |
@@ -458,10 +458,10 @@ How identity, authority, and membership are managed above raw key-pair identity.
 
 | Member | Status | Role |
 |---|---|---|
-| `EXTENSION-IDENTITY` | Stable v3.10 | Peer identity, controllers, rotation. |
-| `EXTENSION-ATTESTATION` | Stable v1.4 | Substrate primitive *within the operational tier* — generic attestation graph consumed by IDENTITY, QUORUM, ROLE, GROUP. |
+| `EXTENSION-IDENTITY` | Stable v3.11 | Peer identity, controllers, rotation. |
+| `EXTENSION-ATTESTATION` | Stable v1.5 | Substrate primitive *within the operational tier* — generic attestation graph consumed by IDENTITY, QUORUM, ROLE, GROUP. |
 | `EXTENSION-QUORUM` | Stable v1.2 | K-of-N node primitive within the operational tier. |
-| `EXTENSION-ROLE` | Draft v2.3 | Role-based authority. |
+| `EXTENSION-ROLE` | Draft v2.4 | Role-based authority. |
 | `EXTENSION-GROUP` | Stable v1.4 | Membership / registries. |
 
 ##### Tier 2b — Operational network
@@ -470,9 +470,9 @@ Cross-peer connection, sync, discovery, relay. Architecturally established for s
 
 | Member | Status | Role |
 |---|---|---|
-| `EXTENSION-NETWORK` | Draft v1.16 | Sync, peer connection, bootstrap conventions. |
+| `EXTENSION-NETWORK` | Draft v1.18 | Sync, peer connection, bootstrap conventions. |
 | `EXTENSION-DISCOVERY` | Active v1.2 | Peer discovery beyond ad-hoc connection (mDNS / local + registry-assisted resolution). Authored as a normative extension. |
-| `EXTENSION-RELAY` | Active v1.5 | Peer-to-peer message relay through intermediaries — four canonical modes (Forward / Store-and-poll ship in v1; Aggregate / Circuit named-but-deferred). Reauthored against the v7-substrate model. |
+| `EXTENSION-RELAY` | Active v1.7 | Peer-to-peer message relay through intermediaries — four canonical modes (Forward / Store-and-poll ship in v1; Aggregate / Circuit named-but-deferred). Reauthored against the v7-substrate model. |
 | `EXTENSION-REGISTRY` | Active v1.27 | Name → target bindings, the peer-local resolver chain and its backend vocabulary, supersession and revocation. **Placement is the spec's own declaration.** |
 | `EXTENSION-ROUTE` | Active v1.0 | The next-hop *decision* — a tree-bound, cap-scoped routing table. **Relay forwards one hop; routing decides the hop, and the algorithm is never relay's.** Placement and sibling set are the spec's own declaration. |
 | `EXTENSION-SIGNALING` | Draft v1.2 | Connectivity establishment — candidates, observed addresses, punch coordination — composed through NETWORK's live-establishment seam. Placed here by dependency; the spec declares no tier of its own. |
@@ -485,7 +485,7 @@ Operational concerns above networking. Currently mostly gaps; this is where the 
 |---|---|---|
 | **GC (garbage collection)** | Spec gap; nature unsettled. | Operational storage management. **Borderline question:** is this an extension or implementation-management guidance? Theoretically with unbounded storage a peer never needs GC, so it's optional in a strict sense. The architecture team plans to outline it either way to set expectations; whether it lands as an extension or as a guide is a downstream decision. |
 | **Persistence** | Partial — `GUIDE-PERSISTENCE.md` covers the SDK side (configuration directory / per-peer state / runtime state in tree). No core-protocol-domain extension. | Local-storage substrate. SDK-side guidance exists; core-protocol-domain treatment is the gap. Overlap with GC is real and to be resolved when either lands. |
-| `EXTENSION-ENCRYPTION` | **Active v1.1** | At-rest and in-transit confidentiality, peer and group key-agreement modes, key backup. **Landed, and this row is the one placement in the section that is a judgment rather than a transcription** — the spec declares no tier, its only unconditional dependency is the core protocol, and its tiered internal structure (Tier A…) is its own and unrelated to this classification's tiers. Placed in operational management because a deployment chooses it; revisit if it earns its own sub-group. |
+| `EXTENSION-ENCRYPTION` | **Active v1.3** | At-rest and in-transit confidentiality, peer and group key-agreement modes, key backup. **Landed, and this row is the one placement in the section that is a judgment rather than a transcription** — the spec declares no tier, its only unconditional dependency is the core protocol, and its tiered internal structure (Tier A…) is its own and unrelated to this classification's tiers. Placed in operational management because a deployment chooses it; revisit if it earns its own sub-group. |
 
 These sub-tiers freeze in the second wave (§13.4), after substrate stabilizes in cross-impl.
 

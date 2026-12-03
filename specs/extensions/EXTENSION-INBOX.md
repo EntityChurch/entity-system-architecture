@@ -1,9 +1,9 @@
 # Inbox Extension — Normative Specification
 
-**Version**: 5.9
+**Version**: 5.11
 
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (v7.8+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.27+)
 **Supersedes**: EXTENSION-CALLBACK.md v4.0
 
 **The dependency contract** (per `GUIDE-EXTENSION-DEVELOPMENT.md` §3.3 — *"an implementer scanning
@@ -12,7 +12,8 @@ alone"*). Every entry below is derived from this document's own sections, cited 
 
 **Used by (informative)** — this is one of the most widely consumed extensions in the family,
 because it is the answer to *"where does an async result go":*
-- `EXTENSION-CONTINUATION` — delivery is how a suspended chain is resumed (§3.3).
+- `EXTENSION-CONTINUATION` — a delivery advances a continuation waiting at its path (§3.3); a
+  suspended chain resumes only by `resume` (`EXTENSION-CONTINUATION.md` §3.7).
 - `EXTENSION-SUBSCRIPTION` — notifications are delivered as `system/subscription/notification`
   payloads to an inbox URI (§2.2; that type is canonical in subscription, not here).
 - `EXTENSION-CONTENT` — large payload delivery by content reference rather than inline params.
@@ -22,6 +23,7 @@ because it is the answer to *"where does an async result go":*
 
 **Owned namespaces:**
 - `system/inbox/` **(closed)** — the whole subtree. Occupants: `system/inbox/delivery` (§2.1) ·
+  `system/inbox/carried` (§2.4) · the admission record `system/inbox/admitted/` (§3.2a) ·
   `system/inbox/watch` · `system/inbox/work` · and the per-destination paths
   `system/inbox/{path}` / `system/inbox/{chain_id}` that callers name in `deliver_to`.
 - **Dispatch resolves ANY URI under `system/inbox/` to this handler by longest-prefix match**
@@ -41,6 +43,10 @@ entity and the type carries the semantics.
   result to a `system/inbox/…` URI; nothing registers with this extension to do so. §1.1 is the
   flow, §4.1 the construction algorithm.
 - **`system/inbox/delivery` (§2.1) as the envelope type** other extensions construct.
+- **Carried admission (§3.2a)** — the operation that executes a signed request deposited in an inbox
+  by a party other than its author (`EXTENSION-RELAY`'s terminal hop and Mode S). A request written
+  onto a session by a party other than its author is the core's to verify, not this extension's
+  (`ENTITY-CORE-PROTOCOL.md` §4.2a).
 
 **Extension points consumed:**
 - **The core protocol's `deliver_to` field on EXECUTE** (`ENTITY-CORE-PROTOCOL.md` §3.2) — the
@@ -199,6 +205,22 @@ When present, the value is the content hash of a `system/capability/token` entit
 
 **Revocation.** Revocation of `deliver_token` is handled automatically by dispatch-layer verification per ENTITY-CORE-PROTOCOL.md §5.2 step 4 (integrated `is_revoked` check, per PROPOSAL-COMPUTE-AMENDMENTS-V3 C2). A revoked `deliver_token` fails verification when the handler attempts to re-dispatch the delivery — no inbox-specific revocation check is required.
 
+### 2.4 Carried Request
+
+```
+system/inbox/carried := {
+  fields: {
+    audience:   {type_ref: "system/peer-id"}       ; the peer the request is for
+    expires_at: {type_ref: "primitive/uint"}       ; ms since epoch; required
+    request:    {type_ref: "system/hash"}          ; the carried EXECUTE, in `included`
+  }
+}
+; SIGNED by the carried EXECUTE's `author` (ENTITY-CORE-PROTOCOL.md §5.2). The author
+; decides how long a relayed request may be executed; no carrier sets or extends it.
+```
+
+A **carried request** is a signed request delivered by a party other than its author. This type is how one is deposited in an inbox as content: inside a `receive` the carrier authors, executed by carried admission (§3.2a). The carried EXECUTE carries its own `expires_at`, as every request that leaves its author's session does (ENTITY-CORE-PROTOCOL.md §3.2, §4.2a) `(v5.11)`. `audience` repeats the carried EXECUTE's own `audience` (ENTITY-CORE-PROTOCOL.md §3.2).
+
 ---
 
 ## 3. Handlers
@@ -217,7 +239,9 @@ system/handler := {
 
 Handler entity at pattern path `system/inbox`. Dispatch resolves any URI under `system/inbox/` to this handler via longest-prefix match (ENTITY-CORE-PROTOCOL.md §6.6).
 
-Single `receive` operation accepts any typed entity. The entity's type carries the semantic information — `system/inbox/delivery` for async operation results, `system/subscription/notification` for subscription events, `system/protocol/execute` for raw deferred dispatch, or any domain-specific message type.
+Single `receive` operation accepts any typed entity. The entity's type carries the semantic information — `system/inbox/delivery` for async operation results, `system/subscription/notification` for subscription events, `system/inbox/carried` for a carried request (§3.2a), `system/protocol/execute` for raw deferred dispatch, or any domain-specific message type. A carried request deposited here — a signed EXECUTE delivered by a party other than its author — is executed only by carried admission (§3.2a).
+
+The inbox handler's manifest declares `put` on `system/inbox/admitted/*` (§3.2a step 4).
 
 ### 3.2 Write-Ahead Processing
 
@@ -280,6 +304,22 @@ Crash at any point leaves consistent state:
 - Crash after step 1: message stored, no advancement. Retry-safe.
 - Crash after step 3: message stored, continuation advanced. Cleanup on recovery.
 - Crash after step 4: complete. Nothing to recover.
+
+### 3.2a Carried Admission
+
+**A carried request deposited in an inbox is executed only here: once, at its audience, before a deadline its author signed `[MUST]` (v5.10).** The deposit, and the admission record it causes, are authorized by the depositor's `receive` capability; the carried request's execution by its own capability, verified as on a direct request.
+
+`receive` given a `system/inbox/carried` entity:
+
+1. Verify its signature by the carried EXECUTE's `author`, and the EXECUTE's own signature. A carried EXECUTE with no `deliver_to` → **400 `invalid_request`**: its result has nowhere to go. Either `audience` or the EXECUTE's `audience` ≠ `local_peer_id` → **400 `invalid_request`**.
+2. `now ≥ expires_at + S` (ENTITY-CORE-PROTOCOL.md §5.5's `now` and `S`, 0.8.3.26) → **403 `capability_expired`**. `expires_at` later than now plus the inbox's declared `carried_horizon_ms` → **400 `invalid_request`**.
+3. The carried entity's content hash already in the admission record → **409 `duplicate_request_id`**.
+4. Write the record, `system/inbox/admitted/{hex(hash)}`, kept until `expires_at + S`.
+5. Dispatch the EXECUTE as its author's, verified as the core verifies a carried request: every step of ENTITY-CORE-PROTOCOL.md §5.2's `verify_request` order, its own `expires_at` and, if it carries `once`, ENTITY-CORE-PROTOCOL.md §4.2b's at-most-once step included (v5.11). It runs under its own `capability` and never under the depositor's (ENTITY-CORE-PROTOCOL.md §4.2a). Its result is delivered by the EXECUTE's `deliver_to`, never on the depositor's session.
+
+**`carried_horizon_ms`** is declared in the inbox-relay declaration (`EXTENSION-RELAY.md` §3.5). It bounds how long a record is kept, and with the depositor's grant, how many exist.
+
+**A clock set back** past a discarded record's `expires_at + S` re-opens that request's window, as it does for every deadline-bounded replay record; a receiver that cannot rule it out keeps records longer.
 
 ### 3.3 Continuation Behavior
 
@@ -473,7 +513,7 @@ Sender rotation between send and receive falls into the rotation visibility wind
 
 ### 6.2 Deliver Token Replay
 
-Deliver tokens are scoped to specific inbox URIs and grantees. Replay by a different peer fails grantee validation. Replay to a different path fails resource scope validation. TTL bounds the replay window.
+Deliver tokens are scoped to specific inbox URIs and grantees. Replay by a different peer fails grantee validation. Replay to a different path fails resource scope validation. TTL bounds the replay window; a carried request's replay window is bounded by its signed `expires_at` and its admission record (§3.2a).
 
 ---
 
@@ -484,6 +524,9 @@ Deliver tokens are scoped to specific inbox URIs and grantees. Replay by a diffe
 | Code | Meaning |
 |------|---------|
 | 202 | Accepted (async acknowledgement) |
+| 400 `invalid_request` | Carried admission: no `deliver_to`, an `audience` that is not this peer, or `expires_at` beyond `carried_horizon_ms` (§3.2a) |
+| 403 `capability_expired` | Carried admission: `now ≥ expires_at + S` (§3.2a) |
+| 409 `duplicate_request_id` | Carried admission: the carried entity is already in the admission record (§3.2a) |
 
 ### 7.2 Standard Operations
 
@@ -501,6 +544,7 @@ All inbox handler tree writes are to the handler's managed namespace (`system/in
 |-----------|-------------|---------------|-------------------|
 | receive (store) | `system/inbox/{chain_id}/{id}` | Handler grant | Handler grant |
 | receive (cleanup) | `system/inbox/{chain_id}/{id}` (delete) | Handler grant | Handler grant |
+| receive (carried admission record) | `system/inbox/admitted/{hex(hash)}` | Depositor's `receive` capability | Handler grant |
 
 The caller's `deliver_token` authorizes *delivery to the inbox* (validated at §3.2 step 1). The tree write that stores the delivery at an inbox path is authorized by the handler's own grant — the handler manages its namespace.
 
@@ -525,6 +569,7 @@ See ENTITY-CORE-PROTOCOL.md §6.8 for the general write authorization model.
 - When EXTENSION-CONTINUATION is installed: delegation to continuation handler's `advance` operation for paths with continuation entities (§3.3)
 - When EXTENSION-CONTINUATION is not installed: store delivery in tree (§3.2)
 - Backward-compatible storage when no continuation entity exists at inbox path (§3.2)
+- Carried admission (§3.2a): the same carried entity delivered twice, by one carrier or two → the second `409 duplicate_request_id`; an `audience` naming another peer → `400 invalid_request`; past `expires_at` → `403 capability_expired`; beyond the horizon → `400 invalid_request`; a carried entity signed by anyone but the author → refused; a carried EXECUTE with no `deliver_to` → `400 invalid_request`
 - Handler-initiated sub-dispatches with `deliver_to` MUST follow the same async-spawning semantics as wire-entry EXECUTEs with `deliver_to`, regardless of whether the target URI is local or remote (§4.3)
 
 ### 9.2 SHOULD Implement

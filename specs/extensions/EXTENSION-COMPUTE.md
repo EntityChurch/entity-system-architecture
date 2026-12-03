@@ -1,6 +1,6 @@
 # Compute Extension — Normative Specification
 
-**Version**: 3.34
+**Version**: 3.35
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.33+)
 
@@ -637,6 +637,7 @@ system/handler := {
       output_type: "system/protocol/status"
     }
   }
+  constraint_keys: ["system/compute"]            ; §5.5 (v3.35)
 }
 ```
 
@@ -2067,7 +2068,7 @@ Setting only `max_compute_operations` without `max_compute_depth` means compute 
 
 **Allowances for resource limits.** V3.3 compute resource limits use `constraints` only (narrowing semantics). It does NOT use `allowances` for resource limits — expanding semantics for compute resource limits are not needed in V3.3. Note that compute DOES use `allowances.content_store_access` for opting into the content store access tier (§4.2); that is a separate concern from resource limits.
 
-**Forward compatibility.** Since types are open (ENTITY-CORE-PROTOCOL.md §2.7), peers that do not implement the compute extension preserve the `system/compute` constraint key on capability entities without interpreting it. Compute-aware peers read and enforce it; compute-unaware peers carry it through.
+**Declared, and fail-closed when not understood `[MUST]` (v3.35).** The compute handler declares `constraint_keys: ["system/compute"]` (§3.1; ENTITY-CORE-PROTOCOL.md §3.6, 0.8.3.26), shipped with the handler and never read from the request. It understands every field of the `system/compute` value — `max_compute_operations` and `max_compute_depth`; an unknown field inside it makes the grant entry unreadable for this handler, as an undeclared key does, and `check_permission` skips it; if no entry authorizes, **403 `capability_denied`** (ENTITY-CORE-PROTOCOL.md §2.10, §5.7, 0.8.3.26). A peer may carry a capability whose `constraints` holds `system/compute` without implementing compute — the open type rule governs representation — but a grant entry carrying it is readable only for a handler that declares the key: a restriction a verifier does not understand denies, and never widens.
 
 **First extension to exercise core constraints load-bearingly.** Compute is the first extension to use the core protocol `constraints` field as a load-bearing mechanism — root sets a value, delegation preserves it, handler interprets it during enforcement. Prior extensions have used `constraints` informally; compute is the first concrete consumer at the core protocol layer. This exposes architectural questions about handler-interpreted constraint evaluation that are deferred to a separate proposal.
 
@@ -2558,6 +2559,7 @@ These peer-wide defaults apply when the capability's `constraints["system/comput
 
 ### 10.1 MUST Implement
 
+- Declared `constraint_keys: ["system/compute"]`; an unknown field inside the `system/compute` constraint makes the grant entry unreadable (§3.1, §5.5)
 - All eight core expression types (§2.1): literal, lookup/scope, lookup/tree, lookup/hash, apply, if, let, lambda
 - All eight inline expression types (§2.2): field, arithmetic, compare, logic, construct, index, length, numeric-cast
 - Closure and scope value types (§2.3)
@@ -2795,6 +2797,8 @@ conformance ledger for the residual coverage items.)*
 ---
 
 ## Document History
+
+**v3.35 — the compute handler declares its constraint key** (§3.1, §5.5). `constraint_keys: ["system/compute"]`; an unknown field inside the `system/compute` value, or a constraint key the target handler does not declare, makes that grant entry unreadable for that handler (`ENTITY-CORE-PROTOCOL.md` §2.10, §3.6, §5.7, 0.8.3.26). The *Forward compatibility* paragraph, which read a compute-unaware peer's carrying of the key as harmless, is replaced: carrying is representation, and a restriction not understood denies.
 
 **v3.34 — an uncovered caller at install is `capability_denied`** (§3.3). The five install refusals for a caller whose capability does not cover an impure operation answered `403 permission_denied`. The core status table names that failure `capability_denied`, and defines `permission_denied` for a different one — the executing handler's own grant missing or invalid — whose remedy is the operator's, not the caller's. The `compute/error` value code `permission_denied` (§9.1) is compute's own vocabulary for an in-evaluation denial and is unchanged.
 

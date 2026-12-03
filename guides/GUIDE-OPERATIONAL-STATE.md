@@ -27,7 +27,7 @@ V7 §3.13 defines five types as one surface:
 | `system/config` | `system/config/{concern}` | Runtime configuration parameters, grouped by concern. |
 | `system/peer/status` | `system/peer/status/{peer_id}` | The local peer's observation of another peer's connectivity. |
 | `system/peer/alias` | `system/peer/alias/{name}` | Local human-readable names for peers. |
-| `system/connection` | `system/connection/{peer_id}` | Active authenticated connection state. |
+| `system/connection` | `system/connection/{peer_id}/{session}` | Active authenticated connection state. |
 
 These are not five disconnected entries. They reference each other:
 
@@ -149,21 +149,21 @@ Every transition is a tree write through the emit pathway. There is no separate 
 
 **`system/peer/status` and `system/connection` are paired.** When a connection is established:
 
-1. `system/connection/{peer_id}` is written with `status: "active"`, the negotiated transport, the remote `address`, the `established_at` timestamp, and any negotiated `parameters` (protocol version, hash format, compression, encryption).
-2. `system/peer/status/{peer_id}` is written with `status: "connected"`, `connected_at: <now>`, `last_seen: <now>`, and `connection: "system/connection/{peer_id}"` (a `system/tree/path`-typed reference).
+1. `system/connection/{peer_id}/{session}` is written with `status: "active"`, the negotiated transport, the remote `address`, the `established_at` timestamp, and any negotiated `parameters` (protocol version, hash format, compression, encryption).
+2. `system/peer/status/{peer_id}` is written with `status: "connected"`, `connected_at: <now>`, `last_seen: <now>`, and `connection: "system/connection/{peer_id}/{session}"` (a `system/tree/path`-typed reference).
 
 While the connection is live, `system/peer/status` is **not** rewritten as activity arrives: it is written only on a transition (`EXTENSION-NETWORK.md` §5.4.1), and per-message freshness is implementation-internal bookkeeping that feeds keepalive logic. `last_seen`, when present, means *"last heard as of this transition"*.
 
-When the connection enters graceful shutdown (the local or remote peer initiates a clean close), `system/connection/{peer_id}` transitions to `status: "draining"` — connection still exists, no new requests accepted, in-flight work completing. This is observable and gives subscribers a chance to react before the connection is fully closed.
+When the connection enters graceful shutdown (the local or remote peer initiates a clean close), `system/connection/{peer_id}/{session}` transitions to `status: "draining"` — connection still exists, no new requests accepted, in-flight work completing. This is observable and gives subscribers a chance to react before the connection is fully closed.
 
 When a connection drops (either after draining or via transport failure):
 
-1. `system/connection/{peer_id}` is updated with `status: "closed"`. Whether the entity is removed entirely or kept as a tombstone is implementation choice (V7 doesn't pin one). One reasonable pattern: **keep as tombstone with `status: "closed"`** so historical lookup and the history extension can reason about prior connections; removal throws away information that's cheap to keep. Either approach is conformant; the convention here is exploratory.
+1. `system/connection/{peer_id}/{session}` is updated with `status: "closed"`. Whether the entity is removed entirely or kept as a tombstone is implementation choice (V7 doesn't pin one). One reasonable pattern: **keep as tombstone with `status: "closed"`** so historical lookup and the history extension can reason about prior connections; removal throws away information that's cheap to keep. Either approach is conformant; the convention here is exploratory.
 2. `system/peer/status/{peer_id}` is updated with `status: "disconnected"`. The `connection` reference can either be removed or left pointing at the tombstone.
 
 The distinction between the two types: `system/connection` carries connection-specific facts (which transport, what address, when established, negotiated parameters). `system/peer/status` carries the peer-relationship-level summary (are we connected to this peer? when did we last hear from them?). One is *the connection*; the other is *what we know about this peer*. A peer we've connected to many times has one current `system/connection` (or none) and one `system/peer/status` that has accumulated a history of transitions.
 
-**Reading the lifecycle.** A handler that wants to check "is peer X currently connected" reads `system/peer/status/{peer_id}` and looks at the `status` field. If it needs the connection details (which transport, which address), it follows the `connection` path-reference to `system/connection/{peer_id}`. Two reads, two distinct concerns, no mixing.
+**Reading the lifecycle.** A handler that wants to check "is peer X currently connected" reads `system/peer/status/{peer_id}` and looks at the `status` field. If it needs the connection details (which transport, which address), it follows the `connection` path-reference to `system/connection/{peer_id}/{session}`. Two reads, two distinct concerns, no mixing.
 
 ## 5. Transport advertising and discovery
 
@@ -214,7 +214,7 @@ The `status` field distinguishes the two roles: `"listening"` for local transpor
 
 **WebSocket address format.** WebSocket transports carry full URLs in `addresses` (e.g., `"ws://192.168.1.42:4041"`, `"wss://peer.example.com/ws"`), not bare host:port pairs. This is because the WebSocket scheme (`ws://` vs `wss://`), the path (`/ws`, `/peer`, etc.), and the port encoding are all part of how a peer reaches the endpoint. Other transports (TCP, QUIC) carry host:port. The `addresses` field is `array_of string`; the format is per-protocol.
 
-**Multi-transport per peer.** A single connected peer is addressed via one `system/connection/{peer_id}` entity. The `transport` field records which transport that connection uses. Connecting to the same peer over both TCP and QUIC simultaneously — multi-transport sessions — is *not* in V1 scope. If you need it, that's EXTENSION-NETWORK territory: a network extension can layer a multi-transport session model on top of the operational-state vocabulary. The base operational-state types stay simple: one connection per peer at a time.
+**Multi-transport per peer.** Each session with a peer is one `system/connection/{peer_id}/{session}` entity (V7 §3.13; two peers MAY hold more than one session). The `transport` field records which transport that connection uses. Connecting to the same peer over both TCP and QUIC simultaneously — multi-transport sessions — is *not* in V1 scope. If you need it, that's EXTENSION-NETWORK territory: a network extension can layer a multi-transport session model on top of the operational-state vocabulary. The base operational-state types stay simple: one connection per peer at a time.
 
 ## 6. Aliasing
 
@@ -249,7 +249,7 @@ Operational-state types are SHOULD-tier conformance: a peer that doesn't populat
 
 **The canonical answer for connection lifecycle: EXTENSION-NETWORK.** EXTENSION-NETWORK exists specifically to manage persistent peer relationships — maintaining connections, detecting failures, reconnecting, restoring subscriptions — and as part of doing that, it writes the operational-state entries:
 
-- On connection established: writes `system/peer/status/{peer_id}` (`"connected"`) and `system/connection/{peer_id}` (`"active"`).
+- On connection established: writes `system/peer/status/{peer_id}` (`"connected"`) and `system/connection/{peer_id}/{session}` (`"active"`).
 - On keepalive failure: updates `system/peer/status/{peer_id}` to `"suspect"`.
 - On disconnect: updates both entries (`status` to `"disconnected"` / `"closed"`).
 - On reconnect: reads `system/peer/transport/{peer_id}/*` to choose a transport, then re-populates as above.
@@ -342,7 +342,7 @@ V7 doesn't pin a specific sequence; this is starting-point convention. The peer 
 | `system/config/{concern}` | `system/config` (or domain-specific type) | Kernel for `connection`/`bounds`; concern owner otherwise |
 | `system/peer/status/{peer_id}` | `system/peer/status` | EXTENSION-NETWORK (canonical); kernel/SDK as fallback |
 | `system/peer/alias/{name}` | `system/peer/alias` | App / user |
-| `system/connection/{peer_id}` | `system/connection` | EXTENSION-NETWORK (canonical); kernel/SDK as fallback |
+| `system/connection/{peer_id}/{session}` | `system/connection` | EXTENSION-NETWORK (canonical); kernel/SDK as fallback |
 
 **What's NOT operational state:**
 
@@ -357,7 +357,7 @@ V7 doesn't pin a specific sequence; this is starting-point convention. The peer 
 | You want to know... | You read... |
 |---------------------|-------------|
 | Is peer X connected? | `system/peer/status/{peer_id}.status` |
-| What transport am I using to reach peer X? | follow `system/peer/status/{peer_id}.connection` → `system/connection/{peer_id}.transport` |
+| What transport am I using to reach peer X? | follow `system/peer/status/{peer_id}.connection` → `system/connection/{peer_id}/{session}.transport` |
 | What addresses do I listen on? | `system/transport/*` |
 | What addresses can I reach peer X at? | `system/peer/transport/{peer_id}/*` |
 | What's the current keepalive interval? | `system/config/connection.parameters.<keepalive-field>` (specific field name is per-impl convention; see §3 — not normative) |
@@ -367,8 +367,8 @@ V7 doesn't pin a specific sequence; this is starting-point convention. The peer 
 
 | You want to record... | You write... |
 |------------------------|--------------|
-| Connection just established | `system/connection/{peer_id}` (active) + update `system/peer/status/{peer_id}` (connected, with `connection` ref) |
-| Connection just dropped | `system/connection/{peer_id}` (closed, tombstone) + update `system/peer/status/{peer_id}` (disconnected) |
+| Connection just established | `system/connection/{peer_id}/{session}` (active) + update `system/peer/status/{peer_id}` (connected, with `connection` ref) |
+| Connection just dropped | `system/connection/{peer_id}/{session}` (closed, tombstone) + update `system/peer/status/{peer_id}` (disconnected) |
 | Missed keepalive threshold | update `system/peer/status/{peer_id}` (suspect) |
 | Transport bound and listening | `system/transport/{protocol}` (listening, with addresses) |
 | Discovered remote peer's transport | `system/peer/transport/{peer_id}/{protocol}` (observed) |

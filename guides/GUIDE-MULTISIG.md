@@ -288,6 +288,8 @@ A natural follow-up question for the per-op pattern: *can the cap layer enforce 
 
 V7's existing fields bound *when* and *what* the cap can authorize (`expires_at`, `not_before`, `grants`, `resource_limits`). None of them are a use-count. Adding one would make verification stateful (the verifier would need a "consumed caps" registry), which breaks the content-addressed-immutable model the rest of the system rests on.
 
+**What the request can ask for.** The capability stays stateless; at-most-once is a property of a *request*, which is used once by meaning. An author that needs a non-idempotent request to run at most once sends it with `once: true` and an `expires_at`, to a peer that declares `once_max_ms`. That peer records `(author, request_id)` until the deadline and refuses a second presentation `409 duplicate_request_id`; a peer that does not offer `once` refuses the request `501 once_unsupported` rather than run it without the guarantee (`ENTITY-CORE-PROTOCOL.md` §4.2b). **`once` is the floor every operation gets.** It refuses the second attempt and does not return the first one's result, its window is the request's own lifetime, and its key is the author's `request_id`. A domain that needs a cached result, another key (an order number two signers share) or another window keeps its own receipt, and the two compose.
+
 **What handlers can do.** Three patterns compose with the short-TTL multi-sig flow:
 
 **Pattern 1 — Idempotency key + receipt entity (the standard).** EXECUTE params include an idempotency key (typically a UUID generated when the user initiates the action). The handler:
@@ -411,7 +413,7 @@ The multi-sig verifier is **identity-hash-based, not identity-status-based.** It
 
 This means: if Bob's keypair is compromised and he rotates his personal Op, an existing 2-of-3 cap signed by [Alice, Bob] still validates — Bob's old signature on that specific cap remains a valid Ed25519 signature against the keypair hash recorded in `signers`. The cap is locked to the keypairs that signed it, not to the live identity status of those keypairs' owners.
 
-Operational recourse for compromised constituents is **revoke-and-reissue at the cap level**: the cap's root tree binding is removed (V7 §5.1 standard mechanism), and a new multi-sig cap is issued with the rotated keypairs. Plan for this when designing cap lifecycles — don't assume constituent rotation propagates to outstanding caps.
+Operational recourse for compromised constituents is **revoke-and-reissue at the cap level**: a revocation marker is written for the cap (V7 §5.1 standard mechanism — `revoke`), and a new multi-sig cap is issued with the rotated keypairs. Plan for this when designing cap lifecycles — don't assume constituent rotation propagates to outstanding caps.
 
 ### 7.5 N too small or too large
 
@@ -480,7 +482,7 @@ system/capability/multi-granter := {
 system/capability/grants/multi-sig-root/{cap_hash}
 ```
 
-Standard tree-binding revocation applies — `is_revoked` checks the binding at this path.
+Standard revocation applies — `is_revoked` checks for a marker at `system/capability/revocations/{hex(cap_hash)}`; this storage path is an index, and unbinding it revokes nothing (V7 §5.1).
 
 ### 8.6 Spec pointers
 

@@ -1,8 +1,8 @@
 # Network Extension — Normative Specification
 
-**Version**: 1.16
+**Version**: 1.18
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (v7.9+), EXTENSION-INBOX.md (v5.0+), EXTENSION-CONTINUATION.md (v1.2+), EXTENSION-SUBSCRIPTION.md (v3.3+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.27+), EXTENSION-INBOX.md (v5.0+), EXTENSION-CONTINUATION.md (v1.2+), EXTENSION-SUBSCRIPTION.md (v3.3+)
 **Optional**: EXTENSION-REVISION.md (v2.0+) — reconnection catch-up via revision pull
 **Encoding**: ENTITY-CBOR-ENCODING.md (ECF)
 
@@ -343,7 +343,7 @@ Pending deliveries are stored at `system/outbound/{peer_id}/{sequence}`.
 is but not *why it left* — so neither a consumer nor the reconnect continuation can choose a
 recovery. A transient drop wants backoff-reconnect; an auth rejection wants re-handshake; a
 deliberate peer shutdown wants *stop trying*. §10 already forks on this for **dispatch**
-(403 → handshake); before Amendment 12 the **liveness** path collapsed every cause to
+(403 → renew or re-handshake, §6.3); before Amendment 12 the **liveness** path collapsed every cause to
 "disconnected."
 
 **The fields (`reason`, `last_error`, `failing_since`) are declared once, upstream, at
@@ -415,7 +415,7 @@ system/handler := {
   internal_scope: [
     {handlers: {include: ["system/tree"]}, resources: {include: ["system/*"]}, operations: {include: ["get", "put"]}},
     {handlers: {include: ["system/subscription"]}, resources: {include: ["system/*"]}, operations: {include: ["subscribe", "unsubscribe"]}},
-    {handlers: {include: ["system/protocol/connect"]}, resources: {include: ["*"]}, operations: {include: ["hello", "authenticate"]}}
+    {handlers: {include: ["system/protocol/connect"]}, resources: {include: ["*"]}, operations: {include: ["authenticate", "renew"]}}
   ]
 }
 ```
@@ -468,10 +468,10 @@ The handler:
 1. Connects to the peer if not already connected (handshake via `system/protocol/connect`)
 2. Creates operational state entities (v7.9 §3.13):
    - `system/peer/status/{peer_id}` → `"connected"`
-   - `system/connection/{peer_id}` → connection details
+   - `system/connection/{peer_id}/{session}` → session details
 3. Creates lifecycle subscriptions:
    - Subscription on `system/peer/status/{peer_id}` → detects disconnect
-   - Subscription on `system/connection/{peer_id}` → detects connection state changes
+   - Subscription on the `system/connection/{peer_id}/` prefix → detects session state changes
 4. Creates lifecycle continuations (when `reconnect: true`):
    - Continuation at `system/inbox/network/{peer_id}/on-disconnect` → dispatches reconnection
    - Continuation at `system/inbox/network/{peer_id}/on-reconnect` → dispatches subscription restoration
@@ -495,10 +495,10 @@ handle_maintain_peer(ctx, params):
   ; 1. Connect if needed
   current_status = ctx.entity_tree.get("system/peer/status/" + peer_id)
   if current_status is null or current_status.data.status != "connected":
-    connect_result = ctx.execute("system/protocol/connect", "hello", {
-      address: params.address or resolve_address(peer_id)
-    })
-    if connect_result.status != 200:
+    ; A dial names the peer (ENTITY-CORE-PROTOCOL.md §4.0, §4.6, §4.7, 0.8.3.26):
+    ; the session exchange and both identity proofs run on every connection.
+    connect_result = connect(peer_id, params.address or resolve_address(peer_id))
+    if not connect_result.ok:
       return error(502, "connection_failed")
 
   ; 2. Create reconnection continuation (if reconnect enabled)
@@ -509,10 +509,11 @@ handle_maintain_peer(ctx, params):
     reconnect_continuation = {
       type: "system/continuation"
       data: {
-        target:               "system/protocol/connect"
-        operation:            "hello"
-        resource:             {targets: ["system/protocol/connect"]}
-        params:               {address: params.address or resolve_address(peer_id)}
+        target:               "system/network"
+        operation:            "maintain-peer"   ; re-enters this operation, which dials
+                                                ; a fresh session (ENTITY-CORE-PROTOCOL.md §4.0)
+        resource:             {targets: ["system/network"]}
+        params:               {peer_id: peer_id, address: params.address or resolve_address(peer_id)}
         result_field:         null        ; trigger mode
         remaining_executions: null        ; standing
         on_error: {
@@ -791,9 +792,10 @@ detects the loss of that connection by transport failure alone. Between two peer
 dialer's loop runs from establishment, so its first ping arrives within one idle interval. A core-only
 client that never pings is never probed, and a silent one is detected only when the transport fails.
 
-**Pings are bounded `[MUST]`.** A ping is legal only on an established connection; before
-establishment an end that implements it refuses it `409 connection_sequence_error` and one that does
-not answers `501` (`ENTITY-CORE-PROTOCOL.md` §4.7). A loop MUST NOT have more than one ping outstanding
+**Pings are bounded `[MUST]`.** A ping is legal only on an established session; before
+establishment nothing but `authenticate` and what is pipelined behind it is admitted, and a frame
+that is neither ends the session with no frame (`ENTITY-CORE-PROTOCOL.md` §4.6, 0.8.3.26). On an
+established session an end that does not implement this extension answers `501`. A loop MUST NOT have more than one ping outstanding
 on a connection. An end MUST answer every ping it receives, with a `system/network/pong` or with a
 coded refusal, and MUST NOT drop one silently. An end MAY bound the pings it serves on a connection and
 refuse the excess `429 rate_limited` (`ENTITY-CORE-PROTOCOL.md` §4.9): a refusal is a correlated
@@ -1007,13 +1009,13 @@ Three reasons, in order of weight. (a) **`keepalive-miss` on that path asserts a
 
 A **connection** is a transport-level construct: a TCP socket, a QUIC stream, a Bluetooth channel. It has remote address, buffer state, and protocol-level sequence numbers.
 
-A **session** is a protocol-level relationship: an authenticated peer identity, held capability tokens, active subscriptions, and pending deliveries. Sessions are identified by `peer_id` and persist in the entity tree. The session's authentication state — the capability this peer holds to dispatch to the remote, and the handshake cap it minted in return — is recorded at **`system/peer/session/{remote_peer_id}`** (§6.6, Amendment 8). That entity, not per-connection memory, is the durable answer to "do I already hold a valid capability to talk to this peer, or must I re-handshake?"
+A **session** is a protocol-level relationship: an authenticated peer identity, held capability tokens, active subscriptions, and pending deliveries. Sessions are identified by `peer_id` and persist in the entity tree. The session's authentication state — the capability this peer holds to dispatch to the remote, and the handshake cap it minted in return — is recorded at **`system/peer/session/{remote_peer_id}`** (§6.6, Amendment 8). That entity, not per-connection memory, is the durable answer to "do I already hold a valid capability to talk to this peer, or must I wait for a fresh grant?"
 
 Sessions outlive connections. Sessions are identified by `peer_id`, not by transport or address. On reconnection, a peer MAY use a different transport than the original connection (e.g., reconnecting via WebSocket after a TCP connection drop). Transport selection uses the remote peer's `system/transport/*` entities. The `system/connection` entity (v7.13 §3.13) records the current transport for the active connection.
 
 When a connection drops:
 
-- The connection entity status updates to `"closed"` (v7.13 §3.13)
+- The connection entity is removed: a `system/connection` entry lives as long as its session, and none is kept for a session that has ended (`ENTITY-CORE-PROTOCOL.md` §3.13)
 - The peer status updates to `"disconnected"`
 - Subscriptions remain in the tree (they're entities, not connection state)
 - Pending deliveries accumulate at `system/outbound/{peer_id}/`
@@ -1064,22 +1066,31 @@ on_connection_established(peer_id, connection):
 
 *Implementation note:* Reconnection continuations SHOULD resolve the remote peer's current transport and address at reconnection time rather than using a cached address from the original connection. The remote peer's transport entities at `system/peer/transport/{peer_id}/*` reflect currently available transports and may have changed during the disconnection period.
 
-### 6.3 Self-Authenticating Messages
+### 6.3 Held Capabilities on a New Session
 
-EXECUTE envelopes with valid capability chains are self-authenticating (ENTITY-CORE-PROTOCOL.md §4.6). On reconnection, a peer MAY send an EXECUTE with a previously-held capability token instead of performing a full handshake. If the receiver validates the signature and capability chain, the connection is authenticated:
+Every connection is one authenticated session over the channel binding its address names: the
+binding's exchange and both identity proofs run on every connection, and none of them is skipped on
+reconnection (`ENTITY-CORE-PROTOCOL.md` §4.0, §4.0a, §4.6, §4.7). What a held capability saves is waiting for
+the grant. Having authenticated the responder, the initiator sends `authenticate` and MAY pipeline
+EXECUTEs behind it (`ENTITY-CORE-PROTOCOL.md` §4.6) that present a previously-held capability:
 
 ```
-Zero-RTT reconnection:
-1. Open connection
-2. Send EXECUTE with previously-held capability token
-3. Receiver validates: signature valid, capability chain roots at local_peer_id
-4. If valid: connection authenticated, process request
-5. If invalid: respond with 403, sender falls back to full handshake
+Reconnection with a held capability:
+1. Open the connection; run the session exchange; verify the responder's proof (core §4.0, §4.7)
+2. Send authenticate, and pipeline EXECUTEs presenting the previously-held capability
+3. Receiver verifies authenticate, then each EXECUTE as usual: signature, chain rooted at local_peer_id
+4. If valid: process the request
+5. If the capability has expired or is not yet valid (403 capability_expired /
+   capability_not_yet_valid): use the grant authenticate returned, or renew on the live session
+   (system/protocol/connect:renew, core §4.2); any other 403: do not reuse it
 ```
 
-The "previously-held capability token" in step 2 is read from `system/peer/session/{remote_peer_id}.held_capability` (§6.6) — the cap the remote granted this peer at the original handshake. Because it lives in the tree, it survives the connection drop and (for a persisted identity) a process restart, so zero-RTT reconnection is available without re-deriving the cap from connection state.
+An EXECUTE pipelined behind an `authenticate` the responder refuses is discarded, never admitted
+(`ENTITY-CORE-PROTOCOL.md` §4.6).
 
-This is an optimization, not a requirement. Implementations MAY always perform full handshake on reconnection.
+The "previously-held capability token" in step 2 is read from `system/peer/session/{remote_peer_id}.held_capability` (§6.6) — the cap the remote granted this peer at an earlier `authenticate` or `renew`. Because it lives in the tree, it survives the connection drop and (for a persisted identity) a process restart.
+
+This is an optimization, not a requirement. Implementations MAY always wait for the grant `authenticate` returns.
 
 ### 6.4 Composition with Identity Rotation
 
@@ -1112,7 +1123,7 @@ data: {
   endpoint:           transport-specific (object),  ; e.g. {host, port, alpn} for quic; {base_url} for http-poll
   supported_ops:      string[],       ; closed enum {EXECUTE, TREE_GET, CONTENT_GET, MANIFEST_GET} + reserved SUBSCRIBE (D-13; PROPOSAL-EXTENSION-NETWORK-TRANSPORT-FAMILY §7). Descriptive (what the wire physically carries), never a grant.
   freshness:          "live" | "async" | "static-immutable+signed-pointer",
-  nonce_required:     bool,           ; true for live handshake; false for store-and-forward
+  nonce_required:     bool,           ; true for a live session (ENTITY-CORE-PROTOCOL.md §4.0); false for store-and-forward
   cap_flow:           "egress" | "ingress" | "both",   ; with respect to the peer this profile describes
   poll_interval_ms?:  int,            ; for async/static; informative cadence for pollers
   signed_pointer?:    Path,           ; for static; where to fetch the publisher's signed mutable root pointer
@@ -1129,6 +1140,8 @@ The MUST list:
 - `poll_interval_ms`, `signed_pointer` — required when `freshness` is `async` or `static-immutable+signed-pointer`; absent when `freshness` is `live`.
 - `advertised_at` — **OPTIONAL** (Amendment 8, Q6). It is advisory-only (§6.5.1a D3); requiring an advisory field was ceremony and a cross-impl footgun. `omitempty`; consumers treat absence as "no advisory info" and proceed.
 - `priority` — **OPTIONAL** (Amendment 8, Q1); `uint`, lower = preferred, default 100. See §6.5.1a selection.
+- `channel` — **OPTIONAL**, on the profiles that carry a dial address (`quic` §6.5.2, `tcp` §6.5.2a, `websocket` §6.5.2b) `(v1.18)`: the channel binding that address uses, `"ecs"`, `"tls13"` or `"plain"`, as `system/transport.channel` names it (`ENTITY-CORE-PROTOCOL.md` §3.13, §4.0a). **Absent means `ecs`.** A dialer speaks only the binding a profile names, and never falls back to another (`ENTITY-CORE-PROTOCOL.md` §4.3).
+  `webrtc` (§6.5.2d) carries no address and no `channel`.
 
 #### 6.5.1a Selection, self-publication, and field rules
 
@@ -1168,8 +1181,10 @@ from that peer's signed root**, or **covered by a verified `system/peer/transpor
 > and is not: anyone can mint a profile entity naming any peer, so on a profile that arrived loose —
 > handed over by a third party, quoted from a cache, lifted out of a set that failed verification —
 > the field says only what its author typed. **What confers authority is the position, or a
-> signature; never the field.** Dialing an unauthenticated endpoint is not by itself unsafe — §6.6's
-> held capability and the handshake are what gate authorization, and the key introduces without
+> signature; never the field.** Dialing an unauthenticated endpoint is not by itself unsafe — a dial
+> names the peer and the responder proves that key over the session before the initiator sends
+> anything (`ENTITY-CORE-PROTOCOL.md` §4.7, 0.8.3.26); §6.6's held capability and the grant the
+> session's `authenticate` returns are what gate authorization, and the key introduces without
 > authorizing — but a consumer MUST NOT record or republish such a profile as the peer's own.
 
 **`transport_type` consistency (D5).** The `transport_type` field MUST match the entity-type suffix (`system/peer/transport/<X>` ⇒ `transport_type: "<X>"`). Decoders MUST reject a mismatch (fail closed). The field is retained (self-describing for tooling that holds the data without the tree path), but the entity-type is authoritative.
@@ -1321,8 +1336,9 @@ data: {
   },
   supported_ops:  ["EXECUTE"],          ; full duplex; all V7 message types
   freshness:      "live",
-  nonce_required: true,                  ; V7 §4.6 handshake nonce required
+  nonce_required: true,                  ; a live session (ENTITY-CORE-PROTOCOL.md §4.0)
   cap_flow:       "both",
+  channel?:       "ecs",                 ; OPTIONAL; the channel binding, absent = "ecs" (§6.5.1, v1.18)
   priority?:      100,                   ; OPTIONAL; default 100 (Amendment 8, Q1)
   advertised_at?: <time>                 ; OPTIONAL (Amendment 8, Q6)
 }
@@ -1344,6 +1360,7 @@ data: {
   freshness:      "live",
   nonce_required: true,
   cap_flow:       "both",
+  channel?:       "ecs",                 ; OPTIONAL; the channel binding, absent = "ecs" (§6.5.1, v1.18)
   priority?:      100,                   ; OPTIONAL; default 100 (Amendment 8, Q1)
   advertised_at?: <time>                 ; OPTIONAL (Amendment 8, Q6)
 }
@@ -1363,10 +1380,13 @@ data: {
   freshness:      "live",
   nonce_required: true,
   cap_flow:       "both",
+  channel?:       "ecs",                 ; OPTIONAL; the channel binding, absent = "ecs" (§6.5.1, v1.18)
   priority?:      100,                   ; OPTIONAL; default 100 (Amendment 8, Q1)
   advertised_at?: <time>                 ; OPTIONAL (Amendment 8, Q6)
 }
 ```
+
+**The TLS of `wss://` is the transport's, not a channel binding** `(v1.18)`. A `websocket` profile's binding runs inside it: `ecs` over `wss://` is the browser's floor, and `plain` over `wss://` is `plain` with an outer TLS, which protects the hop as far as whoever terminates it and nothing beyond (`ENTITY-CORE-PROTOCOL.md` §4.0a). No property of the session rests on the outer TLS.
 
 #### 6.5.2c Profile: `system/peer/transport/http` (live — EXECUTE over POST)
 
@@ -1602,11 +1622,11 @@ Request-side *who*-restriction (where a deployment needs it) is **foreign auth**
 
 ### 6.6 Session State Entity (`system/peer/session/{peer_id}`)
 
-*Amendment 8.* §6.1 states that a session's held capability tokens "persist in the entity tree." This section makes that literal: per-peer authentication state is a tree entity, not per-connection memory. The entity is the **durable per-peer AUTH record** — it answers exactly one question for §10 dispatch: *do I already hold a valid capability to dispatch to this peer, or must I re-handshake?* It is **not** the liveness or reachability record; those are the other three entities of the per-peer set (§6.1, ENTITY-CORE-PROTOCOL.md §3.13, §6.5):
+*Amendment 8.* §6.1 states that a session's held capability tokens "persist in the entity tree." This section makes that literal: per-peer authentication state is a tree entity, not per-connection memory. The entity is the **durable per-peer AUTH record** — it answers exactly one question for §10 dispatch: *do I already hold a valid capability to dispatch to this peer, or must I wait for a fresh grant?* It is **not** the liveness or reachability record; those are the other three entities of the per-peer set (§6.1, ENTITY-CORE-PROTOCOL.md §3.13, §6.5):
 
 | Dispatch question | Answered by |
 |---|---|
-| Do I hold a valid cap (skip handshake)? | **`system/peer/session/{peer}`** — `held_capability` + `expires_at` |
+| Do I hold a valid cap (pipeline behind `authenticate`, §6.3)? | **`system/peer/session/{peer}`** — `held_capability` + `expires_at` |
 | Is there a live connection to reuse? | `system/connection/{peer}` (ENTITY-CORE-PROTOCOL.md §3.13) |
 | What transport / poll-fallback? | `system/peer/transport/{peer}/*` profiles + reachability classes (§6.5.1b) |
 | Connection lifecycle? | `system/peer/status/{peer}` (§6.2, ENTITY-CORE-PROTOCOL.md §3.13) |
@@ -1621,23 +1641,24 @@ data: {
   remote_public_key?:   bytes,                    ; OPTIONAL denorm — see note below
   held_capability:      { hash: bstr(33), chain: [bstr(33), ...] },   ; cap I wield to dispatch to remote
   minted_capability?:   { hash: bstr(33), chain: [bstr(33), ...] },   ; cap I issued to remote (granter bookkeeping)
-  granted_at:           uint,                     ; epoch ms — = last handshake
+  granted_at:           uint,                     ; epoch ms — = last authenticate or renew
   expires_at?:          uint                      ; epoch ms, omitempty — cap validity window
 }
 ```
 
 **Field semantics:**
 
-- **`held_capability`** (REQUIRED) — the capability the *remote* granted *this peer* at handshake. §10 dispatch reads this to authenticate an outbound EXECUTE and skip re-handshake. `chain` is an array of `system/hash` pointers, **leaf→root, length ≥ 1** (full-wire-form hashes — format byte ‖ digest, length per that byte, §8.4.5 — per the ENTITY-CORE-PROTOCOL.md §3.5 wire form), resolved through the content store at reuse — entities are referenced by hash, never inlined (ENTITY-CORE-PROTOCOL.md §1.7 dedup model). `chain` carries **only** `system/capability/token` content-hashes — no signature/identity/granter padding (a verification bundle does not belong here; the verifier resolves the chain from the content store).
-- **`minted_capability`** (OPTIONAL) — the *connection-handshake* cap *this peer* issued *to the remote*, recorded for R3a idempotency (a re-dial returns the same cap rather than minting a churny new one) and for revocation. **It is NOT a reverse-delivery cap.** In a bidirectional pair, A's `minted_capability` for B is the *same cap entity* as B's `held_capability` from A — one cap, recorded from both ends. Back-direction **delivery** authorization is the per-delivery `deliver_token` (granted at subscribe/continuation time, EXTENSION-INBOX / EXTENSION-SUBSCRIPTION), unchanged by this amendment. The session entity moves ONLY the handshake cap; it MUST NOT be built to solve generic back-direction dispatch. **Carve-out — symmetric establishment.** This one-directional mint is the *asymmetric* case (dial-by-address). A **§6.5 (b) symmetric rendezvous** establishment (`EXTENSION-SIGNALING.md` §6.5) adds one reciprocal grant — the *dialer* mints, for the acceptor, the grant it would issue that peer **as an inbound dialer** (`EXTENSION-SIGNALING.md` §6.5 (b) Contents: the assembled floor ∪ policy, advertisement-filtered — a symmetric *construction*, not a byte-copy of this handshake cap) — yielding bidirectional authority *by design*, which is not the generic back-direction dispatch this MUST NOT forbids but a match to the establishment's own symmetry (back-direction-authority taxonomy, `guides/GUIDE-CAPABILITIES.md` §4a). That reciprocal grant is **connection-scoped** and is deliberately **not** recorded here (it is establishment-scoped, drop-on-disconnect; a stale grant reused on reconnect without re-meeting at the key would authorize outside its establishment). Reaching a profile-less peer by reusing a connection it opened (the V7 §6.11 reentry seam surfacing in §10 dispatch; `GUIDE-CONFORMANCE.md` §7a.2a) is **resolution, not authority**: a dispatch over it still needs a row-1/2/3 cap, and a *generic* dispatch to a profile-less peer over an asymmetric connection is authorized by its trigger's `deliver_token` where one exists and **fails closed** otherwise — the prohibition holds for every asymmetric connection.
-- **`granted_at`** — handshake time. There is deliberately **no** `last_active` field: per-message liveness is `system/peer/status.last_seen`'s job (**snapshot at transition; per-tick freshness is implementation-internal — §5.4.1**, ENTITY-CORE-PROTOCOL.md §3.13); putting it here would force a tree write per message (write amplification → subscription/revision/history fan-out) on the auth record. *(§5.4.1 applies the same reasoning to the status entity itself, which is where it had leaked back in.)*
+- **`held_capability`** (REQUIRED) — the capability the *remote* granted *this peer* at `authenticate` or `renew`. §10 dispatch reads this to present on an outbound EXECUTE without waiting for a fresh grant (§6.3). `chain` is an array of `system/hash` pointers, **leaf→root, length ≥ 1** (full-wire-form hashes — format byte ‖ digest, length per that byte, §8.4.5 — per the ENTITY-CORE-PROTOCOL.md §3.5 wire form), resolved through the content store at reuse — entities are referenced by hash, never inlined (ENTITY-CORE-PROTOCOL.md §1.7 dedup model). `chain` carries **only** `system/capability/token` content-hashes — no signature/identity/granter padding (a verification bundle does not belong here; the verifier resolves the chain from the content store).
+- **`minted_capability`** (OPTIONAL) — the *connection-handshake* cap *this peer* issued *to the remote*, recorded for revocation and for reuse: the `authenticate` exchange delivers the granter's current grant for that identity under its current policy, and a granter MAY return a previously minted token only if it is unexpired, unrevoked, grants the same scope, and was minted under the connection's active format (`ENTITY-CORE-PROTOCOL.md` §4.2, 0.8.3.26). **It is NOT a reverse-delivery cap.** In a bidirectional pair, A's `minted_capability` for B is the *same cap entity* as B's `held_capability` from A — one cap, recorded from both ends. Back-direction **delivery** authorization is the per-delivery `deliver_token` (granted at subscribe/continuation time, EXTENSION-INBOX / EXTENSION-SUBSCRIPTION), unchanged by this amendment. The session entity moves ONLY the handshake cap; it MUST NOT be built to solve generic back-direction dispatch. **Carve-out — symmetric establishment.** This one-directional mint is the *asymmetric* case (dial-by-address). A **§6.5 (b) symmetric rendezvous** establishment (`EXTENSION-SIGNALING.md` §6.5) adds one reciprocal grant — the *dialer* mints, for the acceptor, the grant it would issue that peer **as an inbound dialer** (`EXTENSION-SIGNALING.md` §6.5 (b) Contents: the assembled floor ∪ policy, advertisement-filtered — a symmetric *construction*, not a byte-copy of this handshake cap) — yielding bidirectional authority *by design*, which is not the generic back-direction dispatch this MUST NOT forbids but a match to the establishment's own symmetry (back-direction-authority taxonomy, `guides/GUIDE-CAPABILITIES.md` §4a). That reciprocal grant is **connection-scoped** and is deliberately **not** recorded here (it is establishment-scoped, drop-on-disconnect; a stale grant reused on reconnect without re-meeting at the key would authorize outside its establishment). Reaching a profile-less peer by reusing a connection it opened (the V7 §6.11 reentry seam surfacing in §10 dispatch; `GUIDE-CONFORMANCE.md` §7a.2a) is **resolution, not authority**: a dispatch over it still needs a row-1/2/3 cap, and a *generic* dispatch to a profile-less peer over an asymmetric connection is authorized by its trigger's `deliver_token` where one exists and **fails closed** otherwise — the prohibition holds for every asymmetric connection.
+- **`granted_at`** — the time of the last `authenticate` or `renew`. There is deliberately **no** `last_active` field: per-message liveness is `system/peer/status.last_seen`'s job (**snapshot at transition; per-tick freshness is implementation-internal — §5.4.1**, ENTITY-CORE-PROTOCOL.md §3.13); putting it here would force a tree write per message (write amplification → subscription/revision/history fan-out) on the auth record. *(§5.4.1 applies the same reasoning to the status entity itself, which is where it had leaked back in.)*
 - There is deliberately **no** `status` field: connection lifecycle is `system/peer/status`'s job, and cap validity is derivable from `expires_at` (+ revocation check). The auth record needs no separate status.
 - **`remote_public_key`** (OPTIONAL) — a denormalization. `peer_id` is a *hash* of the key, not the key, so the pubkey is not trivially derivable without the identity entity; 32 bytes for signature-verify-without-fetch is cheap. Peers MAY omit it and dereference `remote_identity_hash`.
 
 **Lifecycle:**
 
 - **Persistence (MUST).** The entity persists across `disconnected` status — **a disconnection MUST NOT delete it.** Surviving reconnect (and, for a persisted identity, process restart / WASM page-reload) is the entire purpose. (An ephemeral-keypair browser peer gets a new `peer_id` on reload by the identity model and therefore inherits no session — that is correct, not a gap; see ENTITY-CORE-PROTOCOL.md §1.5 / EXTENSION-IDENTITY.)
-- **Grants change → mint fresh + overwrite in place.** One entity per peer, mutable. A runtime widen/narrow of the grant rejects the cached cap, re-mints, and updates `held`/`minted` hashes in place — preserving R3a's "same grants ⇒ same cap."
+- **Grants change → mint fresh + overwrite in place.** One entity per peer, mutable. A runtime widen/narrow of the grant rejects the cached cap, re-mints, and updates `held`/`minted` hashes in place; the reuse rule above is what lets "same grants ⇒ same cap" hold.
+- **Renewal is on the live session `[MUST]`.** A held capability nearing its `expires_at` is renewed by `system/protocol/connect:renew` on the established session, which returns what the `authenticate` exchange would deliver now; renewal never requires a reconnect, and a renewal never implies revocation (`ENTITY-CORE-PROTOCOL.md` §4.2, §5.1, 0.8.3.26). An expired capability is refused `403 capability_expired` and one not yet valid `403 capability_not_yet_valid` (`ENTITY-CORE-PROTOCOL.md` §5.5); the remedies are renew and wait.
 - **No self-session.** A peer never writes `system/peer/session/{local_peer_id}`; local dispatch short-circuits (the in-memory degenerate row, §10).
 - **Writes fire ordinary subscription events.** The entity is a real tree write; it hits revision/history and fires events like any write. Subscriptions observing the session subtree MUST scope their patterns accordingly.
 
@@ -1688,7 +1709,7 @@ system/network/observe-address-result := {
 
 2. **`observed_address` MUST NOT be persisted to any durable per-peer address field** — not `system/connection.address` (ENTITY-CORE-PROTOCOL.md §3.13), not a `system/peer/transport/*` profile (§6.5.1), not `system/peer/status`. It is read from the live connection and returned; it is not connection-state, not a transport profile, and not a peer attribute.
 
-   > **Why this needs saying.** An observed source address is a **responder-side** fact, and every existing place this spec writes an address is **dialer-side dialable-endpoint** state. `system/connection/{peer_id}` is the record an implementer reaches for first — it is keyed by peer, it has an `address` field, and it is already reachable from the handler. It is wrong twice: its `address` means *the endpoint I dial to reach this peer* and it is written dialer-side (the responder holds no dialable address for the remote and correctly records nothing). An ephemeral source port written there is a routable-**looking** value that routes nowhere, and §10 and `system/peer/status` both consume that field as dialable. The cheap fix corrupts dispatch for every other reader. It is also insufficient on its own terms: §6.7.3's mapping is **per socket**, and one record per peer cannot express it.
+   > **Why this needs saying.** An observed source address is a **responder-side** fact, and every existing place this spec writes an address is **dialer-side dialable-endpoint** state. `system/connection/{peer_id}/{session}` is the record an implementer reaches for first — it sits under the peer's id, it has an `address` field, and it is already reachable from the handler. It is wrong twice: its `address` means *the endpoint I dial to reach this peer* and it is written dialer-side (the responder holds no dialable address for the remote and correctly records nothing). An ephemeral source port written there is a routable-**looking** value that routes nowhere, and §10 and `system/peer/status` both consume that field as dialable. The cheap fix corrupts dispatch for every other reader. It is also insufficient on its own terms: §6.7.3's mapping is **per socket**, and a session record is not that mapping.
 
 3. **The mapping belongs to a socket, and the peer MUST punch from that socket** — stated in full at §6.7.3, because it is a property of the candidate rather than of this operation.
 
@@ -1972,11 +1993,11 @@ dispatch_remote(peer_id, execute):
   if connection is not null and connection.data.status == "active":
     return send(connection, execute)
 
-  ; 2. Held capability → authenticate without re-handshake (§6.3, §6.6).
+  ; 2. Held capability → present it without waiting for a fresh grant (§6.3, §6.6).
   session = entity_tree.get("system/peer/session/" + peer_id)
   if session is not null and session.data.held_capability is not null
      and not expired(session.data.expires_at):
-    execute = sign_with(execute, session.data.held_capability)   ; zero-RTT eligible
+    execute = sign_with(execute, session.data.held_capability)   ; pipelinable behind authenticate
 
   ; 3. Resolve the target's reachability class from its profiles (§6.5.1a D1:
   ;    sort (priority asc, profile-id lex)) and dispatch by class:
@@ -2037,7 +2058,7 @@ dispatch_remote(peer_id, execute):
 
 **Precedence — most-live wins.** When a peer matches multiple classes (e.g. it is both a full-duplex listener and pollable), the order is: active connection > listener-dial > held-socket > **store-and-forward fallback (§10.2)** > outbox-queue. The pseudocode encodes this; the table is the per-class action once a class is selected.
 
-**Held-capability authentication (§6.6, §6.3).** Step 2 reads `system/peer/session/{peer_id}.held_capability` and signs the outbound EXECUTE with it, so the dispatcher skips the handshake when it already holds a valid cap. If the receiver rejects the cap (403), the sender falls back to a full handshake (§6.3). The cap lives in the tree (§6.6), so this works across reconnects and restart.
+**Held-capability authentication (§6.6, §6.3).** Step 2 reads `system/peer/session/{peer_id}.held_capability` and signs the outbound EXECUTE with it, so the dispatcher need not wait for a fresh grant when it already holds a valid cap; a new connection still runs the session exchange and both proofs (`ENTITY-CORE-PROTOCOL.md` §4.0). If the receiver refuses the cap as expired or not yet valid (403), the sender renews on the live session or uses the grant `authenticate` returned (§6.3). The cap lives in the tree (§6.6), so this works across reconnects and restart.
 
 **Address resolution** (step 3 `resolve_profiles`) consults, in order:
 1. `system/peer/alias/{name}` → `peer_id` (if a name was given)
@@ -2219,7 +2240,7 @@ of §4.1 to get a signal the three status writes already provide.
 - Subscription restoration after reconnection (§7)
 - Adaptive keepalive suppression during active exchange (§5.4)
 - Exponential backoff for reconnection (§2.2)
-- Self-authenticating zero-RTT reconnection via `held_capability` from the session entity (§6.3, §6.6)
+- Presenting `held_capability` from the session entity on EXECUTEs pipelined behind `authenticate` on reconnection (§6.3, §6.6)
 - Pending delivery queue limits (§8.4)
 - Pending delivery expiry (§8.3)
 
@@ -2310,6 +2331,10 @@ Browser peers (running in WASM environments) differ from native peers in several
 
 ## Document History
 
+> **1.18 — the session runs over a named channel binding (`ENTITY-CORE-PROTOCOL.md` 0.8.3.27; §6.1, §6.3, §6.5.1, §6.5.2, §6.5.2a, §6.5.2b).** The `quic`, `tcp` and `websocket` profiles gain an optional `channel`, the binding their address uses, absent meaning `ecs`, so a binding is named wherever an address is published. The `websocket` profile states that the TLS of `wss://` is the transport's. §6.3 no longer says every connection is encrypted: a `plain` binding is not. §6.1: a connection entity lives as long as its session. The core floor is `0.8.3.27`.
+>
+> **1.17 — every connection is one authenticated, encrypted session (`ENTITY-CORE-PROTOCOL.md` 0.8.3.26; §4.1, §5.0, §6.3, §6.5.1, §6.6, §10, §12.2).** No reconnection skips the session exchange or either identity proof; a held capability is presented on EXECUTEs pipelined behind `authenticate` instead (§6.3). §6.6 follows the core's renewal rule: `authenticate` delivers the granter's current grant under current policy, a previous token is reused only when unexpired, unrevoked, same-scope and minted under the active format, and renewal is `connect:renew` on the live session; expiry and not-yet-valid are `403 capability_expired` / `capability_not_yet_valid`. §5.0's pre-establishment ping no longer cites the retired `connection_sequence_error`; `maintain-peer`'s step 1 dials a named peer rather than invoking `hello`, and its internal scope names `authenticate` and `renew`; `nonce_required`'s comments name the session rather than the retired handshake nonce.
+>
 > **1.16 — §5.0: the accepting end waits for the initiator's ping, because the other signal has no sender.** 1.15 opened the gate on *"core's inbound-dispatch signal"* or the initiator's own `connect:ping`. Core defers that signal and defines no field for it, so one arm had no sender, and an implementer looking for it found a local proxy instead: a registration made for every accepted connection, which kept the gate always open. The arm is struck, and state the accepting end records for its own purposes is named as not being evidence. A conformant end could not receive the struck signal, so gating on the ping alone was already conformant under 1.15.
 >
 > **1.15 — §5.0, §5.4.1, §12.1, §12.1.1: a ping is a request, and only an end that serves can answer one.** The accepting end no longer pings a client-style initiator, which core forbids it to send unsolicited requests to; it probes once the initiator has pinged. Pings are bounded: established connections only, one outstanding per loop, every ping answered by a pong or a coded refusal, excess MAY be refused `429 rate_limited`. The detection bound is restated as the pseudocode computes it: `(max_missed + 1) × interval_ms + max_missed × timeout_ms` to `suspect`, 150 s at defaults, where 1.11–1.14 stated ≈ 100 s.

@@ -1,6 +1,6 @@
 # Query Extension — Normative Specification
 
-**Version**: 1.10
+**Version**: 1.11
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.9+), ENTITY-NATIVE-TYPE-SYSTEM.md (v4.0+), EXTENSION-SUBSCRIPTION.md (v3.5+, for tree change event semantics)
 
@@ -528,6 +528,7 @@ Handler:
     find:  {input_type: "system/query/expression", output_type: "system/query/result"}
     count: {input_type: "system/query/expression", output_type: "primitive/uint"}
   }
+  constraint_keys: ["max_results", "type_scope"]
 ```
 
 The query handler is a system handler registered at `system/query`. It operates under the standard capability model (§5.3).
@@ -742,6 +743,8 @@ system/query/allowances := {
 }
 ```
 
+**Declared constraint keys `[MUST]` (v1.11).** The query handler declares `constraint_keys: ["max_results", "type_scope"]` (§5.1; ENTITY-CORE-PROTOCOL.md §3.6, 0.8.3.26), shipped with the handler and never read from the request. `constraints` is restriction-bearing: a key the query handler does not declare makes that grant entry unreadable for this handler, and so does an unknown field inside `type_scope`, which the handler understands in full; `check_permission` skips such an entry, and if no entry authorizes, **403 `capability_denied`** (ENTITY-CORE-PROTOCOL.md §2.10, §5.7, 0.8.3.26). A restriction this handler does not understand denies; it never widens.
+
 #### 5.5.2 Two Query Scopes
 
 **Tree scope (default).** No `allowances`, or `allowances.scope` absent. Query results are restricted to entities bound in the tree at paths the caller's `resources` scope covers. Every result has a non-null `path`. Capability filtering uses `check_caller_path` (ENTITY-CORE-PROTOCOL.md §6.3) per result — the caller's capability and the query handler's serve bound — as tree listing is.
@@ -902,6 +905,7 @@ An implementation claiming Level 1 conformance MUST:
 - Apply capability filtering to all query results
 - Support cursor-based pagination
 - Return capability-filtered `total` counts
+- Declare `constraint_keys: ["max_results", "type_scope"]`, and treat a grant entry carrying an undeclared constraint key, or an unknown field inside `type_scope`, as unreadable (§5.5)
 
 An implementation claiming Level 1 conformance SHOULD:
 - Maintain a path link index

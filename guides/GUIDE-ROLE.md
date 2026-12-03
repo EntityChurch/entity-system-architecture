@@ -229,7 +229,7 @@ Implementations MAY offer revoke-first as a deployment-configurable mode for sec
 
 - **Grace window (SHOULD).** A configurable overlap window during which both T_old and T_new are valid. Default: 0 (just the time between two consecutive per-entity writes). Tight-security deployments keep grace=0; availability-prioritized deployments extend.
 - **Delivery (MUST).** T_new MUST reach the assignee via either inbox push or pull-via-subscription on `system/role/{context}/assignment/{peer_id}/...`. The mechanism MUST be named in the implementation; "the assignee will figure it out" is not conformant.
-- **In-flight EXECUTE semantics.** EXECUTEs in flight using T_old during re-derive return **401 `capability_revoked`** (fail-fast). Clients retry with T_new. Standard retry pattern.
+- **In-flight EXECUTE semantics.** EXECUTEs in flight using T_old during re-derive return **403 `capability_revoked`** (fail-fast). Clients retry with T_new. Standard retry pattern.
 
 ### 5.4 Multi-Op concurrency
 
@@ -718,9 +718,9 @@ EXECUTE system/role:exclude
   resource: system/role/acme/excluded/{C_peer_hex}
 ```
 
-The exclusion entity binds at the resource path. The handler's layer-1 sweep walks `system/capability/grants/role-derived/acme/{C_peer_hex}/...` and unbinds Carol's cap + signature sibling. Carol's linkage entity is removed. Bob and Dave's caps are unaffected — exclusion is per-peer, not per-context.
+The exclusion entity binds at the resource path. The handler's layer-1 sweep walks `system/capability/grants/role-derived/acme/{C_peer_hex}/...` and revokes Carol's cap by writing its revocation marker at `system/capability/revocations/{hex(cap_hash)}`. Carol's linkage entity is removed. Bob and Dave's caps are unaffected — exclusion is per-peer, not per-context.
 
-If Carol later attempts to use her cap (say she cached it locally), V7's chain-walk fails — the cap's tree binding is gone (V7 §5.5 `is_revoked` returns true when the cap path is not bound). Excluded.
+If Carol later attempts to use her cap (say she cached it locally), V7's `is_revoked` finds the marker and refuses it, 403 `capability_revoked` (`ENTITY-CORE-PROTOCOL.md` §5.1: markers are the only revocation authority; whether the cap's path is still bound decides nothing). Excluded.
 
 **What this Stage-1 deployment doesn't have:**
 
@@ -1037,7 +1037,7 @@ The architecture keeps the blast radius bounded; it does not eliminate the compr
 | 200 | Operation succeeded |
 | 400 `malformed_resource` | Resource path doesn't decompose to expected (context, peer, role) shape |
 | 400 `invalid_assign_request` | Required field missing (e.g., `role` selector on `assign`) |
-| 401 `capability_revoked` | EXECUTE in flight using a token that was just revoked by `re-derive` or `unassign` |
+| 403 `capability_revoked` | EXECUTE in flight using a token that was just revoked by `re-derive` or `unassign` |
 | 403 `assigner_authority_insufficient` | Coverage check failed — assigner's cap doesn't cover role-derived grants |
 | 403 `assignee_excluded` | Layer-2 exclusion check blocked the assignment |
 | 403 `peer_excluded_in_context` | Layer-3 handler-level check rejected the request |
@@ -1081,6 +1081,8 @@ Assignees (peers in the context)
 ---
 
 ## 16. Document history
+
+- **v0.4 — revocation is a marker, and it is 403:** §5.3's in-flight code, the §14.0 exclusion walkthrough and the error table align with `EXTENSION-ROLE` v2.4: unassign, exclusion and re-derive revoke by writing a revocation marker, and a revoked token is refused 403 `capability_revoked` (`ENTITY-CORE-PROTOCOL.md` §5.1, 0.8.3.26).
 
 - **v0.3, second pass — staleness fixes per Go team flag:** Three sections aligned with v2.0 PR-1 (root-cap shape) and v1.6 (path rename). **§4.2** rewritten — "derived cap's parent is the role handler's own grant" → `parent: null` per PR-1; both bootstrap and runtime derivations produce root caps; structural difference is at the issue-time authority check, not the cap shape. **§9.2** rewritten — removed obsolete bootstrap-vs-runtime cap-shape distinction; both paths produce structurally identical root caps; difference is RL2 (runtime) vs no-RL2 (bootstrap, peer-owner authority). **§9.4** path renamed from `system/role/bootstrap-policy` → `system/role/initial-grant-policy` per v1.6 spec rename; `bootstrap-on-known-attestation` mode renamed to `recognize-on-attestation`; added note that Stage-1 deployments don't have access to the recognize-on-attestation mode. The §14.0 / §14.0a additions earlier in this revision were already aligned with PR-1 + v1.6 path; this pass brings the older sections (§4, §9) up to the same baseline.
 

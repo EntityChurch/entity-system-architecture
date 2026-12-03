@@ -1,6 +1,6 @@
 # SDK Extension Operations — Draft
 
-**Version**: 0.10
+**Version**: 0.11
 **Status**: Active
 **Depends**: SDK-OPERATIONS.md (v1.7+), ENTITY-CORE-PROTOCOL.md (v7.40+), SYSTEM-COMPOSITION.md (v1.5+), EXTENSION-COMPUTE.md (v3.18+); SDK-IDENTITY-INFRASTRUCTURE.md (v0.1+) for the identity stack
 
@@ -852,7 +852,7 @@ These wrappers are L3 ergonomic surface; they do not change the protocol contrac
 **Handler:** `system/network`
 **What it does:** Peer lifecycle management — keepalive, reconnection, subscription restoration.
 
-> **Reachability-class dispatch + durable sessions (EXTENSION-NETWORK.md §10 / §6.6, Amendments 8/11/14).** The operations below drive the network extension's outbound-dispatch machinery; they do not redefine it. Outbound dispatch is a normative reachability-class **ladder** (§10): active connection → held-capability reconnect-skip → durable transport-profile resolution → §10.3 `establish_live` traversal seam (step 3b; NAT punch / WebRTC; returns a pooled connection) → §10.2 `dispatch_fallback` store-and-forward (step 4) → terminal. Per-peer auth is a **durable tree entity** at `system/peer/session/{remote_peer_id}` (`held_capability`; §6.6), so reconnection is handshake-skip / zero-RTT — `maintain-peer`'s reconnect leg reuses the held cap rather than re-handshaking, and the session entity survives connection drops and process restarts. See SDK-OPERATIONS.md §2.8 and §7.1 for the base-layer surface.
+> **Reachability-class dispatch + durable sessions (EXTENSION-NETWORK.md §10 / §6.6, Amendments 8/11/14).** The operations below drive the network extension's outbound-dispatch machinery; they do not redefine it. Outbound dispatch is a normative reachability-class **ladder** (§10): active connection → held-capability reuse → durable transport-profile resolution → §10.3 `establish_live` traversal seam (step 3b; NAT punch / WebRTC; returns a pooled connection) → §10.2 `dispatch_fallback` store-and-forward (step 4) → terminal. Per-peer auth is a **durable tree entity** at `system/peer/session/{remote_peer_id}` (`held_capability`; §6.6), so a reconnect need not wait for a fresh grant — `maintain-peer`'s reconnect leg presents the held cap on EXECUTEs pipelined behind `authenticate` (every connection still runs the core session exchange and both proofs, `ENTITY-CORE-PROTOCOL.md` §4.0, 0.8.3.26), and the session entity survives connection drops and process restarts. See SDK-OPERATIONS.md §2.8 and §7.1 for the base-layer surface.
 
 ### Operations
 
@@ -1303,6 +1303,7 @@ This applies to: continuation `install`, subscription `subscribe`, role `assign`
 
 ## 17. Document History
 
+- **v0.11:** §9 (Network): a reconnect presents the held capability behind `authenticate` rather than skipping the handshake, which the core session (`ENTITY-CORE-PROTOCOL.md` 0.8.3.26) runs on every connection.
 - **v0.10:** §9 (Network): the keepalive loop is per established connection at both ends (`EXTENSION-NETWORK.md` 1.12 §5.0), not a step of `maintain-peer`; the `maintain_peer` continuation graph no longer lists it.
 - **v0.3:** Coherent capability authority alignment. **Continuation**: added `install` operation (creates continuations with R1 chain-root validation on `dispatch_capability`). **Subscription**: added R1 chain-root check note on `deliver_token`, three-cap model clarification. **Compute**: expanded install operation detail (audit, chain-root on static literals, installation grant), added security model subsection (dual-check, resource field, chain-root). **Role**: rewritten from tree-data-only to handler with `assign`, `unassign`, `exclude` operations (R1-equivalent check on derived grants). Added §15.1 cross-cutting coherent capability authority rules (GR1 generalized deliver_token, kernel-vs-handler principle). Updated summary table (continuation +install, role +assign/unassign/exclude). Depends bumped: V7 v7.20+ → v7.30+, added EXTENSION-COMPUTE v3.10+. Source: PROPOSAL-COHERENT-CAPABILITY-AUTHORITY (adopted), PROPOSAL-COMPUTE-APPLY-RESOURCE-CEILING (adopted), EXTENSION-COMPUTE v3.10.
 - **v0.2:** Review fixes. Revision: aligned version entries with structural reality (no message/author/timestamp), separated handler operations from SDK orchestration, branches/tags as tree data. History: noted query name collision. Availability table: added implementation status column, corrected unimplemented extensions from "Stable" to "Designed". Summary table: split handler ops vs SDK orchestration.

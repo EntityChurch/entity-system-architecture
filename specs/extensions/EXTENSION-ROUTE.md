@@ -184,7 +184,7 @@ common case. The spec does not rank backends; a deployment installs the one its 
 
 - **RELAY** (`EXTENSION-RELAY.md` v1.1) — the consumer. Reads the table per §3 when no source
   route; precedence in §3. RELAY §3.1.1 forwards to a `forward` route's `via` with `ttl_hops−1`;
-  a `deliver` route → terminal raw-frame; no match → `no_route`/502 (or §6.2.1 Mode-S fallback
+  a `deliver` route → the terminal hop (RELAY §3.1.1); no match → `no_route`/502 (or §6.2.1 Mode-S fallback
   first).
 - **NETWORK** (`EXTENSION-NETWORK.md`) — orthogonal layer below. A route names a *peer-id* next
   hop; NETWORK §10 resolves that peer-id to a reachable *endpoint*

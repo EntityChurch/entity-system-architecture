@@ -523,7 +523,7 @@ Quorum-signed (the group's quorum). Process:
 
 Dissolution is structural; it does not automatically destroy the group's data. Application policy decides what happens with shared resources.
 
-**Verifier cache-miss dependency (cross-reference identity §10.1).** Dissolve's effect on outstanding caps depends on the verifying peer successfully resolving "the group's runtime peer's grant is no longer present" via the `is_revoked` chain-walk. If the verifier has the grant cached or sync is stalled, caps appear valid until cache invalidation. Verifier cache-miss policy (fetch-on-demand / reject-and-escalate / embedded-only) is deployment-configurable. Dissolve's revocation propagation is therefore bounded by the deployment's chosen cache-miss policy plus sync latency. **Tight dissolve windows MUST configure aggressive cache invalidation; loose deployments accept longer windows.**
+**Verifier cache-miss dependency (cross-reference identity §10.1).** Dissolve's effect on outstanding caps depends on the verifying peer reading the revocation markers `revoke_peer` writes, which `is_revoked` checks at every link (V7 §5.1). If the verifier has the grant cached or sync is stalled, caps appear valid until cache invalidation. Verifier cache-miss policy (fetch-on-demand / reject-and-escalate / embedded-only) is deployment-configurable. Dissolve's revocation propagation is therefore bounded by the deployment's chosen cache-miss policy plus sync latency. **Tight dissolve windows MUST configure aggressive cache invalidation; loose deployments accept longer windows.**
 
 ### 8.2 Merge
 

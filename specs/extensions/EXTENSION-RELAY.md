@@ -1,8 +1,8 @@
 # EXTENSION-RELAY
 
-**Version**: 1.5
+**Version**: 1.7
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (v7.40+) — the only prerequisite; a relay peer is just a peer running `system/relay`, and the origin's capability chain passes through unchanged (§1).
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.27+) — the only prerequisite; a relay peer is just a peer running `system/relay`, and the origin's capability chain passes through unchanged (§1).
 **Related**: EXTENSION-ROUTE.md (consulted for a next hop only when a `forward-request` carries no source route — one of three sources, §3.1.1); EXTENSION-INBOX.md, EXTENSION-CONTINUATION.md, EXTENSION-NETWORK.md, EXTENSION-REGISTRY.md, EXTENSION-DISCOVERY.md (composition surfaces named in §1); EXTENSION-ENCRYPTION.md (peer-mode payloads carried opaquely)
 **Tier:** Operational — Tier 2b (network), per `SYSTEM-ARCHITECTURE.md` §13.1.
 **Authors:** Architecture team.
@@ -37,6 +37,9 @@ kind-ownership table (`EXTENSION-ATTESTATION.md` §3.2).
 - **The Mode S mailbox** as a delivery target for peers that cannot be dialed.
 
 **Extension points consumed:**
+- **`EXTENSION-INBOX`'s `system/inbox:receive` and carried admission (§3.1.1, §3.2, §6.1)** — the
+  terminal hop's delivery, and the path by which a request this extension relays or holds is
+  executed.
 - **`EXTENSION-ROUTE`'s table (§3.1.1)** — consulted for a next hop **only** when a
   `forward-request` carries no source route. Precedence is *source route > route table > direct*,
   and route is **one of three sources**, not the mechanism.
@@ -158,7 +161,7 @@ The inner envelope MAY be encrypted (per the ENCRYPTION proposal); the relay see
 
 **`ttl_hops` vs V7 `bounds.ttl`.** `ttl_hops` bounds the *relay transport path* length and lives on the *relay* envelope. It is distinct from V7 `bounds.ttl`, which bounds the *computation/dispatch chain* (with `await_stack` cycle detection) and travels *inside* the inner envelope — which the relay cannot read. A single logical dispatch may cross N relay hops. **The relay decrements only `ttl_hops` and never touches the inner envelope's bounds.**
 
-**`expires_at` is the same move for time, and for the same reason `ttl_hops` exists `[v1.3]`.** The originator's deadline for a message is `bounds.ttl_absolute`, which travels inside the inner envelope where the relay is forbidden to look (§9). So without an outer field the relay picks the expiry for a message it is holding on someone else's behalf — on the §6.2.1 store fallback it constructs the `store-entry` itself, and the only party who knows how long the message is worth holding cannot say so. **A bound whose enforcing party cannot read it is not a bound.** `expires_at` on the outer request carries the deadline where the relay may read it, mirroring `store-entry.expires_at` (§3.2), and it is the same outer-copy pattern `ttl_hops` already establishes for hop count.
+**`expires_at` is the same move for time, and for the same reason `ttl_hops` exists `[v1.3]`.** The originator's deadline for a message is the `expires_at` its author signs inside the inner envelope, where the relay is forbidden to look (§9): the carried EXECUTE's own, which every request that leaves its author's session carries (`ENTITY-CORE-PROTOCOL.md` §3.2, §4.2a) `[v1.7]`, and the `system/inbox/carried` entity's (`EXTENSION-INBOX.md` §2.4, §3.2a) `[v1.6]`. The outer `forward-request.expires_at` is the author's value copied where a relay may read it: a storage hint with no authority. So without an outer field the relay picks the expiry for a message it is holding on someone else's behalf — on the §6.2.1 store fallback it constructs the `store-entry` itself, and the only party who knows how long the message is worth holding cannot say so. **A bound whose enforcing party cannot read it is not a bound.** `expires_at` on the outer request carries the deadline where the relay may read it, mirroring `store-entry.expires_at` (§3.2), and it is the same outer-copy pattern `ttl_hops` already establishes for hop count.
 
 **Precedence, stated so two conformant relays agree.** On the §6.2.1 fallback the constructed `store-entry.expires_at` is the request's `expires_at`, **clamped by §8.1's ceiling**; where the request carries none, the ceiling applies as if it were null. A relay MUST NOT extend a deadline the originator set. `expires_at` bounds the envelope's *storage lifetime* and has no effect on a live forward, which either succeeds or falls back within one operation.
 
@@ -196,18 +199,21 @@ next hop / directly reachable from this relay). Otherwise it is at an **intermed
 **Worked example A→B→C→D** (D = destination): A → B `{destination: D, route: [C, D],
 ttl_hops: 8}`; B sees `next = C ≠ D` → intermediate, forwards B → C `{destination: D,
 route: [D], next_hop: D, ttl_hops: 7}`; C sees `next = D == destination` → terminal, delivers
-the bare inner envelope to D. D verifies the inner signature exactly as on a direct connection.
+the inner envelope to D as the content of a `system/inbox:receive` C authors. D verifies the inner
+on its own signature by carried admission (`EXTENSION-INBOX.md` §3.2a).
 
 **TTL is the loop bound.** `ttl_hops` MUST be ≥ the route length for the route to complete;
 on receipt with `ttl_hops == 0` the relay rejects `ttl_exhausted`/400 (fail-closed, no partial
 delivery). An explicit finite path + TTL is **self-bounding** — no separate loop-detection
 state is required (distinct from the inner envelope's `bounds.await_stack`, which detects
 request/response cycles a relay cannot see — §3.1).
-- **Terminal hop — raw-frame forwarding (§2.1 ruling).** The relay **writes the inner envelope's raw bytes verbatim into the destination's inbound frame** and dispatches them as a normal inbound message — exactly the bytes the destination would have received on a direct connection. The relay **MUST NOT decode-then-re-encode** the inner envelope (which is what `system/envelope` `{root, included}` already is — a complete message ready to deliver). It reads `data.envelope_inner` (the hash) only to locate the bytes; it copies the bytes; it does not parse them. The relay envelope (`forward-request`) is consumed by the terminal relay and is **not** delivered onward.
+- **Terminal hop — an inbox delivery the relay authors `[MUST, v1.6]`.** The terminal relay delivers the inner envelope as the content of a `system/inbox:receive` request it authors, to the inbox path in the destination's inbox-relay declaration (§3.5), under the capability the destination granted it. The inner envelope's bytes travel unaltered in that request's `included` map, keyed by `envelope_inner`; the relay never decodes them. The destination verifies the inner on its own signature (`ENTITY-CORE-PROTOCOL.md` §5.2) by carried admission (`EXTENSION-INBOX.md` §3.2a), never on the relay's session. The relay envelope (`forward-request`) is consumed by the terminal relay and is **not** delivered onward.
 
-Raw-frame (not decode-then-redispatch) is required to deliver true byte-identity-to-direct: a decode/re-encode round-trip can be byte-identical for ECF-canonical inputs but is **not guaranteed** to be, and §3.1.1's promise is exactness. This resolves the Rust (raw-frame) vs Python (decode-then-redispatch) divergence in favor of raw-frame; an impl whose dispatch hookpoint takes an inner entity whose `.Data` is raw bytes writes `.Data` verbatim rather than decoding it.
+The core verifies a request its session's peer did not author on that request's own signature, `audience`, capability and author-signed `expires_at`, whichever session carries it (`ENTITY-CORE-PROTOCOL.md` §4.2a) `[v1.7]`. This terminal hop does not write the originator's request onto its session to the destination: the request crosses the last hop as content of a request the relay authors, and the destination executes it by carried admission.
 
-This is required by the cap-chain ruling (§5.1): the destination verifies the inner envelope's signature + capability chain *exactly as on a direct connection*, and therefore **MUST NOT need the RELAY extension installed merely to receive** a forwarded message. The terminal relay delivering its own relay-typed wrapper, or a re-encoded inner, would break the transparency guarantee and the byte-identical-to-direct property (§9). For a browser/NAT'd destination the "dispatch" is the push down the held outbound session (§6.2.1); the verbatim inner-envelope bytes are what is pushed.
+Byte-identity of the inner envelope is unchanged: it is a property of the inner bytes, which travel unopened. The relay **MUST NOT decode-then-re-encode** the inner envelope; it reads `data.envelope_inner` (the hash) only to locate the bytes and copies them.
+
+A destination that accepts requests relayed by this terminal hop implements `EXTENSION-INBOX`'s carried admission. One that implements none receives none by it, and is reachable directly. For a browser/NAT'd destination the delivery is sent down the held outbound session (§6.2.1); it is the same relay-authored `system/inbox:receive`.
 
 ### §3.2 Mode S — Store-and-poll
 
@@ -229,6 +235,8 @@ data: {
 - the **inner envelope** at `system/relay/store/{namespace}/inner/{inner_hash_hex}` — nested under the same namespace subtree, so a single namespace-scoped tree-read cap covers both fetches. Tree-binding is path→hash (PRIMER invariant #1); the inner's bytes still live once in the content store, so dedup is preserved and two namespaces may point at the same inner hash.
 
 `:put` (and the §6.2.1 `:fallback`) MUST establish both bindings. The receiver polls `system/relay:poll` against `namespace`; the relay returns enumerated store-entry hashes (§4.2), which the receiver fetches via `tree:get` on the namespace-scoped paths — **`system/content` is NOT a receive-side dependency** (§4.2). STORAGE-SUBSTITUTE-HTTP is the first deployed Mode S — a static-CDN-hosted peer's tree IS a Mode S relay namespace (§6.5).
+
+**A receiver that executes a polled entry passes its inner envelope to its own inbox's carried admission (`EXTENSION-INBOX.md` §3.2a) `[MUST, v1.6]`. An entry is otherwise content.** An entry polled more than once is executed at most once, by the receiver's admission record, not by the store.
 
 **`put_by` is placement-identity, not authorship.** `put_by` MUST equal the
 **authenticated session/connection peer** — the peer that placed this entry over this
@@ -281,11 +289,21 @@ data: {
       namespace: <path>,               ; where to put it (default: my own peer_id)
       priority:  u32 }                 ; lower = preferred (MX-priority; backups higher)
   ],
-  expires_at:  <timestamp | null>      ; ms since epoch; null = until superseded
+  expires_at:  <timestamp | null>,     ; ms since epoch; null = until superseded
+  inbox:              <path | null>,   ; v1.6 — the inbox path a terminal relay delivers to
+                                       ;   (§3.1.1); absent/null = this peer accepts no
+                                       ;   relayed requests
+  carried_horizon_ms: u64 | null       ; v1.6 — the furthest ahead a carried request's
+                                       ;   expires_at may lie (EXTENSION-INBOX.md §3.2a);
+                                       ;   present whenever `inbox` is
 }
 ; SIGNED by the declaring peer per V7 §5.2; signature reachable at
 ; system/signature/{hex(content_hash)}. No refs: block.
 ```
+
+**Who grants the relay `[MUST, v1.6]`.** A peer that lists a relay in its inbox-relay declaration grants that relay, by its own policy entry, `system/inbox:receive` on exactly the declared `inbox` path; the relay holds it in its session's grant (`ENTITY-CORE-PROTOCOL.md` §4.4, 0.8.3.26). There is no open default. A relay with no such grant is refused `403 capability_denied` at the destination.
+
+**`carried_horizon_ms`** bounds how long the destination's admission records are kept, and with the relay's grant, how many exist (`EXTENSION-INBOX.md` §3.2a).
 
 **Authored by the peer; served by an always-on holder.** The peer authors and signs
 the declaration (it is the source of truth, self-certifying). But it MUST be *served*
@@ -396,6 +414,8 @@ data: {
 
 `poll` returns store-entry **hashes** (pointers), not inline bytes. The receiver then does **two `tree:get`s on the namespace-scoped relay paths** (§3.2): it fetches the store-entry at `system/relay/store/{namespace}/{entry_hash_hex}`, reads its `envelope_inner` field (the inner hash), and fetches the inner envelope at `system/relay/store/{namespace}/inner/{inner_hash_hex}`. Both are content-addressed and preserve content-store dedup.
 
+**A receiver that executes a polled entry passes its inner envelope to its own inbox's carried admission (`EXTENSION-INBOX.md` §3.2a) `[MUST, v1.6]`. An entry is otherwise content.**
+
 **`system/content` is NOT a relay receive-side dependency.** A receiver consumes Mode-S traffic with `tree` + `relay` only. The "content-addressed two-hop discipline (NETWORK §6.5.3.1)" is **path→hash→bytes**, realized two ways by transport — neither the `system/content` extension: over a **live session** a single materializing `tree:get` (V7 §1.7) on the relay-tree path returns the entity bytes directly; over a **static CDN** (STORAGE-SUBSTITUTE-HTTP, §6.5) `TREE_GET` returns the bound `system/hash` pointer (Amendment 6) and the consumer second-hops `CONTENT_GET /content/{hex(H)}`. `CONTENT_GET` (a transport route / core hash-fetch) is distinct from `system/content:get` (an extension handler op); the inner bytes are reached by tree resolution plus a core hash-fetch, never by installing `system/content`. This is also why the static-CDN Mode-S deployment — which has no live `:poll` handler — consumes through the same tree paths: the surface is uniform across live and static Mode S.
 
 **Cursor ordering is impl-defined; the contract is resumability, not a specific order.**
@@ -489,20 +509,21 @@ RELAY belongs in the V7 §5.8 **non-site** column. Relay's cross-peer data flow 
 
 ## §6 Composition with other extensions
 
-### §6.1 INBOX (`EXTENSION-INBOX.md` v5.9)
+### §6.1 INBOX (`EXTENSION-INBOX.md` v5.11)
 
 Mode S is **inbox-shaped but self-contained**. It is structurally a mailbox at a passive store, but it does **not** delegate to the INBOX operation:
 
 - Landed INBOX exposes exactly one op, `receive` (a write-ahead delivery into a tree path, optionally delegating to a CONTINUATION at that path). It has **no `poll`, no cursor, no pagination.**
 - Mode S `:put` and `:poll` are therefore **RELAY's own operations** over `system/relay/store/{namespace}/*`. The poll cursor and entry ordering are relay-owned.
-- **Optional backing:** a deployment MAY back a Mode S namespace with an INBOX path (the put-shape matches INBOX `receive`), but that is a deployment composition with its own caps, out of RELAY v1 scope. RELAY neither requires nor delegates to the INBOX op.
+- **Optional backing:** a deployment MAY back a Mode S namespace with an INBOX path (the put-shape matches INBOX `receive`), but that is a deployment composition with its own caps, out of RELAY v1 scope. Mode S storage neither requires nor delegates to the INBOX op.
+- **Execution is INBOX's `[v1.6]`.** Mode F's terminal hop is a `system/inbox:receive` the relay authors at the destination (§3.1.1), and a receiver executes a polled Mode S entry only through its own inbox's carried admission (§3.2; `EXTENSION-INBOX.md` §3.2a). A relayed request is executed by the operation that admits it once, never by the relay.
 
-### §6.2 CONTINUATION (`EXTENSION-CONTINUATION.md` v1.20) — async response correlation
+### §6.2 CONTINUATION (`EXTENSION-CONTINUATION.md` v1.28) — async response correlation
 
 **Async response correlation is carried inside the opaque inner envelope, not in any relay field.** The relay is genuinely unaware of it. The mechanism reuses INBOX `deliver_to` / `deliver_token` (V7 §3.2 + INBOX §3.3):
 
 1. Alice's inner envelope is an EXECUTE carrying `deliver_to` (a reply URI in Alice's own tree) + `deliver_token` (a cap authorizing delivery to that inbox path). Alice installs a `system/continuation` entity at the reply path.
-2. The relay forwards the inner envelope opaquely; Charlie ingests and verifies it directly (Bob invisible to the cap-chain check — §5.1).
+2. The relay forwards the inner envelope opaquely; Charlie admits it by carried admission (`EXTENSION-INBOX.md` §3.2a) and verifies it on Alice's own signature (Bob invisible to the cap-chain check — §5.1).
 3. Charlie's response is delivered as an authenticated EXECUTE to `deliver_to`.
 4. At Alice's reply path, INBOX `receive` finds the continuation entity and delegates to the continuation handler's `advance` (INBOX §3.3) — that is the resumption. CONTINUATION advances because a result *landed at its path*; it does not depend on how the result arrived.
 
@@ -637,7 +658,7 @@ Knobs exposed; operators pick policy. **Where a knob bounds behaviour a counterp
 There are two envelopes; only one is decoded.
 
 - The **relay envelope** (`forward-request` / `store-entry`) IS decoded — that is how the relay reads its outer routing fields (`destination`, `next_hop`, `namespace`, `ttl_hops`).
-- The **inner envelope** (the carried payload, addressed by the `data.envelope_inner` hash, §3.1) MUST be held as opaque bytes. Implementations MUST NOT decode it as part of forward, store, aggregate, **or terminal-hop delivery**. Routing decisions MUST be based solely on the relay envelope's outer fields. Carry the inner as raw bytes — e.g. Go's `cbor.RawMessage` — keyed by its content hash; never decode it in the relay path; at the terminal hop write those raw bytes verbatim into the destination frame (§3.1.1). (Rationale: decode-and-re-encode can be byte-identical for ECF-canonical inputs but is not *guaranteed* to be; holding — and forwarding — the inner as an opaque content-addressed blob preserves both bit-fidelity and content-store dedup. This is the single discipline behind the §2.1 raw-frame ruling: there is no point in the relay path, *including terminal delivery*, where the inner is decoded.)
+- The **inner envelope** (the carried payload, addressed by the `data.envelope_inner` hash, §3.1) MUST be held as opaque bytes. Implementations MUST NOT decode it as part of forward, store, aggregate, **or terminal-hop delivery**. Routing decisions MUST be based solely on the relay envelope's outer fields. Carry the inner as raw bytes — e.g. Go's `cbor.RawMessage` — keyed by its content hash; never decode it in the relay path; at the terminal hop place those raw bytes unaltered in the `included` map of the `system/inbox:receive` the relay authors (§3.1.1). (Rationale: decode-and-re-encode can be byte-identical for ECF-canonical inputs but is not *guaranteed* to be; holding — and forwarding — the inner as an opaque content-addressed blob preserves both bit-fidelity and content-store dedup. There is no point in the relay path, *including terminal delivery*, where the inner is decoded.)
 
 ---
 
@@ -647,13 +668,14 @@ There are two envelopes; only one is decoded.
 
 A conformant RELAY v1 **implementation** MUST implement **both** Mode F (forward) and Mode S (put/poll) — both are part of the v1 floor and both MUST be testable. A **deployment** MAY advertise and enable any subset of modes (a static-CDN relay enables only Mode S; a forwarding relay enables only Mode F). Conformance is gated on the implementation's mode support; mode enablement is deployment policy.
 
-- `system/relay:forward` (Mode F): forwarding to a designated next hop, with `ttl_hops` decrement and reject-at-zero, the intermediate-vs-terminal-hop dispatch shape (§3.1.1 — terminal hop forwards the inner envelope's raw bytes verbatim, no decode/re-encode), and Mode-S fallback for unreachable destinations (§6.2.1). **Source-routed multi-hop (v1.1, §3.1.1):** when `route` is present, pop the head per hop (`route' = route[1:]`, `next_hop' = route'[0]`, `ttl_hops−1`), enforce `relay-forward` at every hop, reject `next_hop ≠ route[0]` pre-dispatch (`invalid_request`/400). A single-element `route` MUST behave identically to the equivalent `next_hop` single-hop request, and a v1.0 single-hop request (no `route`) MUST encode byte-identically (omitempty).
+- `system/relay:forward` (Mode F): forwarding to a designated next hop, with `ttl_hops` decrement and reject-at-zero, the intermediate-vs-terminal-hop dispatch shape (§3.1.1 — the terminal hop is a `system/inbox:receive` the relay authors, carrying the inner envelope's bytes unaltered in `included`, no decode/re-encode), and Mode-S fallback for unreachable destinations (§6.2.1). **Source-routed multi-hop (v1.1, §3.1.1):** when `route` is present, pop the head per hop (`route' = route[1:]`, `next_hop' = route'[0]`, `ttl_hops−1`), enforce `relay-forward` at every hop, reject `next_hop ≠ route[0]` pre-dispatch (`invalid_request`/400). A single-element `route` MUST behave identically to the equivalent `next_hop` single-hop request, and a v1.0 single-hop request (no `route`) MUST encode byte-identically (omitempty).
 - `system/relay:put` + `system/relay:poll` (Mode S): namespace addressing, relay-owned cursor (resumable; order impl-defined, §4.2), empty-namespace-returns-empty (§4.2), **expired-entry-not-surfaced (§4.2)**, `put_by == authenticated session/connection peer` verification (§3.2).
 - `system/relay:advertise`: entity creation + publication, signed per V7 §5.2 (no `refs:` block); **`limits.max_retention_ms` published whenever a retention ceiling is enforced (§4.1, §8.1)**.
 - **Store bounds (Mode S, v1.3):** the retention ceiling **clamps** rather than refuses, and applies to a null `expires_at` (§8.1); a store at its advertised `max_storage_bytes` **refuses** with `storage_full`/507 and **MUST NOT** evict an accepted entry (§8.2).
 - **`forward-request.expires_at` (v1.3):** honored as the constructed `store-entry`'s expiry on the §6.2.1 fallback, clamped by §8.1, never extended (§3.1).
 - Per-op cap enforcement (§5.2); self-poll default grant + fallback-under-forward-authority (§5.5); fail-closed error surfacing (§4.3).
 - Envelope opacity (§9).
+- **Relayed delivery (v1.6, §3.1.1, §3.2, §3.5).** A Mode F forward whose inner carries a valid `system/inbox/carried` entity is executed once at the destination, and the relay's session carries no third-party `author`; a relay holding no `receive` grant from the destination is refused `403 capability_denied`; one Mode S entry polled twice and passed to admission twice is executed once. The admission rows themselves are `EXTENSION-INBOX.md` §9.1's.
 
 **Conformance class for the v1.3 store-bound rows, per `GUIDE-CONFORMANCE` §7.0 and §5.2b.1.** All four are **`validate-peer` behavioral checks** in the relay category — oracle-authored, driven over the wire against a running peer — not fixture-corpus vectors: none of them produces a canonical-byte artifact, and what is under test is a peer's behaviour at an operation boundary.
 
@@ -734,12 +756,16 @@ Circuit relay for NAT traversal is structurally distinct (bidirectional virtual 
 - `reviews/DESIGN-STATIC-TRANSPORT-AS-RELAY.md` — static-IS-relay ruling.
 - `reviews/ANALYSIS-AND-REVIEW-EXTENSION-RELAY-PRE-IMPL.md` — pre-impl scrutiny + case studies + revision grounding.
 - `explorations/EXPLORATION-RELAY-AND-AGGREGATOR-PATTERN.md` — landscape + primitive extraction.
-- `EXTENSION-INBOX.md` (v5.9), `EXTENSION-CONTINUATION.md` (v1.20), `EXTENSION-NETWORK.md` (Amdt 10), `EXTENSION-REGISTRY.md` (v1.0), `EXTENSION-DISCOVERY.md` (v1.0), `EXTENSION-ROUTE.md` (v1, routing plane) — composition surfaces.
+- `EXTENSION-INBOX.md` (v5.11), `EXTENSION-CONTINUATION.md` (v1.28), `EXTENSION-NETWORK.md` (v1.18), `EXTENSION-REGISTRY.md` (v1.0), `EXTENSION-DISCOVERY.md` (v1.0), `EXTENSION-ROUTE.md` (v1, routing plane) — composition surfaces.
 - `proposals/implemented/PROPOSAL-RELAY-SOURCE-ROUTED-MULTIHOP-AND-ROUTING-BOUNDARY.md` — v1.1 source-route fold; `explorations/EXPLORATION-INFORMATION-TRAVEL-RELAY-ROUTING-GOSSIP.md` — the relay/routing/gossip taxonomy that grounds the boundary.
 - `proposals/PROPOSAL-EXTENSION-STORAGE-SUBSTITUTE-HTTP.md`, `proposals/PROPOSAL-EXTENSION-BRIDGE-HTTP.md`, `docs/proposals/implemented/extensions/PROPOSAL-EXTENSION-ENCRYPTION.md`, `proposals/PROPOSAL-STATIC-PEER-HOSTING-UMBRELLA.md` — in-flight dependencies.
 
 ---
 
 ## Document History
+
+**v1.7:** the core verifies a request carried by another peer on its own (`ENTITY-CORE-PROTOCOL.md` §4.2a, 0.8.3.27), so §3.1.1 no longer states that a session refuses one; the terminal hop is unchanged. §3.1 — the originator's deadline is also the carried EXECUTE's own `expires_at`, which the core requires of every request that leaves its author's session. The core floor is `0.8.3.27`; §6.1, §6.2 and §14 cite the current INBOX and CONTINUATION.
+
+**v1.6:** §3.1.1 — the terminal hop is a `system/inbox:receive` the relay authors, carrying the inner envelope unaltered in `included`; the destination admits it by `EXTENSION-INBOX` §3.2a's carried admission, because a session now carries only frames its authenticated peer authored (`ENTITY-CORE-PROTOCOL.md` §4.2a, 0.8.3.26). §3.1 — the originator's deadline is the carried entity's signed `expires_at`; the outer `expires_at` is a storage hint. §3.2, §4.2 — a polled entry is executed only by carried admission. §3.5 — the declaration names its `inbox` and `carried_horizon_ms`, and its peer grants each listed relay `receive` on exactly that path. §6.1, §6.2, §9, §10.1 aligned.
 
 **v1.5:** §11.1a — the Mode A deferral's stated blocker is withdrawn. Cross-peer subscription is specified and cross-impl verified (`EXTENSION-SUBSCRIPTION` §§1, 2.2, 5, 6, 8); what remains deferred is Mode A's own normative text.

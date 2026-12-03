@@ -51,17 +51,17 @@ categories / fixture corpus / GUIDE-CONFORMANCE §9). These are the shippable v1
 | `EXTENSION-TYPE` | 1.3 | runtime type registration |
 | `EXTENSION-REVISION` | 3.16 | revision chains, diff/merge-config, deletion markers |
 | `EXTENSION-SUBSCRIPTION` | 3.20 | reactive subscriptions, cross-peer mirror |
-| `EXTENSION-CONTINUATION` | 1.26 | forward continuations, structural-transform chains |
-| `EXTENSION-INBOX` | 5.9 | message inbox, delivery |
+| `EXTENSION-CONTINUATION` | 1.28 | forward continuations, structural-transform chains |
+| `EXTENSION-INBOX` | 5.11 | message inbox, delivery |
 | `EXTENSION-HISTORY` | 1.12 | parent-ref history walk |
-| `EXTENSION-QUERY` | 1.10 | entity query / path-prefix |
-| `EXTENSION-COMPUTE` | 3.34 | expression evaluation, the lowering toolkit |
+| `EXTENSION-QUERY` | 1.11 | entity query / path-prefix |
+| `EXTENSION-COMPUTE` | 3.35 | expression evaluation, the lowering toolkit |
 | `EXTENSION-GROUP` | 1.4 | group membership |
-| `EXTENSION-IDENTITY` | 3.10 | identity convention over the attestation substrate |
-| `EXTENSION-ATTESTATION` | 1.4 | generic attestation edge substrate |
+| `EXTENSION-IDENTITY` | 3.11 | identity convention over the attestation substrate |
+| `EXTENSION-ATTESTATION` | 1.5 | generic attestation edge substrate |
 | `EXTENSION-QUORUM` | 1.2 | K-of-N quorum primitive |
 | `EXTENSION-CLOCK` | 1.3 | logical/wall clock |
-| `EXTENSION-ROLE` | 2.3 | role assignment + delegation (M4→M5: v2.0 root-cap green round pending) |
+| `EXTENSION-ROLE` | 2.4 | role assignment + delegation (M4→M5: v2.0 root-cap green round pending) |
 
 > **How an extension attaches, which is not visible from a version column and which an implementer
 > needs before choosing an order.** Most extensions register a **new handler at a new pattern**
@@ -87,14 +87,14 @@ Landed as specs; implementation converging. This is the **release-critical work-
 
 | extension | ver | maturity | phase / open work |
 |---|---|---|---|
-| `EXTENSION-NETWORK` | 1.6 A14 | M4 | transport family; v1 publish/relay gate 3-way green. Base wire framing is core. Amdt 8 (session entity) / 11 (dispatch-fallback) / 13 (reachability facts) / 14 (`establish_live` seam) folded. |
-| `EXTENSION-RELAY` | 1.5 | M4 | dispatch-fallback seam folded; §8 store bounds (retention clamp + storage refusal) landed; R8 raw-frame gaps tracked. **2 of the 4 modes still carry no normative text** |
+| `EXTENSION-NETWORK` | 1.18 | M4 | transport family; v1 publish/relay gate 3-way green. Base wire framing is core. Amdt 8 (session entity) / 11 (dispatch-fallback) / 13 (reachability facts) / 14 (`establish_live` seam) folded. |
+| `EXTENSION-RELAY` | 1.7 | M4 | dispatch-fallback seam folded; §8 store bounds (retention clamp + storage refusal) landed; R8 raw-frame gaps tracked. **2 of the 4 modes still carry no normative text** |
 | `EXTENSION-ROUTE` | 1.0 | M3 | source-routed multi-hop; Go build-tested, cohort catching up |
 | `EXTENSION-SIGNALING` | 1.2 | M3 | `system/signaling` rendezvous carrier + `system/nat/*`; built three ways, unwrapped surface + punch not yet built |
 | `EXTENSION-SUBSTITUTE` | 1.3 | M4 | CDN release v1 (Tier-1) — Mechanism-A storage substrate |
 | `EXTENSION-REGISTRY` | 1.27 | M2→M3 | substrate + local-name + peer-issued resolve landed; **v1 NOT complete** (see Stage E) |
 | `EXTENSION-DISCOVERY` | 1.2 | M2→M3 | mDNS peer-finding; impl-ready |
-| `EXTENSION-ENCRYPTION` | 1.1 | M2→M3 | self/peer/group; BLOCK-0 byte-pin green 3-way; **BLOCK-1 end-to-end gating v1.0** (Stage E) |
+| `EXTENSION-ENCRYPTION` | 1.3 | M2→M3 | self/peer/group; BLOCK-0 byte-pin green 3-way; **BLOCK-1 end-to-end gating v1.0** (Stage E) |
 
 **Phase ordering in this family:** NETWORK transport → RELAY/ROUTE forwarding → REGISTRY/DISCOVERY
 resolution → ENCRYPTION confidentiality. The unsolved root under all of it is
@@ -160,7 +160,8 @@ protocol itself.
 Not shipping as specs; several are real and load-bearing-but-forthcoming (cited in landed specs
 as `(planned)`): **BRIDGE-HTTP · BRIDGE-SMTP · GOSSIP · PEER-MANIFEST-STATIC-HANDSHAKE ·
 NAME-GRAMMAR · UNIVERSAL-RESOLUTION · GROUP-V1.5 · STATIC-PEER-HOSTING-UMBRELLA · DOMAIN-LOCAL-IO ·
-APPLICATIONS-DOMAIN · ENCRYPTED-SESSION**. *(The archived `NAT-TRAVERSAL` DRAFT is brought forward,
+APPLICATIONS-DOMAIN**. `ENCRYPTED-SESSION` is retired: a direct connection's protection is the core's
+channel bindings, and `EXTENSION-ENCRYPTION` protects the statement (its §20). *(The archived `NAT-TRAVERSAL` DRAFT is brought forward,
 reconciled, as the two connectivity proposals above — see the Stage B build order.)*
 
 ## Stage E — Forward-feature backlog of LANDED extensions (NOT shipping v1)
@@ -182,7 +183,6 @@ misread as "complete." Each is a forward feature of a shipped spec, not a separa
 |---|---|
 | BLOCK-1 end-to-end validation (relay-encrypted send, group re-key, rotation/revocation, storage round-trip, cross-tier interop, key separation, sender auth) | 🟡 dispatched, gating v1.0 |
 | Sealed-sender / padding / hybrid-PQ / Shamir Tier-3 (§19) | 🔴 designed, not impl |
-| `EXTENSION-ENCRYPTED-SESSION` (Signal/Noise/MLS sibling, §20) | 🔴 deferred post-release |
 
 ## Notes for the content/papers project
 

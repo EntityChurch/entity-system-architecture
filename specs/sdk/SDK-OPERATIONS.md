@@ -1,6 +1,6 @@
 # SDK Operations — Normative Specification
 
-**Version**: 1.13
+**Version**: 1.15
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.40+), SYSTEM-COMPOSITION.md (v1.5+), EXTENSION-COMPUTE.md (v3.18+)
 
@@ -55,8 +55,8 @@ For local operations, the SDK handles authorization internally. For remote opera
 
 When two peers connect:
 
-1. **Two-round-trip handshake** (V7 §4). HELLO (request/response) → AUTHENTICATE (request/response). Each step is a dispatched EXECUTE to the `system/protocol/connect` handler, enforced in order.
-2. **Grant exchange.** The authenticate response carries the initial capability grant. The grant specifies four scope dimensions:
+1. **Session establishment** (`ENTITY-CORE-PROTOCOL.md` §4.0, §4.0a, §4.6, §4.7). The channel binding the address names is established: `ecs`, a hybrid post-quantum key exchange and the floor, or `tls13`, each of which encrypts the session, or `plain`, which encrypts nothing. The responder's first frame carries its `hello` declaration and a signed proof of its identity key over the session; the initiator verifies it, then sends `authenticate` — an EXECUTE to the `system/protocol/connect` handler carrying its own proof — and MAY pipeline EXECUTEs behind it. One round trip to an authenticated session.
+2. **Grant exchange.** The authenticate response carries the initial capability grant; `authenticate` MAY carry the initiator's grant for the responder, and both ends grant by one rule, floor ∪ policy (`ENTITY-CORE-PROTOCOL.md` §4.4). The grant specifies four scope dimensions:
    - `handlers`: which handlers the remote peer can call (e.g., `system/tree`, `local/files`)
    - `operations`: which operations (e.g., `get`, `put`, `list`)
    - `resources`: which paths (e.g., `knowledge/*`, `public/*`)
@@ -239,7 +239,7 @@ peer.execute("entity://{remote_id}/system/tree", "get",
 
 ; connect() pre-establishes a connection (optional — execute() connects on demand)
 peer.connect("192.168.1.5:9100")
-  ; → dial, hello exchange, authenticate exchange, grant exchange
+  ; → dial, session exchange, responder proof, authenticate exchange, grant exchange
   ; → connection cached, keyed by remote peer_id
   ; → subsequent execute() calls to that peer_id use the cached connection
 ```
@@ -248,9 +248,9 @@ peer.connect("192.168.1.5:9100")
 
 **Outbound dispatch is a reachability-class ladder (EXTENSION-NETWORK.md §10, Amendments 8/11/14).** When a remote dispatch has no live pooled connection, the network extension's §10 dispatcher does not simply "dial + handshake." It walks a normative ladder — active connection → **held-capability reconnect** (skip the handshake by reading `system/peer/session/{peer}:held_capability`, §6.6) → durable transport-profile resolution by reachability class (`(priority asc, profile-id lex)`) → **§10.3 `establish_live(ctx, peer_id)`** (step 3b traversal seam: NAT punch / WebRTC, returns a *connection* that re-enters ordinary dispatch and is pooled) → **§10.2 `dispatch_fallback(peer_id, execute)`** (step 4 store-and-forward when the peer cannot be reached now) → terminal queue/502. Ordering is a MUST: live first, store-and-forward last. `establish_live` is deliberately internal to one peer and unpinned (the connection type + handshake boundary are impl-idiomatic) — the SDK does **not** expose it as an operation; it only surfaces on the pooled connection the ladder yields. `dispatch_fallback` and the traversal seam are `null`/no-op unless the RELAY / SIGNALING extensions are installed, in which case behavior is byte-identical to the pre-seam ladder.
 
-**Sessions outlive connections; the durable session entity is the reconnect authority (EXTENSION-NETWORK.md §6.6, Amendment 8).** Per-peer auth state — the capability this peer holds to dispatch to the remote and the handshake cap it minted in return — is a durable tree entity at `system/peer/session/{remote_peer_id}` (`held_capability` + handshake bookkeeping), **not** per-connection memory. Because it lives in the tree it survives a connection drop and (for a persisted identity) a process restart, enabling handshake-skip / zero-RTT reconnect: the ladder reads `held_capability` instead of re-running AUTHENTICATE. The entity is NOT deleted on disconnect — that persistence is the point (§6.6, §6.3 held-cap reconnection).
+**Sessions outlive connections; the durable session entity is the reconnect authority (EXTENSION-NETWORK.md §6.6, Amendment 8).** Per-peer auth state — the capability this peer holds to dispatch to the remote and the cap it minted in return — is a durable tree entity at `system/peer/session/{remote_peer_id}` (`held_capability` + grant bookkeeping), **not** per-connection memory. Because it lives in the tree it survives a connection drop and (for a persisted identity) a process restart. Every new connection still runs the session exchange and both identity proofs (`ENTITY-CORE-PROTOCOL.md` §4.0, 0.8.3.26); what the held capability saves is waiting for a fresh grant — EXECUTEs presenting it MAY be pipelined behind `authenticate`, and a capability nearing expiry is renewed on the live session with `connect:renew`. The entity is NOT deleted on disconnect — that persistence is the point (§6.6, §6.3 held-cap reconnection).
 
-**Connection failure.** If a cached connection fails during a remote dispatch, the operation returns a transport error (500) to the caller. The connection pool removes the failed connection. The SDK does not automatically retry at the pool level — reconnection is either explicit (`connect()` again) or automated by the network extension (`maintain-peer` builds reconnection continuation pipelines). Because the durable `system/peer/session/{peer}` entity (above) outlives the dropped connection, a subsequent dispatch re-enters the §10 ladder and reuses the held capability rather than re-handshaking.
+**Connection failure.** If a cached connection fails during a remote dispatch, the operation returns a transport error (500) to the caller. The connection pool removes the failed connection. The SDK does not automatically retry at the pool level — reconnection is either explicit (`connect()` again) or automated by the network extension (`maintain-peer` builds reconnection continuation pipelines). Because the durable `system/peer/session/{peer}` entity (above) outlives the dropped connection, a subsequent dispatch re-enters the §10 ladder and reuses the held capability rather than waiting for a fresh grant.
 
 ---
 
@@ -632,12 +632,16 @@ connect(address: string) → Connection
 
   Steps:
     1. Dial transport to address.
-    2. HELLO exchange: send local peer_id + nonce + supported protocols,
-       receive remote peer_id + nonce + protocols. Negotiate common protocol.
-    3. AUTHENTICATE exchange: send public key + signed nonce,
-       receive remote public key + signed nonce + capability grant.
-       Send our capability grant to the remote peer.
-    4. Connection established. Both sides hold:
+    2. Session exchange (core §4.0): the key exchange; every later byte is
+       encrypted under the session's keys.
+    3. Receive the responder's first frame — its hello declaration, system/peer
+       and signed session proof — and verify it (core §4.7). A dial by address
+       alone is a discovery dial: nothing is sent until the caller accepts the
+       received peer_id.
+    4. AUTHENTICATE exchange: send public key + signed session proof +
+       declarations (+ our capability grant for the remote peer);
+       receive the capability grant. Negotiate common protocol.
+    5. Connection established. Both sides hold:
        - The other peer's identity (peer_id, public key)
        - The capability grant received from the other peer
        - The capability grant issued to the other peer
@@ -682,8 +686,10 @@ listen(address: string) → Listener
 
   Binds the address and accepts incoming connections. For each incoming
   connection, the local peer acts as the responder in the handshake:
-    1. Receive HELLO, respond with local peer_id + nonce.
-    2. Receive AUTHENTICATE, verify signature, respond with capability grant.
+    1. Session exchange (core §4.0); send hello declaration + system/peer +
+       signed session proof as the first frame (core §4.1, §4.4).
+    2. Receive AUTHENTICATE, verify the session proof and identity binding
+       (core §4.6), respond with capability grant.
     3. Connection established — remote peer can now dispatch operations
        authorized by the grant we issued.
 
@@ -760,7 +766,7 @@ See §2.1 for the full startup flow. The peer builder:
 3. Pre-loads bootstrap handlers (tree, handler, type, connect).
 4. Registers system extensions. Each contributes handler + emit consumer + engine, in SYSTEM-COMPOSITION.md §2.2 order.
 5. Registers custom application handlers (from config).
-6. Generates self-grants for each handler at `system/capability/grants/{pattern}`.
+6. Issues each handler a grant at `system/capability/grants/{pattern}` of exactly the scope it declares (`requested_scope`, else `internal_scope`). A compiled handler that declares none receives no grant, and its absence admits nothing; an entity-native handler always receives its grant, empty or not. There is no default grant (`ENTITY-CORE-PROTOCOL.md` §6.2, §6.8).
 7. Starts engines.
 
 **System extensions vs custom handlers.** System extensions (subscription, continuation, inbox, revision, history, query, clock) are the standard set defined by the extension specs. How they're enabled is language-specific:
@@ -1074,7 +1080,7 @@ The handler manifest includes `expression_path` (V7 §3.7). Dispatch evaluates t
 Handlers register during peer build. The registration contract:
 
 1. **Pattern** — the path prefix this handler serves (e.g., `local/files`).
-2. **Scope declaration** — what tree paths and operations the handler needs (`internal_scope`). The builder generates a self-grant from this.
+2. **Scope declaration** — what tree paths and operations the handler needs (`internal_scope`). The builder generates the handler's grant from exactly this declaration; a compiled handler that declares none receives no grant, and its absence admits nothing (`ENTITY-CORE-PROTOCOL.md` §6.2, §6.8).
 3. **Manifest** — a `system/handler` entity stored at the pattern path. Includes handler name and operation specs.
 4. **Interface** — a `system/handler/interface` entity at `system/handler/{pattern}`. Lists operations with input/output types for discovery.
 5. **Handle function** — receives execution context (peer identity, caller capability, handler grant, scoped tree access, execute function) and request (operation, params, resource).
@@ -1632,7 +1638,7 @@ The SDK spec describes patterns of use. The normative foundations live in the sp
 | **Canonical encoding (ECF)** | ENTITY-CBOR-ENCODING.md | CBOR canonical form. Same entity bytes → same hash in every language. L0 algorithm library — must be vendored per language, must produce identical output. |
 | **Capability system** | ENTITY-CORE-PROTOCOL.md §5 | Grant structure, four scope dimensions, chain verification, attenuation rules, revocation model. |
 | **Handler model and dispatch** | ENTITY-CORE-PROTOCOL.md §6 | Handler registration, longest-prefix matching, dispatch chain, execution context, authority model. |
-| **Connection handshake** | ENTITY-CORE-PROTOCOL.md §4 | Hello/authenticate exchange, pre-authorization rules, initial capability delivery. |
+| **Connection handshake** | ENTITY-CORE-PROTOCOL.md §4 | Session exchange, the two identity proofs and `authenticate`, pre-authorization rules, initial capability delivery and renewal. |
 | **Wire format** | ENTITY-CORE-PROTOCOL.md §1.6 | Envelope structure, CBOR framing, length-prefixed messages. |
 | **Emit pathway and extension composition** | SYSTEM-COMPOSITION.md | Consumer ordering, cascade depth, two-phase delivery (sync + async), convergence guarantees. |
 | **Tree operations** | EXTENSION-TREE.md | Snapshot (trie), diff, merge, extract. View trees (capability-scoped projections). |
@@ -1645,6 +1651,8 @@ The SDK wraps these into an application-facing interface. The types referenced i
 
 ## 19. Document History
 
+- **v1.15:** Session establishment follows the core's channel bindings (`ENTITY-CORE-PROTOCOL.md` 0.8.3.27): a connection runs over the binding its address names, and `plain` encrypts nothing (§2.2). A compiled handler the builder installs with an empty grant scope receives no grant, and an entity-native handler always receives its grant (§8.1, §11.4).
+- **v1.14:** The handshake follows the core session (`ENTITY-CORE-PROTOCOL.md` 0.8.3.26): a reconnect runs the session exchange and both proofs, and a held capability is presented on EXECUTEs pipelined behind `authenticate` (§2.8). The peer builder issues each handler exactly the scope it declares and an empty grant when it declares none — there is no default grant (§8.1 step 6, §11.4). §2.2, §2.8, §7.1 and §7.2 describe the handshake as the core session: key exchange, responder proof, then `authenticate`.
 - **v1.13:** v1.12's `system/*` namespace rules are **withdrawn**, following the withdrawal of the core-protocol prefix reservation they depended on (`ENTITY-CORE-PROTOCOL` 0.8.2.13). Install authorization is the capability check on the install path; the prefix carries no additional constraint. **Surviving:** an SDK MUST NOT hardcode a namespace refusal inside `register_handler`, and the decline is declared rather than inferred. **Withdrawn:** the framing of the two callers as classes of party with different namespace rights — the corpus defines no stakeholder model and v1.12 asserted a distinction it had no basis for.
 - **v1.12:** `register_handler`'s second caller (§11.6, §11.6.7) — **extension installation**, the party that composes a peer out of a core peer plus a set of standard extensions, installing at each extension's own `system/{ext}/…` namespace. It is the only mechanism by which a standard extension reaches a peer, and it was named in no normative document. §11.6 names both callers; an SDK **MUST NOT** apply `ENTITY-CORE-PROTOCOL` §6.2's `403 forbidden_pattern` inside the in-process primitive (that refusal is the dispatch operation's, and copying it across makes extension installation impossible); §11.6.7's namespace guidance is scoped to application registration. **The decline is declared, never inferred** — a peer without runtime registration MUST say so, and conformance records **declined** as distinct from absent and from failing. Pairs with `ENTITY-CORE-PROTOCOL` 0.8.2.12 (§6.2 scoped to the dispatch path) and `GUIDE-CONFORMANCE` §7d (the host-seam check class).
 - **v1.11:** Service-owning handlers (new §11.6.9) — opt-in lifecycle (start after tree writes / before dispatch; stop before dispatch-unregister) for handlers that own a resource living *between* calls (listener, background loop, watcher), a mandatory tree declaration at `system/runtime/owned-services/{handler-pattern}` (closed `kind`/`exposure` enums + free-form descriptor), and the declared-not-gated boundary rule (declaring a service makes the hole visible; it does not capability-check its traffic). Two audit-story MUSTs: `unmediated-public` services publish their bind address/port; unrecognized enum values surface as **unassessable** (deliberate departure from MUST-ignore-unknowns, right for auditing). Entity-native handlers MUST NOT be service-owning. Touches no core-protocol type (the declaration is a `system/runtime/` entity, not a field on core's `system/handler`); additive (absent a declaration, behavior is exactly as today). Folds `PROPOSAL-SDK-HANDLER-OWNED-SERVICES` incl. its §6.1 field-shape ruling (2026-07-29).
@@ -1660,6 +1668,12 @@ The SDK wraps these into an application-facing interface. The types referenced i
 ---
 
 ## Document History
+
+> **v1.15 — the channel binding and the absent own-handler grant (§2.2, §8.1, §11.4).** A connection runs over the channel binding its address names, and `plain` encrypts nothing (`ENTITY-CORE-PROTOCOL.md` §4.0, §4.0a, 0.8.3.27). A compiled handler the builder installs with an empty grant scope receives no grant; an entity-native handler always receives its grant (`ENTITY-CORE-PROTOCOL.md` §6.2, §6.8).
+>
+
+> **v1.14 — the core session and the end of the default grant (§2.2, §2.8, §7, §8.1, §11.4).** A reconnect runs the session exchange and both identity proofs (`ENTITY-CORE-PROTOCOL.md` §4.0, 0.8.3.26); a held capability saves waiting for the grant, not the handshake. The builder issues each handler exactly the scope it declares, and an empty grant when it declares none (`ENTITY-CORE-PROTOCOL.md` §6.2). The handshake walk-throughs (§2.2, §7.1, §7.2) describe the session exchange, the responder's proof and `authenticate` in place of the retired hello/nonce exchange.
+>
 
 > **v1.13 — the `system/*` namespace rules of v1.12 are withdrawn (§11.6, §11.6.7).** v1.12 was written against a core-protocol reservation on the `system/*` prefix that has since been **withdrawn entirely** (`ENTITY-CORE-PROTOCOL` 0.8.2.13): install authorization at any path is the standard dispatch capability check on the install path, and the prefix carries no additional constraint. What survives from v1.12 is the part that was always about the SDK — **an SDK MUST NOT hardcode a namespace refusal inside `register_handler`**, because every standard extension owns a `system/{ext}/…` namespace and a prefix refusal cannot install one — and the **declared decline**: a peer without runtime handler registration says so, and conformance records `declined` as distinct from *absent* and from *failing*. What is withdrawn is v1.12's framing of two callers as two **classes of party with different namespace rights**. This specification does not define a stakeholder model, the corpus does not currently distinguish an operator from an extension author from a caller, and v1.12 asserted a distinction it had no basis for.
 >

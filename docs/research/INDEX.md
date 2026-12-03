@@ -10,7 +10,7 @@ this one describes the **inventory** (what exists). Both are needed and only the
 > you are about to explore has a row here, read that row's document first — and if it does not, add
 > the row when you write it.
 
-**`explorations/` — 95**
+**`explorations/` — 96**
 
 *(That count is gated: `spec ledger` compares it against the directory it names, the same rung that
 holds `docs/proposals/INDEX.md`. Run it after adding or moving a document.)*
@@ -110,6 +110,7 @@ holds `docs/proposals/INDEX.md`. Run it after adding or moving a document.)*
 |---|---|
 | `EXPLORATION-ROTATION-AUTHORITY-AND-KEY-LIFECYCLE` | Rotation authority, key lifecycle, and where each belongs |
 | `EXPLORATION-NON-INTERACTIVE-FRESHNESS-AND-ANTI-REPLAY` | The freshness/anti-replay trade-off surface + the three knobs |
+| `EXPLORATION-WHAT-THE-INBOX-THE-RELAY-AND-THE-CONTINUATION-ARE-FOR-AFTER-THE-SESSION` | One job each: what the session's authorship rule forced into INBOX and RELAY, which flows work at INBOX 5.10 / RELAY 1.6, and what each becomes if the core verifies a carried request on its own |
 | `ANALYSIS-NON-INTERACTIVE-FRESHNESS-CRITICALITY` | Is strong non-interactive freshness critical for v1? |
 
 ## §4a The social chain — identifier → peer → tree → content → follow → bridge

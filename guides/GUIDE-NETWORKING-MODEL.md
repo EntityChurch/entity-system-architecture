@@ -270,7 +270,7 @@ none of this touches it.
 |---|---|---|
 | Name → peer-id | REGISTRY / DISCOVERY | ✅ v1 |
 | LAN peer-finding (mDNS) | DISCOVERY | ✅ v1 |
-| Single-hop forward; store-and-poll; raw-frame delivery | RELAY (Mode F / Mode S) | ✅ v1 |
+| Single-hop forward; store-and-poll; terminal delivery to the destination's inbox | RELAY (Mode F / Mode S) | ✅ v1 |
 | Per-hop capability enforcement | RELAY §5.2 | ✅ v1 |
 | Source-routed multi-hop (originator names the path) | RELAY `route` field (§3.1.1 source 1) | ✅ v1.1 |
 | Routing table (next-hop store, hop-by-hop) | **ROUTE** (`system/route`) | ✅ v1 (storage plane) |

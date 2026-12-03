@@ -33,8 +33,8 @@ A request must match **all four** dimensions from a **single** entry. Splitting 
 **Three things the system tracks alongside the token.**
 
 1. **Authority chain** — the linked list of `granter → parent` references terminating at a peer-identity entity. Validated by `verify_capability_chain` at every dispatch (V7 §5.5).
-2. **Revocation state** — whether the chain root is still bound in the tree. Removing the binding (`put(path, null)`) revokes the chain (V7 §5.1). Cryptographic validity alone is not enough.
-3. **Storage location** — where the capability lives in the tree, used for `capability_path_for` lookups during revocation checks (V7 §5.1).
+2. **Revocation state** — whether any link of the chain has a revocation marker at `system/capability/revocations/{hex(hash)}`, checked at every link (V7 §5.1, 0.8.3.26). Markers are the only revocation authority. Cryptographic validity alone is not enough.
+3. **Storage location** — where the capability lives in the tree. It is an index: a missing or rebound path is evidence of nothing about revocation (V7 §5.1).
 
 ---
 
@@ -237,9 +237,9 @@ The system extension specs each carry a "Coherent Capability" sub-section near t
 
 **Grant pattern:** application-level callers (or admin tooling) get the role handler ops. They do not get `system/tree:put` on assignment or exclusion namespaces.
 
-**Storage path for derived tokens:** `system/capability/grants/role-derived/{context}/{peer_id}/{token_hash}`. `unassign` deletes the assignment AND the persisted tokens at this path; `is_revoked` finds the missing entry and rejects on the next dispatch. (Role v1.2 R4.)
+**Storage path for derived tokens:** `system/capability/grants/role-derived/{context}/{peer_id}/{token_hash}`. `unassign` deletes the assignment and writes a revocation marker for each derived token; `is_revoked` finds the marker and rejects on the next dispatch (V7 §5.1, 0.8.3.26). (Role v1.2 R4.)
 
-**Three-layer exclusion:** (1) Token revocation is the primary mechanism — `unassign` and `exclude` delete derived tokens from the storage path, and V7 standard `is_revoked` rejects them at next dispatch. (2) Block new derivation — `assign`, `re-derive`, and the SDK L0 bootstrap path consult the exclusion subtree before minting tokens. (3) Optional handler-level checks — context-aware handlers MAY consult the exclusion subtree at request time. Exclusion is bounded by these three layers, not a magic universal denial. (Role v1.2 R7.)
+**Three-layer exclusion:** (1) Token revocation is the primary mechanism — `unassign` and `exclude` write a revocation marker for each derived token, and V7 standard `is_revoked` rejects them at next dispatch. (2) Block new derivation — `assign`, `re-derive`, and the SDK L0 bootstrap path consult the exclusion subtree before minting tokens. (3) Optional handler-level checks — context-aware handlers MAY consult the exclusion subtree at request time. Exclusion is bounded by these three layers, not a magic universal denial. (Role v1.2 R7.)
 
 **Why RL2 is stricter than the in-chain check:** role-derived grants don't have a single chain — they're synthesized from the template. The right invariant is "the assigner can already do everything the assignment will let the assignee do." Without it, an assigner could mint tokens broader than their own.
 
@@ -431,7 +431,7 @@ L0 is the peer-owner's prerogative within the local process. It's not a way to a
 |---|---|---|
 | `collect_authority_chain(cap, resolve_fn)` | Walk full chain from cap to root or error | The shared chain-walk primitive — every authority traversal uses this |
 | `verify_capability_chain(cap, included, local_peer_id)` | Full per-level dispatch validation | Standard EXECUTE verification (V7 §5.2) |
-| `is_revoked(cap, ctx)` | Walk chain to root, check tree binding | Dispatch-time revocation, reactive re-eval |
+| `is_revoked(cap, ctx)` | Walk the chain to its root, checking each link for a revocation marker | Dispatch-time revocation, reactive re-eval |
 | `check_creator_authority(cap, writer_identity, ctx)` | Chain-root identity check; returns `(found, chain, error)` | R1 implementations: continuation install, subscription subscribe, compute install audit |
 
 ### 9.3 Spec pointers
