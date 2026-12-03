@@ -62,7 +62,7 @@ guides that teach it, each document versioned by its own header. **Out: everythi
 including the proposal and exploration corpus. That corpus publishes, because this repo's authoring
 rule keeps rationale out of normative text and sends it there — but a design document is dated, is
 superseded as the corpus moves, and travels between `active/`, `implemented/`, `superseded/` and
-`deferred/` as the ordinary lifecycle, so **its path is not promised. Cite the spec; a proposal is
+`declined/` as the ordinary lifecycle, so **its path is not promised. Cite the spec; a proposal is
 rationale, never authority.** Also out: `ENTITY-CORE-PROTOCOL`, published separately on its own
 number.
 

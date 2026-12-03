@@ -1,6 +1,6 @@
 # Entity System — Architecture Overview
 
-**Version**: 0.9
+**Version**: 0.10
 **Status**: Active
 **Audience:** Architecture team, paper team, implementation teams (core + platform). Future audiences as scope expands: implementers getting started, spec reviewers, developers targeting the system, paper readers cross-referencing specs.
 
@@ -213,7 +213,8 @@ docs/                                    ← workspace + archive; NOT published,
 ├── proposals/                               ← state = directory, tier = subdirectory
 │   ├── active/{core,extensions,applications,process}/   ← work is owed
 │   ├── implemented/                             ← the spec edit landed
-│   ├── deferred/                                ← parked on purpose
+│   ├── banked/                                  ← may be adopted; not being worked
+│   ├── declined/                                ← not adopted; kept as the record
 │   ├── superseded/                              ← retired without landing
 │   └── INDEX.md                                 ← gated by `spec ledger`
 ├── status/                                  ← dated handoffs / status; ephemeral
@@ -1074,6 +1075,7 @@ The work the architecture team should plan to complete before publishing:
 
 ## 14. Document History
 
+- **v0.10:** the proposal-state diagram shows `banked/` and `declined/` (was `deferred/`, *parked on purpose*). Informative; no normative token moved.
 - **v0.9:** §13.5b's six are restated as **CONTEXTS rather than classes of person** — the same individual moves between them within an hour, so a reader is never *an* audience; they are in a context, and **the failure is a document that answers the wrong question first**, which is a placement defect and never a permissions one. Also lands the **rising-threshold** frame: a deferred organizational choice is not a free option, because every week of interconnection and adoption raises the price of exercising it, and the expiry is set by third-party adoption rather than by us. Informative; no normative token moved.
 - **v0.8:** §13.5b answers the question it is titled for. **There is not one reader — there are six classes, and the model was already distributed across 27 `Audience:` declarations where nothing could collect it.** The column that decides organization is the shape of question each class arrives with, and ⭐ **the corpus's two organizing axes turn out to be two of those readers made structural**: *what mechanism is this* is the extension author's question, *who is this about* is the deployment operator's. **Adds the tiebreak for when they conflict, and its basis is not a preference: rank by which comprehension failure is RECOVERABLE.** An author's wrong model costs time and the build corrects it; a deployment operator's is a misauthorization, which cannot be undone and lands on the party who read nothing. **Two clauses are part of the rule — it applies only to genuine conflicts, and it is a lean rather than a law that leaves the cost side of the ledger unchanged.** Also notes the party named constantly and addressed nowhere: *user* is defined in no glossary and is the declared audience of no document, which is why a design argument invoking it is using a word nothing here can check. Informative; no normative token moved.
 - **v0.7:** §13.1a note 5 corrected again, and the second correction supersedes the first. `system/peer/*` is a **SUBJECT INDEX** rather than an overloaded topic namespace: the corpus has **two organizing axes** — by topic (*what mechanism is this*) and by subject (*who is this about*) — and §3.13 states the pairing outright, a peer's own transports at `system/transport/{protocol}` and a remote peer's at `system/peer/transport/{peer_id}/{protocol}`, same type, two locations, one per axis. `system/peer/self` is the slot for *me* in an index otherwise keyed by others, which is what proves the axis. ⇒ **regrouping those members by mechanism would break the property that everything known about one peer sits under one prefix**, and the open question is which facts belong on which axis rather than whether anything should move. ⚠ **A realignment recommendation was drafted and withdrawn on this**, and the advisory checker that produced it had measured one axis and reported the other's paths as the corpus's worst lookup failure — fixed, and noted, because a purpose-built instrument reporting an artifact of its own model is a new failure shape. Informative; no normative token moved.

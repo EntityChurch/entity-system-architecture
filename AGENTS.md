@@ -84,7 +84,7 @@ op-set / host-type calls; the only external handoff is to the cohort for cross-i
 > **OUT, and the exclusions are the load-bearing half.** ① **Everything under `docs/`.** The proposal
 > corpus *publishes* — our authoring rule sends every spec's rationale there — but a design document is
 > dated, is superseded as the corpus moves, and travels between `active/`, `implemented/`,
-> `superseded/` and `deferred/`. **Its path is not promised. Cite the spec; a proposal is rationale,
+> `superseded/` and `declined/`. **Its path is not promised. Cite the spec; a proposal is rationale,
 > never authority.** ② **`ENTITY-CORE-PROTOCOL`**, on its own number from its own repo. ③ **The
 > repo-level release number**, not any spec's version — `L14`.
 
@@ -144,11 +144,8 @@ App-tier and SDK items are tracked on `docs/COHORT-OPEN-ITEMS.md` and raised wit
 *"every seat named as owing something gets a packet"* produced **five packets** for one fold. **`L13` is about an item reaching its owner and says nothing about
 who arch delivers to.** Being *named* in a ruling does not make a seat arch's correspondent.
 
-**Packets live in `docs/outbox/`**, `ROUTING-<date>-<letter>-<recipient>-<slug>.md`, archived to
-`docs/archive/outbox/` **on the counterpart's receipt** — never on our own work closing, and never
-declared as a `[[doc]]` or inside a `[[keep_tree]]`. ⛔ **Cite a packet by its FULL STEM, never by
-path**: measured the day we migrated, **two in three path-form citations resolved to nothing.** A
-`<date>-<letter>` id is unique to one repo on one day, which is not unique.
+**Packets: `AGENTS-STANDARD.md` *Routing packets* is the rule.** ⛔ **Cite one by its FULL STEM, never by path**:
+measured the day we migrated, **two in three path-form citations resolved to nothing.**
 
 ### ⭐ A GUIDE CHANGE IS A COHORT CHANGE — route it
 
@@ -306,6 +303,7 @@ byte-identically to a clean run.**
 | edit a section another document names as its home | `pointers --namespace-root …` (**both corpora**) · **`--floor` after touching a conformance floor** |
 | edit an `EXTENSION-*` schema · an extension header · a `## N. Conformance` section | `sdksync` · `declare` · `inventory` |
 | bump a version · touch a rule | `roster` `charter` |
+| change a choice a peer makes | `docs/CONFIGURATION-SPACE.md` + a **Configuration space:** header line |
 | fold a core revision | ⭐ **`disclose --root ../entity-core-protocol --peer-root .`** — §5.3a, binding |
 | touch a pseudocode refusal arm · a `check_*_path` call | `arms` — then **the prose enumeration of its class** · `frame` |
 | touch an `app/*` tag · move a proposal · add an exploration | `vocab` · `ledger` · `register` |

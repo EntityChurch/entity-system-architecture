@@ -6,7 +6,7 @@
 request with no session. This one defines every transport `EXTENSION-NETWORK` publishes against that core, so that a
 deployer can read off what each costs.
 
-**Status:** **DRAFT 2, 2026-10-21.** Answers the three reference builds' reviews of DRAFT 1. **Next:**
+**Status:** **BANKED 2026-10-22, at DRAFT 2**, with its core half `PROPOSAL-POST-0.8.3.29-B-THE-CHANNEL-IS-A-KNOB-PRICED-NOT-FORBIDDEN-AND-A-REQUEST-CARRIED-ALONE-IS-NOT-A-CONNECTION`. Complete and reviewed; no seat builds it and none owes work on it. It comes back when a named deployment needs live HTTP. *DRAFT 2, 2026-10-21:* Answers the three reference builds' reviews of DRAFT 1. **Next:**
 reconciled with the reference implementation's reading, then routed for build with the core proposal's
 DRAFT 2. Folds with it. **R-7 (RELAY) stays deferred, with a RELAY review of its own.**
 **Kind**: proposal · **Authority**: non-binding until folded · **Governed-by**: `SPECIFICATION-FORMAT.md`
