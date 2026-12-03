@@ -286,6 +286,9 @@ anything under it is a separate explicit act.
 > in**, and a deployment keeps them private by binding them in a namespace it does not grant broadly.
 > ⚠ That does not hold in the opt-in single-trust-domain topology, where any hash resolves for any
 > capable caller, and a host MUST NOT describe a `files/` entry as private while running in it.
+> ⚠ **Nor does it hold on a static publication**, which has no caller to grant: its content store is
+> readable by anyone who has the hash. A host MUST NOT describe a `files/` entry as private while its
+> blob is reachable from a static publication.
 
 **[MUST] An imported subgraph lands under `imports/`, never directly in `files/`.** The reason is
 provenance: an import merges a subgraph somebody else authored, and once it is indistinguishable from
