@@ -6,7 +6,7 @@ admitted only when the principal supplied it in the operation or may already rea
 exactly as a hash not held. The rule is the core's (`ENTITY-CORE-PROTOCOL` §6.2, by
 `PROPOSAL-POST-0.8.3.33-L-A-HASH-THE-CALLER-NAMES-IS-AUTHORITY-TO-NOTHING`). This document lists its instances, about
 thirty sites in nine documents, and gives each one's change.
-**Status:** DRAFT 3, Amendment 1 — 2026-11-20 (§12, §13): **the first pass.** §12 names the rows that build and fold now with the core
+**Status:** DRAFT 3, **Amendment 2 — 2026-11-21 (§14)**: two of Amendment 1's rows corrected (a disclosure level that named a nonexistent operation; a staging site that named an undeclared field), eleven rows from three builds, and the wildcard check-set rule. DRAFT 3, Amendment 1 — 2026-11-20 (§12, §13): **the first pass.** §12 names the rows that build and fold now with the core
 half, rules the review's eight questions, and adds seven rows. The rest of the class moves to
 `PROPOSAL-EVERY-OTHER-OPERATION-THAT-TAKES-A-HASH-IS-AN-INSTANCE-OF-THE-SAME-RULE` (a placeholder). DRAFT 2, Amendment 1 — 2026-11-19 (§11). **DRAFT 2 replaced DRAFT 1 in full.** DRAFT 1 put the rule at the binding, and it failed its
 independent review the same day (§9 keeps that review). DRAFT 2 states the rule once, at the dereference and in the
@@ -364,3 +364,175 @@ Added to §12.5:
 5. **The ledger.** As item 1.
 6. **Reduction.** TREE no longer reads REVISION state for admission. The withdrawn arm is served by REVISION's own diff.
 7. **Band.** A: an authority invariant.
+
+## §14 Amendment 2 to DRAFT 3 (2026-11-21): what three builds and three questioners found
+
+From two reference kernels' builds of the first pass, a third kernel's ten text questions, and an SDK's report that
+its two-peer measurements all ran under a wildcard grant. **Two of Amendment 1's rows are corrected because they were
+wrong**, not because a seat disagreed: §14.1's subscription row named an operation that does not exist, and §13.1's
+staging row named a field that is declared nowhere.
+
+### §14.1 Rows changed or added
+
+| site | before | Amendment 2 |
+|---|---|---|
+| ⛔ **SUBSCRIPTION §2.3, §4.2, a lean notification** (replaces §13.1's row) | three levels: a hash with `get`, the `uri` with `list` or `get`, else `event` | **two levels: `hashes` (the subscriber's capability covers `get` over the pattern) or `event`.** **No `list` operation exists**: the tree handler has two operations, `get` and `put` (core §6.3; `EXTENSION-TREE` §2), and a listing is a `get` on a trailing slash whose entries carry their `hash` (core §3.9). So no capability reveals a path without its hash, and the middle level could not be reached. **`uri` becomes optional** (a type change). The subscription handler's declared `max_scope` stays `get` only, as `EXTENSION-SUBSCRIPTION` §996 says, and a `list` entry in it is removed |
+| **SUBSCRIPTION, the subscription entity; `Engine.Load`** (sharpens §13.1's row) | a loading engine reads the stored verdict and capability, and arms no subscription without them | **the stored verdict is never authority.** A stored record is input a `put` could have written: §1.1 already says a direct `tree:put` *"bypasses the subscribe operation's validation."* At load the engine **re-decides** from the stored capability `[MUST]`. The capability must be held, decode, verify and be live, as at delivery. **Its leaf grantee equals `subscriber_identity`.** It must grant **`subscribe` over the stored pattern**, which is §325's check asked again of the same immutable token: true by construction for any record `subscribe` wrote. **The pattern is absolute.** Disclosure is re-derived under the declared `max_scope`, and the narrower of stored and re-derived is armed. A record failing any of these arms nothing. The stored member is named **`subscriber_capability`** |
+| **SUBSCRIPTION, a liveness end** | — | an end caused by the delivery-time check binds §4.7's `lost` marker with `{reason}` = the code the failed check answers (`capability_revoked`, `capability_expired`). **No new vocabulary**: §4.7 already requires a `lost` marker on capability rejection. §5.4's table gains the row |
+| ⛔ **REVISION §4.4.6 `fetch`, client mode** (replaces §13.1's `fetch` row's premise) | `fetch` writes `remotes/{peer_id}` after that version's trie is admitted | **`fetch-params` gains `remote`**, as `push-params.remote` has. With it, the peer runs the transfer as `pull` does, and **is authorized as `pull` is: a caller holding only `fetch` is refused `403` before any outbound act.** Without this, a grant of `fetch` meant for reading this peer's history lets its holder make this peer dial a third peer and write this peer's references (a confused deputy). **The reference is `remotes/{peer_id of the responder}`**, never a caller-chosen string. §6.3 step 3 reads: *"a `fetch` naming A (or a `pull`) on B."* |
+| ⛔ **REVISION `fetch`, `pull`: what is admitted before the reference** (sharpens §13.1's rows) | the trie of the version received | **the trie of every version the operation makes reachable `[MUST]`**, ancestors included. A remote can otherwise name, in a parent version, a root held here for another principal, and the reference then makes that parent readable. The core rule is the core half's, as its Amendment 5 |
+| **REVISION §9.3; `fetch-entities`: a mixed node** | — | **a trie node is served only to a principal who may read every binding beneath it; otherwise it answers as not held.** A hash is a read (§12.3, §13.1), so a node naming an unreadable binding discloses it. **A partial reader cannot follow a whole history by transfer.** Its road is the history of a view (`EXTENSION-TREE` §8) whose every binding it may read. §9.3's *"a peer syncing … only sees paths their capability allows"* is false for transfer and is rewritten to name that road. ⚠ *Residue, stated:* a version's root hash still confirms a guess about a low-entropy binding the principal cannot read |
+| **TREE §5.4 `merge`, interior nodes** (sharpens §13.1's row) | nodes an envelope omits are the target's | **the target is the placement prefix of `EXTENSION-TREE` §5.2**: `target_prefix`, then `source_prefix`, then peer-relative paths. *"The caller-filtered current trie"* is the trie **as stored** at that prefix. A re-rooted filtered trie has different hashes and admits nothing |
+| **Staging: what persists, and when** (sharpens §13.1's row) | the peer persists only what the operation binds and the nodes it computes | **the bound set is persisted as one step `[MUST]`**: every entity the operation binds and every node it computes, after every check has passed and **before the first binding lands**, so no binding names a hash the store does not hold, and every hook a binding fires reads what the other bindings name. Where `EXTENSION-REVISION` H-11's `applying` record is written, the set is persisted before it. **A refused or `dry_run` operation persists none of it. A supplied entity staged but not bound is discarded when the operation ends** |
+| ⛔ **The staging row's sites** (corrects §13.1) | TREE `merge` `included`; REVISION `merge` `source_envelope` | **REVISION `merge` declares no `source_envelope`** (§4.4.4 `merge-params`), so the row named a field that exists at one implementation only. Under MUST-ignore, a peer that does not declare it drops it silently, and one request gets two answers across peers. **The sites are TREE `merge` (`included`, `source_envelope`), REVISION `pull`, a receiving `push`, and `fetch`'s client half.** A REVISION `merge` that takes bytes needs its own proposal and a use case. §4.4.4's sentence licensing a `SourceEnvelope` parameter is removed as hygiene at the fold |
+| **TREE §6.2, a withheld leaf** | — | **R1 reaches a leaf value entity exactly when the operation's result carries or depends on its bytes**: extract's `included`, the transfer and closure collectors, and `fetch-entities`' walk. It does not reach walks that read only keys and `value_hash` (enumeration, lookup, diff, merge classification). **§6.2's *"`included` contains what is locally available … Receivers can request missing entities separately"* is removed**: it contradicts §6.2's own MUST that walking the returned root never reaches an entity outside `included`. An extract that cannot resolve a leaf is `502 incomplete_walk`, with `declared_by` the bucket node. ⚠ **Three implementations omitting the leaf alike is agreement among readers of one text, not evidence for the reading** |
+| **REVISION: one answer for "not held", per object** (extends §3's row) | four spellings across sites | **version: `404 version_not_found`** at `merge`, `checkout` by version, `cherry-pick`, `revert`, `diff`, `log`'s `start_at`, `find-ancestor`, a branch's `from` and a tag's `version` · **snapshot at `fetch-entities`: `404 snapshot_not_found`** · **base at `fetch-diff`: `404 base_not_found`** · names keep `branch_not_found` / `tag_not_found`. `find-ancestor` answers `null` only for two **admitted** versions, and an inadmissible one is `version_not_found`, never *no ancestor*. `missing` is per hash, inside an admitted snapshot only |
+| **COMPUTE §2.3, §4.3: an environment, N4, `content_store_access`** (extends §12.3's row) | — | **an unheld or inadmissible environment is `scope_unreachable`**, as a binding is. §4.3's `not_found` is replaced. **N4 holds within one evaluation only**: spanning evaluations would need a *"this peer created it"* mark, which no peer has. **`content_store_access` admits only when the principal's own authority carries it**: it is a declared whole-store read |
+
+### §14.2 For implementers — how to find this class in your own code
+
+> **The defect shape is a request that names a hash and carries neither the entity nor a path the caller may read.
+> It compiles. It passes wherever a peer acts for itself. And its refusal is, by design, the *not held* answer, so it
+> gives you nothing to debug from.** Because L2 makes the refusal uninformative on purpose, the class can only be
+> found from the caller's side, by search. Search every call site that sends a hash, and check that it also sends
+> the entity in `included`, or the anchor: `prefix`, `resource` or `source`.
+
+This is guidance, not a new MUST. It folds into `GUIDE-EXTENSION-DEVELOPMENT` with the rule.
+
+### §14.3 Conformance — a cross-peer check under a wildcard grant drives nothing
+
+**Every row in §7, §12.5 and §13.3 is cross-principal, so every one is void when run under a wildcard grant.** Two
+seats found the same shape independently: one SDK's every folder-pull result, and one kernel's every multi-peer relay
+row. **Added to §7, and folding into `GUIDE-CONFORMANCE` as a check-set requirement:**
+
+> **A cross-peer check run under a wildcard grant does not drive the guard `[MUST]`.** A wildcard in a fixture
+> claims that authorization is out of scope, and that claim stays true only until the feature ships. **A feature that
+> crosses a peer boundary has, in its check set, at least one run under the least grant set its own text names. That
+> run asserts the positive half and, per grant entry, a negative half with that entry removed.** A feature whose only
+> cross-peer coverage runs under a wildcard is **not covered**. A result measured under a wildcard is published with
+> that condition stated.
+
+§13.3's row *"A subscriber with `list` and not `get`: a `uri` and no hash"* is **withdrawn** with §14.1's first row. In its
+place: **a subscriber holding `subscribe` and not `get` receives `event` only; a record planted by `put` naming a
+capability that grants no `subscribe`, or a different grantee, or a non-absolute pattern, arms nothing at load.**
+
+### §14.4 Review — the seven questions, for the delta
+
+1. **Rules.** +4 MUST (load re-decision, all-versions admission, the bound set persisted as one step, a mixed node
+   not served) · one disclosure level removed · one field added (`fetch-params.remote`) · one code table · one
+   paragraph removed from TREE §6.2 · one staging site removed (REVISION `merge`).
+2. **Remove-one.** Without the load re-decision, write access to the subscription slot becomes a change feed. Without
+   client-mode authorization as `pull`, a `fetch` grant is a grant to dial out. Without all-versions admission, an
+   ancestor version roots another principal's trie.
+3. **Derivation.** The core rule; core §3.9 and §6.3 for the operation set; SUBSCRIPTION §1.1 and §325.
+4. **Defect first.** Each row is a seat's finding, checked against the landed text. Two were defects in this
+   proposal's own Amendment 1.
+5. **The ledger.** As item 1.
+6. **Reduction.** The subscription disclosure loses a level that no capability could reach.
+7. **Band.** A: authority invariants.
+
+## §15 Amendment 3 to DRAFT 3 (2026-11-22): what two more builds found
+
+From two reference kernels' builds of Amendment 2: one kernel's questions and the other's interim readings, and the
+sites it had not built. **Two rows below are
+holes in this proposal's own text** (§15.4, §15.5). One is a sentence of ours that contradicted §14.1 (§15.1).
+
+### §15.1 An incomplete transfer keeps nothing it received `[MUST]`
+
+§14.1's staging row already names `pull` and `fetch`'s client half as staging sites, and says *"a refused … operation
+persists none of it. A supplied entity staged but not bound is discarded when the operation ends."* **A transfer that
+does not complete is a refused operation**, so it persists nothing it received. An arch ruling of 2026-11-21 called
+persisting the received entries *"harmless"*. **That sentence is withdrawn: it contradicted §14.1**, and it is wrong
+in the one case that matters. An existing reference can already reach a version whose entry is not held, below a
+`since`. Persisting that entry later makes its root readable through the reference, and a remote that authored the
+version chose that root. `-L` Amendment 5 item 1 (*"or persists a version entry a reference reaches"*) governs every
+entry a transfer persists, complete or not.
+
+**What a transfer receives is supplied to that operation**, exactly as `included` is to a request. A hook that needs a
+signature the remote sent over a statement the transfer binds finds it carried, so a statement synced by `pull`
+verifies as one delivered in `included` does.
+
+### §15.2 The bound set includes what a hook binds as the operation's effect
+
+§14.1's *"the bound set is persisted as one step"* reads: **every entity the operation binds, including every binding
+its hooks make as that operation's effect, and every node it computes.** A hook may make a carried entity a binding
+only when it is bound, or supplied, by the same write. A signature kept over a statement the write binds is that
+case. Persisting the bound set without the hooks' bindings leaves a binding naming a hash the store dropped.
+
+### §15.3 A history's readability, and its references `[MUST]`
+
+- **`-L` Amendment 5 item 2's refusal is `403 capability_denied`**, decided by the caller's capability alone, before
+  anything is read. It is the same answer whether or not the history exists, so it discloses nothing.
+- **It gates every operation that reads a history's references or walks from them**: `log`, `fetch`, `fetch-diff`,
+  `diff`, `find-ancestor`, `status`, and `branch` and `tag` `list`, which disclose version hashes.
+- **Within an admitted history, `diff` and `status` answer per path** (`-L` Amendment 3 item 6). A path the caller
+  cannot `get` does not appear in `added`, `removed`, `changed` or `unchanged`. A history operation that answers per
+  path at the holder and returns an excluded path's hash breaks its caller's `exclude`. **That is a
+  confidentiality hole**, not a gap to defer.
+- **Remote-tracking references are references of the history, and anchors.** `remotes/{peer_id}` is written
+  only after the trie of every version it reaches is admitted (§14.1), so every version it reaches was admitted on
+  the way in. Excluding it makes a fetched version unmergeable by name, and it closes no hole.
+
+### §15.4 ⛔ COMPUTE Tier 1: being a compute type admits nothing by itself `[MUST]`
+
+`EXTENSION-COMPUTE` `validate_compute_resolvable` Tier 1 returns any held entity whose type is a compute type, for any
+caller who names its hash. `compute/literal` carries arbitrary data and `compute/result` another principal's result,
+so **Tier 1 is a by-hash read of every compute-typed entity this peer holds**: the defect `-L` names. Tier 1 becomes
+membership in the **expression the caller supplied**: a compute-typed entity resolves when it was supplied in
+`included`, created by this evaluation (N4, §14.1), sealed into the installed subgraph (Tier 2), or bound at a path
+the principal may `get`. Otherwise it is unresolved, the same answer as not held (`scope_unreachable` where §14.1
+says so).
+
+### §15.5 ⛔ `DOMAIN-LOCAL-FILES` §4.3 content-mode `write` reads a blob by hash `[MUST]`
+
+A `write` naming `content` reassembles the blob from the store by its hash. **A caller holding `write` can therefore
+put any blob this peer holds into a file it can read**: the `-L` defect, live. The hash admits only as `-L`
+Amendment 5 item 3 says: bound at `{namespace}/{hex(H)}` with `get` of that leaf passing in `system/content`'s
+frame, or supplied in `included`. Otherwise it answers `404 content_not_found`, the answer for not held. **This needs
+no LOCAL-FILES design.** It is the core rule applied at one more site, and the bridge text follows at its fold.
+
+### §15.6 Rulings on the interim readings
+
+| reading | ruling |
+|---|---|
+| **CONTENT `get`: check order** | **The caller's check runs before the binding lookup.** An order whose observable behaviour differs by whether the leaf is bound discloses that it is bound. Authorization precedes handler work (core §5.2) |
+| **The current trie for a narrower reader** | **The trie as stored at the placement prefix** (§14.1's TREE `merge` row). A re-rooted, filtered trie has other hashes and admits nothing |
+| **A supplied snapshot of the wrong type** | **Supplied → `400 invalid_params`.** The caller sent the bytes, so naming its type discloses nothing. **Named and not supplied → the not-held answer**, because a type answer would confirm a held entity |
+| **A subscribe that serves no principal** | **Two cases, and neither stores a record to re-arm.** The peer's own subscription (a lifecycle subscription its own code makes) is the peer's own act. It is armed for the process, re-made by its owner at start, and never re-armed from a stored record, because a record carries no capability to re-decide from. A subscribe that serves no principal and is not the peer's own act refuses `403`, stores nothing (H-13). **A `500` is neither** |
+| **A closure's readability** | §15.4 |
+| **Carried-only `install`** | **As built.** Carried-only holds for every caller, the owner's SDK included: an owner's authority is its grant, with no exception. The `404 dispatch_capability_not_found` before the creator check is `EXTENSION-CONTINUATION` §3.2's pseudocode order |
+| **A pull from the peer itself** | **A sub-dispatch carries its operation's principal.** A `pull` made for a caller dispatches its `fetch` as that caller, and the peer's own pull as the peer's own act. A sub-dispatch with no principal is H-13's refusal, so a self-pull refused at its own `fetch` is a sub-dispatch that lost its principal |
+| **`pull`'s outbound credential** | **The session credential is correct.** The remote authorizes this peer under what the remote granted it (core §6.2's presented credential, minted by the target). The local principal's capability was issued here and authorizes nothing there, and propagating it is the confused deputy §6.2 forbids. The caller's `pull` is checked locally, before the outbound act (§14.1) |
+| **What is below a withheld node** | **As built.** A node that is not served cannot be walked, so what is beneath it is withheld with it |
+| **`diff`, `status`, `branch`/`tag` `list`** | §15.3 |
+
+### §15.7 The not-built sites, against a release line that closes every known hole
+
+| site | hole? | |
+|---|---|---|
+| TREE staging: a refused or `dry_run` merge stores what it carried | **No.** An entity no binding reaches is readable by nobody (`-L` Amendment 5 item 4), and every binding now admits what it names. The cost is storage | after |
+| REVISION §5.3 delegated merge-handler result · §5.1 `additional_bindings` · QUERY §4.1 pathless entities · CONTINUATION direct-put arming | **The placeholder (§6), unchanged**, with one condition on QUERY: **a QUERY that returns a pathless entity to a caller is a by-hash read** and closes before a tag. One that returns none has nothing to close | after |
+| COMPUTE Tier 1 | **Yes** (§15.4) | **before** |
+| LOCAL-FILES §4.3 content mode | **Yes** (§15.5) | **before** |
+| `diff` / `status` per path | **Yes** (§15.3) | **before** |
+
+### §15.8 For implementers: a REVISION operation is authorized by tree grants too
+
+§14.2 gains one sentence. **The grant for a REVISION operation is not only a REVISION grant.** Admission is a
+`system/tree` `get` on the prefix (`-L` Amendment 5 item 2), so a follower, a mirror or a folder pull granted
+`system/revision:fetch` alone is refused. Mint the `get` beside it. A caller whose readable set is emptied by the
+filter is answered `200` with what it may read. **A withheld count would disclose what the caller may not read**, so
+the loud answer is the one above: the anchor's `403`, decided by the capability alone.
+
+### §15.9 Review — the seven questions, for the delta
+
+1. **Rules.** +3 MUST (a transfer keeps nothing on failure · COMPUTE Tier 1 · LOCAL-FILES content mode); two code
+   rulings; one sentence of ours withdrawn.
+2. **Remove-one.** Without §15.4 a compute literal is a read of anything wrapped as one. Without §15.5 a `write` grant
+   is a read grant over the store. Without §15.1 a remote picks the root of a version a reference already reaches.
+3. **Derivation.** `-L` and its Amendments 3 and 5; core §5.2, §6.2; this proposal's §14.1.
+4. **Defect first.** Each row is a seat's finding, checked against the landed text and, for `diff`, against one
+   seat's source.
+5. **The ledger.** As item 1.
+6. **Reduction.** None; two holes close.
+7. **Band.** A: authority invariants.

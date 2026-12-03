@@ -179,7 +179,7 @@ corpus itself** — so its disciplines are lifecycle disciplines. **A0–A12** (
 never published; **the bullet below is the always-in-context restatement, the `what`** (`spec charter`
 compares them — they drifted four times); **`docs/ANTI-PATTERN-CASEBOOK.md` is the `why`**, by trigger.
 
-- **L1** no normative spec edit without a proposal · **L2** read the filing seat's own document ·
+- **L1** no spec edit without a proposal · **L2** read the filing seat's own document ·
   **L3** a partial fold gets no completeness marker *(**ratified**)* · **L4** a claim about a
   document or a tree is checked by opening it — outward **and inward** · **L5** spec text is not our
   log · **L6** resolve divergence from the table before the fix is written *(candidate)* ·
@@ -227,9 +227,9 @@ to publish a count (`L8`'s twenty-first). ⭐ **And `AP-24`: writing that an org
 rule** — *consistency is evidence of a CONVENTION, never of NECESSITY*; necessity needs a mechanism
 that **fails** when the convention is broken, and organizational choices have none.
 
-**`L1` has a gate — `spec provenance`** (trigger table below). **Two commit trailers are the only auditable
-exemption, `Spec-Change: hygiene` and `Spec-Change: cohort-finding`** — and ⛔ **both exempt a COMMIT from
-the PROPOSAL obligation and NOTHING ELSE. Neither exempts a version bump** (`SPECIFICATION-FORMAT` §9.2).
+**`L1` has a gate — `spec provenance`, at error.** ⛔ **ANY edit under `specs/` — any version, any rule, any
+text — names an ACTIVE or IMPLEMENTED proposal** `[operator, 2026-11-21]`. **One exception: `Spec-Change:
+hygiene`, wording-only, checked.** `cohort-finding` is retired: a packet is never what authorizes a fold.
 
 ## The search path — WHERE TO LOOK, before you claim we have not
 

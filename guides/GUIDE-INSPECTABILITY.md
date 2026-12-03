@@ -154,7 +154,7 @@ Workbench-go's `InstallTap` exhibits a subtler form: tap stores a debug copy at 
 
 **Cross-sink amplification:** even with per-sink mitigation, operators stacking inspect sinks (e.g., path tap + unfiltered content stream) can re-introduce cascade because each sink's writes trigger the other sink's hooks. Impls should document which mitigation scheme they apply; operators stacking inspect sinks should be aware of cross-sink amplification.
 
-**Cross-peer propagation of inspect entities — convention via §9 #7 declarations (v1.2).** The type-prefix family `system/runtime/*` (covering `system/runtime/tap/*`, `system/runtime/chain-errors/*`, and adjacent diagnostic paths) is declared **local-namespace** per §9 #7 by every extension that emits markers into it (canonical declaration: EXTENSION-CONTINUATION §6.5; inherited by EXTENSION-SUBSCRIPTION §7.4, EXTENSION-INBOX §11, EXTENSION-REVISION §12). The convention is: **inspect entities live where they were bound; cross-peer observation requires explicit operator-grant on `system/inspect/*` (per §8), not implicit subscription propagation.** Subscription handlers SHOULD refuse subscriptions on `system/runtime/*` and `system/continuation/*` unless the caller's scope explicitly enumerates a narrower path with operator-class authority. Substrate enforcement (subscription engine carving out these prefixes structurally) is reserved for v1.3+ if convention proves insufficient.
+**Cross-peer propagation of inspect entities — convention via §9 #7 declarations (v1.2).** The type-prefix family `system/runtime/*` (covering `system/runtime/tap/*`, `system/runtime/chain-errors/*`, and adjacent diagnostic paths) is declared **local-namespace** per §9 #7 by every extension that emits markers into it (canonical declaration: EXTENSION-CONTINUATION §6.5; inherited by EXTENSION-SUBSCRIPTION §7.4, EXTENSION-INBOX §11, EXTENSION-REVISION §12). The convention is: **inspect entities live where they were bound; cross-peer observation requires explicit operator-grant on `system/inspect/*` (per §8), not implicit subscription propagation.** Observing them, by `get` or by subscription, is authorized by the observer's grant, as at every path. A grant that should not reach them excludes them.
 
 ---
 
@@ -340,7 +340,7 @@ Every extension contributes to the observable surface. To make cross-impl inspec
 
 | Term | Meaning |
 |---|---|
-| **local-namespace** | Path family is per-peer working state. MUST NOT propagate via subscriptions or revision sync. Cross-peer access requires an explicit operator-grant on `system/inspect/*` or equivalent. |
+| **local-namespace** | Path family is per-peer working state. No operation of the declaring extension carries it to another peer in a version, a sync or a delivery. Who may read it, or subscribe to it, is decided by their grant, as at every path. |
 | **convergent** | Cross-peer copies are expected to converge to the same content via the extension's own convergence model (e.g., subscription mirror recipe, revision DAG). Observers see a consistent eventually-converged view. |
 | **chain-bundled** | Propagates cross-peer only as part of an envelope's `included` map (V7 §3.1) when chain authority requires it. Not subscription-eligible. |
 | **transport-only** | Carried on the wire (e.g., for delivery construction) but not stored cross-peer. |

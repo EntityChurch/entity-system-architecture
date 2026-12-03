@@ -1,6 +1,6 @@
 # PROPOSAL — an answer about a write is true, and what is in memory is nobody's business above the store
 
-**Status:** DRAFT 3 — 2026-11-19. DRAFT 2 was built by one host's kernel and its browser host through a six-step
+**Status:** DRAFT 3 — 2026-11-19, **Amendment 2 — 2026-11-21 (§15)**. DRAFT 2 was built by one host's kernel and its browser host through a six-step
 store round. DRAFT 3 is what that round found (§12): **a binding is observable from its commit and not before**,
 and what a crash test can and cannot show. Every other section is DRAFT 2's. DRAFT 1's history is §10. **Amendment 1 (2026-11-20, §13)** carries the loading
 rule's four further homes, lists memory-only as a composition, and adds what a deployment states about its store. **Partly folded
@@ -638,3 +638,19 @@ proposal adds rules and waits for its builds.
 is open in the store round, and its persistence wants its own review); §2, §3.1–§3.4, §3.6, §3.8 (§6.7.6, the new
 MUSTs); §5 (SDK); §7.1–§7.4, §13.2–§13.4 (`GUIDE-PERSISTENCE`). **No completeness marker:** this proposal stays in
 `active/`.
+
+## 15. DRAFT 3 Amendment 2 (2026-11-21): a listing tells its caller whether it is the whole
+
+From a reference SDK's correction to one of our rows. **`SDK-OPERATIONS` §3.3 lets a binding present a listing's
+entries *"provided it carries every entry"*, and never requires it to expose the listing's `count`, `offset` or
+`next_page`.** Core leaves `limit`'s default implementation-defined, and an SDK talks to any conformant kernel. So a
+binding that drops `count` makes a page indistinguishable from the whole listing, and it is conformant by the letter.
+§5's `SDK-OPERATIONS` edits gain:
+
+> **A binding that presents a listing exposes its `count` and `offset` `[MUST]`, so that a caller can tell a page from
+> the whole listing.**
+
+⚠ **Not ruled here:** following `next_page`, which is a hash, under
+`PROPOSAL-POST-0.8.3.33-L-A-HASH-THE-CALLER-NAMES-IS-AUTHORITY-TO-NOTHING`. A page hash is a name, and a request for
+it needs an anchor. That is traced before this folds.
+

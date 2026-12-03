@@ -455,7 +455,7 @@ Per `GUIDE-INSPECTABILITY.md` v1.2 §9 #4:
 
 | Surface | Classification | Rationale |
 |---|---|---|
-| `system/capability/token` (content store entity) | **sensitive** | Bearer instrument. Token content + signature material let a holder authorize EXECUTEs. Cross-peer leak via inspect = capability escalation. |
+| `system/capability/token` (content store entity) | **sensitive** | Discloses the scope it grants. It is **not** a bearer instrument: a request is refused unless its author is the token's `grantee` (ENTITY-CORE-PROTOCOL.md §5.2), so holding the bytes authorizes nothing. |
 | `system/capability/grants/{pattern}` (grant entity body) | **sensitive** | Hash-linked to signature material; leaking the body enables targeted lookup of the signature. |
 | `system/capability/grants/{pattern}/signature` (raw ed25519 signature) | **sensitive** | Direct key-material exposure. The concrete L3-app-attack surface identified by the inspectability-baseline security audit (§5.1). |
 | `system/capability/grants/role-derived/{context}/{peer_id}/{token_hash}` (per V7 §5 line 213) | **sensitive** | Role-derived token storage path; same reasoning as token body. |
@@ -464,50 +464,10 @@ Per `GUIDE-INSPECTABILITY.md` v1.2 §9 #4:
 Per §9 #7: capability state has **two distinct cross-peer surfaces:**
 
 - **Chain-bundled (normative, by design):** Authority chains travel cross-peer in EXECUTE envelopes' `included` map per V7 §3.1 + EXTENSION-CONTINUATION §4.3 (cross-peer dispatch capability). This is the only sanctioned cross-peer propagation of capability material. Receiver re-verifies via V7 §5.2.
-- **Local-namespace:** Subscription-based propagation of `system/capability/*` MUST be refused. A `system/capability/*` subscription would let a downstream peer harvest signatures + tokens that were never explicitly delegated to it. Subscription handlers SHOULD reject patterns under `system/capability/` regardless of granted scope unless the scope explicitly enumerates a narrower path with operator-class authority.
+- **Local-namespace.** Capability state is this peer's: nothing propagates it except a chain carried in an envelope. **Who may read or subscribe to `system/capability/*` is decided by their grant, as at every path.** A grant that should not reach it says so: `resources: {include: ["*"], exclude: ["system/capability/*"]}`, and every delegate inherits the exclusion (ENTITY-CORE-PROTOCOL.md §5.6). **Do not delegate a `*` grant that does not exclude the families you mean to keep.** The same holds for `system/inbox/*`, `system/continuation/*`, `system/runtime/*` and `system/subscription/*`.
 
-**L3 application-UX implication.** Per `GUIDE-INSPECTABILITY.md` v1.2 §5.2 (promoted to required), inspect tooling and L3 surfaces MUST NOT render token bodies, grant entities, or signature material outside the operator role. Default renderer behavior:
-- **sensitive** entries NEVER render to L3 surfaces; even operator-class surfaces require explicit "show key material" toggle with audit logging.
-- **capability-controlled** entries render to operator-class L3 surfaces only; non-operator L3 surfaces show count + path family, not entity body.
+**L3 application-UX implication.** An inspect surface reads through its viewer's grant, so it can show only what that grant reads; a viewer who should not see token bodies, grant entities or signature material holds a grant that excludes them. Default renderer behavior:
+- A surface shows only what its viewer's grant reads. Within that, **sensitive** entries SHOULD render only behind an explicit "show key material" toggle.
+- **capability-controlled** entries render to a viewer whose grant reads them; a surface MAY show count + path family in place of the body.
 
-Per the privacy and cross-peer observability audit (§2.1).
 
-**Operator-class authority (v1.2.1 — definition).** Subscription refusal contracts and other "operator-class authority required" gates throughout the spec corpus (GUIDE-INSPECTABILITY v1.2 §3.4.1; EXTENSION-CONTINUATION §6.5; EXTENSION-SUBSCRIPTION §7.4; EXTENSION-INBOX §11; EXTENSION-REVISION §12; GUIDE-CAPABILITIES §10 above) reference a structural property of capability chains. The property is defined here so impls have a consistent test:
-
-A capability chain is **operator-class** with respect to a target path family iff:
-
-1. The chain roots at the peer's L0 bootstrap identity (or equivalent operator-controlled identity per deployment policy), AND
-2. EITHER the root grant directly authorizes the operation on the target (single-hop operator grant), OR every intermediate sub-delegation's `resources` field **explicitly enumerates the target path family as a resource pattern** (not via `*` wildcard match alone).
-
-**Wildcard tokens that happen to match a sensitive prefix via `*` are NOT operator-class.** Only explicit enumeration counts. This is the structural test that lets impls enforce the subscription refusal contracts without inventing new capability machinery — walk the cap chain, verify each link explicitly names the target path or its prefix as a literal resource pattern, refuse if any link is wildcard-only.
-
-Implementation pattern (language-agnostic pseudocode):
-
-```
-fn caller_has_operator_class_for(ctx, target_pattern):
-    chain = ctx.capability_chain()
-    if not chain.roots_at_l0_bootstrap():
-        return false
-    for link in chain.links():
-        if not any(explicitly_enumerates(r, target_pattern) for r in link.resources):
-            return false
-    return true
-
-fn explicitly_enumerates(resource_pattern, target):
-    # Matches iff pattern is literally the target, or a literal prefix
-    # of the target. Wildcards do NOT count, regardless of match.
-    if '*' in resource_pattern:
-        return false
-    return resource_pattern == target or
-           target.startswith(resource_pattern + '/')
-```
-
-**Why this shape:** matches the threat model. Wildcard tokens proliferate via delegation chains; explicit grants don't. Sensitive prefixes (`system/capability/*`, `system/runtime/*`, `system/continuation/*`) should require operator-explicit grants, not accidental wildcard match from intermediate delegations. Uses existing `resources` field on V7 §5 grant scope — no new capability machinery; checkable in linear cap-chain walk. Symmetric to V7 §5.6 `is_attenuated`: "operator-class" is a property of the chain's *explicitness*, not a new authority tier.
-
-**Implications across the spec corpus:**
-- **GUIDE-CAPABILITIES §10** (above) — capability surface refusal contract uses this definition.
-- **GUIDE-INSPECTABILITY v1.2 §3.4.1** — `system/runtime/*`, `system/continuation/*` subscription refusal uses this definition.
-- **EXTENSION-CONTINUATION §6.5, EXTENSION-SUBSCRIPTION §7.4, EXTENSION-INBOX §11, EXTENSION-REVISION §12** — each invokes "operator-class authority" for prefix-refusal exceptions; this definition is what those subsections check against.
-- **Impl-side enforcement** — both extension-level (subscription engine; e.g., entity-core-rust `extensions/subscription/src/lib.rs:196`) and SDK-tier (e.g., `entity-sdk` subscription wrappers per entity-browser-rust §4.4) check this. Defense-in-depth: SDK refuses at app-tier; extension refuses at substrate-tier. Either alone is sufficient; both is the audit-recommended posture.
-
-Per the privacy and cross-peer observability audit (§2.1) and the synthesis of core-rust and entity-browser-rust feedback (§4.1).

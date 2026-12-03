@@ -10,7 +10,7 @@ configured prefix auto-versions in whatever namespace it names, and a tracked ro
 its patterns, in the prefix's frame; (H-7) `pull` declares its params, and `pull` and `merge` take a per-call
 `deletion_resolution` beside the per-call `strategy`, so a caller that holds a prefix's rule can apply it to one merge
 without writing a peer-wide config.
-**Status:** DRAFT 4 — 2026-11-11 (DRAFT 1 — 2026-11-06; DRAFT 2 adds H-5; DRAFT 3 adds H-6; DRAFT 4 adds H-7; amended 2026-11-19 with H-8; amended 2026-11-20 with H-9 to H-12, from an application host's three findings and one gap of ours). **H-5 to H-9, H-11 and H-12 are ready to build. H-10 is for review.** **H-1 and H-2 are ready to build. H-3 and H-4 are NOT**: their delivery rule (§2.2)
+**Status:** DRAFT 4 — 2026-11-11 (DRAFT 1 — 2026-11-06; DRAFT 2 adds H-5; DRAFT 3 adds H-6; DRAFT 4 adds H-7; amended 2026-11-19 with H-8; amended 2026-11-20 with H-9 to H-12, from an application host's three findings and one gap of ours; **amended 2026-11-21 (§3f): H-10 withdrawn and replaced, H-11 and H-12 sharpened, H-13 added**). **H-5 to H-13 are ready to build.** **H-1 and H-2 are ready to build. H-3 and H-4 are NOT**: their delivery rule (§2.2)
 did not survive an independent review, which found that the binding primitives it rests on can bind a hash nobody
 supplied (§2.3); that floor is now its own proposal, `PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ`. Build H-1 and H-2. Do not build §2.2 as written.
 **Target:** `EXTENSION-REVISION` §4.4.4, §4.4.5, §4.4.7, §4.4.8, §4.4.9, §4.4.12, §4.4.15, §4.4.16, §4.4.17, §6.6, §7.3,
@@ -52,9 +52,10 @@ collected reconstructs to nothing. H-2 blocks nothing and is the smaller item.
 | **H-7** | `pull` declares `system/revision/pull-params` (the fetch fields plus `strategy` and `deletion_resolution`, both optional) and forwards both to its `merge`; `merge-params` gains `deletion_resolution`; a per-call value outranks the whole §5.1 cascade for that one merge, and is validated by §2.3's rejection contract at call time | A rule a caller holds for one prefix must be applicable to that prefix's merge alone; a peer-wide config is the wrong scope for it | every implementation: no kernel measured forwards a per-call `strategy` from `pull` today |
 | **H-8** | `keep-both` merges field by field first, keeps both only where a field the caller names conflicts, gives the path to the side ranked first by a per-call **order field**, and keeps the file's extension in the kept copy's name | Two devices that resolve one collision must compute one result (§7.2), and a person's newer change should keep the name | every seat that implements `keep-both` |
 | **H-9** | The conflict entity names which of its two sides is the caller's (`caller_side`), and §2.2 stops saying the caller's document stays at the path | A record a person reads must say which side is theirs; the merge's sides are ordered for convergence, not for the reader | every seat that writes `system/revision/conflict` |
-| **H-10** | A merge version that leaves a conflict open names the open paths (`unsettled`), and a peer that takes that version does not present those paths as settled | A version is a claim about a tree. A claim that a conflicted path is settled is false, and it travels | every seat that fast-forwards; for review |
+| **H-10** | ~~A merge version names its open paths (`unsettled`)~~ **withdrawn 2026-11-21 (§3f.1)**: it broke §7.2 convergence and contradicted H-11. **Replaced (§3f.2):** a peer that fast-forwards over a merge of its own head records its own conflict, with `caller_side`, and mints nothing | The follower must be told its edit lost; a version claims root and parents, nothing about settledness | every seat that fast-forwards; **ready to build** |
 | **H-11** ⛔ | A transcription (`merge`, `pull`, `cherry-pick`, `revert`, push-integrate) is one act and records one version: it applies with auto-version suppressed for its own prefix, and head advances once, after the apply | Intermediate versions assert deletions nobody made, and two-way sync carries them to the other peer (data loss). They also cost Θ(N²) | every seat that implements auto-version |
-| **H-12** | `pull` continues `fetch` while `has_more` until the merge base is reachable | An operation that reads one page of a paginated answer reads a truncated history as the whole | every seat that implements `pull` |
+| **H-12** | `pull` continues `fetch` while `has_more`, passing a **`frontier`** set (§3f.4) | An operation that reads one page of a paginated answer reads a truncated history as the whole | every seat that implements `pull` |
+| **H-13** | An operation that serves no principal and is not the peer's own act binds nothing and refuses before its first write (§3f.5) | No ambient authority: a trigger that lost its principal is not a writer | every seat with an in-process road into `merge` |
 | **H-4** ⛔ | Every operation that binds from another party's version binds only content delivered into the prefix; what is not delivered is fetched from that party, or not bound | A hash names bytes; it does not deliver them | every implementation that skips a fetch for a hash it already holds, on any of the seven binding roads |
 
 ## §1 H-1 — a retained version is retained whole
@@ -671,7 +672,148 @@ spans more than one page then merges against a truncated history. **The change:*
 last version received, while `has_more` is true, and merges only after the last page. *Check* `REV-PULL-PAGES`: a
 history longer than one page pulls to the same head as a short one. Wire-observable, two peers.
 
-## §4 What builds against this draft
+## §3f Amendment 2026-11-21 — H-10 withdrawn and replaced, H-11 and H-12 sharpened from two builds, and H-13
+
+From two reference kernels' builds of H-9 to H-12, an application host's provisional field, and one implementer's
+question about an operation that serves nobody. **Every item below is one a seat raised after building**, and each
+answer is checked against the landed text first.
+
+### 3f.1 ⛔ H-10's `unsettled` field is withdrawn
+
+**It breaks the convergence §7.2 rests on.** A version has two fields, root and parents, both deterministic, and
+*"same merge inputs produce the same version hash."* `unsettled` depends on the merge rule, and since H-7 the rule is
+chosen per call. Peer A merges two versions under `three-way` and leaves path *p* open, so *p* carries the side the
+deterministic order picks. Peer B merges the same pair under a rule that settles *p* to that same side. **The two
+peers then hold the same root and the same parents, but different version hashes**: the second round §7.2 says no
+longer happens, in exactly the case where the trees agree.
+
+**It puts one peer's working state into a content-addressed object**, which §2.2 keeps out on purpose: *"Conflicts are
+peer-local … NOT included in version snapshots."* Every writer (commit, auto-version, cherry-pick) would then have to
+carry the field forward from local state, and a writer that forgets settles the path silently.
+
+**It contradicts H-11.** `REV-ONE-ACT-ONE-VERSION` requires the head's root to equal the tracked root after a
+transcription. H-10's *"keeps that entity"* leaves them different on purpose, so the next auto-version emit mints a
+version asserting the follower's side, and the two peers pass it back and forth.
+
+**And its premise was wrong.** A version makes no claim about whether a path is settled. It says root and parents.
+The measured defect is narrower: **the follower is never told that its own edit lost.**
+
+### 3f.2 H-10, replaced — the follower records its own conflict `[MUST]`
+
+> **A peer that fast-forwards over a merge version naming the peer's own previous head as a parent classifies that
+> merge's paths three-way under its own merge configuration, and records a conflict (§2.2) at each path it classifies
+> as conflicted, with `caller_side` naming its own previous head's side (H-9). It changes no binding and mints no
+> version.** When a later fast-forward rebinds a path holding such a conflict, by a version that is not a merge
+> leaving that path conflicted, the conflict is settled by that version and removed.
+
+§2.2's *"it gets the merged snapshot … but not the conflict entities"* gains *"…and records its own, per §4.4.4's
+fast-forward rule."* **No wire change**, so H-10 moves from *for review* to **ready to build**. The application host's
+provisional share-record field retires with it. **Left to the builds, and not over-specified here:** the trigger when
+the merge lies deeper in the fast-forward span than its tip.
+
+*Check* `REV-FF-RECORDS-OWN-CONFLICT`, two peers. The follower's edit is reachable through its conflict entity. Its
+tip equals the merge version, and no version is minted.
+
+### 3f.3 H-11, sharpened — what the `applying` record carries, and what a replay may bind
+
+Item 3 already says an unfinished transcription is completed **before the peer serves the prefix**. **Completing it
+at the next REVISION operation or emit is later than that**: a `system/tree` `get` under the prefix in between reads
+a half-applied tree. Item 3 gains:
+
+- **The `applying` record carries the absolute `prefix`, the version being applied, and `from`, the head it replaces
+  `[MUST]`.** `{H}` is a hash, so the prefix cannot be recovered from the record's path.
+- **Completing an unfinished apply is the peer's own act.** It re-applies bindings that were authorized before the
+  apply's first write. It records the peer as their author, and it is never done under a later caller's authority.
+
+Item 4 gains the race it did not name, which exists without a crash:
+
+- **Each binding is conditional, on first apply and on replay `[MUST]`.** Bind path *p* only if *p* still holds the
+  value the transcription read from `from`'s trie. Skip it if it already holds the target's value. Otherwise leave the
+  live write alone. This is §4.4.4's invariant (1), *"in-flight writes … MUST be preserved,"* extended to every path
+  the two versions share. Serializing every `put` behind REVISION instead would make the core tree handler depend on
+  an extension.
+- **`stale_local_head_retry` is required, not a choice.** §4.4.4's invariant (2) lists cherry-pick and revert and
+  requires *"a retry status"*. The spelling is pinned: **`200` with `stale_local_head_retry`**, for every writer it
+  lists.
+
+### 3f.4 H-12, sharpened — the cursor is a frontier, not one version
+
+H-12 said `pull` passes *"the last version received."* **`since` is a stop watermark and the walk starts at head, so
+that request returns page one again.** A single version is not enough either: a page boundary in a history with
+merges cuts several branches. So:
+
+- **`fetch-params` gains `frontier`** (an array of `system/hash`, optional). **The walk begins AT each listed version,
+  inclusive, instead of the head, and still stops at `since`.** Each must be a version of the prefix's history, or the
+  answer is `404 version_not_found`, as not held. `start_at` is not reused, because `log`'s `start_at` already means
+  something else (§4.4.2's 0.8.2 note removed exactly that collision).
+- **`has_more` is true exactly when a version reachable from the walk's start, and not at or behind `since`, was not
+  returned.**
+- **`pull` repeats `fetch` with `frontier` set to the parents named by received versions that are neither received
+  nor in the local history, while `has_more` holds.** §0's row (*"until the merge base is reachable"*) and §3e.4
+  (*"while `has_more`"*) now say one thing: this.
+- **A page cap is not a code.** A bounded number of pages answered with an invented error is a limit two peers set
+  differently, so it is a divergence. Once the cursor lands, the doubling and the cap go.
+
+### 3f.5 H-13 — an operation that serves nobody binds nothing `[MUST]`
+
+> **A revision operation that serves no principal and is not the peer's own act has no authority for its binding
+> writes. It refuses `403 capability_denied` before its first write, and binds nothing. The handler's own grant
+> never authorizes a binding write.**
+
+§9.5's table makes every binding write *"Caller capability"*. Core §6.8 gives three authorities and none fits:
+- there is no principal for row 1 (core §6.3: *"an absent authority has no grants — fail closed"*);
+- row 2 is the handler's own grant, which §9.5 keeps to `system/revision/*`;
+- row 3 is the peer's own act, and the operation is not one.
+
+**The security property is that there is no ambient authority.** A trigger that lost its principal (a timer, a
+notification, a continuation) must not become a writer. **The one legitimate road, completing an unfinished apply, is
+the peer's own act**, under 3f.3. What marks an act as the peer's own is the core's to state, and it goes to the
+core proposal that defines own acts.
+
+
+## §3g Amendment 2026-11-22 — what building §3f found: the walk's lower bound, pull's own cursor, and which conflict a fast-forward settles
+
+From one reference kernel's build of §3f (G-21b-3, -4, -7, -8). **Each answer is read off text already here.** Two
+are corrections to this proposal, and none adds a road.
+
+### 3g.1 *Behind `since`* is every ancestor of `since`, by any parent `[MUST]`
+
+§3f.4's *"not at or behind `since`"* means **`since` and every version reachable from it through any parent**. A walk
+that skips only `since` itself returns the ancestors of `since` that a merge reaches through its other branch, and
+those are versions the caller said it holds. The returned set is *reachable from the walk's start, and not reachable
+from `since`*, which is the one reading under which `has_more` (§3f.4) is exact. *Check* `REV-FETCH-SINCE-MERGE`: a
+history with a merge whose second parent descends from `since`'s ancestor returns none of `since`'s ancestors.
+
+### 3g.2 `pull-params` carries every `fetch-params` field except `frontier`
+
+H-7's *"every field of `system/revision/fetch-params`"* was written before §3f.4 added `frontier`. **`frontier` is the
+cursor `pull` drives itself** (§3f.4, third bullet), recomputed from the versions it has received, so a caller has
+nothing to put in it. `pull-params`' comment reads *"every field of `system/revision/fetch-params` (§4.4.6) except
+`frontier`, with the same meaning."* An interrupted `pull` does not resume from a caller's cursor: it starts again,
+because an incomplete transfer keeps nothing it received (`PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ`
+§15.1).
+
+**A page count is not this proposal's to bound.** How many pages a puller asks for is the puller's own act and its
+own resource policy, the same as how much it stores. A remote can lengthen a `pull` only by serving versions the
+puller does not hold, which is what a long history is. A puller that stops has refused nothing. It has stopped, and
+a stopped `pull` writes no reference.
+
+### 3g.3 A fast-forward that rebinds a path settles any conflict recorded there
+
+§3f.2's second sentence says *"such a conflict"*, meaning one a follower recorded. **The rule is about the path, so it
+reads *"a conflict"*.** A fast-forward descends from the head that recorded the conflict, so its version was made
+by someone who held that conflict's head and chose a value. That is a settlement whoever recorded the conflict. The
+trigger stays at the fast-forward's **tip**. The deeper-in-span case is still left to the builds, as §3f.2 says.
+
+### 3g.4 Names the text owes
+
+- **The `applying` record's type is `system/revision/applying`** `[MUST]`. It is bound in the tree and readable under
+  a grant, so two peers naming it differently is a cross-peer difference.
+- **A liveness end's `{reason}` is the code the failed delivery-time check answers.** No new names. Where the
+  issuance record is not held, that is core `-K` K2's `capability_denied`; where a read fails, `storage_error`.
+- **`revert`'s unheld parent answers `404 version_not_found`.** A parent is a version, and the one-answer-per-object
+  table (A-67 §14.1) names one code for a version. `parent_not_found` retires at the fold.
+
 
 **H-3** replaces one validation with a delivery index. **H-4** is the item expected to change behaviour in every
 implementation, because skipping a fetch for a held hash is the natural optimisation. It adds one refusal and widens

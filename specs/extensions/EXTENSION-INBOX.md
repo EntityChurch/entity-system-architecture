@@ -1,6 +1,6 @@
 # Inbox Extension — Normative Specification
 
-**Version**: 5.14
+**Version**: 5.15
 
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+)
@@ -608,7 +608,7 @@ Per `GUIDE-INSPECTABILITY.md` v1.2 §9 #4: write-ahead entities at `system/inbox
 
 Per §9 #7:
 - **Transport-only** for the arrival hop — a `receive` EXECUTE arrives FROM a remote peer per §3.1; the cross-peer hop IS the propagation surface for the arrival event.
-- **Local-namespace** for stored write-ahead entities at `system/inbox/*` after arrival. Subscription-based propagation of `system/inbox/*` MUST be refused at the subscription handler unless the caller's scope explicitly enumerates a per-recipient narrower path with operator-class authority (the "secondary inbox aggregator" pattern, application-defined). The default subscription posture for `system/inbox/*` is refusal — a subscription on the broad inbox prefix would let a third party harvest all inbound traffic.
+- **Local-namespace** for stored write-ahead entities at `system/inbox/*` after arrival: they are this peer's working state and no operation of this extension carries them to another peer. Reading or subscribing to them is authorized by the reader's grant, as at every path. A grant meant to exclude inbound traffic says so with an `exclude` (ENTITY-CORE-PROTOCOL.md §3.6). A grant over `system/inbox/*` reads every inbound delivery, so it is issued with that in mind.
 
 Chain-error markers bound on inbox dispatch failures per §3.6 are themselves **local-namespace** per EXTENSION-CONTINUATION.md §6.5 (the canonical home for chain-error marker locality).
 

@@ -1,6 +1,6 @@
 # Entity System — Normative Specification Format
 
-**Version**: 1.5
+**Version**: 1.6
 **Status**: Active
 **Kind**: authoring-standard
 **Authority**: binding
@@ -770,18 +770,22 @@ consumer's question, and it is the same one for every arm below:
 number** — `ENTITY-CORE-PROTOCOL`'s fourth — the arms above apply to that component, and the
 components above it are not the author's to move.
 
-### 9.2 What may exempt a version bump: nothing
+### 9.2 Every change is worked from a proposal
 
-**The cause of a change decides which commit trailer applies. It never decides whether the version
-moves.** A change discovered by an implementation rather than proposed by an author is a fact about
-how the work reached the document, and the process carve-outs that recognize it
-(`Spec-Change: cohort-finding`, `Spec-Change: hygiene`) exempt a **commit** from a **process**
-obligation — proposal-first — and nothing else.
+**Every change to a document under `specs/` is worked from a proposal in `active/` or
+`implemented/`.** A new document starts as a DRAFT proposal; a change to an existing one is an
+amending proposal. **This holds for every arm of §9.1** — Major, Minor Additive and Minor
+Correction — and for a change that moves no requirement, such as a reclassification or the removal
+of a claim. A banked, declined or superseded proposal cannot authorize a change.
 
-**A process carve-out can exempt a commit from a process obligation. It cannot exempt a claim from
-being true.** A version header that does not move while the obligations under it do is a false
-statement about content, and the reader it misleads is the one furthest away: a downstream consumer
-pinning the document sees nothing move and is wrong about a requirement.
+**The one exception is wording-only hygiene**, declared as `Spec-Change: hygiene` in the commit. It
+covers §9.1's *editorial* class and nothing else: **it moves no version and adds or removes no
+requirement**, and a hygiene commit that does either is non-conformant to this standard. The claim
+is checked, not trusted.
+
+**The cause of a change never decides whether it needs a proposal, and never decides whether the
+version moves.** A defect found by an implementation is a Correction under §9.1, worked from an
+amendment to the proposal that governs the section.
 
 ⚠ **The version answers one question and is not asked to answer two.** It says *the obligations in
 this document moved*; it does not say which, how far, or how many times. A consumer needing byte
@@ -949,6 +953,8 @@ permitted target.
 ---
 
 ## Document History
+
+**v1.6:** §9.2 retitled *Every change is worked from a proposal* — every change under `specs/`, on every arm of §9.1 and including one that moves no requirement, is worked from an active or implemented proposal. Wording-only hygiene is the one exception, declared and checked; the implementation-finding trailer is retired.
 
 **v1.4:** §10 rewritten on two axes — §10.1 six document kinds, §10.2 authority (`binding` / `informative`) **declared and never derived from the kind**, §10.3 the two-level tier model (a **project tier** binding every document, and **sub-tiers** adding what is specific to one family), §10.4 rationale. §5.3 gains `Kind`, `Authority` and `Governed-by`. §8 retitled *Spec Conventions* and gains **§8.6** a capability has a valid floor · **§8.7** a published vocabulary is a compatibility contract · **§8.8** grow by handler or renderer, not by entity type · **§8.9** a disposition property lives on the entity, never its container. **No existing §8 number moved.** The four are promotions of rules that were true corpus-wide and were filed under the one tier that discovered them.
 

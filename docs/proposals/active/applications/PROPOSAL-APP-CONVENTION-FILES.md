@@ -1,6 +1,6 @@
 # PROPOSAL — `APP-CONVENTION-FILES`: the person's files — a folder is an id with a label, a file is its bytes and nothing a disk observed, and every attachment hangs off the folder
 
-**Status:** DRAFT 6 — 2026-11-13, **amended 2026-11-19** (Amendment 1 to DRAFT 6: A-D6-5, A-D6-6, A-D6-7) **and 2026-11-20** (Amendment 2: A-D6-5 waits for L-1, the order is redrawn each round, the order field is not bounded by a clock. Amendment 3: F-1's means named, *My files* removed, content merge by file type is a named hole, a shared space is a folder). **A prototype specification: build against it, and it is refined by amendment as
+**Status:** DRAFT 6 — 2026-11-13, **amended 2026-11-19** (Amendment 1 to DRAFT 6: A-D6-5, A-D6-6, A-D6-7), **2026-11-21** (Amendment 4: a versions grant alone admits nothing; F-12's byte grant names a resource no grant can hold) **and 2026-11-20** (Amendment 2: A-D6-5 waits for L-1, the order is redrawn each round, the order field is not bounded by a clock. Amendment 3: F-1's means named, *My files* removed, content merge by file type is a named hole, a shared space is a folder). **A prototype specification: build against it, and it is refined by amendment as
 hosts build.** It folds once two independent hosts hold one folder between them through it. *DRAFT 6 makes* keep both
 *the default for a folder (F-13, closing Q6): when two devices each change one file while out of touch, both end with both files, and a
 default folder never holds an open conflict. DRAFT 5 corrects how
@@ -711,7 +711,49 @@ Three sentences:
 - **§6:** `FILES-KEEP-BOTH`, new. `FILES-RULE-OUTRANKS-CONFIG`'s second arm holds under either resolving rule.
 - **§7:** Q6 closed.
 
-## Amendment 3 to DRAFT 6 (2026-11-20): F-1's means, *My files* removed, content merge by file type, and a space is a folder
+## Amendment 4 to DRAFT 6 (2026-11-21): a versions grant alone admits nothing, and F-12's byte grant names a resource no grant can hold
+
+From a reference SDK's report that **every folder-pull result it had sent was measured under a wildcard grant**, and
+that no production grant set for a `pull`-kept share existed. Building one exposed two things in this text.
+
+### A4-1 — a `pull`-kept share is the read grant AND the versions grant `[MUST]`
+
+F-12 implied this and did not say it. **A grant of the history handler's own operations decides only whether they may
+be dispatched; it never makes a byte readable** (`PROPOSAL-POST-0.8.3.33-L-A-HASH-THE-CALLER-NAMES-IS-AUTHORITY-TO-NOTHING`
+Amendment 3, item 6). A follower holding `fetch` and `fetch-entities` but not `system/tree` `get` on the prefix is
+refused every node as *not held*, as that proposal's L2 requires. So F-12 gains:
+
+> **A `pull`-kept share carries the read grant and the versions grant together. A versions grant without the read
+> grant admits nothing, and a host MUST NOT write one alone.**
+
+### A4-2 — ⛔ F-12's byte leg names a resource no grant can hold, and the defect is ours
+
+F-12 says reading a folder includes *"`system/content` `get` over the folder's prefix."* **`system/content` `get`'s
+resource is a content namespace** (`EXTENSION-CONTENT` §6.2, §6.4.2), never a folder prefix. So the sentence names a
+grant that cannot be written. F-14's other byte road, `fetch-entities` under the versions grant, rests on REVISION 3.17's
+H-3, which that draft marks **not ready to build**. **Today no grant scoped to one folder reaches that folder's bytes.**
+
+The obvious repair is a grant of `system/content` `get` over `system/content/*`. **That reads every blob bound in every
+content namespace on the peer, so it is a cross-folder over-grant, and it is not a share.** F-12 is amended:
+
+> **Until a folder-scoped byte road is specified, a share's byte grant is `system/content` `get` on a content namespace
+> that holds only that folder's bytes. A grant of `system/content` `get` over `system/content/*`, or any namespace
+> holding other folders' bytes, MUST NOT be written for another person.**
+
+**What closes it is open, and it is not ruled here.** The candidate is to re-ground H-3's delivery rule on `-L`'s
+*Readable*: a blob or chunk is served when an entity bound at a path the principal may `get` names it, in a version
+reachable from a reference the history keeps. H-3 was parked because its delivery rule rested on binding primitives
+that `-L` has since closed. **That is a question for the kernels that build `fetch-entities`**, and it goes to them.
+
+### A4-3 — §6 gains one requirement
+
+**`FILES-SHARE-LEAST-GRANT`:** a two-peer `pull` of a shared folder is driven under the **least** grant set F-12 names,
+never a wildcard. Its positive half delivers the folder's records and bytes. **Its negative half removes each grant
+entry in turn** and asserts the matching refusal: no read grant gives nothing; no versions grant gives no history; and a
+byte grant over a namespace not holding the folder gives no bytes. **A result measured under a wildcard grant is
+published with that condition stated, and it is not coverage of this rule.**
+
+ F-1's means, *My files* removed, content merge by file type, and a space is a folder
 
 From the first host, four items held since 11-10 to 11-14.
 
