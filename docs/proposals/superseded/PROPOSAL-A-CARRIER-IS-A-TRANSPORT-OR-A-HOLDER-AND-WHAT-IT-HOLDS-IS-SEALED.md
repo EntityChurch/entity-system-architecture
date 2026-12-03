@@ -5,6 +5,8 @@
 the core has one security job, no layer relies on a property another does not provide, and nothing a carrier handles
 is either attributed to it or readable by it.
 **Status:** SUPERSEDED 2026-10-12 by `PROPOSAL-A-RELAYED-REQUEST-IS-DELIVERED-TO-AN-INBOX-AND-ADMITTED-ONCE`, which carries C-1, C-8 and G-4/G-5 rebased on core revision 14. Written against core revision 4; the rest is not carried forward. Was: DRAFT, revision 2 — 2026-10-07. Never built.
+
+> **2026-10-20 — where §6 went.** §6 (L-12, live `http` as a byte stream at explicit offsets) was **dropped, not carried**, by the line above. For `http` it is superseded by `PROPOSAL-THE-CHANNEL-SET-LIVE-HTTP-IS-ONE-SIGNED-REQUEST-PER-POST-AND-A-BINDING-RUNS-INSIDE-EVERY-TRANSPORT` (one signed request per POST). As a design it is kept here, as the starting point for a separate session-over-HTTP transport.
 **Target:** `EXTENSION-RELAY` §1, §2, §3.1, §3.1.1, §3.4, §5.1, §6.2, §6.6, §9, §10, §11.1 · `EXTENSION-INBOX` §1,
 §2.1, §3.1, §3.2, §4.1, §5.2, §6.2 · `EXTENSION-ENCRYPTION` §1, §2, §4.4, §5.2, §7, §8, §11.1, §13.1, §13.3, §13.5, §14,
 §15, §18, §20 · `EXTENSION-CONTINUATION` §2.2, §3.1b, §3.4, §3.6, §4.2 · `EXTENSION-SIGNALING` §1, §6.5, §7.4, §8.4,

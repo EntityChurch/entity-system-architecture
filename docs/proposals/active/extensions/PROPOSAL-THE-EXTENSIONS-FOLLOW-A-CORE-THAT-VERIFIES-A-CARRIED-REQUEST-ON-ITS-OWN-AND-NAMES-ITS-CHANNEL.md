@@ -268,6 +268,8 @@ replaced by R-6's rows.
 
 ## §6 NETWORK: live `http` is one carried request per POST
 
+> **2026-10-20: moved.** Ruled in `PROPOSAL-THE-CHANNEL-SET-LIVE-HTTP-IS-ONE-SIGNED-REQUEST-PER-POST-AND-A-BINDING-RUNS-INSIDE-EVERY-TRANSPORT` (N-1, and N-2 ruled *delete*). The text below is the history, not the design.
+
 **N-1. §6.5.2c.** The carried-request proposal gives live `http` its definition (its §8 row): **a POST carries one
 signed request, which the server verifies as a carried request** (`ENTITY-CORE-PROTOCOL.md` §4.2a): it is not on its
 author's session, so it MUST carry `expires_at`, and it runs under its own capability. The response body is the
@@ -278,6 +280,8 @@ session**; HTTPS protects it hop by hop and nothing in the protocol rests on tha
 is not carried on `http`; a peer that needs one is reached by a profile that runs a session, or by `deliver_to`.
 
 ## §7 NETWORK: `nonce_required` names the session
+
+> **2026-10-20: moved.** Ruled in `PROPOSAL-THE-CHANNEL-SET-LIVE-HTTP-IS-ONE-SIGNED-REQUEST-PER-POST-AND-A-BINDING-RUNS-INSIDE-EVERY-TRANSPORT` (N-1, and N-2 ruled *delete*). The text below is the history, not the design.
 
 **N-2.** The channel proposal renames it (its §6, for the close-out's B-7): the field names a removed mechanism.
 Proposed: **`requires_session: bool`** on every profile (`true` for `quic`, `tcp`, `websocket`, `webrtc`; `false` for

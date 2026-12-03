@@ -4,7 +4,7 @@
   },
   "pins": {
     "specs/SYSTEM-DATA-EXCHANGE.md::ENTITY-CORE-PROTOCOL\u00a71.4": {
-      "digest": "sha256:a8b4bd7ecc49a480518fce1878256f95",
+      "digest": "sha256:ed9bc7facceed84e7b951aee80576559",
       "doc": "ENTITY-CORE-PROTOCOL",
       "section": "1.4"
     },

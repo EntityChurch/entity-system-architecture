@@ -437,7 +437,7 @@ Irreducible add-ons — a peer fundamentally needs these to run. Together with T
 | `EXTENSION-CONTENT` | Draft v3.8 | Content store ingestion. |
 | `EXTENSION-INBOX` | Draft v5.11 | Async delivery handler. |
 | `EXTENSION-SUBSCRIPTION` | Draft v3.20 | Publish-subscribe / cross-peer reactivity. |
-| `EXTENSION-CONTINUATION` | Draft v1.28 | Chained execution / cross-peer dispatch. |
+| `EXTENSION-CONTINUATION` | Draft v1.29 | Chained execution / cross-peer dispatch. |
 | `EXTENSION-COMPUTE` | Draft v3.35 | Embedded expression language; programs-as-entities; the standard-IR floor (nav primitives, MUST collection stdlib, pinned integer model). Foundational for entity-native compute. |
 | `EXTENSION-QUERY` | Draft v1.11 | Query operations over the tree. |
 | `EXTENSION-REVISION` | Draft v3.16 | Versioning + three-way merge / cross-peer merge convergence. |

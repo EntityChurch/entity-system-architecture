@@ -278,9 +278,14 @@ anything under it is a separate explicit act.
 > what the domain **means** — and a deployment that wants its connections to exclude a person's
 > files now has a declared name to express that against, which is the half that did not exist.
 >
-> ⛔ **It is not privacy, and MUST NOT be described as privacy, while a content read resolves bytes
-> without regard to namespace.** A grant can withhold a file's *name* and not its *bytes*. That is a
-> substrate gap, it is open, and nothing in this section closes it.
+> **Who can read the bytes is the grant table's, and the content store already scopes it.** Under the
+> namespace-scoped topology — the production default, and a MUST for any multi-party deployment
+> (`EXTENSION-CONTENT` §6.4.1) — a content read under a namespace returns a blob only if it is bound in
+> that namespace (§6.4.2), and only to a caller granted that namespace. Knowing a hash grants nothing.
+> **So a person's files are readable by exactly the parties granted a namespace their blobs are bound
+> in**, and a deployment keeps them private by binding them in a namespace it does not grant broadly.
+> ⚠ That does not hold in the opt-in single-trust-domain topology, where any hash resolves for any
+> capable caller, and a host MUST NOT describe a `files/` entry as private while running in it.
 
 **[MUST] An imported subgraph lands under `imports/`, never directly in `files/`.** The reason is
 provenance: an import merges a subgraph somebody else authored, and once it is indistinguishable from

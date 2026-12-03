@@ -157,6 +157,17 @@ which is the half that did not exist.
 > namespace.** A grant can withhold a file's *name* and not its *bytes*. That is a kernel item,
 > filed by the same seat, owned elsewhere, and **not closed by anything in this proposal.** A host
 > MUST NOT describe a `files/` entry as private on the strength of `R5`.
+>
+> ✏️ **Correction, 2026-10-20 — the premise of the note above is wrong as a statement about the
+> specification.** `EXTENSION-CONTENT` §6.4.1–§6.4.2 already scopes content reads: under the
+> namespace-scoped topology (the production default, and a MUST for any multi-party deployment), a
+> read under a namespace returns a blob only if it is bound there and only to a caller granted that
+> namespace. Knowing a hash grants nothing. **The behaviour described — a content read serving any
+> hash — is an implementation that does not yet meet §6.4.1, not a gap in the design.** `R5` still
+> governs publication only, and privacy still comes from the grant table. But the bytes are not
+> exposed by the specification, and a conformant host can keep a `files/` entry private by binding
+> it in a namespace it does not grant broadly. The note is left in place as the record of what was
+> believed when this was ruled.
 
 **`R6` — an imported subgraph lands in a staging domain, `imports/`, and never directly in `files/`.**
 **The reason is provenance and not tidiness:** an import merges a subgraph a stranger authored, and

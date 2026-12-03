@@ -1,6 +1,6 @@
 # Continuation Extension — Normative Specification
 
-**Version**: 1.28
+**Version**: 1.29
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.26+)
 
@@ -1388,7 +1388,7 @@ because* a sender's capability check failed, so an unauthorized caller reaches i
   **unbounded path nodes** — the sentinel bounds it to a single quarantine node.
 - **Safe values pass through byte-identical**, so no conformant coordinate changes.
 
-**Path-safety (normative).** Codes used as `{reason}` path segments MUST conform to ENTITY-CORE-PROTOCOL.md §1.4 path-segment rules (UTF-8; no null bytes; no empty segments; no embedded `/`). A handler emitting a non-path-safe `code` SHOULD have it sentinel-substituted (`{reason}` = `unspecified_error`) by the dispatching engine with the raw `code` preserved in the marker body's `code` field per §3.10.6.
+**Path-safety (normative).** Codes used as `{reason}` path segments MUST conform to ENTITY-CORE-PROTOCOL.md §1.4 path-segment rules (UTF-8; no control character — U+0000 to U+001F or U+007F, since core `0.8.3.30`, and before it no null byte; no empty segments; no embedded `/`). A handler emitting a non-path-safe `code` SHOULD have it sentinel-substituted (`{reason}` = `unspecified_error`) by the dispatching engine with the raw `code` preserved in the marker body's `code` field per §3.10.6.
 
 **Fallback for missing `code`.** Handlers SHOULD always include `code` on error responses per ENTITY-CORE-PROTOCOL.md §3.3. If a handler emits an error response with `status >= 400` but no `code` field, the engine SHOULD bind under `{reason}` = `protocol_error` (ENTITY-CORE-PROTOCOL.md §6.12; the missing-code condition IS a protocol violation by the responding handler, surfaced at the transport-consumer boundary).
 
@@ -1775,6 +1775,8 @@ All codes in §A.1 conform to V7 §1.4 path-segment rules and are safe for use a
 ---
 
 ## Document History
+
+**v1.29 — the path-safety restatement follows core §1.4.** §3.10.5's path-safety rule restated §1.4 as *"no null bytes"*; core `0.8.3.30` widens §1.4 to every control character (U+0000–U+001F, U+007F). The restatement says so. A code that was path-safe under v1.28 and carries a control character other than NUL is now sentinel-substituted. No other change.
 
 **v1.28 — the core floor is the one this text cites.** The `Depends` floor is `0.8.3.26`, the revision whose §5.1, §6.2 and §6.5 rules §3.2, §3.6a, §3.7 and §4.2 cite. The header's account of `EXTENSION-INBOX` says what §3.7 already rules: a delivery advances a waiting continuation, and only `resume` resumes a suspended chain.
 

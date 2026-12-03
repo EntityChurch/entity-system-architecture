@@ -51,7 +51,7 @@ categories / fixture corpus / GUIDE-CONFORMANCE §9). These are the shippable v1
 | `EXTENSION-TYPE` | 1.3 | runtime type registration |
 | `EXTENSION-REVISION` | 3.16 | revision chains, diff/merge-config, deletion markers |
 | `EXTENSION-SUBSCRIPTION` | 3.20 | reactive subscriptions, cross-peer mirror |
-| `EXTENSION-CONTINUATION` | 1.28 | forward continuations, structural-transform chains |
+| `EXTENSION-CONTINUATION` | 1.29 | forward continuations, structural-transform chains |
 | `EXTENSION-INBOX` | 5.11 | message inbox, delivery |
 | `EXTENSION-HISTORY` | 1.12 | parent-ref history walk |
 | `EXTENSION-QUERY` | 1.11 | entity query / path-prefix |

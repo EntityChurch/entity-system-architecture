@@ -1,5 +1,7 @@
 # PROPOSAL — the network extension is policy above one authenticated session
 
+> **2026-10-20 — N-8 (live `http` as a session over POST) is superseded for `http` by `PROPOSAL-THE-CHANNEL-SET-LIVE-HTTP-IS-ONE-SIGNED-REQUEST-PER-POST-AND-A-BINDING-RUNS-INSIDE-EVERY-TRANSPORT`.** The design is kept as the starting point for a separate session-over-HTTP transport, if one is ever needed. Its successor L-12 (the byte stream at offsets, `PROPOSAL-A-CARRIER-IS-A-TRANSPORT-OR-A-HOLDER-AND-WHAT-IT-HOLDS-IS-SEALED` §6) was dropped without a record at that proposal's supersession; it is recorded there now.
+
 **Proposes:** `EXTENSION-NETWORK`, `EXTENSION-SIGNALING`, `EXTENSION-RELAY` and `GUIDE-CAPABILITIES` revisions that remove the dial-direction authority model and add in-session capability renewal.
 **Status:** DRAFT, revision 2 — 2026-10-06. Revision 2 takes the seats' reviews of the core companion's revision 1 (core §8) into the extension layer: the tie-break's bytes, the `http` binding as a message-class transport, KN-4's trigger, the `EXTENSION-ENCRYPTION` boundary, and the extension homes of the core's new threat model and signing rule (§4). Not yet built.
 **Target:** `EXTENSION-NETWORK` §1.1, §5.0, §5.4, §6.1, §6.3, §6.5, §6.5.1a, §6.6, §9.2, §10, §10.3 · `EXTENSION-SIGNALING`
