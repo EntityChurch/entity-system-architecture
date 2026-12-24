@@ -1,6 +1,6 @@
 # Guide: Peer Concerns and Namespace Conventions
 
-**Version**: 1.0
+**Version**: 1.1
 **Status**: Active
 **Source:** Grounded in the web-team SDK namespace-and-peer model. The Rev 6 SDK-Identity-Infrastructure pass added §4.1 reserved-prefix entries for `system/attestation/`, `system/quorum/`, `system/identity/`, `system/role/`, `system/group/`, and the cross-impl UI conventions reconciliation (Godot third-impl contribution) added the §3 multi-peer-per-app variant + §4.3 app-id parameterization SHOULD.
 
@@ -22,6 +22,53 @@ A peer is NOT defined by a "type" label. A peer is defined by:
 - **Its identity.** Ed25519 keypair. Cryptographic root for capability chains.
 
 When we talk about "device peer" or "session peer" below, those are shorthand for common capability/handler/tree combinations. They're archetypes — patterns that recur — not a type system.
+
+---
+
+## 1a. Your data and other peers' data — each act, and the grant it takes
+
+A peer's tree holds two kinds of data (`ENTITY-CORE-PROTOCOL.md` §1.4, *Local view*):
+
+- **Authoritative data** — everything under your own peer id, `/{you}/…`. You hold the key. It is yours, and other
+  peers treat it as the canonical source.
+- **Cached remote data** — everything under another peer's id in your tree, `/{bob}/…`. It is your copy of what Bob
+  has. It may be stale, incomplete, or obtained through someone other than Bob.
+
+**Your peer may write anything anywhere in its own tree** (§1.4, *Authority layers*, layer 1). That includes
+`/{bob}/…`: any peer can store a claim about what another peer's tree holds, right or wrong. Such a claim carries no
+weight of its own: only Bob's signature says an entity is Bob's (layer 2), and only Bob, or a subscription to Bob,
+says it is current (layer 3). **Writing into your own tree never takes anyone else's permission. A grant is needed
+only when one peer acts on another peer.**
+
+| you want to | what happens | where it lands | the grant it takes, and who issues it |
+|---|---|---|---|
+| **look** at a friend's data without keeping it | `system/tree` `get` on your friend's peer | nowhere | your friend grants you `get` on those paths, on their peer |
+| **keep a copy** | the same `get`; then your peer `put`s what it got | `/{friend}/…` in your tree: cached remote data | the same read grant from your friend, and nothing else |
+| **make it your own** — copy it, change it, commit | your peer writes under your id; `system/revision` `commit` records it | `/{you}/…`: your authoritative data | none: your tree, your key. Bytes you did not change are stored once (§1.7) |
+| **let a friend have your version** | your friend reads from your peer and keeps a copy | `/{you}/…` in **their** tree | you grant your friend `get` on your paths. Your namespace and your signature say it is yours; the history says what you changed |
+| **let someone else change your data** | they call `put` (or `merge`, `push`) on your peer | `/{you}/…` on your peer | you grant them `put` on those paths. **This is the grant that lets someone else write your claim.** Give it only to someone you want editing your tree |
+
+### 1a.1 When one of your peers does it for another
+
+A person with several peers — a laptop and a home server, say — often wants one to do these acts for the other: *"home
+server, keep a copy of Bob's repository, and keep it current."* The same table answers what the laptop needs:
+
+- **For the home server to keep a copy of Bob's data**, the laptop needs a grant from the home server to make that
+  request, and nothing over `/{bob}/…`. The home server reads from Bob under the grant **Bob** gave **the home
+  server** — the source judges every read against what it granted the peer reading it, never against the laptop
+  (`EXTENSION-REVISION.md` §9.4) — and stores at `/{bob}/…` what Bob served.
+- **For the home server to write into its own data** — merge a folder into its `files/`, import, fork, build — the
+  laptop needs the home server's `put` on those paths. Those writes are the home server's own claim, and the laptop
+  steers them: this is the last row of the table.
+- **Revoking the laptop's grant stops what it asked for.** A request that kept running after the laptop was revoked
+  would be acting on authority nobody holds any more.
+
+⚠ **Do not grant `put` at `/{bob}/…` so that someone can have your peer keep Bob's data.** That grant lets its holder
+write anything in your tree under Bob's id, or put back an older copy, and keeping a copy needs neither.
+
+**How often a copy is refreshed is not part of any grant.** Keeping a copy current is the same act repeated: when the
+peer starts, when what it is asked to keep changes, when it reconnects to the source, on a subscription's
+notification, or on a timer the keeping peer chooses.
 
 ---
 

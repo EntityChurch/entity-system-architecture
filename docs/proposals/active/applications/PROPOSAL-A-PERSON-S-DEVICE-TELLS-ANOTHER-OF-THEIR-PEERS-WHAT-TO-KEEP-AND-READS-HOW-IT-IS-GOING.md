@@ -1,6 +1,6 @@
 # PROPOSAL — a person's device tells another of their peers what to keep, and reads how it is going
 
-**Status:** DRAFT 0 — 2026-11-26; §4 gains K-6 and K-7, 2026-12-07; K-3 gains how each field is known, 2026-12-08; K-6 gains its third subject and K-8 (serving is a grant), 2026-12-08. **Amendment 1, 2026-12-10 (§6): telling a peer to keep a folder is a call to its handler, `app/files:join`, for build; §3's step 1 is corrected.** **Amendment 2, 2026-12-10 (§7): a keep is a standing `pull` its asker could make itself, run under the asker's authority, and it issues no grant; §6.2, §6.3's guard and §6.1's share write are withdrawn.** **Amendment 3, 2026-12-15 (§8): K-6, one keep declaration for any subject. `app/keep/declaration` at `/{keeper}/keeps/{kind}/{subject}/{from}`, written only by `app/keep` `keep`, one per (subject, source); the follow folds into it, the catalog gets its own, the folder member record and `join` retire. §8 is for build.** **Amendment 4, 2026-12-18 (§9): the `repository` kind is keyed by `{H}`; a pass that binds a copy needs `put` where it binds; the keeper's own keep names a root capability it issues itself; the mark is one `drop` ends and a `put` cannot restore, so a signature beside the record is not one.** ~~⛔ **Not for build, 2026-12-10:** §7.1 arms a keep's authority from a record that a tree `put` on its path can write, and arms the owner's authority when the field is absent. The correction is ruled and arrives as Amendment 3: only a keep record the `join` operation itself wrote arms anything. The rest of the draft is still the question. **The question, stated and walked down the ladder. Not designed, and not for build.**~~ *(superseded by §8.7: the member record retires, and §8.4 carries the rule)*
+**Status:** DRAFT 0 — 2026-11-26; §4 gains K-6 and K-7, 2026-12-07; K-3 gains how each field is known, 2026-12-08; K-6 gains its third subject and K-8 (serving is a grant), 2026-12-08. **Amendment 1, 2026-12-10 (§6): telling a peer to keep a folder is a call to its handler, `app/files:join`, for build; §3's step 1 is corrected.** **Amendment 2, 2026-12-10 (§7): a keep is a standing `pull` its asker could make itself, run under the asker's authority, and it issues no grant; §6.2, §6.3's guard and §6.1's share write are withdrawn.** **Amendment 3, 2026-12-15 (§8): K-6, one keep declaration for any subject. `app/keep/declaration` at `/{keeper}/keeps/{kind}/{subject}/{from}`, written only by `app/keep` `keep`, one per (subject, source); the follow folds into it, the catalog gets its own, the folder member record and `join` retire. §8 is for build.** **Amendment 4, 2026-12-18 (§9): the `repository` kind is keyed by `{H}`; a pass that binds a copy needs `put` where it binds; the keeper's own keep names a root capability it issues itself; the mark is one `drop` ends and a `put` cannot restore, so a signature beside the record is not one.** **Amendment 5, 2026-12-19 (§10): holding a copy and adopting it are two acts. A pass that holds a claimant's copy at the claimant's address binds what it verified, as the keeper's own act, armed by its asker; one that writes the keeper's own claim runs under the asker, as before. §9.2's `put` check is withdrawn.** **Amendment 6, 2026-12-19 (§11), wording only: §10's *hold* and *adopt* are core §1.4's *cached remote data* and *authoritative data*, so a keep stores a cached copy or writes the keeper's own data; *hold*, *adopt* and *claimant* are withdrawn, and no rule moves.** ~~⛔ **Not for build, 2026-12-10:** §7.1 arms a keep's authority from a record that a tree `put` on its path can write, and arms the owner's authority when the field is absent. The correction is ruled and arrives as Amendment 3: only a keep record the `join` operation itself wrote arms anything. The rest of the draft is still the question. **The question, stated and walked down the ladder. Not designed, and not for build.**~~ *(superseded by §8.7: the member record retires, and §8.4 carries the rule)*
 It is designed when file sync's second increment starts, from the shapes the hosts already run. Until then a peer
 with no application is configured locally, which is a first step and not the answer.
 
@@ -11,12 +11,12 @@ decided at DRAFT 1.
 
 **Answers:** `APP-CONVENTION-FILES` Amendment 10, A10-8 Q10.
 
-**Scenario set:** the standing authority scenarios S1–S36, walked in §7.6
+**Scenario set:** the standing authority scenarios S1–S36, walked in §7.6 and §10.7
 **Terms:** keeper — the peer told to keep a folder (§6)
 **Terms:** asker — the caller of `join`, under whose capability the keep then runs (§7.1)
 **Terms:** keep record — the keeper's own record that it keeps a folder in step with one remote: `app/files/member`, with its `authority` (§6.1, §7.1)
-**Terms:** armed capability — *a standing capability a principal armed for this handler* (`ENTITY-CORE-PROTOCOL` §6.3, `check_caller_path`); a keep's `authority` is one
 **Terms:** status record — what the keeper observed of a keep's last pass (K-3, §7.4)
+*A cached copy and the keeper's own data are core §1.4's cached remote data and authoritative data, and an armed capability is core §6.3's (`check_caller_path`): landed words in their landed senses, so they are not declared here (§11.1).*
 
 **Kind**: proposal · **Authority**: non-binding until folded · **Governed-by**: `SPECIFICATION-FORMAT.md`
 
@@ -597,3 +597,201 @@ to close.
 
 Rests on `EXTENSION-REVISION` §3.1 · REPOS §2, §13i.2 · `PROPOSAL-SDK-DATA-EXCHANGE-…` §5 · §7.1, §8.4 here · core §5.5
 (a root capability), §6.8. **Re-keys one kind, and adds no record, field or operation.**
+
+## §10 Amendment 5 — 2026-12-19: holding a copy and adopting it are two acts; a hold binds what it verified as the keeper's own act, armed by its asker; an adoption runs under the asker; §9.2 is withdrawn `[MUST]` (§7.1, §8.4, §8.5, §9.2)
+
+**From the owner's question** on §9.2: *if the keeper can read it, it can keep it; the question is when something is
+adopted into a peer's own namespace.* Traced through, the question is right and §9.2 is wrong.
+
+### 10.1 Why §9.2 is withdrawn
+
+§9.2 traced the operation correctly. Binding as obtained is a `system/tree` `put`
+(`PROPOSAL-SDK-DATA-EXCHANGE-…` §5), and §7.1 ran every pass under the asker's authority, so the asker's capability had
+to cover `put` over the publisher's paths on the keeper. **The conclusion holds only if a pass that holds a copy must
+run under the asker, and it must not, for one reason:**
+
+- **The check required a grant wider than the act it authorized.** To pass it, the keeper grants the asker `put` at
+  `/{publisher}/…` in the keeper's tree. That grant lets the asker bind any bytes at the publisher's address, unbind
+  the publisher's copy, or put back an older one: a claim the publisher never made, held as the publisher's. The pass
+  does none of these. It binds the bytes the source served, after the kind has verified them against the claimant's
+  signature and ordered them newer than what is held, and it removes a held copy only on a signed absence that orders
+  newer (`PROPOSAL-SDK-DATA-EXCHANGE-…` §3, §5). The asker supplies the kind, the subject and the source, and no byte.
+  §7.1's principle runs the other way: a keep confers nothing its asker could not do once, and it should require
+  nothing its pass does not do.
+- **A copy at another peer's address is the holder's storage, not its claim.** Core §1.4's three layers: anyone may
+  write anything in their own tree, so holding proves nothing; a signature says whose a thing is; trust and freshness
+  are the reader's. What a keeper holds at `/{publisher}/…` is the publisher's word, checked by the publisher's
+  signature, whoever caused it to be held.
+
+### 10.2 Two acts `[MUST]`
+
+- **Holding** binds a claimant's copy at the claimant's address in the keeper's tree, `/{claimant}/…`: the `feed`,
+  `conversation`, `catalog` and `repository` kinds.
+- **Adopting** writes under the keeper's own peer segment, `/{keeper}/…`, which is the keeper's own claim: the `folder`
+  kind (a merge into `/{keeper}/files/{folder_id}/`), and any kind that imports, forks or builds into the keeper's
+  namespace.
+- **[MUST]** A convention that defines a kind states which act its pass makes. §8.5's table gains the column (10.5).
+
+### 10.3 A hold `[MUST]`
+
+- **At `keep`**, the capability the call was admitted under must cover `app/keep` `keep` at the declaration's path
+  (§8.4), and nothing over the claimant's paths. Admitting the call is the keeper's decision to hold that kind of
+  subject for that asker: **what the keeper can read, an asker it admits may have it keep.**
+- **Each pass binds what the kind verified, as obtained, as the keeper's own act** under the keeping handler's grant
+  (core §6.8). A pass binds only under the claimant's segment. **A binding under `/{keeper}/…` is an adoption** and
+  runs as 10.4 says.
+- **The declaration's `authority` still arms the pass.** A pass runs only while that capability is live and still covers
+  `keep` at the declaration's path. Otherwise it binds nothing, and the status says `unauthorized` (§7.1's lifecycle,
+  unchanged). Revoking the asker stops the keep. §9.3's root capability arms the keeper's own keep, as before.
+- **What is read at the source is the source's to judge**, at every pass, against the keeper (core §1.4; the source's
+  grant to the keeper). §9.2's *"and the kind's reads at the source"* is withdrawn: the keeper's grant to its asker
+  cannot express a read at another peer, so `keep` has nothing there to check.
+- **Who may read the keeper's copy is decided by the keeper's grants, never by a keep** (§7.2, unchanged).
+
+### 10.4 An adoption, unchanged `[MUST]`
+
+§7.1 stands for a pass that writes under `/{keeper}/…`. The asker's capability must cover the pass's writes there
+(`put` on `/{keeper}/files/{folder_id}/` for `folder`), checked at `keep` and on every pass. Those writes are the
+keeper's own claim, and the asker steers them: a merge into the keeper's folder decides what the keeper says is there.
+`PROPOSAL-SDK-DATA-EXCHANGE-…` §3 already says so of the folder: *"A folder's keep runs under the authority its asker
+armed, never the keeper's own."*
+
+### 10.5 Withdrawn and corrected
+
+| where | before | now |
+|---|---|---|
+| §9.2 | `keep` of a copy-binding kind checks `put` over the paths the pass binds, and the kind's reads at the source | **withdrawn**: 10.3 |
+| §8.4, *covers every operation the kind's pass performs at the keeper* | every kind | an adoption's writes under `/{keeper}/…` (10.4); a hold checks `keep` at its path (10.3) |
+| §8.5, the table | five kinds | gains *act*: `feed` hold · `folder` adopt · `conversation` hold · `catalog` hold · `repository` hold |
+| §9.5, `KEEP-ONE-8` | refused without `put` over the publisher's paths | replaced (10.6) |
+
+### 10.6 Checks
+
+| id | requirement | mode |
+|---|---|---|
+| `KEEP-ONE-8` (replaced) | `keep` of kind `repository` by an asker whose capability covers `keep` at `keeps/repository/*` and no `put` at the publisher's paths: admitted, and the next pass binds the publisher's record, versioned prefix and revision state at the publisher's address on the keeper. **Mutation:** `put` over the publisher's paths required (`403`) | two peers |
+| `KEEP-ONE-10` | a hold whose source serves bytes the claimant did not sign: nothing is bound at the claimant's address, and the status says what was refused. **Mutation:** the pass binds what was served unverified | two peers |
+| `KEEP-ONE-11` | after a hold is kept, the keeper's owner revokes the asker's capability: the next pass binds nothing, the status says `unauthorized`, and the declaration is still listed. **Mutation:** the pass runs on the handler's grant alone | two peers |
+| `KEEP-ONE-12` | a hold binds nothing under `/{keeper}/…`, for every kind whose act is a hold | one host |
+
+`KEEP-JOIN-2` stands for the adoption: no `put` on `/{keeper}/files/{F}/`, `403 capability_denied`.
+
+### 10.7 Scenario walk
+
+| id | verdict | why |
+|---|---|---|
+| S1 | holds | the keeper's own keep arms its own root capability (§9.3) |
+| S2 | holds | a remote administrator's keep arms its capability; removing it stops its holds and its adoptions (10.3, 10.4) |
+| S3 | cost | a public `default` covering `app/keep` `keep` lets any connecting peer have the keeper hold copies of what the keeper can read. Storage is spent; nothing is written in the keeper's own claim. Configuration |
+| S4 | holds | a narrower child may be armed, and it bounds the keep |
+| S5 | holds | this is a hold's read: the source's grant to the keeper judges every pass |
+| S6 | holds | a lost device's keeps stop when it is revoked |
+| S7 | untouched | — |
+| S8 | holds | authority presented at `keep`, wielded at each later pass |
+| S9 | holds | a lent child may be armed; revoking either link stops the keep |
+| S10 | holds | a carried `keep` arms the carried request's author's capability |
+| S11 | holds | a delegated administrator's keeps last as long as its anchor |
+| S12 | holds | removing a co-administrator stops the keeps it armed |
+| S13 | untouched | — |
+| S14 | untouched | a keep writes no policy |
+| S15 | holds | a delegate cannot write the keeper's claim beyond its `put` (10.4), and a hold binds only verified bytes (10.3) |
+| S16 | untouched | — |
+| S17 | holds | only the capability the call was admitted under is armed (§8.4) |
+| S18 | holds | a hold binds only under the claimant's segment, so never the keeper's own `system/capability/` |
+| S19 | holds | a stolen token cannot be presented, so it cannot be armed |
+| S20 | cost | an armed capability with a lifetime ends the keep at expiry; asking again re-arms it |
+| S21 | holds | a new keeper key is a new keeper; its armed authorities end with the old one |
+| S22 | holds, cost | a compromised administrator's keeps run until it is removed, and each declaration names its `authority` |
+| S23 | untouched | — |
+| S24 | untouched | — |
+| S25 | holds | a `keep` admitted from the inbox arms its author's capability |
+| S26 | untouched | — |
+| S27 | holds | the armed capability is the caller's own token |
+| S28 | untouched | — |
+| S29 | untouched | — |
+| S30 | untouched | — |
+| S31 | cost | a capability rooted at one keeper arms keeps at that keeper only |
+| S32 | untouched | — |
+| S33 | holds | the publisher's serving decision is its grant to the keeper, read at every pass (S5) |
+| S34 | holds | an owner app inside the peer keeps under the owner's root capability |
+| S35 | untouched | — |
+| S36 | cost | a wide `default` covering `keep` lets every stranger have the keeper hold copies; configuration, as S3 |
+
+### 10.8 Realization
+
+Rests on core §1.4 (the three authority layers; a path at another peer's address in this peer's tree) and §6.8 (a
+handler's grant, the peer's own act) · `PROPOSAL-SDK-DATA-EXCHANGE-…` §3 (a kind verifies and orders), §5 (bind as
+obtained) · §7.1, §7.2, §8.4, §8.5, §9.3 here. **Withdraws one check and adds no record, field or operation.**
+
+### 10.9 Open, added
+
+- **K-10 gains a fact.** A hold reads the source under the keeper's own standing there. A keeper another person runs
+  would hold, for an asker it admits, what the source lets that keeper read. Whether a surface offers that stays
+  K-10's.
+
+## §11 Amendment 6 — 2026-12-19: the words are the core's. A keep stores a **cached copy** or writes the keeper's **own data**; *hold*, *adopt* and *claimant* are withdrawn. Wording only: no rule, check, record or operation moves (§10)
+
+**From the owner's review of §10.** §10's rule is right, but it says it in three words this draft coined, and the core already names both things it distinguishes. `ENTITY-CORE-PROTOCOL` §1.4 (*Local view*) divides every peer's tree into **authoritative data**, under the peer's own id, and **cached remote data**, under another peer's id. §10's *hold* is the second and its *adopt* is the first. A reader who knows the core learns nothing from the new words and has to map them back. *Adoption* was also already taken in this draft: §8.6 uses it for an installed release (*"an adoption says this host runs this release"*).
+
+### 11.1 The words
+
+| §10 said | the core says | so this draft says |
+|---|---|---|
+| *hold*, *a hold*, *holding* | cached remote data (§1.4) | **keeps a cached copy** · a **cached-copy kind** |
+| *adopt*, *an adoption*, *adopting* (§10 only) | authoritative data (§1.4) | **writes the keeper's own data** · an **own-data kind** |
+| *claimant* | the key holder; the authoritative peer (§1.4, layers 2–3) | **the authoritative peer**, and *its id* for its address |
+
+*Adoption* in §8.6 keeps its existing meaning, an installed release, and is used for nothing else. *Keeper* (the peer
+told to keep) and *asker* (the caller of `keep`) stay: each names a role in one call, defined in the header.
+
+### 11.2 §10's rule, in these words and in terms of the grants
+
+Every act below is the keeper's, on its own tree, so core §1.4's layer 1 needs no one's permission for it. The grants
+that matter are who may tell the keeper to act, and who lets the keeper read.
+
+- **A cached copy** (`feed`, `conversation`, `catalog`, `repository`): the keeper reads from the source and stores
+  what the source served at the authoritative peer's id, `/{publisher}/…`, in its own tree.
+  - **The asker needs** the keeper's grant for `app/keep` `keep` at the declaration's path, **and nothing over
+    `/{publisher}/…`.** The asker supplies the kind, the subject and the source, and no bytes.
+  - **The keeper needs** the source's grant to read, judged by the source on every read (`EXTENSION-REVISION` §9.4).
+  - Revoking the asker stops the keep (§10.3's lifecycle, unchanged).
+- **The keeper's own data** (`folder`, and any kind that merges, imports, forks or builds into `/{keeper}/…`): the
+  writes are the keeper's own claim and the asker steers them. **The asker needs the keeper's `put` on those paths**,
+  checked at `keep` and on every pass (§10.4, unchanged).
+- **How often a pass runs is in no grant.** It runs at start-up, on a change to the declarations, on a connection to
+  the source, and on a timer the host chooses (`PROPOSAL-SDK-DATA-EXCHANGE-…` §4).
+
+### 11.3 Verifying a cached copy is the kind's rule, not the keep's authority
+
+§10.1 gave two reasons a cached copy needs no `put` over the publisher's paths: the asker supplies no bytes, and what
+is stored is verified. **Only the first decides the authority.** The keeper stores what the source served, so a grant
+over `/{publisher}/…` would authorize writes the asker can never make through `keep`. Checking the bytes against the
+publisher's signature, and ordering them newer than the copy already stored, is what a kind does to every copy it
+stores (`PROPOSAL-SDK-DATA-EXCHANGE-…` §3), whoever asked. It is not part of the keep's authority. `KEEP-ONE-10`
+stands, and checks the kind.
+
+### 11.4 Where the words change
+
+- **The header's *Terms*:** *hold* and *adopt* are withdrawn, and so is *armed capability*'s declaration: each is a landed word in its landed sense, and a landed word is used, never declared.
+- **§10.2–§10.5 and §10.9** are read with 11.1's table. Their rules, checks and scenario verdicts are unchanged. §10's
+  text stays as written, as the record of the amendment.
+- **§10.5's *act* column** in §8.5's table reads `feed` cached copy · `folder` own data · `conversation` cached copy ·
+  `catalog` cached copy · `repository` cached copy.
+- **The teaching form of this distinction** is `GUIDE-PEER-CONCERNS-AND-NAMESPACES` §1a: each act a person makes on
+  their own tree and on another's, and the grant each takes.
+
+### 11.5 Open, added: K-11, the name *keep* is already the core's
+
+**`ENTITY-CORE-PROTOCOL` §6.2 has `system/signature:keep`**, which retains a signature while its target is held, and
+`EXTENSION-GROUP` §4.2, `EXTENSION-QUORUM` §4.2.2 and `EXTENSION-IDENTITY` call the party that does it *the keeper*.
+This draft's `app/keep` `keep` and its *keeper* (the peer told to keep a copy current) are a second sense of both words.
+The wire names do not collide (`app/keep:keep` and `system/signature:keep` are two handlers), so nothing built breaks.
+The prose does: *a keeper keeps* now means two things. Core §1.4 names this draft's act already: *"Synchronization
+updates the cached data. Subscriptions keep it current."* **K-11: whether the handler and its roles take the core's
+word for the act.** Open, and held with the rest of `app/keep`'s questions (`BACKLOG.md` B-602). What is built is not
+renamed while it is. `spec coined` reports *keeper* and *asker* as redefinitions until it is.
+
+### 11.6 Realization
+
+Rests on core §1.4 (*Local view*, *Authority layers*) · `EXTENSION-REVISION` §9.4 · `PROPOSAL-SDK-DATA-EXCHANGE-…` §3,
+§4 · §10 here. **Renames three words, and moves no rule, check, record, field or operation.**

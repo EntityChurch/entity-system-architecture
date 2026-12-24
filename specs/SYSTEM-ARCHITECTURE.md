@@ -448,7 +448,7 @@ Irreducible add-ons — a peer fundamentally needs these to run. Together with T
 | `EXTENSION-CONTINUATION` | Draft v1.34 | Chained execution / cross-peer dispatch. |
 | `EXTENSION-COMPUTE` | Draft v3.41 | Embedded expression language; programs-as-entities; the standard-IR floor (nav primitives, MUST collection stdlib, pinned integer model). Foundational for entity-native compute. |
 | `EXTENSION-QUERY` | Draft v1.12 | Query operations over the tree. |
-| `EXTENSION-REVISION` | Draft v3.18 | Versioning + three-way merge / cross-peer merge convergence. |
+| `EXTENSION-REVISION` | Draft v4.1 | Versioning; each path decided by its own writes, so going in decides nothing and converges by construction. |
 | `EXTENSION-HISTORY` | Draft v1.13 | Path-level transition recording. |
 | `EXTENSION-TYPE` | Draft v1.5 | Value-level constraints layered above the Tier 0 type system. Currently deferred in implementation because the team is close enough to the ground to enforce manually; the proper-form-of-types in the system needs it. |
 | `EXTENSION-CLOCK` | Draft v1.3 | System time — wall-clock primarily; logical / vector / HLC sub-pieces are reference research, kept in the spec. |

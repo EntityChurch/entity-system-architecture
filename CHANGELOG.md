@@ -39,6 +39,32 @@ Development lands on `dev`; `master` carries the last release.
 
 ### Changed in ways that can break an existing caller
 
+- **`EXTENSION-REVISION` 4.0: each path is decided by its own writes, going in decides nothing, and a conflict
+  travels in the version.** The merge no longer combines two heads against a common ancestor. A path's state is a
+  function of its frontier, the writes to it that no later write to it descends from (§3.5). Going in is the sync merge,
+  whose version is `{root, parents: sorted(cover), derived: true}`: peers holding the same writes hold one version in
+  any order and any topology, and no write is lost (§3.6). What breaks:
+  - **The version entry gains `derived`** (§2.1), and a version's place in history is its cover (§3.4). Before going
+    in, a peer checks each derived version's root and each version's records, and answers `409 derived_mismatch` on a
+    difference; a receiver computes a derived version's tree instead of fetching it (§3.7).
+  - **A conflict is a record inside the prefix**, at `.conflicts/{path}`, shaped `{path, frontier, shown}`, and every peer
+    holding the version shows it (§2.2). The peer-local store at `system/revision/{H}/conflicts/`, the record's `base`,
+    `local`, `remote`, `strategy`, `caller_side`, `version_local`, `version_remote` and `supersedes`, and a fast-forward's
+    own conflicts are gone. `.conflicts` at a prefix's top level is reserved. A person closes a conflict by writing;
+    `resolve` admits only an entity the conflict shows, ends what it shows and never an edit, and mints nothing (§4.4.5).
+  - **The rule record is read from the merge's own state at `.merge-rule`**, not from a merge base (§2.3a). Peer-local
+    merge configuration and handlers no longer decide inside a merge: a peer's own resolution is a separate version on
+    top, and it never overrides a resolution (§5.1). The default field merge reads every concurrent write as a set (§5.2).
+  - **A per-call strategy makes a merge a person asks for**: the sync merge, then that person's decisions, each a write.
+    A per-call value never reaches a path the sync merge decided, and in sync or ahead nothing is decided (§5.1).
+  - **`cherry-pick` and `revert` take `strategy`** (`source-wins` or `target-wins`), answer `undecided` with no version
+    where a path needs a decision and none was given, record no conflict, and mint nothing where nothing changes
+    (§4.4.16). `cherry_picked_with_conflicts` and `reverted_with_conflicts` are gone.
+  - **`commit` keeps the live tree's records in step** with the version it answers, also when it finds the head already
+    there, and is refused whole where the caller may not write a record; auto-version binds no record (§2.2, §6.1).
+  - **Gone:** the merge base for `merge` (`find-ancestor` keeps it, §3.3), the order at a path and `merge_order`
+    (config V4 retires), *Two heads with one root* as a separate rule and `converged_identical`, and §7.2's
+    conditions (a)–(g). Rows: §11.2a retires or restates the rows that tested these, and adds the new design's.
 - **`EXTENSION-REVISION` 3.23: `remote_prefix`'s default is `prefix` as the caller gave it, resolved at the remote.**
   A client-mode `fetch`, `pull` or `push` with no `remote_prefix` sends the caller's `prefix` unresolved. A peer-relative
   prefix names the remote's own subtree at that path, and an absolute one names that path as the remote holds it
@@ -147,6 +173,14 @@ Development lands on `dev`; `master` carries the last release.
 
 ### Changed
 
+- **`EXTENSION-REVISION` 4.1: a merge with nothing coming in writes nothing, and an open `.merge-rule` gives no rule to
+  any reader.** 4.0 said in one place that the next `merge` keeps the live tree's conflict records in step whether or
+  not it moves the head, and in two others that a merge answering `already_in_sync` or `already_ahead` changes nothing.
+  It changes nothing: its answer names no version, and going in answers it on most follows. The next `commit` or
+  `checkout` keeps the records in step either way, and so does a `merge` that moves the head (§2.2, §4.4.4, §5.1, §6.1).
+  While `.merge-rule` is itself held open, the sync merge, a merge a person asks for and a peer's own resolution all
+  take the default rule (§2.3a). `GUIDE-REVISION-AUTO-VERSION` 2.1 says the same. Row
+  `REV-NOTHING-COMING-IN-WRITES-NOTHING`.
 - **`specs/bridge-extensions/` is now `specs/extra-extensions/`** — the directory of every extension outside the core
   set. A bridge (an extension that reaches across to a foreign technology) is one kind there, beside extensions that
   reach the peer's host and any extension that is part of no tier. `DOMAIN-LOCAL-FILES.md` moves with it, unchanged at

@@ -1,6 +1,6 @@
 # PROPOSAL — each file is decided by its own writes, a sync merge decides nothing, and a conflict travels in the version
 
-**Status:** **DRAFT 11 — 2026-12-18 (Amendment 10, §19): a pick is judged by what the head binds, never drops a person's write, ends what it closes, names only what its caller reads, and mints nothing where nothing changes.** · **DRAFT 10 — 2026-12-18 (Amendment 9, §18): `resolve` reads the record and ends displays only, so an edited copy stands; a merge a person asks for with nothing coming in decides nothing; a pick is a person's write, decided by its caller or not made.** · 2026-12-18 (§17, no rule changed): §5 is met at a second kernel; §16.1's word is not yet the second kernel's, and the wire score of its per-file build is unblocked. · **DRAFT 9 — 2026-12-17 (Amendment 8, §16): a merge that leaves a conflict open says so; §15.1 needs no history below the frontier; a merge a person asks for is stated as the second kernel built it; the second kernel's harness is received.** · DRAFT 8 — 2026-12-17 (Amendment 7, §15): a path is decided by the cover members that hold its whole frontier; under `.conflicts/` a marker is no record and is carried; a member-only write holds what its version shows at `p`. (§15.4 withdrawn the same day: the history already keeps every save.)** · DRAFT 7 — 2026-12-17 (Amendment 6, §14): the red run is the harness's, and the many-peer condition is met; `declared_by` is the node that declares; a version's place is `EXTENSION-REVISION` 3.21 §3.4's definition; moves and declared units stay out; a second kernel, with its own many-peer harness, is the condition left.** · DRAFT 6 — 2026-12-17 (Amendment 5, §13): a receiver computes in order, and a read it cannot make is no answer; in a version the accept is the marker; §12.4's rule lands first for cross-links (FOLLOWING §26); the many-peer condition waits on one red run.** · DRAFT 5 — 2026-12-16 (Amendment 4, §12): the cost is carried; a sync merge leaves a path its inputs agree on; a writing version's records are its base state's; a derived version's place in history is its cover, at fetch, `since` and the relationship.** · DRAFT 4 — 2026-12-16 (Amendment 3, §11): the merge `EXTENSION-REVISION` carries, at its fold condition; nothing displayed is a write; a display that ended is unbound; two histories with no common write go in by §3. · DRAFT 3 — 2026-12-16 (Amendment 2, §10): a configuration never answers a resolution; a delete is the marker; the record is computed; a handler is handed two entities in content order. · DRAFT 2 — 2026-12-16 (Amendment 1, §9): a sync merge reads only what every holder of the writes holds; a derived version is marked and checked; a peer's own handler writes. §2.4 is replaced. · DRAFT 1 — 2026-12-16 (§1 corrected the same day: rationale only, no rule changed). **For review and an in-process spike, before any kernel builds it.** Opened at the
+**Status:** ⭐ **Amendment 13 FOLDED 2026-12-19 as `EXTENSION-REVISION` 4.1 (§22): a merge with nothing coming in writes nothing; an open `.merge-rule` gives no rule to any reader.** · ⭐ **FOLDED 2026-12-19 as `EXTENSION-REVISION` 4.0**, with `GUIDE-REVISION` 2.0, `GUIDE-REVISION-AUTO-VERSION` 2.0 and FILES Amendment 20, from DRAFT 13 and all twelve amendments. Deferred by the owner: moves and declared units (§14.5; backlog B-582, B-583). Open after the fold: indirect conflicts (§7 item 2, B-604), `.conflicts/` on a disk (§7 item 3, B-605), a conflict at `.merge-rule` itself (B-607). · **DRAFT 13 — 2026-12-19 (Amendment 12, §21): a commit keeps the live tree in step with the version it answers, whether or not it moved the head; the fold condition is met.** · **DRAFT 12 — 2026-12-19 (Amendment 11, §20): an edited copy stands in the live tree, and a version holds none beside an open unit; auto-version binds nothing under `.conflicts/`; §19 and a peer's own resolution are met at two kernels.** · **DRAFT 11 — 2026-12-18 (Amendment 10, §19): a pick is judged by what the head binds, never drops a person's write, ends what it closes, names only what its caller reads, and mints nothing where nothing changes.** · **DRAFT 10 — 2026-12-18 (Amendment 9, §18): `resolve` reads the record and ends displays only, so an edited copy stands; a merge a person asks for with nothing coming in decides nothing; a pick is a person's write, decided by its caller or not made.** · 2026-12-18 (§17, no rule changed): §5 is met at a second kernel; §16.1's word is not yet the second kernel's, and the wire score of its per-file build is unblocked. · **DRAFT 9 — 2026-12-17 (Amendment 8, §16): a merge that leaves a conflict open says so; §15.1 needs no history below the frontier; a merge a person asks for is stated as the second kernel built it; the second kernel's harness is received.** · DRAFT 8 — 2026-12-17 (Amendment 7, §15): a path is decided by the cover members that hold its whole frontier; under `.conflicts/` a marker is no record and is carried; a member-only write holds what its version shows at `p`. (§15.4 withdrawn the same day: the history already keeps every save.)** · DRAFT 7 — 2026-12-17 (Amendment 6, §14): the red run is the harness's, and the many-peer condition is met; `declared_by` is the node that declares; a version's place is `EXTENSION-REVISION` 3.21 §3.4's definition; moves and declared units stay out; a second kernel, with its own many-peer harness, is the condition left.** · DRAFT 6 — 2026-12-17 (Amendment 5, §13): a receiver computes in order, and a read it cannot make is no answer; in a version the accept is the marker; §12.4's rule lands first for cross-links (FOLLOWING §26); the many-peer condition waits on one red run.** · DRAFT 5 — 2026-12-16 (Amendment 4, §12): the cost is carried; a sync merge leaves a path its inputs agree on; a writing version's records are its base state's; a derived version's place in history is its cover, at fetch, `since` and the relationship.** · DRAFT 4 — 2026-12-16 (Amendment 3, §11): the merge `EXTENSION-REVISION` carries, at its fold condition; nothing displayed is a write; a display that ended is unbound; two histories with no common write go in by §3. · DRAFT 3 — 2026-12-16 (Amendment 2, §10): a configuration never answers a resolution; a delete is the marker; the record is computed; a handler is handed two entities in content order. · DRAFT 2 — 2026-12-16 (Amendment 1, §9): a sync merge reads only what every holder of the writes holds; a derived version is marked and checked; a peer's own handler writes. §2.4 is replaced. · DRAFT 1 — 2026-12-16 (§1 corrected the same day: rationale only, no rule changed). **For review and an in-process spike, before any kernel builds it.** Opened at the
 owner's direction (backlog B-580). It replaces how a merge decides a shared prefix's state. It does not change the
 version entry, the trie, `fetch`, the remote pointer or the rule record.
 
@@ -1544,3 +1544,195 @@ under the default rule, so neither reached 19.3.
 
 **Rests on:** §4, §10.5, §11.3, §18.1–§18.3, and core §6.8 (readability, and the peer's own act). Adds no record,
 field, operation or status word.
+
+## §20 Amendment 11 — DRAFT 12 (2026-12-19): an edited copy stands in the live tree, and no version holds one beside an open unit; auto-version keeps nothing in step; the fold condition `[MUST]` (§11.2, §19.3)
+
+**From the three kernels' builds of §19 and of a peer's own resolution** (the first kernel's G-19a-1, the second
+kernel's R-19a-2). Neither changes what any kernel does: each states in the text what all three already do, or what
+the one that built it did and the text left unsaid.
+
+### 20.1 An edited copy stands in the live tree; no version holds one beside an open unit (G-19a-1; corrects §19.3's last sentence)
+
+§19.3 ends *"An edited copy is a write and stands."* A pick's version is built from the head's version, and **no
+version holds an edited copy beside an open unit**: a commit that writes a kept copy writes the unit (§2.1, *a write to
+any member of a conflict unit is a write to the unit's path*), and the version binds the marker at its record (§4,
+§15.2). So the conflict is closed in the version that holds the edit, and a later pick finds no open unit to end there.
+The sentence is true only of the live tree. It now reads:
+
+- **In the live tree, a kept copy a person has edited and not yet committed is that person's write, and the pick leaves
+  it**, as every binding of a transcription is conditional on the value it read (`EXTENSION-REVISION` §4.4.4, *One act,
+  one version*). **In a version there is no such copy** to end or keep.
+
+§18.1's *"a copy a person edited … `resolve` leaves it bound"* needs no change: `resolve` acts on the live tree and
+mints nothing, so it is the live-tree case already. §19.2's *"an edited copy is that person's write and an ordinary
+file"* needs none either: once committed, the unit it belonged to is closed, and it is a file.
+
+### 20.2 Auto-version binds nothing under `.conflicts/` `[MUST]` (R-19a-2; completes §11.2's *Keeping the live tree in step*)
+
+§11.2 says *"an operation that moves the head binds the head's records under `.conflicts/`"*, and names `merge`,
+`checkout` and `commit`. Auto-version moves the head too (`EXTENSION-REVISION` §6.1), and the sentence covers it by its
+subject. It should not:
+
+- **A binding there would be a write made inside its own trigger.** Auto-version runs within the write that triggered it.
+  Each record it bound would be a write under the tracked prefix, which triggers auto-version again, and a write to
+  `.conflicts/` paths the triggering writer never asked to make and need not hold `put` on.
+- **What it leaves decides nothing.** A live record the head does not bind is not a write (§11.2's first bullet), and a
+  writer re-binds the base state's record or carries the marker at its next version (§12.3, §15.2).
+- **The next operation that moves the head brings the live tree into step**, under its own principal, as §11.2 says.
+
+The bullet gains: **"Auto-version binds nothing under `.conflicts/`; the next operation that moves the head keeps the
+live tree in step."**
+
+### 20.3 The fold condition, as of this amendment
+
+| condition | state |
+|---|---|
+| every condition of §18.5 above its last row | unchanged |
+| §18 at two kernels | met (§19.8) |
+| **§19 at two kernels** | **met.** §19.1–§19.5 are built at all three kernels. The four §19.7 rows, and one for §19.4, pass over the wire at the first and second kernels and at the third (`revision_perfile` 27 of 27, 27 of 27, 26 of 27, the first kernel's validator); the third kernel's one failure is its own resolution (below). *One oracle scored all three, and the third kernel's pick is a port of the first's: consistency, not independent convergence* |
+| **the second kernel's own resolution (§9.3, §10.1, §10.2, §11.5)** and the four rows that wait on it | **met.** Built at the second kernel in its own code, the four rows and a fifth for the built-in arm in process, each red under its mutation. The first kernel rebuilt its own to the same reading (entities counted, kept copies unbound, the built-in and delete arms), and its first wire row for §9.3 passes at both. The third kernel's is the first's earlier shape and fails that row |
+| **§11.2 `commit (records)` across kernels** | **open.** Built at the second kernel, in process, red under its mutations, with the refusal whole where the caller may not `put` a record. The third kernel clears the record from the live tree at such a commit. At the first kernel the live tree keeps a record the new head no longer binds. No wire row drives it yet |
+
+**Rests on:** §2.1, §4, §11.2, §12.3, §15.2, §19.3, and `EXTENSION-REVISION` §4.4.4 and §6.1. Adds no record, field,
+operation or status word.
+
+## §21 Amendment 12 — DRAFT 13 (2026-12-19): a commit keeps the live tree in step with the version it answers, whether or not it moved the head; the fold condition is met `[MUST]` (§11.2, §20.2, §20.3)
+
+**From the first kernel's wire row for `commit (records)`** (G-19c-1), which found the three kernels split on a case the
+text did not decide. No other rule moves.
+
+### 21.1 A commit keeps the live tree in step with the version it answers (G-19c-1; completes §11.2 and §20.2) `[MUST]`
+
+**The case.** On a prefix with `auto_version` on, a write at an open unit's member is versioned at once, and that
+version binds the marker at the unit's record (§4, §15.2). By §20.2, auto-version leaves the live record. A person then
+runs `commit`. The live tree's trie, with its records made (§12.3), equals the head's root, so the commit dedups
+(`EXTENSION-REVISION` §6.2) and answers the head. It moves nothing. §11.2 and §20.2 keep the live tree in step at *"an
+operation that moves the head"*, so they say nothing about this commit. Two kernels bring the records into step here;
+one leaves them.
+
+**From what a commit is.** A commit's answer is a version: a new one, or, by §6.2, the head it found already there.
+Either way the caller is told *"this version is your tree"*. §11.2's bullet exists so that the live tree shows the
+records of the version the caller was just given. Whether the head moved is the dedup check's business and changes
+nothing about which version that is. On an auto-versioned prefix every write is versioned already, so a commit there
+always dedups, and under the narrower reading nothing but a later merge or checkout would ever clear a closed
+conflict from the live tree. A reader of the live tree would see a conflict the version had closed. That decides
+nothing (§11.2's first bullet), but it is what a person sees, and the commit they ran to fix it would do nothing.
+
+**[MUST]** §11.2's *Keeping the live tree in step* gains, after its `commit` clause:
+
+- **"`commit` keeps the live tree in step with the version it answers, whether it moved the head or found the head
+  already there (`EXTENSION-REVISION` §6.2)."**
+
+It is the same act on both roads, with the same authority: the record steps are checked as `put` under the caller's
+capability before the first write, and a caller who may not `put` one is refused whole (`403 capability_denied`, the
+live tree's records as they were). On the dedup road there is no version to withhold and no head to leave unmoved, so
+*refused whole* means only that: nothing is written. §20.2 is unchanged. Auto-version still binds nothing under
+`.conflicts/`, and **the next `commit`, `merge` or `checkout` keeps the live tree in step**, whether or not it moves the
+head.
+
+**Not stated here, and not a fold condition:** whether a `merge` that has nothing coming in, or a `checkout` of the
+version the head already names, keeps the records in step. `checkout`'s job is to make the live tree that version, so
+it does by its definition. For `merge`, §18 says a merge a person asks for with nothing coming in decides nothing. The
+first kernel is asked to add an arm for each to the row and report. A divergence there is a defect against §11.2 as
+written, not a reason to hold the fold.
+
+### 21.2 The fold condition is met
+
+| condition | state |
+|---|---|
+| every condition of §20.3 above its last row | met (unchanged) |
+| **§11.2 `commit (records)` across kernels** | **met.** Built at all three kernels, each in its own code. One wire row per arm (a write at `p`; an edited kept copy; an older record and a stray) passes at all three, and so do the refusal-whole row and §20.2's row. `revision_perfile` scores 31 of 31 at each kernel under the first kernel's validator, and each row is red under its own mutation at the first kernel. *One oracle scored all three, and the third kernel's own resolution is a port of the first's: consistency, not independent convergence* |
+| **21.1's dedup arm** | built at the first and second kernels (two of three, as a fold condition asks). The third kernel builds it. The first kernel adds the arm to `rev_pf_auto_version_keeps_nothing_in_step` |
+
+**So `EXTENSION-REVISION` 4.0 folds** from this proposal and its twelve amendments, over the targets the header names.
+`GUIDE-REVISION-AUTO-VERSION` takes §20.2 and 21.1 at the same fold.
+
+**Rests on:** §4, §11.2, §12.3, §15.2, §20.2, and `EXTENSION-REVISION` §6.2 (a commit that finds the head already
+there answers it). Adds no record, field, operation or status word.
+
+## §22 Amendment 13 (2026-12-19, after the fold): a merge with nothing coming in writes nothing; an open `.merge-rule` gives no rule to any reader `[MUST]` (§18.2, §21.1; `EXTENSION-REVISION` 4.0 §2.2, §2.3a, §4.4.4, §5.1, §6.1)
+
+**From the first kernel's measurement of A-19h-4** (G-19d-1) and **the second kernel's build of A-19h-3** (R-19f-1),
+the first two reads of the folded text. Both are the same shape: one rule stated in several places, and one of those
+places scoped narrower or wider than the rest, here a pseudocode's control flow against its prose. Each part below is already built as ruled at
+two or more kernels, so this amendment folds as `EXTENSION-REVISION` 4.1 when it is written.
+
+### 22.1 A merge with nothing coming in writes nothing (G-19d-1; corrects 21.1's last paragraph) `[MUST]`
+
+**The case.** 21.1 wrote *"the next `commit`, `merge` or `checkout` keeps the live tree in step, whether or not it
+moves the head"* and, in the same section, put a `merge` with nothing coming in under *Not stated here*. The fold
+carried the first sentence into §2.2 and §6.1 as `[MUST]`. §4.4.4 answers `already_in_sync` and `already_ahead` before
+any record step, and §5.1 says that in sync or ahead *"nothing is decided, minted or moved."* The first kernel's
+measurement (a stray record in the live tree, then a `merge` of the head and of an ancestor) finds **all three
+kernels leave the stray on both arms**, following the pseudocode.
+
+**From what the answer is.** 21.1 rests on a commit's answer naming a version: *"this version is your tree."* A merge
+with nothing coming in names none. `merge-result`'s `version` is absent for `already_in_sync` and `already_ahead`
+(§4.5). The caller learns how two histories relate and nothing about the live tree, so 21.1's reason does not carry.
+
+**From what the call is for.** Going in answers `in_sync` on most follows: §6.3's table gives it the action *none*.
+Under the other reading every such poll is a write to the live tree, and a follow running as a principal that may
+not `put` the stray is refused (`403`) on the call §6.3 says does nothing. The first kernel recommended that reading
+and named this cost. **It is chosen against, knowingly.**
+
+**What leaving it costs.** A stray record decides nothing (§2.2). A person has two calls that clear it: `commit`, on
+either road (21.1), and `checkout` (§4.4.12, which binds the target's records whether or not the head moves).
+
+**[MUST]**, in `EXTENSION-REVISION`:
+
+- **§2.2**, *Keeping the live tree in step*: *"A `merge` that moves the head, and `checkout`, bind their version's
+  records …"*; its last sentence becomes *"The next `commit` or `checkout` keeps the live tree in step, whether or not
+  it moves the head, and so does the next `merge` that moves it. **A `merge` that answers `already_in_sync` or
+  `already_ahead` writes nothing**, under `.conflicts/` or anywhere else (§4.4.4)."*
+- **§6.1**, *Auto-version's records*: the same last sentence.
+- **§4.4.4**: the two early returns carry the comment that they write nothing.
+- **§5.1**: *"nothing is decided, minted, moved or written."*
+- `REV-AUTO-VERSION-KEEPS-NOTHING-IN-STEP` names the calls as §2.2 does, and **`REV-NOTHING-COMING-IN-WRITES-NOTHING`**
+  is added (22.3).
+
+`GUIDE-REVISION-AUTO-VERSION` takes the same correction.
+
+### 22.2 An open `.merge-rule` gives no rule to any reader (R-19f-1; clarifies §2.3a) `[MUST]`
+
+**The case.** §2.3a's sentence *"A conflict at `.merge-rule` itself leaves no rule record: the default rule decides
+until it is resolved"* closes the bullet that opens *"A sync merge reads the record from its own state"*. In place, it
+reads as scoped to the sync merge. But two other readers take the rule from the state: a merge a person asks for
+(§5.1, *"any other per-call value outranks the rule record's"*: a value the call does not carry is the record's) and a
+peer's own resolution. Before A-19h-3 no reader had to tell an open `.merge-rule` from a closed one, since its record
+never travelled. Once it does, an open `.merge-rule` binds the entity its display shows, which is one side's rule.
+**The second and first kernels each found that their asked merge and own resolution read that entity as the rule**,
+independently, and each fixed it by routing every reader through one function.
+
+**From the rule.** A rule that one side's write would supply while the two sides disagree on it is a rule nobody's
+writes settled. The sync merge already refuses it. A reader that accepted it would decide the paths left open under
+a rule the sync merge did not use, so the asked merge's decisions and the sync merge's would rest on two different
+rules.
+
+**[MUST]**, in `EXTENSION-REVISION` §2.3a: the sentence leaves *Which state supplies it* and joins *What counts*, stated
+for every reader: *"**`.merge-rule` held open is no rule record, to every reader.** While the state binds a record at
+`.conflicts/.merge-rule`, the entity at `.merge-rule` is its display (§2.2): the sync merge, a merge a person asks for
+and a peer's own resolution each read no record there, and the default rule decides until the conflict is
+resolved."* §11.2's row for the rule record names it. No new row: the first kernel's
+`rev_pf_merge_rule_takes_the_default` drives the sync merge, and the second kernel's model row drives the asked merge
+(its third step). Adding an asked-merge arm to the first kernel's row is asked (22.4).
+
+### 22.3 Rows
+
+| id | drive |
+|---|---|
+| `REV-NOTHING-COMING-IN-WRITES-NOTHING` | A holds `p` open at head `D`, and A's live tree binds a record at `.conflicts/q` that `D` does not. Going in (no per-call value) with `D` answers `already_in_sync`, and with an ancestor of `D` answers `already_ahead`: no `version`, head unmoved, the stray still bound, nothing written. **Mutation:** the record steps run before the early return |
+| `REV-AUTO-VERSION-KEEPS-NOTHING-IN-STEP` (restated) | the live record stays until the next `commit`, the next `checkout`, or the next `merge` that moves the head |
+
+The first kernel's `rev_pf_merge_nothing_in_keeps_records` is this row, a measurement until now. It becomes a check.
+
+### 22.4 The fold
+
+| part | built as ruled at |
+|---|---|
+| 22.1 | **three kernels** (the first kernel's measurement, both arms each). Nothing to build. The first kernel's measurement becomes a check, red under the mutation |
+| 22.2 | **the first and second kernels**, each in its own code. The third kernel is asked to check every reader of the rule |
+
+**So `EXTENSION-REVISION` 4.1 folds** from this amendment, with `GUIDE-REVISION-AUTO-VERSION` 2.1.
+
+**Rests on:** §2.2, §2.3a, §4.4.4, §4.5 (`version` absent for `already_in_sync`, `already_ahead`), §5.1, §6.1, §6.3's
+table, §4.4.12. Adds no record, field, operation or status word.

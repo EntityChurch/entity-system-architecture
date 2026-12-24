@@ -1,6 +1,6 @@
 # PROPOSAL — `EXTENSION-BRIDGE-PROCESS`: a host's processes and terminals, reached by grant, and a working directory is never a boundary
 
-**Status:** **Amendment 10 — 2026-12-16 (§21): the live checks (28) and the fold condition.** DRAFT 1 — 2026-11-20 · PLACEHOLDER (DRAFT 0) 2026-11-20. **DRAFT 1's evidence is an earlier
+**Status:** **Amendment 11 — 2026-12-19 (§22): a terminal has one screen, kept by the bridge; a resize is an item in the log; the bridge answers the program's questions and a client answers none; 32 live checks.** **Amendment 10 — 2026-12-16 (§21): the live checks (28) and the fold condition.** DRAFT 1 — 2026-11-20 · PLACEHOLDER (DRAFT 0) 2026-11-20. **DRAFT 1's evidence is an earlier
 implementation:** the pre-split design shipped a handler that ran programs, an interactive-shell handler and a
 full-screen remote terminal over them, and its source was read against this design (§9). Every rule DRAFT 1 adds
 answers a defect that implementation had.
@@ -38,6 +38,10 @@ grant intersected with it (§4.2)
 **Term:** append log — as `PROPOSAL-AN-APPEND-LOG-IS-THE-FEED-INDEX-WRITTEN-ONCE-WITH-A-CUT-AND-AN-END` §1 defines it
 **Term:** process record — the entity at `host/process/{id}` that says who started a process, what it is, and how it
 ended (§4.5, §5.1)
+**Term:** screen — a terminal process's one screen, as the entity that records it at a position in its output log: VT
+bytes that rebuild it in a fresh terminal, the size, and what they do not carry (22.4)
+**Term:** emulator — the terminal emulator with no display that the bridge keeps per terminal process, which answers the
+program's questions and produces its screen (22.3)
 **Companion:** `EXPLORATION-WORKLOADS-AND-THEIR-DISKS-…` §7, which places this bridge first in the order.
 
 ---
@@ -974,3 +978,175 @@ tests: one kernel cites every live numbered row but `PROC-8`, `PROC-17` and `PRO
   before.
 
 **Realization.** Rests on §9 and every amendment's checks. No field, operation or code.
+
+## 22. Amendment 11 — 2026-12-19: a terminal has one screen, kept by the bridge; a resize is placed in the log; the bridge answers the program's questions
+
+*A terminal is a byte stream and the screen those bytes build. The output log carries the bytes. Three facts about the
+screen lived in no shared place, so each client derived them from its own view: the size each byte was written at,
+the answer to a question the program asked the terminal, and the screen's state at the point a reader starts. That
+holds while one client watches from the first byte. It comes apart when a second client attaches, at the same time
+or later, which is the use a terminal host exists for: several sessions, a list, one picked back up on another
+computer, one shared by grant. Read against an independently built terminal host:
+`REVIEW-2026-12-17-KAIROS-READ-AGAINST-HOST-PROCESS-A-TERMINAL-IS-BYTES-PLUS-A-SCREEN-AND-OUR-LOG-CARRIES-ONLY-THE-BYTES`
+§3. Backlog B-589, B-590.*
+
+**The invariant.** A terminal process has one screen. Whatever a client needs from that screen (its size at each
+byte, the answer to a question the program asked, its state at a position in the log) comes from one source, the
+bridge, and is ordered in the log. No client derives any of them from its own view. **The bridge is that source
+because it is the one party present for the process's whole life**, the reason it already holds the record (§4.5).
+
+### 22.1 The record's `terminal` is the size the process started at `[MUST]`
+
+`resize` does not rewrite the record, and 15.7's *"the record as it now stands"* is unchanged: the record's
+`terminal` is what `spawn` was given. **The size in effect at a point in the log is the last `resize` item before it
+(22.2), else the size of the screen the reader started from (22.4), else the record's `terminal`.** One home for a
+size that changes, and it is ordered with the bytes. *The review's §3.1 says `resize` changes the record's
+`terminal`. Neither build does: both apply the size to the pseudo-terminal and answer the record as `spawn` wrote it
+(go `ext/hostprocess` `handleResize`; rust `bindings/sdk-conventions/process` `Bridge::resize`).*
+
+### 22.2 A resize is an item in the output log `[MUST]` — replaces §5.2's `output-item`
+
+```cddl
+output-item = byte-item / resize-item
+byte-item   = { channel: "stdout" / "stderr" / "terminal", bytes: bstr / hash }
+resize-item = { channel: "resize", cols: uint, rows: uint }   ; a terminal's log only
+```
+
+- **The bridge appends a `resize` item when it applies a size to the terminal**, and every byte it reads from the
+  terminal after that moment follows the item in the log (the append log's rule 5). Bytes read before it precede it,
+  even where the program had not yet seen the change: a program redraws after it learns of a resize, and those
+  bytes follow the item.
+- **A `resize` to the size already in effect appends nothing**, and answers as any `resize` does. A client that sends
+  its size on every attach therefore writes nothing to the log.
+- **Who sets the size when two clients' windows differ is the clients' to settle.** The terminal has one size, the
+  last one applied. A client draws a size other than its window's however it chooses. This is a client's policy, as
+  who types is (§5.3, 15.4).
+
+### 22.3 The bridge answers the program's questions to the terminal; a client answers none `[MUST]`
+
+- **The bridge keeps an emulator for each terminal** with no display, fed every byte it reads from the terminal in
+  log order, and at every size the log records.
+- **A question the program writes is answered once, by the bridge, from that emulator,** written to the terminal as
+  the program's input. **At least:** primary and secondary device attributes (`CSI c`, `CSI > c`), the status report
+  (`CSI 5 n`) and the cursor position report (`CSI 6 n`). Others are answered as the emulator answers them; a
+  question it does not answer goes unanswered.
+- **A client sends no automatic reply.** Its own emulator's answers to queries in the log are never sent as `input`.
+  With none attached the program is still answered; with two attached it is answered once.
+- **An answer is not a caller's input.** It takes no `seq` and is ordered with callers' input by arrival at the
+  bridge (15.4).
+
+### 22.4 The screen `[MUST]`
+
+A terminal process has one more entity, **`host/process-output/{prefix}{id}/screen`**, tagged `host/process/screen`:
+
+```cddl
+process-screen = {
+  page:       uint,          ; with item: the screen is the state after this item of this page
+  item:       uint,
+  cols:       uint,          ; the size in effect after it
+  rows:       uint,
+  bytes:      bstr / hash,   ; VT bytes that rebuild the screen in a fresh terminal of cols × rows
+  scrollback: uint,          ; lines above the screen the bytes carry
+  ? omitted:  [* tstr],      ; from 22.5's list, what the bytes do not carry
+  whole:      bool,          ; the emulator read every byte from the process's start
+  written_at: uint
+}
+```
+
+- **The bytes are VT bytes**, the terminal's own language, never a format of ours. No emulator's internal structure
+  crosses the wire, and *bytes, never lines* (§5.2) holds.
+- **When it is bound.** ① **Before the bridge raises the log's `oldest` past the screen's `page`** (the append log's
+  rule 8), it binds a screen at the last item of the newest page it has bound. So a screen's page is always held,
+  and a reader who starts from it misses nothing. ② **When the log ends**, before the head's end write (rule 6),
+  it binds a screen at the log's last item, so an ended terminal shows how it was left. A bridge **MAY** bind one
+  more often. Until the log first drops a page none is required: the log from page 0 rebuilds the screen.
+- **`whole: false`** says the emulator did not read every byte: a bridge that lost its emulator and re-adopted a
+  running process (15.6) started a new one mid-stream. Its answers to questions (22.3) are from that emulator too.
+- **The screen is rebound in place.** It is a current state, not a page: an older screen is not kept.
+
+### 22.5 What a screen carries
+
+The bytes rebuild, in a fresh terminal: **`alternate-screen`** (which buffer is showing, and with the alternate
+showing, the normal buffer beneath it) · **`cursor`** (position and visibility) · **`pen`** (the colours and
+attributes in effect) · **`scroll-region`** · **`modes`** (cursor keys and keypad, wraparound, origin, insert) ·
+**`mouse`** (reporting and encoding) · **`bracketed-paste`** · **`charsets`** · **`tab-stops`** · **`title`** · the
+visible cells and **`scrollback`** lines above them. An item its emulator does not keep is named in `omitted`, from
+this list and no other. How much scrollback a screen carries is the bridge's configuration (§7).
+
+### 22.6 Attaching to a terminal
+
+1. Read the record and, if bound, the screen.
+2. **With a screen:** in a fresh terminal of its size, write its bytes, then the log's items after `(page, item)`.
+   **With none:** in a fresh terminal of the record's size, the log's items from page 0.
+3. Write `byte-item`s as they come, and on a `resize` item take the new size.
+4. Follow the log as §5.2 and the append log's rule 9 say. **A reader that finds the screen's page below `oldest`
+   reads the screen again**: the bridge bound a newer one.
+5. Answer no question (22.3).
+
+A watcher from the first byte, a client reloading its window, a second computer and a recorded session's player all
+take these five steps, and all of them see one screen.
+
+### 22.7 Who reaches it
+
+**The screen sits beside the log, under `host/process-output/{prefix}{id}/`, so a grant that reads the output reads
+the screen, and no other grant does.** 19.4's grants are unchanged. A screen can show what was written before
+`oldest`: a grant over the output was a grant over all of it, and dropping a page is retention, not a boundary.
+19.2's argument covers `screen` as it covers `output`: no other process's output is at
+`host/process-output/{prefix}{id}/screen`.
+
+### 22.8 What a peer may collect (`GUIDE-GC` §9) — extends 17.3
+
+The screen is functional state while the process runs, and part of the ended process afterwards. A peer removes an
+ended process whole: **the log's head first, then the screen, then the record.**
+
+### 22.9 What it costs
+
+**An emulator with no display, per terminal, in every kernel that serves `host/process`.** Each kernel's language has
+one to choose. A browser peer serves no `host/process/` (13.4), so it does not arise there. A pipe process has no
+screen, no `resize` item and no emulator.
+
+### 22.10 Checks
+
+- **`PROC-29`:** a terminal spawned at 80×24 and resized to 100×30 has one `resize` item `{100, 30}` in its log,
+  before the bytes the program writes once it reads its new size; a second `resize` to 100×30 appends nothing; the
+  record's `terminal` is 80×24 throughout.
+- **`PROC-30`:** a program writes `CSI 6 n` and prints what it reads back. With nothing subscribed to its output, one
+  reply arrives, naming the cursor position; with two subscribers, still one.
+- **`PROC-31`:** a terminal with a small `retain` switches to the alternate screen, turns on bracketed paste, then
+  writes past the bound. Once `oldest` is above 0, a screen is bound, its `page` is at or above `oldest`, and a fresh
+  terminal given its bytes and then the items after its position shows the same cells, cursor and modes as one given
+  every byte from the start, save what `omitted` names.
+- **`PROC-32`:** an ended terminal's screen names the log's last item.
+
+### 22.11 The live checks and the fold
+
+**The live checks** are 21's and `PROC-29` to `PROC-32`: **32 rows.** The fold condition is 21's, over these rows.
+The client half (22.3's last bullets, 22.6) is checked at the client that builds it; it is not a bridge row.
+
+**Configuration space:** adds one choice a peer makes, how much scrollback a screen carries (22.5). Entered in
+`docs/CONFIGURATION-SPACE.md` with §7's at the fold.
+
+### 22.12 Review — the seven questions
+
+1. **Rules added and removed.** A `resize` item; one answerer; the screen, when it is bound and what it carries; the
+   attach procedure. Nothing removed. §5.2's `output-item` is restated as a choice.
+2. **Remove-one.** Without the `resize` item, a reattach draws every byte before the last resize at the wrong width.
+   Without one answerer, two clients answer twice and none answers not at all. Without the screen, a reattach after a
+   drop misses every mode set before `oldest`. Without ①'s timing, a screen can name a page already dropped. Without
+   `whole`, a rebuilt emulator's screen reads as faithful.
+3. **Derivation.** The order is the append log's rule 5; the screen's timing is rule 8 read backwards; the reach is
+   19.1's layout. What cannot be derived is that the bridge interprets the bytes at all: until now it carried them
+   blind, and a screen is a reading of them.
+4. **Defect first.** Two defects in this draft (B-589, B-590): the log cannot say where the size changed, and no
+   party owns the screen. No landed text is wrong; this extension is unfolded.
+5. **The ledger.** About fifteen normative sentences at the fold.
+6. **Reduction verdict.** *One screen per terminal, kept where the process is; the log orders it, a grant reaches it,
+   and a client reads it.*
+7. **Band and regime.** Band A for 22.2's order, 22.3's single answerer and 22.4's timing, each argued from a second
+   client. Band C for the field names and 22.5's list, settled by the first two builds.
+
+**Realization.** 22.1 rests on §5.1 and 15.7. 22.2 rests on §5.2 and the append log's rule 5. 22.3 rests on §5.2 and
+15.4; an answer is the bridge's own write to the pseudo-terminal it holds, as its drain is its own read, and
+no caller's grant is asked for it. 22.4 rests on the append log's rules 6, 8 and 9, core tree `put`, and 19.1's layout. 22.6 rests on §5.2 and the
+append log's rule 9. 22.7 rests on 19.1, 19.2 and core §5.4. 22.8 rests on 17.3. **No new operation, no landed
+change:** one item kind, one entity and one tag in this extension's own namespace.

@@ -1,10 +1,10 @@
 # Revision Extension: User Guide
 
-**Version**: 1.5
+**Version**: 2.0
 **Status**: Draft
 **Audience:** Application developers who know git and want version control over entity tree subtrees. No assumption that they've read the spec.
 **Prerequisite for:** GUIDE-REVISION-AUTO-VERSION (auto-versioning, cross-peer sync composition)
-**Spec reference:** EXTENSION-REVISION.md v2.8
+**Spec reference:** EXTENSION-REVISION.md v4.0
 
 ---
 
@@ -46,7 +46,7 @@ EXECUTE system/revision  operation: "status"
 
 Returns:
 - `head` — current version hash (null if no versions exist yet)
-- `conflicts` — number of unresolved conflict entities
+- `conflicts` — number of open conflicts recorded under the prefix's `.conflicts/`
 - `pending` — number of path changes since last version
 - `remotes` — map of remote peer IDs to their last known version hash
 
@@ -151,7 +151,7 @@ Checkout leaves an uncommitted change where it is. A path whose live value is no
 
 ## 4. Merging
 
-Three-way merge using the common ancestor.
+Each file is decided by its own writes. A merge never combines two whole trees against a common ancestor.
 
 ### 4.1 How merge works
 
@@ -160,84 +160,78 @@ EXECUTE system/revision  operation: "merge"
   params: {prefix: "project/", remote_version: <hash>}
 ```
 
-The merge operation:
+Think of every version as a set of **writes**: the paths where it binds something different from what its parents gave it. For each path, the writes that no later write to that path descends from are its **frontier** (EXTENSION-REVISION §3.5):
 
-1. Finds the merge base: the common ancestor of the current head and the remote version. When there are several best ones (a criss-cross, common once three peers sync), it folds them into a virtual base that takes only what one of them changed and otherwise keeps their own common ancestor's entity. The base decides nothing itself, so every peer computes the same one.
-2. Flattens both versions' tries into binding maps.
-3. Walks all paths, comparing each against the ancestor:
-   - Same on both sides: no conflict.
-   - Only one side changed: take the changed side.
-   - Both changed differently: apply the merge strategy (see [Merge strategies](#42-merge-strategies)). Under `deterministic`, the side with the smaller **content** hash is `local` at that path. A version hash is never read, so peers that meet the same two edits in different orders bind the same file.
-4. Creates a merge version entry with `parents: [head, remote_version]` (sorted by hash).
-5. Applies the merged bindings to the tree.
+- One write in the frontier: that is the file.
+- Several writes that bound the same bytes, or that all deleted it: that, with no conflict.
+- Several different writes: concurrent edits. The prefix's rule decides them (§4.2), or they stay an **open conflict** (§4.4).
 
-Two heads with the same trie root skip all of this: see [Two heads with one root](#48-two-heads-with-one-root).
+A merge with no per-call option is **going in** (§3.6): the *sync merge*. It looks at the two heads, finds the writing versions under them (their **cover**), and computes each path's state from its frontier. Where every relevant side already binds one thing, that is kept without a walk. The result is one version:
 
-Returns one of: `merged` (clean), `merged_with_conflicts` (some paths conflicted), `fast_forward` (head advanced without merge commit), `already_in_sync`, `already_ahead`, `converged_identical` (the two heads have one trie root; `version` names the head after, §4.8), or `stale_local_head_retry` (another writer moved head first; nothing was applied, so ask again). There is no `oscillation_detected`: no merge can repeat an ancestor. The `deterministic` order makes two peers merging one pair of heads make one version, and §4.8 settles heads with one root.
+```
+{root: <the computed tree>, parents: sorted(cover), derived: true}
+```
+
+The `derived: true` mark says "this version decided nothing". So two peers that hold the same writes compute the same version hash, whatever order they met the writes in, and whichever pairs of heads they merged. Nothing reads which merge happened first, a version hash, or a merge base, and no write is lost: a write leaves a file's frontier only when a later write to that file descends from it.
+
+Before going in, a peer recomputes every derived version it receives and refuses one that does not match, with `409 derived_mismatch`. It never fetches a derived version's tree: it computes it from its parents.
+
+Returns one of: `merged`, `merged_with_conflicts` (naming the paths this merge leaves open), `fast_forward` (head advanced without a merge version), `already_in_sync`, `already_ahead`, or `stale_local_head_retry` (another writer moved head first; nothing was applied, so ask again).
 
 ### 4.2 Merge strategies
 
-When both sides changed the same path, the merge strategy decides what happens. The resolution cascade:
+The prefix carries its rule for concurrent edits inside itself, as a record at `.merge-rule` (EXTENSION-REVISION §2.3a), so every peer reads the same rule. Without one, the default is `three-way` for edits and `preserve-on-conflict` for a delete against an edit.
 
-1. **Per-type config** — check `system/revision/config/merge/type/{type_name}` for a type-specific strategy.
-2. **Per-path config** — check `system/revision/config/merge/path/{name}` for a path-pattern strategy.
-3. **Default three-way** — field-level diff3 on entity data.
-4. **Conflict entity** — if nothing resolves it.
-
-Built-in strategies:
-
-| Strategy | Behavior |
+| Strategy | What it does with concurrent edits |
 |----------|---------|
-| `three-way` | Diff3 with common ancestor. Auto-merge non-overlapping changes. Conflict on overlap. |
-| `source-wins` | Take the `remote` side: under `deterministic` the larger content hash, under `caller-perspective` the incoming version |
-| `target-wins` | Take the `local` side: under `deterministic` the smaller content hash, under `caller-perspective` your own version |
-| `lww` | Last-write-wins by version timestamp |
-| `keep-both` | Store both versions (`local` at path, `remote` at `{path}.keep-both-{hash_prefix}`). A delete against an edit keeps the edit at the path, with nothing beside it |
-| `manual` | Always create a conflict entity |
+| `three-way` | The default. Merges the edits field by field against their common write: a key changed by one edit takes that change; a key changed differently by two is a conflict. No conflicting key: one merged entity, no conflict |
+| `keep-both` | The field merge first. Where edits still conflict, one is shown at the path (by `keep_both_order`, else the smallest content hash) and each other one beside it at `{stem}.keep-both-{hex8}{ext}` |
+| `manual` | Always leaves the conflict open, even where the field merge would resolve it |
+| `source-wins`, `target-wins` | Only in a merge you ask for (below). Going in has no source and no target, so the conflict stays open |
+| `lww` | No comparison basis is specified: the conflict stays open |
 
-Custom merge handlers can be configured by setting `strategy: "handler"` with a handler path. The handler receives base, local, and remote entity hashes and returns a merged entity or conflict.
+For a delete against an edit, `deletion_resolution` decides: `preserve-on-conflict` (the edit stays, no conflict), `deletion-wins`, `three-way-fallthrough` (an open conflict, the edit shown) or `deterministic` (lowest hash wins).
 
-### 4.3 Merge ordering
+**Your peer's own merge configuration** (per-type and per-path entries written with `merge-config`, including `strategy: "handler"` for custom code) does not enter going in, because other peers cannot see it. After going in, your peer may resolve a conflict the sync merge left open by its own configuration, and binds the result as **a separate version on top**: your peer's write, like any edit. It never overrides a resolution someone already made (EXTENSION-REVISION §5.1).
 
-The `merge_order` config controls how "local" and "remote" sides are assigned:
+### 4.3 A merge you ask for
 
-- **`deterministic`** (default): at each path where a merge chooses, the entity with the smaller content hash is `local`. All peers compute the same merge regardless of who initiates, and two edits resolve to the same file wherever they meet. Required for peer-to-peer convergence.
-- **`caller-perspective`**: caller's head is "local", incoming is "remote". Git-like but can cause DAG divergence in P2P topologies with asymmetric strategies.
+`merge` or `pull` with a per-call `strategy`, `deletion_resolution` or `keep_both_*` value is **a merge you ask for**: the sync merge, then your decisions at the conflicts it leaves open. `source-wins` takes the writes only the incoming head has; `target-wins` takes the writes only yours has. Each decision is a write, so the resulting version is an ordinary writing version that syncs like any edit. A per-call value never changes a path the sync merge already decided, and when you are already in sync or ahead nothing is decided.
 
-Use `deterministic`. Always. See GUIDE-REVISION-AUTO-VERSION §3 for the full rationale.
+There is no `merge_order` setting any more: sides are read from the history, never from a configured order.
 
-### 4.4 Conflict entities
+### 4.4 Conflicts travel in the version
 
-When merge cannot resolve a path, a conflict entity is stored at `system/revision/conflicts/{prefix}{path}`. The entity at the conflicting path is NOT replaced — documents never disappear. Only version-aware handlers/UIs check the conflicts path to discover and present unresolved conflicts.
+An open conflict is recorded **inside the prefix**, at `.conflicts/{path}`, beside the file:
 
 ```
-; After merge with conflict:
-project/config.toml                                  -> hash_of_local_config  (unchanged)
-system/revision/conflicts/project/config.toml        -> hash_of_conflict_entity
+project/config.toml                     -> the entity shown (stays readable)
+project/.conflicts/config.toml          -> the conflict record
+project/config.keep-both-3fa9c0d2.toml  -> the other edit (under keep-both only)
 ```
 
-The conflict entity records: base hash, local hash, remote hash, strategy attempted, and version references for both sides.
+The record names every concurrent write (its version and entity) and the entity shown. It is in the version, so **every peer that holds the version shows the same conflict**, whichever peer merged. A record is computed, never written by hand: a version you commit keeps the records its parent had, less the ones for files you touched.
 
-**Conflicts are local.** Conflict entities live under `system/`, outside the versioned prefix. They are not included in version snapshots and not synced to other peers. The version DAG records the merge (both parents), but conflict metadata is for local resolution only.
-
-**You can commit with unresolved conflicts** (unlike git). The merge version exists in the DAG; conflicts are side-channel metadata waiting for resolution.
+**You can commit with open conflicts** (unlike git). A commit that writes elsewhere leaves the conflict open.
 
 ### 4.5 Resolving conflicts
 
+You close a conflict by writing. Any of these works, and the version that records it closes the conflict at every peer it reaches:
+
+- **Accept what is shown:** delete the kept copy, or delete the record.
+- **Take the other one:** put it at the path, or delete the path and keep the copy under its own name.
+- **Edit the shown file:** the conflict closes, and a copy you leave is from then on an ordinary file.
+
+`resolve` does the first two in one act:
+
 ```
 EXECUTE system/revision  operation: "resolve"
-  params: {prefix: "project/", path: "config.toml", resolved: <hash_of_resolved_entity>}
+  params: {prefix: "project/", path: "config.toml", resolved: <hash>}
 ```
 
-The resolve operation:
-1. Verifies the resolved entity hash exists in the content store
-2. Puts the resolved entity at the original path
-3. Removes the conflict entry from `system/revision/conflicts/`
-4. Returns `remaining_conflicts` — the number of unresolved conflicts still under this prefix
+`resolved` must be an entity the conflict shows, at the path or at a kept copy; pass none to delete the path. `resolve` binds it, unbinds the record and the unedited copies (a copy you edited stays: it is your file), and returns `remaining_conflicts`. It does not create a version: commit, or let auto-version capture it.
 
-**Resolve by deletion.** Pass `resolved: null` to delete the path entirely. Valid for create/delete conflicts where neither side should win.
-
-Resolve does NOT create a new version. When `remaining_conflicts` reaches zero, the caller SHOULD commit to record the fully-resolved state. Under `auto_version: true`, the tree.put from resolve triggers auto-version automatically. Under `auto_version: false`, commit manually via `revision/commit`.
+Two people resolving one conflict differently make a new conflict between their two resolutions. That is the honest answer, and a person settles it.
 
 ### 4.6 Dry-run merge
 
@@ -246,19 +240,17 @@ EXECUTE system/revision  operation: "merge"
   params: {prefix: "project/", remote_version: <hash>, dry_run: true}
 ```
 
-Returns `would_merge` or `would_conflict` with conflict paths listed, without modifying any state. Use this to preview what a merge will do before committing to it.
+Returns `would_merge` or `would_conflict` with the paths it would leave open, without modifying any state.
 
 ### 4.7 Fast-forward
 
-When the current head is an ancestor of the remote version, merge is a fast-forward — head advances to the remote version without creating a merge commit. Returned status: `fast_forward`.
+When your head is at or behind the remote version, merge is a fast-forward: head advances to the remote version without a merge version, and its conflict records come with it. Returned status: `fast_forward`.
 
-When the remote version is an ancestor of the current head, there is nothing to merge. Returned status: `already_ahead`.
+When the remote version is at or behind your head, there is nothing to merge. Returned status: `already_ahead`.
 
 ### 4.8 Two heads with one root
 
-Two peers that follow each other often reach the same files by different histories: both made the same edit, or each merged the other's work. Their heads then have one trie root and different parents. Since EXTENSION-REVISION 3.20 a merge of such heads never keeps "the higher one" (that silently dropped one side's versions from the history) and never makes a cross-link of the two heads themselves (with each side reading the other's head one merge late, that made a new version every round, forever).
-
-Instead the handler looks at the **content versions** under both heads, the versions that actually changed files rather than merely joining histories, and keeps the ones nothing else under them descends from. If one remains, head moves to it. If several remain, head moves to one version whose parents are exactly those, `{root, sorted(parents)}`. Either way the answer is `converged_identical` with `version` naming the new head. Two peers holding the same content versions compute the same head hash, so their next exchange is `already_in_sync`. A head moves only when new content arrives, so two followers settle as soon as the writes stop.
+Two peers that follow each other often reach the same files by different histories. Their heads then have one trie root and different parents. Going in handles this like any other case: every file agrees, so the state is that root, and head moves to `{root, sorted(cover), derived: true}`, or to the cover's one member. The answer is `merged`. Two peers holding the same writes compute the same head, so their next exchange is `already_in_sync`, and a head moves only when new writes arrive.
 
 ---
 
@@ -271,15 +263,16 @@ EXECUTE system/revision  operation: "cherry-pick"
   params: {prefix: "project/", version: <hash>}
 ```
 
-Applies a specific version's changes onto the current head. Internally, this is a three-way merge where:
+Applies a specific version's changes onto the current head: "what the version changed relative to its parent", as **your own write**. A new version is created with a single parent (current head) — the cherry-picked version is NOT added as a parent.
 
-| Merge role | Cherry-pick assignment |
-|------------|----------------------|
-| ancestor | Cherry-picked version's parent's trie root |
-| local | Current trie root |
-| remote | Cherry-picked version's trie root |
+A pick makes no conflict. Where it would write a path that your head has changed since, or that holds an open conflict, it needs your decision:
 
-The result is "what the version changed relative to its parent" applied on top of your current state. A new version is created with a single parent (current head) — the cherry-picked version is NOT added as a parent.
+```
+EXECUTE system/revision  operation: "cherry-pick"
+  params: {prefix: "project/", version: <hash>, strategy: "source-wins"}   ; or "target-wins"
+```
+
+`source-wins` applies the change there (and closes a conflict at that path); `target-wins` keeps what you have. With no `strategy`, a pick that meets such a path writes nothing and answers `undecided`, naming the paths. A pick that changes nothing mints no version.
 
 **Merge versions.** When cherry-picking a merge version (2+ parents), you MUST specify which parent to use as the ancestor via the `parent` parameter:
 
@@ -297,13 +290,7 @@ EXECUTE system/revision  operation: "revert"
   params: {prefix: "project/", version: <hash>}
 ```
 
-Undoes a specific version's changes. The inverse of cherry-pick:
-
-| Merge role | Revert assignment |
-|------------|-------------------|
-| ancestor | Version's trie root (what we are undoing) |
-| local | Current trie root |
-| remote | Version's parent's trie root (what it was before) |
+Undoes a specific version's changes: the inverse of cherry-pick, putting back what the version's parent bound, as your own write. It takes the same `strategy` and answers `undecided` the same way.
 
 A new version is created — history is never rewritten. The original version stays in the DAG.
 
@@ -351,10 +338,11 @@ The version entry is minimal:
 system/revision/entry {
   root:    <hash of trie root node>
   parents: [<hash of parent version>, ...]   ; sorted by hash value
+  derived: true                              ; only on a sync merge
 }
 ```
 
-Two fields. The trie root is a Merkle tree of the prefix's bindings at commit time. Parents are sorted lexicographically so that any peer computing the same merge produces the same version hash.
+The trie root is a Merkle tree of the prefix's bindings at commit time. Parents are sorted lexicographically so that any peer computing the same merge produces the same version hash. `derived: true` marks a sync merge, which decided nothing; every other version is a **writing** version.
 
 **Content-addressed.** The version's hash = SHA-256("system/revision/entry" + CBOR(data)). Because parents are in the data, the hash includes ancestry — the DAG has cryptographic integrity.
 
@@ -387,7 +375,6 @@ type: system/revision/config
 data:
   prefix: "project/"               # subtree to version
   auto_version: false              # manual commits (true = auto, see advanced guide)
-  merge_order: "deterministic"     # always use this for multi-peer
   exclude:                         # path patterns to skip (glob)
     - "system/*"
     - "*.tmp"
@@ -409,8 +396,7 @@ EXECUTE system/revision  operation: "config"
       type: "system/revision/config",
       data: {
         prefix: "project/",
-        auto_version: true,
-        merge_order: "deterministic"
+        auto_version: true
       }
     }
   }
@@ -423,7 +409,7 @@ The handler validates before writing:
 | V1 | `prefix` is a valid absolute path |
 | V2 | Auto-version excludes include all required system patterns (see §9.2) |
 | V3 | Auto-version excludes include `system/tree/root/*` when prefix encompasses it |
-| V4 | `merge_order` is `"deterministic"` or `"caller-perspective"` |
+| V4 | *retired in 4.0*: `merge_order` is no longer read |
 | V5 | *retired in 3.19*: `oscillation_depth` is no longer read |
 
 The config operation also coordinates tracking-config writes. When enabling auto-version, tracking-config is written FIRST (so reads during the window find a populated root). When disabling, the revision config is written FIRST (so auto-version stops before tracking is removed).
@@ -462,14 +448,13 @@ system/revision/
   {H}/branches/{name}                    -> hash (branch tip pointer)
   {H}/tags/{name}                        -> hash (immutable version pointer)
   {H}/config                             -> revision config entity
-  {H}/conflicts/{path}                   -> conflict entity
   {H}/remotes/{peer_id}                  -> hash (the last version taken from that peer)
   {H}/applying                           -> present only while a merge is being applied
   config/merge/type/{type_name}          -> merge config for type
   config/merge/path/{name}               -> merge config for path pattern
 ```
 
-`{H}` is `prefix_hash` of the absolute prefix (EXTENSION-REVISION §3.1). A prefix's shared merge rule is not here: it travels inside the prefix, at `.merge-rule` (EXTENSION-REVISION §2.3a).
+`{H}` is `prefix_hash` of the absolute prefix (EXTENSION-REVISION §3.1). A prefix's shared merge rule and its conflict records are not here: they travel inside the prefix, at `.merge-rule` and `.conflicts/` (EXTENSION-REVISION §2.2, §2.3a).
 
 Version entries live in the content store (content-addressed, immutable). The tree paths above are pointers into the content store.
 
@@ -507,7 +492,7 @@ Push is a one-shot operation — for standing sync, use subscription + continuat
 
 ### 11.3 Pull
 
-Fetch + incremental fetch-entities (trie walk) + merge in one operation: following and going in at once. It reads every page, starts from the versions under the head it last took from that remote (a list, so the remote can always place it), and when your history is shallow it fetches the missing ancestors rather than guessing a merge base. A failed pull tells you which party failed: `remote_refused` (the remote said no, with its status and code), `incomplete_walk` (the remote did not serve what its own history names), or the transport's own code (EXTENSION-REVISION §4.4.8).
+Fetch + incremental fetch-entities (trie walk) + merge in one operation: following and going in at once. It reads every page, starts from the cover of the head it last took from that remote (a list, so the remote can always place it), computes derived versions instead of fetching their trees, and when your history is shallow it fetches the missing ancestors rather than guessing. A failed pull tells you which party failed: `remote_refused` (the remote said no, with its status and code), `incomplete_walk` (the remote did not serve what its own history names), or the transport's own code (EXTENSION-REVISION §4.4.8).
 
 ### 11.4 Remote head tracking
 
@@ -526,7 +511,7 @@ After a client-mode fetch, a pull, or a push the remote confirmed, the handler u
 | Diff | `git diff` | `revision/diff` (between versions) |
 | Branch | `git branch` | `revision/branch` |
 | Checkout | `git checkout` / `git switch` | `revision/checkout` |
-| Merge | `git merge` | `revision/merge` (three-way, per-prefix) |
+| Merge | `git merge` | `revision/merge` (each file decided by its own writes, per-prefix) |
 | Rebase | `git rebase` | Not possible (content-addressed DAG, and that is fine) |
 | Cherry-pick | `git cherry-pick` | `revision/cherry-pick` |
 | Revert | `git revert` | `revision/revert` |
@@ -544,8 +529,9 @@ After a client-mode fetch, a pull, or a push the remote confirmed, the handler u
 1. **No staging area.** Commit is all-or-nothing for the prefix. Exclude patterns are the filtering mechanism.
 2. **No rebase.** Content-addressed version entries cannot be rewritten without changing every descendant's hash. Merge is the only integration strategy. The "cascading rebase conflict" problem does not exist.
 3. **Per-prefix scoping.** Git fetch pulls all refs. Entity revision is per-prefix — you only sync what you care about.
-4. **Conflicts as side-channel.** Git blocks the working tree on conflict. Entity revision stores conflicts separately — documents stay visible, and you can commit with unresolved conflicts.
-5. **Structural metadata only.** Version entries are `{root, parents}` — no author, timestamp, or message in the version hash. Metadata lives in the tree as regular entities, managed by application convention.
+4. **Conflicts travel in the version.** Git blocks the working tree on conflict and keeps the conflict on the machine that merged. Entity revision records the conflict in the version, so every peer shows it; documents stay visible, and you can commit with open conflicts.
+5. **Going in decides nothing.** Git's merge is a decision someone made. Keeping a folder in step across peers is a sync: it decides nothing, so peers holding the same writes hold the same version in any order. A merge you ask for, with a strategy, is the git-like decision, recorded as your write.
+6. **Structural metadata only.** Version entries are `{root, parents}` (and `derived` on a sync merge) — no author, timestamp, or message in the version hash. Metadata lives in the tree as regular entities, managed by application convention.
 
 ---
 

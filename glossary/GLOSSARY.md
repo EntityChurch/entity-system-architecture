@@ -800,7 +800,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *Also:* single-authority deployment, authoritative source
 
-*(EXTENSION-REVISION)* Used of a deployment in which one peer is the single authority the others sync from (for a namespace, its owner); merge orders and strategies that are not convergent across equal peers are safe there. The text does not define it further. — **Home:** REVISION §4.4.4. ***Definition owed.***
+*(EXTENSION-REVISION)* Used of a deployment in which one peer is the single authority the others sync from (for a namespace, its owner); syncing from it first keeps the conflicts two unrelated histories join with few. The text does not define it further. — **Home:** REVISION §8.7.3. ***Definition owed.***
 
 *See also:* [caller-perspective](#caller-perspective), [deterministic](#deterministic), [authoritative data](#authoritative-data), [canonical](#canonical)
 
@@ -1402,10 +1402,9 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *Also:* merge_order: caller-perspective
 
-1. *(EXTENSION-REVISION)* A `merge_order` value of a revision config: the caller's own head is the local side of a merge and the incoming head the remote side, giving caller-centric history. It suits single-authority deployments; with asymmetric strategies, peers can reach different merge results, and with auto-versioning it requires a raised `oscillation_depth`. — **Home:** REVISION §2.4; REVISION §4.4.4. ***Definition owed.***
-   *Not to be confused with:* Not the default: the default `deterministic` order assigns the sides by hash, so merges converge across peers.
+1. *(EXTENSION-REVISION)* *Retired in REVISION 4.0.* A former `merge_order` value. No merge orders sides by a setting: a merge a person asks for reads its sides by reachability (REVISION §5.1). — **Home:** REVISION §4.4.17 (V4).
 
-2. *(EXTENSION-REVISION)* The `merge_order` value under which the merging peer's own head is the local side and the incoming version the remote side, so `source-wins` means 'incoming wins'. Asymmetric strategies then give different results on different peers. — **Home:** REVISION §4.4.4.
+2. *(EXTENSION-REVISION)* *Retired in REVISION 4.0.* See sense 1. — **Home:** REVISION §5.1.
 
 *See also:* [deterministic](#deterministic), [oscillation](#oscillation), [commutativity requirement](#commutativity-requirement)
 
@@ -1527,7 +1526,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 <a id="capability-controlled"></a>
 ### capability-controlled
 
-*(EXTENSION-REVISION)* A label the revision extension gives to per-prefix remotes, config and conflicts, the global merge configuration and conflict records, as opposed to public-by-convention entities. — **Home:** REVISION §12. ***Definition owed.***
+*(EXTENSION-REVISION)* A label the revision extension gives to per-prefix remotes and config and the global merge configuration, as opposed to public-by-convention entities. A prefix's conflict records are prefix content, readable as the prefix is. — **Home:** REVISION §12. ***Definition owed.***
 
 *See also:* [public-by-convention](#public-by-convention), [capability](#capability)
 
@@ -1879,7 +1878,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *Also:* in_sync, ahead, behind, diverged
 
-*(EXTENSION-REVISION)* The comparison of a local and a remote head that returns one of four results: in_sync (the same head, or neither side has versions); ahead or behind (one head is an ancestor of the other, or only one side has versions); or diverged (neither is an ancestor of the other). — **Home:** REVISION §3.4. ***Definition owed.***
+*(EXTENSION-REVISION)* The comparison of a local and a remote head that returns one of four results: in_sync (the same head, or neither side has versions); ahead or behind (one head is at or behind the other, read by its [cover](#cover), or only one side has versions); or diverged (neither is at or behind the other). — **Home:** REVISION §3.4.
 
 *See also:* [common ancestor](#common-ancestor)
 
@@ -1893,7 +1892,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 <a id="cherry-pick"></a>
 ### cherry-pick
 
-*(EXTENSION-REVISION)* The revision operation that applies what one version changed relative to its parent onto the current state by three-way merge, and records the result as a new version whose parent is the current head. — **Home:** REVISION §4.4.15.
+*(EXTENSION-REVISION)* The revision operation that applies what one version changed relative to its parent onto the current state, as the caller's own write, recorded as a new version whose parent is the current head. Where a path needs a decision it takes `strategy` (`source-wins` or `target-wins`), and without one it writes nothing and answers `undecided`; it records no conflict. — **Home:** REVISION §4.4.15, §4.4.16.
 *Not to be confused with:* For a merge version the caller must name which parent to diff against; there is no first-parent default.
 
 *See also:* [revert](#revert), [three-way](#three-way)
@@ -2098,8 +2097,8 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *Also:* LCA, lowest common ancestor, find_common_ancestor, find-ancestor
 
-*(EXTENSION-REVISION)* A version that is an ancestor of both of two versions; merge uses the one a two-sided breadth-first walk finds first as the base. It need not be unique, and any common ancestor gives a valid merge. — **Home:** REVISION §3.3.
-*Not to be confused with:* Not guaranteed to be the unique lowest common ancestor: two peers may pick different ones.
+*(EXTENSION-REVISION)* A version that is an ancestor of both of two versions. `find-ancestor` answers the one maximal common ancestor, or on a criss-cross a virtual base folded from them, the same at every peer. — **Home:** REVISION §3.3.
+*Not to be confused with:* Not a merge's input: since REVISION 4.0 no merge reads a common ancestor; each path is decided by its own writes ([frontier](#frontier)).
 
 *See also:* [graft](#graft), [`check_relationship`](#checkrelationship)
 
@@ -2108,7 +2107,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *Also:* commutative merge handler
 
-*(EXTENSION-REVISION)* A custom merge handler must give the same result whichever side is local, or be used only on prefixes whose merge order is deterministic. — **Home:** REVISION §5.1.
+*(EXTENSION-REVISION)* *Retired in REVISION 4.0.* A handler runs only in a peer's own resolution, so it need not be commutative; it needs to be deterministic in its input for two peers with one configuration to mint one hash. — **Home:** REVISION §5.1.
 
 *See also:* [custom merge handler](#custom-merge-handler), [deterministic](#deterministic), [caller-perspective](#caller-perspective)
 
@@ -2308,17 +2307,33 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *Also:* conflict entity, system/revision/conflict, leaf conflict, create/create conflict, conflicts/
 
-*(EXTENSION-REVISION)* A path that both sides of a merge changed differently and that no merge strategy resolved. The local entity stays at the path; a create/create conflict is one with no common ancestor entity. — **Home:** REVISION §5.1. ***Definition owed.***
+*(EXTENSION-REVISION)* An open [frontier](#frontier): several concurrent writes to one path, holding more than one entity, that the prefix's rule leaves open. It is recorded in the version at `.conflicts/{path}`, every peer holding the version shows it, and a person closes it by writing. — **Home:** REVISION §2.2, §3.5.
 
 *See also:* [merge](#merge), [cascade](#cascade), [keep-both](#keep-both), [manual](#manual), [conflict entity](#conflict-entity)
 
 <a id="conflict-entity"></a>
 ### conflict entity
 
-*(EXTENSION-REVISION)* A record of one unresolved path — base, local and remote hashes, the strategy tried and both versions — kept in the prefix's revision metadata rather than at the path; it is local to the peer and never synced. resolve removes it. — **Home:** REVISION §2.2.
-*Not to be confused with:* Not a lock or a blocking state: the document stays readable, and the record is neither part of a version nor sent to other peers.
+*(EXTENSION-REVISION)* *Retired in REVISION 4.0.* The peer-local record of a pairwise merge. Its successor is the [conflict record](#conflict-record), which is in the version. — **Home:** REVISION §2.2.
 
 *See also:* [conflict](#conflict)
+
+<a id="conflict-record"></a>
+### conflict record
+
+*Also:* `system/revision/conflict`, `.conflicts/{path}`
+
+*(EXTENSION-REVISION)* The record of an open conflict at a path, bound inside the prefix at `.conflicts/{path}`, shaped `{path, frontier, shown}`: every write in the path's [frontier](#frontier), by version and entity, and the entity shown. It is in the version, so every peer holding the version shows the conflict. It is computed, never written: a writing version's records are its base state's, less the units it writes. — **Home:** REVISION §2.2.
+*Not to be confused with:* Not the peer-local conflict entity of REVISION 3.x, which no other peer saw.
+
+*See also:* [conflict unit](#conflict-unit), [display](#display), [conflict](#conflict)
+
+<a id="conflict-unit"></a>
+### conflict unit
+
+*(EXTENSION-REVISION)* A path, its [conflict record](#conflict-record) and its kept copies. A write to any member of the unit is a write to the path, and it supersedes every write in the path's frontier: deleting a kept copy or the record accepts what is shown. — **Home:** REVISION §2.2.
+
+*See also:* [display](#display), [resolve](#resolve)
 
 <a id="conformance"></a>
 ### conformance
@@ -2874,7 +2889,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 4. *(EXTENSION-CONTENT)* Said of chunking: implementations that use the same chunking configuration split the same bytes into the same chunks, so their blob and chunk hashes match and peers deduplicate. Diverging from the specified table or parameters keeps interoperability but loses cross-peer deduplication for that content. — **Home:** CONTENT §3.6.
 
-5. *(EXTENSION-REVISION)* Said of version DAGs: two peers have converged on a prefix when they hold the same head version hash. Each merge makes a descendant of both heads, so repeated exchange brings heads together. — **Home:** REVISION §7.2.
+5. *(EXTENSION-REVISION)* Said of version DAGs: two peers have converged on a prefix when they hold the same head version hash. Going in decides nothing, so peers holding the same writes hold one version, in any order and any topology. — **Home:** REVISION §3.6, §7.2.
    *Not to be confused with:* Not merely equal content: the same content with different parents is a different version.
 
 6. *(EXTENSION-TYPE)* From two or more type definitions, compute their intersection type, the minimal structure all of them can handle, and return it without storing it. — **Home:** TYPE §7.4.
@@ -3009,6 +3024,14 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *See also:* [find](#lookup), [total](#total), [query expression](#query-expression)
 
+<a id="cover"></a>
+### cover
+
+*(EXTENSION-REVISION)* Of a version: itself, for a writing version; for a [derived version](#derived-version), the writing versions under its parents that no other one there descends from. A version is at or behind a head when every member of its cover is that head or an ancestor of it, and a sync merge's version is a function of the cover of the two heads. — **Home:** REVISION §3.4, §3.6.
+*Not to be confused with:* Not the verb in REVISION §6.1, where a config *covers* a required subtree.
+
+*See also:* [sync merge](#sync-merge), [check_relationship](#check_relationship)
+
 <a id="covers"></a>
 ### covers
 
@@ -3023,7 +3046,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *Also:* CRDT-style, CRDT contract, CRDT collaborative editing mode
 
-1. *(EXTENSION-REVISION)* In this extension, a merge algorithm a custom merge handler may run during a merge; it returns a normal entity and no CRDT metadata is stored. — **Home:** REVISION §1.2.
+1. *(EXTENSION-REVISION)* In this extension, a merge algorithm a custom merge handler may run in a peer's own resolution; it returns a normal entity, bound as a write, and no CRDT metadata is stored. — **Home:** REVISION §1.2, §5.4.
    *Not to be confused with:* Not a replicated data type kept in storage.
 
 2. *(EXTENSION-REVISION)* 'CRDT-style' or the CRDT contract: the auto-version mode, in which every write produces a version and peers' DAGs converge by exchanging entities, so going back to an old state is a forward edit. — **Home:** REVISION §6.1. ***Definition owed.***
@@ -3063,8 +3086,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *Also:* cross-link merge
 
-*(EXTENSION-REVISION)* A merge version made when two sides already have the same root but different parents; it is legitimate and must be made, because it joins two lineages that reached the same content. — **Home:** REVISION §4.4.4.
-*Not to be confused with:* Not oscillation: oscillation detection must compare root and parents, not the root alone.
+*(EXTENSION-REVISION)* *Retired in REVISION 4.0.* The one-root case of the sync merge: a [derived version](#derived-version) whose root its parents share. — **Home:** REVISION §3.6, §4.4.4 invariant (3).
 
 *See also:* [oscillation](#oscillation), [converge](#converge), [merge](#merge)
 
@@ -3158,7 +3180,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *Also:* merge handler, strategy: "handler", handler (strategy), merge driver, dispatch_merge_handler, merge-request, merge-response
 
-*(EXTENSION-REVISION)* A handler named in a merge config by strategy 'handler' plus a handler path; the revision handler asks it to merge one path, giving base, local and remote hashes, and it returns a merged entity or declines. — **Home:** REVISION §2.3.
+*(EXTENSION-REVISION)* A handler named in a peer's own merge config by strategy 'handler' plus a handler path. It runs only in that peer's own resolution, handed exactly two concurrent entities in content order and at most one base, and returns a merged entity, bound as a write, or declines. A rule record that names one is skipped. — **Home:** REVISION §2.3, §5.1, §5.3.
 *Not to be confused with:* It runs under the merging caller's capability, never the revision handler's grant or the config author's.
 
 *See also:* [commutativity requirement](#commutativity-requirement), [cascade](#cascade), [dispatch authority](#dispatch-authority)
@@ -3215,6 +3237,11 @@ This glossary is its own document, and no specification carries a copy of it. Th
    *Not to be confused with:* Not the core capability policy dead entry.
 
 *See also:* [policy entry](#policy-entry), [default](#default), [contacts entry](#contacts-entry)
+
+<a id="deciding-members"></a>
+### deciding members
+
+*(EXTENSION-REVISION)* At a path: the members of a [cover](#cover) that hold every write in the path's frontier, or every member where none does. Where every deciding member binds one entity and none binds a record, the state at the path is that binding, and no frontier is read. — **Home:** REVISION §3.5.
 
 <a id="decision-states"></a>
 ### decision states
@@ -3339,7 +3366,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *Also:* edit-vs-delete, deletion-vs-entity, edit-vs-edit conflict, deletion-vs-deletion
 
-*(EXTENSION-REVISION)* A conflict in which one side of a merge deleted a path and the other changed it. In versions a deletion is a binding to the deletion marker, not an absence; deletion_resolution decides the outcome. — **Home:** REVISION §4.4.4. ***Definition owed.***
+*(EXTENSION-REVISION)* A [frontier](#frontier) holding a delete and an edit. In versions a deletion is a binding to the deletion marker, not an absence; deletion_resolution decides the outcome. — **Home:** REVISION §2.3, §5.1.
 *Not to be confused with:* keep-both does not apply to it; and two deletions of the same path are not a conflict, since markers have one hash.
 
 *See also:* [conflict](#conflict), [deletion_resolution](#deletionresolution), [deletion marker](#deletion-marker), [keep-both](#keep-both)
@@ -3359,7 +3386,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *Also:* deletion-wins, preserve-on-conflict, three-way-fallthrough
 
-*(EXTENSION-REVISION)* A merge-config field choosing the outcome of a delete-vs-edit conflict: preserve-on-conflict (the default; the edit wins), deletion-wins, three-way-fallthrough (a conflict entity), deterministic (lower hash wins) or a handler path; lww and keep-both are refused. — **Home:** REVISION §2.3.
+*(EXTENSION-REVISION)* A merge-config field choosing the outcome of a delete-vs-edit conflict: preserve-on-conflict (the default; the edit wins), deletion-wins, three-way-fallthrough (an open conflict, recorded), deterministic (lowest hash wins) or a handler path, which only a peer's own resolution reads; lww and keep-both are refused. — **Home:** REVISION §2.3.
 *Not to be confused with:* Neither default is lossless: preserve-on-conflict drops the delete, deletion-wins drops the edit.
 
 *See also:* [delete-vs-edit conflict](#delete-vs-edit-conflict), [deletion marker](#deletion-marker), [deterministic](#deterministic)
@@ -3530,6 +3557,14 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *See also:* [home format](#home-format), [active content_hash_format](#active-contenthashformat)
 
+<a id="derived-version"></a>
+### derived version
+
+*Also:* `derived: true`, writing version
+
+*(EXTENSION-REVISION)* A version marked `derived: true`: the [sync merge](#sync-merge) of its parents, which are its cover. It writes nothing. Every other version is a **writing** version. A peer checks a derived version's root before going in to it, and computes its tree rather than fetching it. — **Home:** REVISION §2.1, §3.7.
+*Not to be confused with:* Not a merge a person asks for, whose decisions are writes and which carries no mark.
+
 <a id="derived-token-link"></a>
 ### derived-token link
 
@@ -3569,8 +3604,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 <a id="deterministic"></a>
 ### deterministic
 
-1. *(EXTENSION-REVISION)* The side whose version hash is lower is treated as local and the higher as remote, so every peer merging the same two versions gets the same result. — **Home:** REVISION §4.4.4.
-   *Not to be confused with:* Not about which peer is merging: local and remote stop meaning 'mine' and 'theirs'.
+1. *(EXTENSION-REVISION)* *Retired in REVISION 4.0.* The former default `merge_order`. Where a merge orders entities it orders them by content hash, never by version hash and never by a setting. — **Home:** REVISION §2.2, §3.3.
 
 2. *(EXTENSION-REVISION)* Between the edited entity and the deletion marker, whichever hash is lower byte-wise wins. Convergent but arbitrary. — **Home:** REVISION §2.3.
 
@@ -3805,6 +3839,11 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *See also:* [live-establishment seam](#live-establishment-seam), [dispatch ladder](#dispatch-ladder), [additive, no-regression property](#additive-no-regression-property)
 
+<a id="display"></a>
+### display
+
+*(EXTENSION-REVISION)* What an open [frontier](#frontier) shows: the entity bound at the path, any kept copies beside it, and the [conflict record](#conflict-record). It is computed and is never a write: what a peer shows is never read as a decision. A display that ended is unbound where the live tree still holds it. — **Home:** REVISION §2.2.
+
 <a id="dissemination-tree"></a>
 ### dissemination tree
 
@@ -3840,14 +3879,14 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *Also:* diverged, divergence point
 
-*(EXTENSION-REVISION)* Two versions have diverged when neither is an ancestor of the other; they must then be merged, and push refuses to send. — **Home:** REVISION §3.4.
+*(EXTENSION-REVISION)* Two versions have diverged when neither is at or behind the other, read by its [cover](#cover); going in is then the sync merge, and push refuses to send. — **Home:** REVISION §3.4.
 
 *See also:* [merge](#merge), [fast-forward](#fast-forward), [common ancestor](#common-ancestor), [divergence point](#divergence-point)
 
 <a id="divergence-point"></a>
 ### divergence point
 
-*(EXTENSION-REVISION)* In the trie merge, the deepest shared path at which the sides' compressed keys stop agreeing; virtual nodes are built there so the merge can recurse. — **Home:** REVISION §5.5. ***Definition owed.***
+*(EXTENSION-REVISION)* *Retired in REVISION 4.0.* A term of the pairwise trie merge, which is gone. — **Home:** REVISION §5.5.
 
 *See also:* [divergence](#divergence)
 
@@ -4670,7 +4709,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *Also:* fast_forward
 
-*(EXTENSION-REVISION)* The merge outcome when the local head is an ancestor of the incoming version: the head moves to that version and its changes are applied to the tree, with no merge version made. — **Home:** REVISION §4.4.4. ***Definition owed.***
+*(EXTENSION-REVISION)* The merge outcome when the local head is at or behind the incoming version: the head moves to that version and its changes, its conflict records included, are applied to the tree, with no merge version made. — **Home:** REVISION §4.4.4. ***Definition owed.***
 
 *See also:* [merge](#merge), [divergence](#divergence)
 
@@ -5003,6 +5042,16 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *See also:* [freshness](#freshness)
 
+<a id="frontier"></a>
+### frontier
+
+1. *(EXTENSION-REVISION)* Of a path, under a set of heads: the writes to that path in their combined history that no other write to it descends from. One write is the file; several holding more than one entity are an open [conflict](#conflict). — **Home:** REVISION §3.5.
+   *Not to be confused with:* Not `fetch`'s `frontier` parameter, which lists versions a walk begins at (REVISION §4.4.6).
+
+2. *(EXTENSION-REVISION)* `fetch`'s parameter: versions the walk begins at, inclusive, instead of the head. — **Home:** REVISION §4.4.6.
+
+*See also:* [per-path base](#per-path-base), [deciding members](#deciding-members), [sync merge](#sync-merge)
+
 <a id="frozen"></a>
 ### frozen
 
@@ -5095,7 +5144,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *Also:* independent DAG merge
 
-*(EXTENSION-REVISION)* The first merge between two histories of the same data that share no common ancestor: every differing path conflicts once, and the merge version then gives all later syncs a common ancestor. — **Home:** REVISION §8.7.3. ***Definition owed.***
+*(EXTENSION-REVISION)* The first going-in between two histories of the same data that share no common write: the sync merge, in which every path the two bind differently is decided by the rule, and the derived version joins the two DAGs for later syncs. — **Home:** REVISION §3.6, §8.7.3. ***Definition owed.***
 
 *See also:* [common ancestor](#common-ancestor), [merge](#merge)
 
@@ -6126,7 +6175,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *Also:* KeepBoth, `additional_bindings`, `.keep-both-`
 
-*(EXTENSION-REVISION)* A merge strategy for edit-vs-edit conflicts: it keeps the local entity at the path and binds the other beside it at `{path}.keep-both-` plus the first 8 hex characters of that entity's hash. Both bindings are versioned. — **Home:** REVISION §2.3.
+*(EXTENSION-REVISION)* A merge strategy for concurrent edits: after the field merge, it shows one edit at the path (by `keep_both_order`, else the smallest content hash) and binds each other edit beside it at `{stem}.keep-both-{hex8}{ext}`. The copies are a [display](#display), in the version, ended when the conflict closes. — **Home:** REVISION §2.2, §2.3.
 *Not to be confused with:* Not usable when one side is a deletion, and not a valid deletion_resolution.
 
 *See also:* [conflict](#conflict), [delete-vs-edit conflict](#delete-vs-edit-conflict), [merge](#merge)
@@ -6398,12 +6447,11 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *Also:* base, local, remote, under deterministic merge order
 
-1. *(EXTENSION-REVISION)* The sides of a merge: local is what this peer has (its head, the entity visible at the path) and remote is what is coming in; base is their common ancestor. — **Home:** REVISION §5.1. ***Definition owed.***
+1. *(EXTENSION-REVISION)* In a merge a person asks for: the local side's writes are those reachable from the local head and not the remote's, and the remote side's the other way round. — **Home:** REVISION §5.1.
 
-2. *(EXTENSION-REVISION)* In cherry-pick and revert: role names in the reused three-way merge, where local is the current trie and remote is the version (or its parent) being applied. — **Home:** REVISION §4.4.15. ***Definition owed.***
+2. *(EXTENSION-REVISION)* In a peer's own handler request: `local` is the frontier entity whose floor-format hash is lower, `remote` the other. — **Home:** REVISION §5.1, §5.3.
 
-3. *(EXTENSION-REVISION)* Local is whichever side's version hash is lower and remote the higher, whichever peer is merging. — **Home:** REVISION §4.4.4.
-   *Not to be confused with:* Here they no longer mean 'mine' and 'theirs'.
+3. *(EXTENSION-REVISION)* *Retired in REVISION 4.0.* Sides ordered by version hash. — **Home:** REVISION §3.3.
 
 *See also:* [deterministic](#deterministic), [caller-perspective](#caller-perspective), [common ancestor](#common-ancestor), [cherry-pick](#cherry-pick), [revert](#revert)
 
@@ -6551,8 +6599,8 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *Also:* last-write-wins, `lww_resolve`
 
-*(EXTENSION-REVISION)* A merge strategy name the merge config accepts but that must not resolve anything: versions carry no timestamps and no comparison basis is specified, so a conflict under lww becomes a conflict entity. — **Home:** REVISION §2.3. ***Definition owed.***
-*Not to be confused with:* Not a working last-write-wins, although the strategy table still describes one.
+*(EXTENSION-REVISION)* A merge strategy name the merge config accepts but that must not resolve anything: versions carry no timestamps and no comparison basis is specified, so a conflict under lww stays open. — **Home:** REVISION §2.3.
+*Not to be confused with:* Not a working last-write-wins.
 
 *See also:* [conflict](#conflict), [merge](#merge), [manual](#manual)
 
@@ -6618,7 +6666,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 <a id="manual"></a>
 ### manual
 
-1. *(EXTENSION-REVISION)* A merge strategy that always records a conflict entity, even where the change could be merged automatically. — **Home:** REVISION §2.3. ***Definition owed.***
+1. *(EXTENSION-REVISION)* A merge strategy that leaves every concurrent edit open as a conflict, even where the field merge would resolve it. — **Home:** REVISION §2.3, §5.1.
 
 2. *(EXTENSION-REGISTRY)* An issuer-policy mode in which registration requests queue as `pending_review` and the operator approves them out of band. — **Home:** REGISTRY §6a.9.1. ***Definition owed.***
    *Not to be confused with:* Not manual commit mode in the revision extension.
@@ -6838,7 +6886,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 1. *(EXTENSION-GROUP)* The group lifecycle operation, signed by both groups' quorums, that folds one group into another: members move to the target, a rotation handoff points the source's contacts at the target's handle, the source's agent certificates are revoked, and the source is archived. — **Home:** GROUP §6.5.
    *Not to be confused with:* Not a merge of histories or data trees.
 
-2. *(EXTENSION-REVISION)* The revision operation that brings another version into a prefix: if the local head is an ancestor it fast-forwards; otherwise it merges path by path against a common ancestor, records a merge version, and applies the merged bindings to the tree. — **Home:** REVISION §4.4.4.
+2. *(EXTENSION-REVISION)* The revision operation that brings another version into a prefix: if the local head is behind it fast-forwards; otherwise it goes in by the [sync merge](#sync-merge), which decides nothing, and applies the result to the tree. With a per-call value it is a merge a person asks for, whose decisions are writes. — **Home:** REVISION §3.6, §4.4.4, §5.1.
    *Not to be confused with:* Not the tree extension's `merge`, which only applies incoming trie content to the local tree and knows nothing of versions.
 
 3. *(EXTENSION-TREE)* Applying a snapshot's bindings into a target tree, placing them under a chosen prefix and handling conflicts by strategy: `no-overwrite` (default), `source-wins` or `target-wins`. It only adds or updates bindings, never removes them, and fails as a whole if any target path is denied. — **Home:** TREE §5.
@@ -6851,7 +6899,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *Also:* merge-config, system/revision/merge-config, per-path merge config, per-type merge config
 
-*(EXTENSION-REVISION)* A `system/revision/merge-config` entity choosing a merge strategy either for paths matching a pattern (per-path) or for an entity type (per-type). Merge configuration is global to the peer, not tied to a prefix, and is written only through the `merge-config` operation. — **Home:** REVISION §2.3.
+*(EXTENSION-REVISION)* A `system/revision/merge-config` entity choosing a merge strategy either for paths matching a pattern (per-path) or for an entity type (per-type). Merge configuration is global to the peer, not tied to a prefix, is written only through the `merge-config` operation, and decides only in the peer's own resolution, never in a sync merge. — **Home:** REVISION §2.3, §5.1.
 *Not to be confused with:* Not scoped to one prefix: a pattern matches trie-relative paths under every versioned prefix, so a broad wildcard such as `*` changes conflict handling for the whole peer.
 
 *See also:* [merge strategy](#merge-strategy), [merge resolution cascade](#merge-resolution-cascade), [pattern](#pattern)
@@ -6861,7 +6909,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *Also:* pattern_specificity
 
-*(EXTENSION-REVISION)* The fixed order in which a leaf conflict is settled: per-type configuration (local entity's type, then remote's), then the most specific matching per-path configuration, then the default three-way merge, and finally a conflict entity. Specificity ranks exact over subtree prefix over trailing literal over match-all; ties go by pattern, then configuration name. — **Home:** REVISION §5.1.
+*(EXTENSION-REVISION)* *Retired in REVISION 4.0.* Its successor: a sync merge reads the rule record in its state, else the default; a peer's own resolution reads per-type, then the most specific per-path configuration. Specificity ranks exact over subtree prefix over trailing literal over match-all; ties go by pattern, then configuration name. — **Home:** REVISION §5.1.
 *Not to be confused with:* Not the emit cascade of tree-write consumers, and not first-match-wins over whichever configuration is listed first.
 
 *See also:* [merge strategy](#merge-strategy), [merge configuration](#merge-configuration), [conflict entity](#conflict-entity), [cascade](#cascade)
@@ -6871,7 +6919,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *Also:* strategy, built-in strategies
 
-*(EXTENSION-REVISION)* The rule applied to a path both sides of a revision merge changed differently. The built-in names are `three-way`, `source-wins`, `target-wins`, `lww`, `keep-both` and `manual`, and `handler` delegates to a custom merge handler named in a separate `handler` field; `lww` is accepted but always yields a conflict entity. — **Home:** REVISION §2.3. ***Definition owed.***
+*(EXTENSION-REVISION)* The rule applied to an open [frontier](#frontier). The built-in names are `three-way`, `source-wins`, `target-wins`, `lww`, `keep-both` and `manual`, and `handler` delegates to a custom merge handler named in a separate `handler` field; `lww` is accepted but always leaves the conflict open, and `source-wins` and `target-wins` decide only in a merge a person asks for. — **Home:** REVISION §2.3, §5.1.
 *Not to be confused with:* `field-level` is the name of the algorithm the `three-way` strategy runs, not a strategy that can be configured.
 
 *See also:* [merge](#merge), [custom merge handler](#custom-merge-handler), [merge configuration](#merge-configuration), [conflict entity](#conflict-entity)
@@ -6881,7 +6929,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *Also:* V_merge, multi-parent version, N-way merge
 
-*(EXTENSION-REVISION)* A version entry with two or more parents, recording that divergent versions were reconciled. Only the merge operation produces one; auto-versioning never does. — **Home:** REVISION §2.1.
+*(EXTENSION-REVISION)* A version entry with two or more parents. Only the merge operation produces one; auto-versioning never does. Marked `derived: true` it is a sync merge, which writes nothing; unmarked, a merge a person asked for, whose decisions are writes. — **Home:** REVISION §2.1.
 *Not to be confused with:* Not a git merge commit with a meaningful first parent: parents are sorted by hash and carry no order, so cherry-pick and revert of a merge version must name the parent.
 
 *See also:* [merge](#merge), [fast-forward](#fast-forward)
@@ -6891,8 +6939,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *Also:* merge order, merge side ordering, normalize_merge_sides
 
-*(EXTENSION-REVISION)* The per-prefix revision setting that decides which side of a merge is 'local' and which 'remote'. `deterministic`, the default, gives the lower-hash version the local role so every peer computes the same result; `caller-perspective` makes the merging peer's own head local. — **Home:** REVISION §4.4.4.
-*Not to be confused with:* Under the default ordering, 'local' does not mean this peer's side.
+*(EXTENSION-REVISION)* *Retired in REVISION 4.0.* A former per-prefix setting for which side of a merge was 'local'. A config carrying it is not refused, and the member is not read. — **Home:** REVISION §4.4.17 (V4).
 
 *See also:* [caller-perspective](#caller-perspective), [oscillation](#oscillation), [merge strategy](#merge-strategy)
 
@@ -7489,7 +7536,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 <a id="null-node"></a>
 ### null node
 
-*(EXTENSION-REVISION)* The absence of a subtree on one side of a merge, which the trie merge handles case by case (added by one side, deleted by both, deleted by one and kept by the other). — **Home:** REVISION §5.5.
+*(EXTENSION-REVISION)* *Retired in REVISION 4.0.* A term of the pairwise trie merge, which is gone. — **Home:** REVISION §5.5.
 *Not to be confused with:* Not a node holding a null value.
 
 *See also:* [merge](#merge)
@@ -7770,8 +7817,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *Also:* oscillation detection, detect_oscillation, oscillation_detected, oscillation_depth, oscillation recovery, precise cycling conditions, merge cycle
 
-*(EXTENSION-REVISION)* A merge cycle in which repeated merges keep recreating a recent state instead of making progress. Before committing a merge version a peer checks whether the proposed trie root appeared within `oscillation_depth` levels of ancestry (default 4); if so it writes conflict entities for every divergent path and returns `oscillation_detected`. — **Home:** REVISION §4.4.4.
-*Not to be confused with:* Not a network flap: it needs bidirectional following, a genuine conflict, an asymmetric strategy and `caller-perspective` merge order all at once; the default ordering cannot oscillate.
+*(EXTENSION-REVISION)* *Retired in REVISION 3.19.* A merge cycle that recreated a recent state. A derived version writes nothing, so going in ends (REVISION §3.6). — **Home:** REVISION §3.6.
 
 *See also:* [merge](#merge), [source-wins / target-wins](#source-wins-target-wins), [conflict entity](#conflict-entity), [resolve / resolution](#resolve-resolution)
 
@@ -7845,6 +7891,11 @@ This glossary is its own document, and no specification carries a copy of it. Th
 *(EXTENSION-COMPUTE)* The rule that the builtin handlers at system/compute/builtins/* are fixed: a registration targeting one of those paths must be rejected, however it arrives, so that two peers cannot disagree about what a builtin does. — **Home:** COMPUTE §3.5.
 
 *See also:* [builtin](#builtin), [inline expression type](#inline-expression-type)
+
+<a id="own-resolution"></a>
+### own resolution
+
+*(EXTENSION-REVISION)* A peer's own configuration resolving a conflict a sync merge left open, bound as a version on top of the derived one: a write. It never answers a [resolution](#resolution), and a handler in it is handed exactly two entities in content order. — **Home:** REVISION §5.1.
 
 <a id="ownership-proof"></a>
 ### ownership proof
@@ -8170,6 +8221,11 @@ This glossary is its own document, and no specification carries a copy of it. Th
 *Not to be confused with:* Not a dispatch to the root path `/`: it names who is acting (the peer as tree owner), not which path is addressed.
 
 *See also:* [peer-level write](#peer-level-write), [write authorization](#write-authorization)
+
+<a id="per-path-base"></a>
+### per-path base
+
+*(EXTENSION-REVISION)* Of a [frontier](#frontier): the writes to the path that every member of the frontier descends from and that no other such write descends from. The field merge runs only where it has one member. — **Home:** REVISION §3.5, §5.2.
 
 <a id="peeridhex"></a>
 ### `{peer_id_hex}`
@@ -8970,7 +9026,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *Also:* is_real, stored node, nodes_equal
 
-*(EXTENSION-REVISION)* In a trie-aware merge: a trie node stored in the content store, which therefore has a hash. Only two real nodes may be compared by hash. — **Home:** REVISION §5.5.
+*(EXTENSION-REVISION)* *Retired in REVISION 4.0.* A term of the pairwise trie merge, which is gone. — **Home:** REVISION §5.5.
 
 *See also:* [trie](#trie)
 
@@ -9532,6 +9588,12 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *See also:* [resource bounds](#resource-bounds), [remote denial of service](#remote-denial-of-service)
 
+<a id="resolution"></a>
+### resolution
+
+*(EXTENSION-REVISION)* A write to a path in a version whose base state shows that path as an open conflict. It is read from the history and needs no field. A person's resolution and a configuration's are not told apart, so a peer's [own resolution](#own-resolution) never answers one. — **Home:** REVISION §3.5, §5.1.
+*Not to be confused with:* Not path resolution (core §5.4), name resolution (REGISTRY) or `deletion_resolution`.
+
 <a id="resolution-integrity"></a>
 ### resolution integrity
 
@@ -9558,7 +9620,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 2. *(EXTENSION-REGISTRY)* In the registry extension: turning a user-facing name into a peer id and transports by consulting the backends of the resolver chain in priority order and returning the first result that passes validation. The result's status is `resolved`, `not_found` (one backend's miss) or `chain_exhausted` (no backend gave a validated hit). — **Home:** REGISTRY §1, §2.1, §2.2, §6a.4.
    *Not to be confused with:* Not the core's resolution of a hash to an entity.
 
-3. *(EXTENSION-REVISION)* Of a revision conflict: the `resolve` operation, which binds the chosen entity (or nothing) at the conflicting path and removes the conflict entry. It does not create a version; the caller commits afterwards, or auto-versioning captures the write. — **Home:** REVISION §4.4.5.
+3. *(EXTENSION-REVISION)* Of a revision conflict: the `resolve` operation, which binds an entity the [conflict unit](#conflict-unit) shows (or nothing) at the path and unbinds the record and the unit's kept copies, never an edited copy. It does not create a version; the next version records the accept. — **Home:** REVISION §4.4.5.
    *Not to be confused with:* Not the core sense of resolving a hash to an entity through the request's view.
 
 *See also:* [dispatch](#dispatch), [request](#request), [policy entry](#policy-entry), [resolution integrity](#resolution-integrity), [type](#type), [handler resolution](#handler-resolution), [type resolution](#type-resolution), [registry](#registry), [resolver-config](#resolver-config), [receiver](#receiver)
@@ -9780,7 +9842,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *Also:* inverse diff
 
-*(EXTENSION-REVISION)* The convenience operation that undoes one version's changes: a three-way merge against the current state, with that version as ancestor and its parent as the remote side, recorded as a new version whose parent is the current head. To revert a merge version the caller must name the parent. — **Home:** REVISION §4.4.16.
+*(EXTENSION-REVISION)* The convenience operation that undoes one version's changes, applied as the caller's own write, as `cherry-pick` applies one, with that version as the ancestor and its parent as the applied trie, recorded as a new version whose parent is the current head. To revert a merge version the caller must name the parent. — **Home:** REVISION §4.4.16.
 *Not to be confused with:* Not the history extension's rollback, which restores one path; revert works across every path the version touched and adds to the version DAG rather than rewriting it.
 
 *See also:* [cherry-pick](#cherry-pick), [merge](#merge), [version-transcription operation](#version-transcription-operation)
@@ -9790,7 +9852,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *Also:* revision extension, system/revision handler
 
-*(EXTENSION-REVISION)* The extension that adds versioning, merge and peer-to-peer synchronization to entity trees: a DAG of versions per prefix, a merge strategy framework and a transfer protocol, built on the tree extension. Its handler is at `system/revision` and is named `version` in its manifest. — **Home:** REVISION §1.
+*(EXTENSION-REVISION)* The extension that adds versioning, merge and peer-to-peer synchronization to entity trees: a DAG of versions per prefix, each path decided by its own writes, conflicts recorded in the version, and a transfer protocol, built on the tree extension. Its handler is at `system/revision` and is named `version` in its manifest. — **Home:** REVISION §1.
 *Not to be confused with:* Not the history extension: history records every individual write to a path; revision records whole-prefix states as versions.
 
 *See also:* [prefix](#prefix), [merge](#merge), [transfer protocol](#transfer-protocol)
@@ -11426,6 +11488,15 @@ This glossary is its own document, and no specification carries a copy of it. Th
 *(EXTENSION-NETWORK)* A NAT that gives the same local socket a different mapping for each destination; a peer detects it when several reflectors report different observed addresses, and then should prefer a relay over a punch. — **Home:** NETWORK §6.7.1. ***Definition owed.***
 
 *See also:* [NAT mapping](#nat-mapping), [reflector](#reflector), [prefer-relay memo](#prefer-relay-memo)
+
+<a id="sync-merge"></a>
+### sync merge
+
+*Also:* going in
+
+*(EXTENSION-REVISION)* Going in with no per-call value: the version `{root, parents: sorted(cover), derived: true}`, whose state at each path is decided by that path's own writes and the rule record in the state. It decides nothing, so peers holding the same writes mint one version, in any order and any topology. — **Home:** REVISION §3.6.
+
+*See also:* [derived version](#derived-version), [cover](#cover), [frontier](#frontier)
 
 <a id="sync-state-visibility"></a>
 ### sync-state visibility

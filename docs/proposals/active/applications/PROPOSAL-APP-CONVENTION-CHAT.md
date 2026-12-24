@@ -1,6 +1,6 @@
 # PROPOSAL — APP-CONVENTION-CHAT — conversational messaging as an L5 format convention (the proof-point app)
 
-**Status:** DRAFT 2 (2026-11-11) · DRAFT 1 2026-07-22
+**Status:** DRAFT 3 (2026-12-19: the lobby room, §6a) · DRAFT 2 2026-11-11 · DRAFT 1 2026-07-22
 **Target:** `specs/applications/APP-CONVENTION-CHAT.md` (new), governed by `guides/GUIDE-APPLICATION-DEVELOPMENT.md`.
 DRAFT 1 named a `CHARTER.md` Members-table row; no such file exists.
 **Rests on:** §13 (the Realization section). In short:
@@ -16,7 +16,25 @@ DRAFT 1 named a `CHARTER.md` Members-table row; no such file exists.
 **Term:** op-log — the append-only set of a conversation's membership-ops; the roster is its fold
 **Term:** conversation-scoped — a role grant whose scope is one conversation, at `system/role/{conversation_id_hex}/`
 **Term:** live signals — typing, presence, read state and call state: sent over a live connection, never stored (§7a)
+**Term:** named conversation — an `open` genesis carrying only `policy` and `title`, so its id is computed from the title alone (§6a.1)
+**Term:** lobby room — the named conversation titled `"lobby"`, which a host joins by default (§6a); not `EXTENSION-SIGNALING` §3.2's `lobby` rendezvous mode, which is how peers meet (§6a.1)
+**Term:** roster binding — a holder's bindings of every membership-op it holds for a conversation, whatever the actor, at `/{holder}/app/chat/{conversation_id}/roster/` (§6a.3a)
 **Rationale (DRAFT 2):** `SYNTHESIS-THE-L5-SOCIAL-PRIMITIVES-ONE-FLOOR-ONE-MISSING-EDGE-FAMILY-AND-WHERE-CHAT-AND-THE-FORUM-SIT` §4.
+**Rationale (DRAFT 3):** `EXPLORATION-THE-TWO-LEVEL-INDEX-COORDINATE-TO-WHO-AND-THE-GATHERER-CLOSURE` §2–§5b (the coordinate,
+`coordinate → who`, the closure property) and `PROPOSAL-KEEPING-A-COPY-CURRENT-IS-ONE-MECHANISM-AND-THE-ABSENCE-IT-MUST-EXPLAIN-IS-WHAT-SHAPES-IT`
+§6.2.4 (where the source set comes from, for a subject nobody owns).
+
+> **What DRAFT 3 changes, and why.** A person who connects their peers sits in a shared lobby room by default, and
+> nothing in DRAFT 2 said how a peer finds that room's id or its members. DRAFT 3 adds §6a and three format points,
+> and **invents no operation**:
+> 1. **A genesis may name no creator** (§2), so a lobby room's id is computed from its name. Two groups of peers that
+>    start apart then find one room when they connect (§6a.1).
+> 2. **`open` rests on no grant from `EXTENSION-ROLE`** (§6a.2): every one of its rules is decided from the signed ops.
+> 3. **Any holder serves a member's entries, and a reader verifies them against their author** (§6a.3). This answers
+>    DRAFT 2's open row, *who carries a message to a member who was offline while its author was too*, for every
+>    conversation: any member that holds it. Forwarding is `EXTENSION-SUBSCRIPTION` §8's dissemination tree.
+> 4. **The roster binding** (§6a.3a), the one new path: how a newcomer finds members it has never heard of.
+> 5. **The boundary is a grant, never a hop count** (§6a.4).
 
 > **What DRAFT 2 changes, and why.**
 > 1. **Folds rulings C1–C3 and the signature-path call** from `ARCH-RULINGS-CONNECTIVITY-AND-CHAT-BUILDABILITY`,
@@ -76,15 +94,22 @@ implementations that encode an absent `title` differently mint two conversations
 
 ```cbor
 conversation = {                             ; type = app/chat/conversation
-  "creator":              <peer_id>,         ; V7 §1.5 Base58 peer-id
-  "created_at":           uint,              ; ms since epoch (informational; not an ordering authority — §4.3)
-  "policy":               "closed" / "invite" / "open",
-  "initial_participants": [+ peer_id],       ; the genesis roster (1:1 = exactly 2)
-  ? "title":              tstr,
-  ? "purpose":            <app/embed node>   ; optional rich description, reusing EMBED
+  ? "creator":              <peer_id>,       ; V7 §1.5 Base58 peer-id · absent only in a named conversation
+  ? "created_at":           uint,            ; ms since epoch (informational; not an ordering authority — §4.3)
+  "policy":                 "closed" / "invite" / "open",
+  ? "initial_participants": [+ peer_id],     ; the genesis roster (1:1 = exactly 2)
+  ? "title":                tstr,
+  ? "purpose":              <app/embed node> ; optional rich description, reusing EMBED
 }
 ; content_hash(conversation) == conversation_id  (stable, immutable)
 ```
+
+**Two shapes `[DRAFT 3]`:**
+- **A created conversation** carries `creator`, `created_at` and `initial_participants`, under any policy. This is
+  every conversation DRAFT 2 described.
+- **A named conversation** carries exactly `policy: "open"` and `title`, with no other field, so two hosts that agree
+  on the title agree on the id (§6a.1). Its roster starts empty and grows by self-adds (§6a.2). A genesis with a third
+  field is a different conversation with a different id, not a malformed named one.
 
 The **head pin** is each participant's signed pointer, in *their own* namespace, to the latest message they have
 authored in the conversation — the sync anchor a catching-up peer reads first:
@@ -158,7 +183,8 @@ absent disposition is the exact failure §8.9 was written about.
 **Dispatch keys / paths (convention, per V7 §3.5 "paths are convention"):**
 `/{author}/app/chat/{conversation_id}/messages/{message_hash}`,
 `/{actor}/app/chat/{conversation_id}/membership/{op_hash}`,
-`/{peer}/app/chat/{conversation_id}/head`.
+`/{peer}/app/chat/{conversation_id}/head`,
+`/{holder}/app/chat/{conversation_id}/roster/{op_hash}` (DRAFT 3, §6a.3a: any actor's op, bound by whoever holds it).
 
 ### 3.1 The message and the feed entry (FEED F-5) — the message stays its own type
 
@@ -188,6 +214,9 @@ both. The shared field names keep that change a rename.
   **subscribes** to that prefix (EXTENSION-SUBSCRIPTION) — new messages pop into the local view; the UI reacts.
   The conversation genesis (§2) deliberately carries **no message list** — messages are found by enumerating each
   participant's namespace, not by a central mutable collection (no write-contention, per §1).
+- **The prefix may be read from any peer holding a copy, not only from P (DRAFT 3).** A copy sits at P's own path in
+  the holder's local view, and the reader verifies each entry against P's signature (§9), so the holder is trusted for
+  nothing. §6a.3 says how a member keeps such copies and serves them on.
 - **§4.3 Ordering (the honest floor — ties to the CLOCK non-goal).** There is **no total order** across authors:
   `sent_at` is an *author-clock* wall-clock stamp, and peer clocks are **not synchronized** (`EXTENSION-CLOCK.md`
   makes sync a non-goal). The v1 ordering floor is: **(a)** per-author total order via the `prev` causal chain
@@ -253,6 +282,126 @@ a conversation is valid and syncable with no group handler online (local-view au
   by a race. Re-adding after a remove takes a new add-op that causally follows the remove.
 - **Deterministic over any observed op set, whatever the arrival order.** DRAFT 1 claimed this property and did not
   have it.
+
+## 6a. The lobby room — a named open conversation, and how it travels `[DRAFT 3]`
+
+**A person who connects their peers sits in a shared lobby room by default, and may also open named rooms.** The lobby room is
+not a new kind of thing. It is an `open` conversation (§6) with a computed id, and each step below rests on a part the
+substrate already specifies (§13).
+
+### 6a.1 The coordinate — computed from the name, so peers that start apart find one room
+
+A **named conversation** (§2) carries only `policy: "open"` and `title`, so its id is the hash of those two fields and
+**any peer computes it from the name alone**, with nobody to ask.
+
+**Why the id cannot name a creator.** A genesis naming its creator mints one conversation per creator. Two groups of
+peers that each start the lobby room while apart then hold two rooms, and when the groups connect the rooms never
+merge: each peer reads one id, and the other group's messages name the other. So the id must be a function of what
+every peer knows beforehand, and the name is the only such thing.
+
+- **[MUST]** The **lobby room** is the named conversation whose `title` is `"lobby"`. A host joins it by default.
+- **A named room is any other named conversation**, and a person or a deployment **MAY** name one. The name is no
+  secret and does not bound who is in the room; §6a.4 does.
+- **The coordinate is global.** Two peers anywhere compute the same lobby room id. They share messages only if a chain of
+  peers forwards between them (§6a.4).
+
+**The same mechanism already decides how strangers meet.** `EXTENSION-SIGNALING` §3.2's `lobby` rendezvous mode is a
+hash over an agreed string with a pinned default, `lobby:default`, for the reason above: *"'Per deployment' alone means
+two peers pointed at the same open service still never meet."* The two compose and neither needs the other: the
+rendezvous mode is how two peers **meet**, admission is whether they **connect** (`EXTENSION-DISCOVERY` §2), and the
+lobby room is where connected peers **talk**. The room's title does not follow a pool's `lobby` constant: two hosts
+that met through different pools would then sit in different rooms.
+
+### 6a.2 Joining — a self-add, decided by its own signature
+
+A peer joins by authoring a `membership-op` with `op: "add"` and `subject == actor`, in its own namespace (§3).
+
+**Every rule of `open` is decided from the signed ops and their fold, with no grant** (§6, C1): a self-add is valid
+because its actor signed it; *a participant may add another* reads participancy from the fold; *remove is self only*
+compares two fields of the op. **So `open` rests on no grant from `EXTENSION-ROLE`**, and a host may ship it while ROLE is
+Draft. §6's role names serve `invite` and an admin's removal of others.
+
+### 6a.3 Travelling — any holder serves, and a peer in the middle forwards by reading
+
+**Any peer holding a member's entry may serve it, and the reader verifies it against its author.** A message and a
+membership-op are signed by their author and named by their hash. A peer that holds a copy binds it at its author's
+path, `/{author}/app/chat/{conversation_id}/…`: core §1.4's cached remote data, at the same paths as the author's own.
+A reader that gets an entry from any holder checks the signature and §9's author rule, and needs nothing else from
+the holder. **This answers *who carries a message to a member who was offline while its author was too*, for every
+conversation: any member that holds it**, as `disposition` allows (§6a.4).
+
+**Forwarding is a member following each peer it is connected to.** For each connected peer that grants it the
+conversation's read (§6a.4), a member:
+
+1. **catches up:** lists that peer's roster binding (§6a.3a), folds the ops (§6), and for each member X lists
+   `/{X}/app/chat/{conversation_id}/messages/` at that peer, fetching what it lacks;
+2. **stays current:** subscribes at that peer to `/*/app/chat/{conversation_id}/messages/*` and
+   `/*/app/chat/{conversation_id}/membership/*`. One pattern per kind covers every author, including members it has
+   not yet heard of (core §5.4: `/*/rest` matches any peer's subtree; `EXTENSION-SUBSCRIPTION` §4.3);
+3. **checks each entry it receives (§9) and stores it at its author's path, by create only** (core §6.3's `put` with
+   an empty `expected_hash`), and binds each membership-op it stores into its own roster binding. It does not drop a
+   checked message because its author's add has not arrived: the two subscriptions are not ordered with each other
+   (`EXTENSION-SUBSCRIPTION` §5.2), and a reader shows only the roster's members (§4) whatever it holds.
+
+Step 3 is `EXTENSION-SUBSCRIPTION` §8.2's intermediate peer: the write fires the local emit, so the member's own
+followers receive the entry. **A peer in the middle forwards because it reads, not because it runs a relay.**
+
+**It converges in any topology, cycles included.**
+- **Same entries, same room.** The entries form a grow-only set of signed, content-addressed entities, and union
+  over them is associative, commutative and idempotent. Peers holding the same entries hold the same room, whatever
+  order they met them in and whoever they met them through.
+- **A ring settles.** An entry's path is keyed by its own hash and written by create only, so a copy that arrives a
+  second time is refused, changes nothing and fires nothing. Each peer writes each entry once:
+  `EXTENSION-SUBSCRIPTION` §6.3 property (i), at its floor.
+
+#### 6a.3a The roster binding — how a newcomer finds members it has never heard of
+
+A subscription reports changes, never what was already there, and a conversation's read grant (§6a.4) does not reach
+a holder's tree root. So without a binding a newcomer has no way to list the authors a holder holds.
+
+**[MUST]** A peer that grants a conversation's read to another peer binds every membership-op it holds for that
+conversation, whatever the actor, at `/{holder}/app/chat/{conversation_id}/roster/{op_hash}`.
+
+- **The bound entity is the actor's own signed op**, so the binding is a `coordinate → who` set that **can omit but
+  cannot forge** (`PROPOSAL-KEEPING-A-COPY-CURRENT-IS-ONE-MECHANISM-AND-THE-ABSENCE-IT-MUST-EXPLAIN-IS-WHAT-SHAPES-IT`
+  §6.2.4). A reader folds only ops whose signatures check.
+- **Two holders' bindings merge by union**, and a reader may read several.
+- **It is never authority.** The roster is the fold of the ops (§6), wherever they were found.
+- **It is the floor, not the only road.** A holder that runs `EXTENSION-QUERY` also answers the same question by
+  `ref_filter` on the conversation id (`find`, QUERY §5.2), but a reader cannot know a holder runs it, so the binding is what
+  every holder offers.
+
+### 6a.4 The boundary — who a peer forwards to is a grant
+
+**Forwarding is a pull, so a conversation reaches exactly as far as its members grant each other read.**
+- **The grant.** A holder grants a reader `get` over `/*/app/chat/{conversation_id}/*` and `subscribe` with that
+  pattern. A resource path under another peer's id names the holder's cached copy (core §6.3, *Peers vs
+  resources*). Who gets the grant is each holder's choice, made per peer, and **it is the only place a conversation is
+  bounded.**
+- **The lobby room's default, which is the demo's bound.** A host grants the lobby room's read to the peers it has admitted
+  (`EXTENSION-DISCOVERY` §2: the decision and the grant) and follows the peers it is connected to. The lobby room then
+  spans the connected component of admissions: on a LAN, the peers the people there chose to connect. It reaches
+  further only along an admission someone made.
+- **Why no hop limit.** A hop count is a fact about one copy's route, and a content-addressed entry has one identity
+  everywhere. Putting a count on it would make two copies of one message two different entities, and break the dedup
+  and the union that make §6a.3 converge. **The bound is on the edge, never on the message.**
+- **A host MAY bound what it keeps**, for example the last N messages or the last day. Omission is safe: a reader
+  checks what it gets, and union repairs what one holder dropped. Such a host catches up (§6a.3 step 1) by the same
+  rule, or it fetches back what it dropped.
+- **`disposition` still binds the holder** (§3). A holder serves a `members` or `never` message only to a reader in
+  its own fold of the roster. In an `open` conversation anyone may join, so `members` there limits republication and
+  confers no confidentiality (§8). A lobby room's messages default to `any`.
+
+### 6a.5 What it costs, and where it stops
+
+**Every member holds every entry its component wrote.** For one coordinate, the room holds the participant set and
+the entries together. That is right for a LAN and for any room whose members want its whole history. It is not the
+shape of a room the size of the network.
+
+Past that, a reader wants the participant set apart from the entries, with entries fetched on demand:
+`[ASK-ARCH-CHAT-2]` and the research line in `EXPLORATION-THE-TWO-LEVEL-INDEX-COORDINATE-TO-WHO-AND-THE-GATHERER-CLOSURE`.
+**§6a needs no change for that:** a peer that keeps the roster binding and fetches messages only when read is
+reading the same records under a different keep rule.
 
 ## 7. Tiers & the floor `[capability adds, never assumed]`
 
@@ -323,6 +472,19 @@ asserting the §4.3 ordering floor (per-author `prev` order holds; cross-author 
 base-ENCRYPTION-wrapped `message` decrypting to the plaintext vector. **The best integration test the whole stack
 has:** a real chat exchange between two conformant peers (discover → resolve → connect → message → render).
 
+**The lobby room's checks (DRAFT 3, §6a).** Each is an assertion over tree state two hosts can read, so a second host's
+harness can run it against the first:
+- **CHAT-LOBBY-ID** — the named conversation `{policy: "open", title: "lobby"}` and its hash, computed by two hosts
+  and agreed.
+- **CHAT-LOBBY-LINE** — peers A–B–C, where A and C never connect: a message A writes reaches C through B, and C's fold
+  of the roster holds A.
+- **CHAT-LOBBY-RING** — A–B–C–A, each writing one message: every peer holds all three and wrote each entry once.
+- **CHAT-LOBBY-ISLANDS** — two groups each join the lobby room apart, then one admission joins them: every peer of both
+  converges to the union, under one id.
+- **CHAT-LOBBY-NEWCOMER** — D connects to B only, after the others have spoken: D's catch-up through B's roster
+  binding finds every member and message B holds.
+- **CHAT-LOBBY-BOUND** — a peer B has not granted the lobby room's read receives nothing from B.
+
 ## 11. Open / deferred + `[ASK-ARCH]`
 
 - **Prerequisites, restated 2026-11-11** (rulings Part 3, against today's text):
@@ -340,7 +502,16 @@ has:** a real chat exchange between two conformant peers (discover → resolve �
   **What remains is a fold-time convention detail** (pin the exact `policy` → role-grant mapping in a conformance
   vector), not a substrate dependency — so this ASK no longer blocks group chat.
 - **`[ASK-ARCH-CHAT-2]` — subscription fan-out at scale.** Subscribing to N participants' prefixes is fine for
-  small groups; large groups want an aggregate (RELAY Mode A, deferred). Flag, don't solve.
+  small groups; large groups want an aggregate (RELAY Mode A, deferred). Flag, don't solve. **DRAFT 3 narrows it:**
+  §6a.3's pattern makes the count one subscription per connected peer, not per participant, so what remains at scale
+  is §6a.5's cost, which is the holding, not the subscribing.
+- **The lobby room — RESOLVED in DRAFT 3 (§6a).** How a peer finds its id: it computes it from the name (§6a.1).
+  How it finds the members: from any connected holder's roster binding (§6a.3a). Whether `open` may ship while
+  `EXTENSION-ROLE` is Draft: yes, it rests on no grant from ROLE (§6a.2).
+- **Open (DRAFT 3): does `invite`'s add need a grant from ROLE at all?** C1 pins `chat-participant` as the grant that
+  authorizes an `add` under `invite`, but the rule it enforces, *a current participant may add*, is decided by the
+  fold alone, as under `open`. If nothing fails without the grant, `invite` rests on ROLE only for an admin's removal
+  of others. To be settled when a host builds `invite`.
 - **Open/unsolicited delivery ("message anyone") — designed at the substrate (2026-07-24).** "Receive from a
   stranger" is not a chat mechanism; it is an **INBOX open-delivery admission mode** — a published, narrow-scoped
   `deliver_token` into a rate-limited requests quarantine — specified in `PROPOSAL-INBOX-OPEN-DELIVERY-ADMISSION`
@@ -366,7 +537,13 @@ has:** a real chat exchange between two conformant peers (discover → resolve �
 | a stranger's first message | `PROPOSAL-INBOX-OPEN-DELIVERY-ADMISSION` (DRAFT) |
 | confidentiality, rung 2 | `EXTENSION-ENCRYPTION` §7 (`peer` mode) |
 | live signals (§7a) | the live connection the peers hold; no operation and no record |
-| ⚠ keeping history current *(owed: replaces the history row's recipe when DRAFT 3 is written)* | the data-exchange entry point over N sources, one per member, each `owned` by its author; the conversation is `shared` (many writers, convergence required) — `PROPOSAL-KEEPING-A-COPY-CURRENT-IS-ONE-MECHANISM-AND-THE-ABSENCE-IT-MUST-EXPLAIN-IS-WHAT-SHAPES-IT` §6.0 (the one entry point), §6.5 (the authority class) · open: who carries a message to a member who was offline while its author was too |
+| keeping history current (§6a.3) | the data-exchange entry point with the connected peers as sources, each answering for every member; the conversation is `shared` (many writers, convergence required) — `PROPOSAL-KEEPING-A-COPY-CURRENT-IS-ONE-MECHANISM-AND-THE-ABSENCE-IT-MUST-EXPLAIN-IS-WHAT-SHAPES-IT` §6.0 (the one entry point), §6.5 (the authority class) · who carries a message to a member offline while its author was too: any member holding it (§6a.3) |
+| a named conversation's id (§6a.1) | the content hash (`ENTITY-CORE-PROTOCOL` §1.2) of a fixed genesis · no operation |
+| joining the lobby room (§6a.2) | core tree `put` · `system/signature` `keep` · the fold (§6), with no grant |
+| catching up from a holder (§6a.3 step 1) | core tree `get` on `/{holder}/app/chat/{conversation_id}/roster/` and on each member's `messages/` prefix at the holder, each returning a listing (§6.3) |
+| forwarding (§6a.3 steps 2–3) | `system/subscription:subscribe` (§3.1) with the pattern `/*/app/chat/{conversation_id}/messages/*` (core §5.4, SUBSCRIPTION §4.3) · the intermediate peer, SUBSCRIPTION §8.2 · a create-only `put` (core §6.3, `expected_hash`) · SUBSCRIPTION §6.3 (i) |
+| the roster binding (§6a.3a) | core tree `put` of the actor's own op at the holder's path · content-store dedup (core §1.7): one entity, two paths |
+| the boundary (§6a.4) | core capability grants over `/*/app/chat/{conversation_id}/*` (core §5.4, §6.2; §6.3 *Peers vs resources*) · admission: `EXTENSION-DISCOVERY` §2 |
 
 ## 12. Provenance
 

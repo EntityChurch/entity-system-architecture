@@ -1,6 +1,6 @@
 # Revision Extension: Auto-Version User Guide (Exploratory)
 
-**Version**: 1.4
+**Version**: 2.1
 **Status**: Draft
 
 **Audience:** Application developers integrating the revision extension. Not a spec. The spec (EXTENSION-REVISION.md + SYSTEM-COMPOSITION.md + EXTENSION-TREE.md) is normative; this guide is descriptive.
@@ -25,7 +25,6 @@ type: system/revision/config
 data:
   prefix: "your-app/"                  # whatever subtree your app owns
   auto_version: true
-  merge_order: "deterministic"         # DO NOT pick caller-perspective (§3)
   exclude:                             # patterns are relative to the prefix
     - "*.tmp"
     - "*.cache"
@@ -41,31 +40,30 @@ An application prefix like `your-app/` encompasses none of the engine's own path
 data:
   prefix: "/"
   auto_version: true
-  # merge_order omitted (was: caller-perspective default — DON'T)
   # exclude omitted → cascade explosion
 ```
 
 This is the footgun configuration. The spec rejects it at config-write time (proposal §6D.4), but you should also recognize it on sight.
 
-**Note on cross-peer sync.** The revision extension does not manage synchronization between peers. There is no `auto_sync` flag, no `remotes` list on the config. If you want Peer B to follow Peer A's versions, B sets up a subscription on A's `system/revision/head/{prefix}` with a continuation that calls `revision:fetch-diff` + `tree:merge`. See §4 for the pattern.
+**Note on cross-peer sync.** The revision extension does not decide when peers sync. There is no `auto_sync` flag, no `remotes` list on the config. What following and going in **are** is the extension's: following is `fetch` with `remote`, going in is `merge`, and `pull` is both (EXTENSION-REVISION §6.3). When to run them is your peer's own loop.
 
 ---
 
-## 3. Why deterministic merge ordering (and never caller-perspective)
+## 3. Why peers converge: going in decides nothing
 
-The `merge_order` knob has two values. Under the new default, you get `"deterministic"`. You can still pick `"caller-perspective"` but you almost certainly shouldn't.
+Each file is decided by its own writes (EXTENSION-REVISION §3.5). When a peer goes in to another's versions, it computes each path from the writes to it that nothing later replaced, and mints `{root, parents: sorted(cover), derived: true}`: a version that **decided nothing** (§3.6). Two peers holding the same writes therefore mint the same version hash, in any order, through any pairs of heads, in a star, a ring or a mesh. No write is lost, and going in stops once the writes stop: a derived version adds no write.
 
-**Caller-perspective** means "when A merges from B, A's branch is labeled 'local' and B's is 'remote'." It produces git-like history where your perspective is preserved. In a single-authority deployment (one server, many clients that push to it), this is fine — the server is always the caller.
+There is no ordering knob to get wrong. `merge_order` is gone (EXTENSION-REVISION 4.0): nothing in going in reads which side is "local", a version hash, or a merge base.
 
-**In peer-to-peer,** each peer is its own caller, so the same merge computed on A and B labels the branches differently, and non-commutative merge strategies produce different results. The DAG diverges silently — the hashes differ, sync sees them as different versions, and the system tries to merge the merges. In mesh topologies they can keep merging each other's merges. (Heads that reach the **same files** by different histories are a separate case, and they always settle: EXTENSION-REVISION 3.20 names their merge by the content versions under them, so a stale view makes no new version.)
+Concurrent edits to one file are decided by the prefix's rule record at `.merge-rule`, which travels with the prefix so every peer reads the same rule, or they stay an **open conflict** that every peer shows, because the conflict is recorded in the version at `.conflicts/{path}`. A person closes it by writing (GUIDE-REVISION §4.5).
 
-**Deterministic** decides, at each path where a merge has to choose, from the two entities' own content hashes: the smaller one is "local". It never reads a version hash, because a version hash records the order merges happened in, and with three or more peers the same two edits meet in different orders. All peers get the same file. The tradeoff: your history doesn't read "A merged B". Cosmetic, not semantic. (Since EXTENSION-REVISION 3.21. Before it, the order was by version hash, and a mesh of three or more peers could keep flipping which edit held a conflicted name.)
-
-**Rule of thumb:** `auto_version: true` → `merge_order: "deterministic"`. Always. If you want caller-perspective, turn auto-version off and do manual commits.
+Your peer's own merge configuration and handlers never enter going in. If you want your peer to settle conflicts automatically, it does so as its own write on top (EXTENSION-REVISION §5.1); it never overrides a resolution someone already made.
 
 ---
 
 ## 4. Following another peer's versions
+
+> **Read EXTENSION-REVISION §6.3 first.** Since EXTENSION-REVISION 3.18, following is `fetch` in client mode and going in is `merge`; `pull` does both. The content-mirror recipe below (`revision:fetch-diff` applied with `tree:merge`) carries no delete and moves no version, so it is not a follow. This section is due a rewrite.
 
 The revision extension doesn't manage cross-peer sync. It provides the primitives; **subscription + continuation** orchestrate when they fire. If you want Peer B to follow Peer A's `/project/` versions, the model is: B subscribes to A's revision head, and on each head advance B pulls the **content delta** from A and applies it locally.
 
@@ -178,21 +176,18 @@ The version entry captures the tracked subtree's full structural state as a Merk
 ## 6. What a merge looks like under auto-version
 
 Two peers have diverged:
-- Peer A's head: `V_A` with root R_A
-- Peer B's head: `V_B` with root R_B
-- Common ancestor: `V_ancestor`
+- Peer A's head: `V_A`
+- Peer B's head: `V_B`
 
-When A merges B (via `revision/merge` or automatic sync resolution):
+When A goes in to B's head (`revision/merge` with no per-call option, or `revision/pull`):
 
-1. Merge op computes the merged binding set `R_new` using the configured merge strategies.
-2. Merge op creates `V_merge` with `parents: [V_A, V_B]` and `root: R_new`. Advances head to `V_merge`.
-3. Merge op writes the N binding changes to the tree. Each write triggers auto-version.
-4. Each trigger creates a single-parent intermediate: `V_1 → V_2 → ... → V_N`.
-5. After write N, head is at `V_N`, `V_N.root == V_merge.root == R_new`.
+1. A computes the cover `{V_A, V_B}` and each path's state from its own writes, with open conflicts recorded under `.conflicts/` (EXTENSION-REVISION §3.6).
+2. A mints `D = {root, parents: [V_A, V_B], derived: true}` (parents sorted). B, going in to A, mints the same `D`.
+3. A applies the bindings as one act, with auto-version suppressed for the prefix, and advances head once, to `D` (§4.4.4, *One act, one version*). No intermediate versions.
 
-**Net result:** N+1 commits (V_merge + N intermediates). This is expected. The intermediates capture real partial-merge states that the tree passed through — your tree went from R_A through R_1, R_2, ..., R_N = R_new, not instantly from R_A to R_new. The CRDT contract preserves those transitions.
+**Conflict records under auto-version.** Every save is versioned at once. When you edit a file that has an open conflict, the version that captures it closes the conflict: it writes the conflict's unit, and binds a marker at the record. Auto-version does **not** touch the live `.conflicts/` folder, since a write there would be a write you never made. The live record therefore stays until the next `commit` or `checkout`, which brings the live tree in step with the version, also when the `commit` finds nothing new to version, or until a `merge` that brings something in (EXTENSION-REVISION §2.2). A `merge` that answers `already_in_sync` or `already_ahead` changes nothing, in the history or in your folder. A leftover live record decides nothing either way.
 
-**Displaying this in a UI:** walk the parent chain from V_N backward. When you hit a multi-parent ancestor (V_merge), collapse the linear descendants between them into "1 merge commit (expand to see intermediates)." The spec note in proposal §4 "Multi-parent versions" describes the exact structural filter.
+**Displaying history in a UI:** a version marked `derived: true` is a sync and decided nothing; collapse it. A multi-parent version without the mark is a merge someone asked for, and its decisions are writes.
 
 ---
 
@@ -219,7 +214,6 @@ Each pattern below shows the revision config. Cross-peer sync (where applicable)
 ```yaml
 prefix: "docs/{doc_id}/"
 auto_version: true
-merge_order: "deterministic"
 exclude: ["cursors/*"]   # exclude cursor positions, etc. (relative to the prefix)
 ```
 
@@ -232,7 +226,6 @@ Every keystroke (assuming your editor debounces to tree writes) produces a versi
 ```yaml
 prefix: "projects/{name}/"
 auto_version: true
-merge_order: "deterministic"
 exclude: ["build/*", "*.o", "*.tmp"]
 ```
 
@@ -243,7 +236,6 @@ Local workspace is continuously versioned. CI or the user does `revision/push` a
 ```yaml
 prefix: "audit/"
 auto_version: true
-merge_order: "deterministic"
 ```
 
 Writes are expected to be append-only (new paths, no mutations). Auto-version produces one entry per log write. For remote peers to stream the log, each remote sets up a subscription on `system/revision/head/audit` with a fetch continuation. Merges are rare (would indicate concurrent writes to the same path — check your usage).
@@ -253,7 +245,6 @@ Writes are expected to be append-only (new paths, no mutations). Auto-version pr
 ```yaml
 prefix: "releases/"
 auto_version: false                 # manual only
-merge_order: "deterministic"        # still applies to manual merges
 ```
 
 Classic git model. Use `revision/commit` at milestones, `revision/tag` for release markers, `revision/push` to publish. No auto-anything.
@@ -264,15 +255,15 @@ Classic git model. Use `revision/commit` at milestones, `revision/tag` for relea
 
 If two peers report different heads for the same prefix and aren't converging under sync:
 
-1. **Check `merge_order`.** If either peer is on `"caller-perspective"`, stop here — that's the cause. Switch both to `"deterministic"` and re-sync. The previously-divergent DAG entries remain in the content store but are no longer head-reachable after the re-sync.
+1. **Check for `409 derived_mismatch`.** Two peers that compute a sync merge differently refuse each other's derived versions and name the first path where the roots differ (EXTENSION-REVISION §3.7). That is a defect in one implementation, never a setting: report it with the path.
 
 2. **Check `exclude` lists.** Two peers with different excludes compute different tracked roots for the same writes. One peer's version entry has `root: R_1`, the other's has `root: R_2`, both describe the same underlying tree state but look different. Harmonize excludes across peers.
 
-3. **Check custom merge handlers.** A non-commutative handler with caller-perspective ordering is the classic divergence cause. Either make the handler commutative or switch to deterministic.
+3. **Check for writes still arriving.** Going in mints a new version only when new writes arrive. Heads that keep moving after the edits stop mean some peer is still writing, which may be a peer's own resolution: it writes at most once per set of concurrent edits and never answers a resolution (§5.1).
 
 4. **Check for overlapping prefix configs.** If you meant one DAG but got multiple, you may be looking at different DAGs on each peer.
 
-5. **Check the merge order if two peers keep making merge versions.** Under `caller-perspective`, two peers with a genuine conflict and an asymmetric strategy can make a new merge version each round. Switch to `deterministic`: two peers merging one pair of heads then make one version, and the next pull is a fast-forward. (Before EXTENSION-REVISION 3.19 this step said to raise `oscillation_depth`; that member is no longer read.) If the merge versions have **one trie root** (the same files, different histories), the order is not the cause: since 3.20 those heads settle by themselves, and a peer that still mints one every round has not built 3.20's same-root rule.
+5. **Check connectivity.** Peers that hold different writes hold different versions. Convergence is a claim about peers that hold the same writes.
 
 ---
 
@@ -291,7 +282,6 @@ This guide is exploratory because the following are still in motion:
 
 - **Per-version metadata sidecar.** Today, version entries are structural-only (`{root, parents}`). Timing/author/capability live in history. A future amendment may add a structured sidecar entity; if you're planning UI that shows "who committed this when," know that the data source may shift.
 - **Version-scoped tree reads.** There's no `tree.get(@version)` or `tree.snapshot(@version)` operation today. To inspect an old version, use `revision/fetch` + manual trie walk. A future EXTENSION-TREE amendment may add a read-at-version convenience.
-- **Merge intermediate suppression.** Today, a merge of N paths produces N+1 DAG entries. Proposals to tag intermediates for UI filtering are not yet adopted.
 - **Multi-head data model.** The current spec uses a single-head pointer per prefix. Multi-head (set-of-concurrent-heads) is possible but not yet spec'd. If you hit contention on head advance, you're using the single-head model with CAS+retry or single-writer serialization.
 - **Checkout under auto-version policy.** The `checkout_under_auto_version: "allow" | "warn" | "deny"` config field exists but isn't required for implementations. Don't rely on `"deny"` for safety; treat checkout as always mutating under auto-version.
 - **Cross-peer follow recipe (`revision:fetch-diff`).** §4's content-mirror recipe is new (EXTENSION-REVISION v3.4 / EXTENSION-CONTINUATION v1.16) and validated by one cross-impl POC (no-drop tight-leader-follower). Two areas want field experience: (a) the **drop-tolerant form** (§4.1 form 2 — `base` = follower's own head via a custom handler), which the chain-expressible form does not cover and which is the correctness-critical path under unreliable delivery; (b) **GC/`base_not_found` re-bootstrap** behavior under long divergence. Expect refinements as application teams report back, especially on the form-1-vs-form-2 boundary.
@@ -304,10 +294,10 @@ This guide is exploratory because the following are still in motion:
 No. `revision/commit`, `revision/merge`, `revision/branch`, etc. all work with `auto_version: false`. Manual mode is the full git model.
 
 **Q: Can I mix auto-version and manual commits on the same prefix?**
-Yes but the result is messy. A `revision/commit` under `auto_version: true` typically produces a redundant entry (same root as the current head, already captured by the prior auto-version). The spec (§5 in the proposal) adds a dedup check that suppresses these. Don't rely on `commit` to create a meaningful "checkpoint" under auto-version — use separate tooling (a named-checkpoint entity at a different path, tags, etc.).
+Yes. A `revision/commit` under `auto_version: true` usually finds every save already versioned, so it makes no new entry and answers the current head (EXTENSION-REVISION §6.2). It still brings the live `.conflicts/` folder in step with that version. Don't rely on `commit` to create a meaningful "checkpoint" under auto-version — use separate tooling (a named-checkpoint entity at a different path, tags, etc.).
 
 **Q: What happens if two peers turn on auto-version for the same prefix independently?**
-Fine, as long as both use `deterministic` merge_order and compatible excludes. Each peer builds its local DAG; when they sync, the DAGs converge via the shared ancestor (or through graft cost if they don't share an ancestor — see the version extension transfer protocol).
+Fine, as long as both use compatible excludes. Each peer builds its local DAG; when they sync, going in joins them, and every file the two bind differently is decided by the rule record or recorded as an open conflict (EXTENSION-REVISION §3.6, §8.7.3).
 
 **Q: How do I delete a version I don't want?**
 You don't. Content-addressed DAG entries are immutable. You can abandon them by moving the head elsewhere (`revision/reset` or equivalent), but the entries remain in the content store until GC'd. The deletion story is an open question (memory-note: deferred to a future GC proposal).
@@ -326,10 +316,9 @@ This guide covers auto-version plus basic cross-peer sync composition, under the
 
 - Manual commit / branch / merge walkthrough
 - Conflict resolution UI patterns
-- Custom merge handler tutorial (with commutativity examples)
+- Custom merge handler tutorial (a peer's own resolution)
 - Performance tuning guide for high-write-rate deployments
 - Interaction with history extension (full capture of author/capability/clock per change)
 - Capability setup walkthrough for cross-peer subscribe + fetch + push
-- Operator guide for oscillation debugging in caller-perspective topologies (if anyone still needs caller-perspective)
 
 Feedback from application teams welcome — this guide will be replaced by properly-scoped operator docs once the team knows what questions come up in practice.

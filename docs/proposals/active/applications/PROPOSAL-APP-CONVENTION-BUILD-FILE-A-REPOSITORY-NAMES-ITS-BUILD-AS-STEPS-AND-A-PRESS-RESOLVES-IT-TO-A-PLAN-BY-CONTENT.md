@@ -1,6 +1,6 @@
 # PROPOSAL — `APP-CONVENTION-BUILD-FILE`: a repository names its build as steps, a press resolves it to a plan by content, and a pin names what it was made from
 
-**Status:** DRAFT 1 — 2026-12-16. **Amendment 6 — 2026-12-18 (§15): a build is keyed by `{H}`, the hash of the versioned prefix it builds (EXTENSION-REVISION §3.1), never by `repo_id`, which is unique only within its publisher; `build` names its repository by absolute path, so a host builds any repository it holds by one operation; no `publisher` field.** **Correction — 2026-12-18 (§14): keeping a caller's capability is no core question (B-593 withdrawn); the permission system is the peer's and time is the token's; a build on every new head composes subscription, continuation and inbox, and is a guide's to show.** **Amendment 5 — 2026-12-18 (§13): a build lives under its repository: every record, step instance, log, output and the reuse index is keyed by `repo_id`, inputs are admitted at the repository version or the earlier run's output (WORKLOAD 23), and *read R* / *build R* are two bundles of grants over R's paths, which `EXTENSION-ROLE` issues per repository; a standing build trigger is the one hole (B-593).** **Amendment 4 — 2026-12-18 (§12): the door reads the held bundle the supervisor binds, not only the version; the held-prefix read is the build caller's, and what it hands over is B-578's; a step's output is never readable through the record naming its run; a restart adds no authority question.** **Amendment 3 — 2026-12-17 (§11): the operation is `build`; each step is dispatched armed with the caller's kept capability, so `apply` reads the caller's own entries; what presenting a capability to `build` hands over, and what it never does.** **Amendment 2 — 2026-12-17 (§10): every step runs on the caller's own capability, kept by the host and re-checked at each step; no token is delegated.** **Amendment 1 — 2026-12-17 (§9): the host walks a press, `press` is the one operation that asks it to, and each step is applied under a capability the caller delegates.** **A prototype specification: build against it.** It records the format the first
+**Status:** DRAFT 1 — 2026-12-16. **Amendment 7 — 2026-12-19 (§16): `build`'s resource is its record's own path, so a grant over one `{H}` admits only that repository's builds; the record carries no field naming its `{H}`.** **Amendment 6 — 2026-12-18 (§15): a build is keyed by `{H}`, the hash of the versioned prefix it builds (EXTENSION-REVISION §3.1), never by `repo_id`, which is unique only within its publisher; `build` names its repository by absolute path, so a host builds any repository it holds by one operation; no `publisher` field.** **Correction — 2026-12-18 (§14): keeping a caller's capability is no core question (B-593 withdrawn); the permission system is the peer's and time is the token's; a build on every new head composes subscription, continuation and inbox, and is a guide's to show.** **Amendment 5 — 2026-12-18 (§13): a build lives under its repository: every record, step instance, log, output and the reuse index is keyed by `repo_id`, inputs are admitted at the repository version or the earlier run's output (WORKLOAD 23), and *read R* / *build R* are two bundles of grants over R's paths, which `EXTENSION-ROLE` issues per repository; a standing build trigger is the one hole (B-593).** **Amendment 4 — 2026-12-18 (§12): the door reads the held bundle the supervisor binds, not only the version; the held-prefix read is the build caller's, and what it hands over is B-578's; a step's output is never readable through the record naming its run; a restart adds no authority question.** **Amendment 3 — 2026-12-17 (§11): the operation is `build`; each step is dispatched armed with the caller's kept capability, so `apply` reads the caller's own entries; what presenting a capability to `build` hands over, and what it never does.** **Amendment 2 — 2026-12-17 (§10): every step runs on the caller's own capability, kept by the host and re-checked at each step; no token is delegated.** **Amendment 1 — 2026-12-17 (§9): the host walks a press, `press` is the one operation that asks it to, and each step is applied under a capability the caller delegates.** **A prototype specification: build against it.** It records the format the first
 host built, and rules the five gaps that host found building its own release through it. Backlog B-579.
 **Kind**: proposal · **Authority**: non-binding until folded · **Governed-by**: `SPECIFICATION-FORMAT.md`
 **Audience**: whoever writes a repository's build file; whoever presses one (reads it, runs its steps, records what it
@@ -746,3 +746,26 @@ two publishers' repositories never cover each other.
 draft §8.5 · WORKLOAD 23.1 (a group is any segment but its reserved names) · core §1.4 and §5.4 `canonicalize` (a peer-relative path is the local peer's; an absolute one passes through).
 **Re-keys every path a build writes, and adds no operation, record or field**; a proposed field (`publisher`) is not
 taken.
+
+## §16 Amendment 7 — 2026-12-19: `build`'s resource is its record's path, and the record does not restate where it is filed `[MUST]` (reads §11.1, 13.2, 15.1)
+
+**From the first host to build Amendment 6** (AR-18k-2). It made two choices the text left open.
+
+### 16.1 The call's resource is the record's own path `[MUST]`
+
+13.2 admits `build` *"over `app/builds/{H}/*`"* and does not say which path the call names. **The resource of a `build`
+call is the path of the record it starts or finds, `app/builds/{H}/started/{id}`**, with `id` derived from the caller
+and its `key` (§11.1). So the core's path check (`ENTITY-CORE-PROTOCOL` §6.3) judges every `build` against the one
+repository it builds, and a grant over one `{H}` never admits a build of another. `BF-20`'s refusal at the door holds
+by that check alone.
+
+### 16.2 No `subject` field `[MUST]`
+
+The record is read at its path, and its path names `{H}`. A field carrying `{H}` again would be two statements of one
+fact that could disagree, which is 15.2's reason for taking no `publisher` field. And `{H}` is where a build is
+filed, never what is compared (15.1): a run is identified by its content, and its filing belongs to its path, not
+its bytes. **The record carries no field naming its `{H}`.** If a reader ever needs the repository a build was asked
+for, the field to add is `repository`, the absolute path 15.2 names, proposed by amendment.
+
+**Realization (Amendment 7).** Rests on core §6.3 (the path check) · §11.1 · 13.2, 15.1, 15.2 here. **Adds no
+operation, record or field, and does not take one.**
