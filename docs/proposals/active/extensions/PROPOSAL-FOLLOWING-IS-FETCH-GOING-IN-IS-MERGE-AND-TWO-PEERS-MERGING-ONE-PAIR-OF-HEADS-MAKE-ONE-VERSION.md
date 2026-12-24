@@ -1,6 +1,6 @@
 # PROPOSAL — following is fetch, going in is merge, and two peers merging one pair of heads make one version
 
-**Status:** **Amendment 14 (2026-12-16, §25): the S5/5 lost write was an apply bound in two steps; the check and the binding are one step; the cost under `manual` is the newest save; 3.21 folds (§22, §23 less 23.2, §24, §25).** · **Amendment 13 (2026-12-16, §24): §23.2 is withdrawn on measurement; an inner merge decides nothing; keep-both never ranks a deletion marker; 3.21 waits on the trace of one lost write.** · **Amendment 12 (2026-12-16, §23): the virtual base is the inner merge's result; an open conflict against a delete binds the edit; an inner merge reads the rule an outer merge reads.** · ⭐ **FOLDED 2026-12-14 as `EXTENSION-REVISION` 3.18; Amendments 8 and 9 FOLDED 2026-12-15 as 3.19 (§20); Amendment 10 FOLDED 2026-12-15 as 3.20 (§21)**, its condition met at go, rust and py (`-STALE` and `-KEEPS-LINEAGE` red under their mutations at two kernels; `-MUTUAL-FOLLOW-SETTLES` reported as a rate: red at go over ~450 rounds and at py under fixed one-round staleness, green 10/10 at rust under the pair mint and red 10/10 under `max`). It **stays in `active/`** for Q9, open until a build meets it. · **Amendment 11 (2026-12-15, §22): a merge decides from content, never from a version hash; a criss-cross merges against a recursive virtual base. Q4 answered.** · **Amendment 10 (2026-12-15, §21): two heads with one root go in by one cross-link, named by the content versions under them.** · **Amendment 9 (2026-12-15, §19): the head writers' serialization holds across nested prefixes.** · **Amendment 8 (2026-12-14, §18): seven corrections to the folded text from three kernels' per-row runs**, with `PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX` and the REVISION rows of `PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ`: R-1 to R-8 and Amendments 1–7, every row in 3.18 §11.2a. The glossary's *follow chain* is retired for *following*. **Still open here:** Q4 (a recursive merge base, when a real criss-cross shows the smallest-hash base is not enough) and Q9 (what `push` is under R-1; until a build needs it, R-8 holds and 3.18 §4.4.9 says so). DRAFT 2 — 2026-12-10. **For build.** **Amendment 7 (2026-12-13, §17): REVISION's outbound `fetch` entry declares `peers: ["*"]` in §9.4, and the two own-gate rows state their posture; for build.** **Amendment 6 (2026-12-12, §16): `status` returns no relationship and walks nothing; a boundary both walks reach hides neither head; for build.** **Amendment 1 (§11, same day): R-7, §5.2's field merge at its two
+**Status:** ⭐ **Amendment 16 FOLDED 2026-12-17 as `EXTENSION-REVISION` 3.22 (§29): `since` excludes by ancestry; a version asked for in `frontier` is served; `checkout` binds as every transcription does.** · ⭐ **Amendments 11–15 FOLDED 2026-12-17 as `EXTENSION-REVISION` 3.21 (§27): §22, §23 less 23.2, §24, §25, §26.** · **Amendment 15 (2026-12-17, §26): a cross-link's place in history is the content versions under it, at `since` and at the relationship; `since` is a list; 3.21 folds with it.** · **Amendment 14 (2026-12-16, §25): the S5/5 lost write was an apply bound in two steps; the check and the binding are one step; the cost under `manual` is the newest save; 3.21 folds (§22, §23 less 23.2, §24, §25).** · **Amendment 13 (2026-12-16, §24): §23.2 is withdrawn on measurement; an inner merge decides nothing; keep-both never ranks a deletion marker; 3.21 waits on the trace of one lost write.** · **Amendment 12 (2026-12-16, §23): the virtual base is the inner merge's result; an open conflict against a delete binds the edit; an inner merge reads the rule an outer merge reads.** · ⭐ **FOLDED 2026-12-14 as `EXTENSION-REVISION` 3.18; Amendments 8 and 9 FOLDED 2026-12-15 as 3.19 (§20); Amendment 10 FOLDED 2026-12-15 as 3.20 (§21)**, its condition met at go, rust and py (`-STALE` and `-KEEPS-LINEAGE` red under their mutations at two kernels; `-MUTUAL-FOLLOW-SETTLES` reported as a rate: red at go over ~450 rounds and at py under fixed one-round staleness, green 10/10 at rust under the pair mint and red 10/10 under `max`). It **stays in `active/`** for Q9, open until a build meets it. · **Amendment 11 (2026-12-15, §22): a merge decides from content, never from a version hash; a criss-cross merges against a recursive virtual base. Q4 answered.** · **Amendment 10 (2026-12-15, §21): two heads with one root go in by one cross-link, named by the content versions under them.** · **Amendment 9 (2026-12-15, §19): the head writers' serialization holds across nested prefixes.** · **Amendment 8 (2026-12-14, §18): seven corrections to the folded text from three kernels' per-row runs**, with `PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX` and the REVISION rows of `PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ`: R-1 to R-8 and Amendments 1–7, every row in 3.18 §11.2a. The glossary's *follow chain* is retired for *following*. **Still open here:** Q4 (a recursive merge base, when a real criss-cross shows the smallest-hash base is not enough) and Q9 (what `push` is under R-1; until a build needs it, R-8 holds and 3.18 §4.4.9 says so). DRAFT 2 — 2026-12-10. **For build.** **Amendment 7 (2026-12-13, §17): REVISION's outbound `fetch` entry declares `peers: ["*"]` in §9.4, and the two own-gate rows state their posture; for build.** **Amendment 6 (2026-12-12, §16): `status` returns no relationship and walks nothing; a boundary both walks reach hides neither head; for build.** **Amendment 1 (§11, same day): R-7, §5.2's field merge at its two
 undefined edges, and the edges of R-1, R-3 and R-4 that a kernel planning the build found; for build.** **Amendment 2 (§12, same day): R-3's establishment cannot be fooled by a common shallow boundary; R-8, the remote pointer names only a version the remote holds; for build. `push` under R-1 is open (Q9).** **Amendment 5 (2026-12-11, §15): the rule record carries `keep_both_order` and `keep_both_order_beside`; for build.** **Amendment 4 (2026-12-11, §14): `check_relationship` answers `diverged` only from a complete walk, and otherwise `409 shallow_history`; `diverged` includes independent histories; for build.** **Amendment 3 (2026-12-11, §13): R-4's edges (an entry with no `deletion_resolution`; a deletion marker at `.merge-rule`), R-3's deepen, `fetch` at a prefix with no head, `fetch`'s frame budget, and a convention's default bound in the prefix's first version; for build.** DRAFT 1 (same day) went to implementers as questions; two application
 hosts answered it from their folder code, and §10 says what each answer changed. Q4 stays open until a real criss-cross
 is built. It folds with
@@ -1589,3 +1589,196 @@ merge nobody runs.
 
 **Realization.** Rests on §4.4.4 invariant (2) and the location index's conditional write. No field, operation or wire
 form. **Configuration space:** unchanged.
+
+## §26 Amendment 15 (2026-12-17): a cross-link's place in history is the content versions under it, at `since` and at the relationship; `since` is a list `[MUST]` (§3.4, §4.4.6, §4.4.8, §4.4.9)
+
+**From the first kernel's count** (G-16k-0, G-16k-1), made for the per-file proposal's §12.4 and found in the landed
+text: the same cause, under 3.20's cross-links.
+
+### 26.1 What was measured
+
+S8, three runs, the 3.21 build with no per-file code: **24–33% of the first `fetch` pages that carried a `since` had it
+dropped as unplaceable, and those pages carried 73–83% of every version served** (about 110 versions a page, against
+about 11 on every other first page). Every dropped `since` was a cross-link that no reference reached. No error is
+reported anywhere, and none should be: §4.4.6 makes an unplaceable `since` a full walk, not a fault.
+
+**Nothing is lost.** A dropped `since` serves versions the follower already holds. Every write still arrives and the
+content store keeps one copy of each entity. The cost is bandwidth and walk time, on a quarter to a third of pulls.
+
+### 26.2 The cause
+
+A cross-link's parents are the content versions under the two heads (§4.4.4 invariant (3), *Two heads with one root*).
+When a peer learns one more content version, its new cross-link `X2 = {A, B, C}` is **not a descendant** of its old
+one, `X1 = {A, B}`. That is what makes one set of content versions one hash, and it stays. But §3.4 and §4.4.6 place a
+version in history by ancestry, which assumes every new head descends from the old one. Invariant (3) already reads
+`in_sync` by the content versions under the heads. `ahead`, `behind` and `since` still read ancestry.
+
+### 26.3 The rule `[MUST]`
+
+**A version's place in history is the content versions under it. `v` is at or behind `h` when every content version
+under `v` is `h` or an ancestor of `h`.** A content version is the only content version under itself, so for content
+versions this is ancestry, unchanged.
+
+| site | as landed | now |
+|---|---|---|
+| `fetch` `since` (§4.4.6), and `pull`'s *Where to start* (§4.4.8) | one version; one the responder cannot place makes the walk a full one | **`since` is a list** (`array_of system/hash`, optional). A version is behind `since` when it is behind any member. A `pull` passes the content versions under its remote pointer. A member the responder cannot place is dropped alone, and the walk runs from the rest; with none left it runs from the start, as today |
+| relationship (§3.4), read by `merge`'s fast-forward and by `push` (§4.4.9) | `behind` and `ahead` by `is_ancestor` | `behind` when local is at or behind remote and they differ, `ahead` the other way, by this rule. `push` fast-forwards a remote it covers |
+
+**`push` over a stale cross-link, as landed.** A remote at `X1` and a pusher at `X2` are `diverged` by ancestry, so
+`push` refuses. Whether a pull first recovers depends on whether the two roots differ. The first kernel read this and
+has not run it, because its `push` is not built. The row below settles it either way. The rule above is right in both
+cases.
+
+**Checked, and unaffected:** a `fetch` page's `frontier` (a replaced cross-link has no child, so no page names it),
+kept versions (a reference), `log` and `find-ancestor` (queries over the history, outside which a replaced cross-link
+lies, as any unreferenced version does).
+
+*Why fold it now and not with the per-file proposal.* The defect is in the landed text, and 3.21 has not folded. The
+per-file proposal's §12.4 states the same rule over derived versions, which include this case once it folds. Folding
+3.21 without this rule would land text with a defect that has already been measured.
+
+### 26.4 Rows
+
+| row | requirement |
+|---|---|
+| `REV-SINCE-IS-UNDER` | `F` follows `P`, and `F`'s pointer is the cross-link `X1 = {A, B}`. `P` learns `C` and moves to `X2 = {A, B, C}`, then commits once. `F`'s next pull is served no version under `X1`: only `C`'s history, `X2` and the commit. **Mutation:** `since` as the pointer alone (the whole history served) |
+| `REV-RELATIONSHIP-IS-UNDER` | local at `X2`, remote at `X1`: `check_relationship` answers `ahead`, and the other way `behind`. Where `push` is built, it answers `pushed` and the remote moves to `X2`. **Mutation:** relationship by `is_ancestor` (`diverged`) |
+
+**Condition for §26 to fold with 3.21:** one kernel builds it in its default build (the first kernel holds the code
+behind its spike), S8 under 3.21 shows no `since` dropped, and both rows are red under their mutations.
+
+**Realization.** Rests on `fetch`'s walk and §3.4's relationship. **One wire change:** `fetch-params.since` becomes a
+list. No new operation, code or type. **Configuration space:** unchanged.
+
+**Target, added:** `EXTENSION-REVISION` §3.4, §4.4.8, §4.4.9 (§4.4.6 is already listed).
+
+**3.21 folds:** §22, §23 less 23.2, §24, §25 and §26.
+
+## §27 Folded — 2026-12-17: Amendments 11–15 as `EXTENSION-REVISION` 3.21
+
+**The conditions, met.** §25.4: 24.7's rows red under their mutations at two kernels, one kernel's many-peer rows
+(K3, K5 at S5/3, S5/5, S8, S14, S16 under `keep-both`), and the one K5 red traced (§25.1). §26.4: the first kernel
+builds §26 in its default build, both rows red under their mutations, and S8 under 3.21 dropped no `since` on 1,272
+first pages.
+
+| item | site |
+|---|---|
+| 22.2, 22.3 | §4.4.4 *The order at a path* replaces *Merge side ordering*; `order_at_path` replaces `normalize_merge_sides` and is read per path; §2.2's type block and *Side-channel storage*; §2.3's `source-wins`, `target-wins`, `keep_both_order`; §2.4's `merge_order` comment |
+| 22.4, 23.5, 24.3 (23.4 corrected) | §3.3: the virtual base, members sharing a root folded together, an inner merge decides nothing; `find_merge_base` over sides, `virtual_base`, `inner_merge`; the rule record read from the virtual base's root; §4.4.10 names it |
+| 23.3, 24.4 | §2.3's `three-way-fallthrough` row and *KeepBoth path naming*; §5.1: `apply_deletion_resolution` written (it was called and never defined), fallthrough to `resolve_by_strategy`, `keep-both` binds the edit; §4.4.4's unresolved arm |
+| 23.6 | §4.4.4's loop: `base_entity` |
+| 25.2 | §4.4.4 invariant (2): the check and the binding are one step; `conditional_bind` written atomic |
+| 25.3 | §7.2 *What a pairwise merge costs*, with its *not claimed* |
+| 26.3 | **§3.4 states the rule as the definition of a version's place**, not as a list of sites, with *cross-link*, *content version* and `under`/`maximal` moved there from §4.4.4; `at_or_behind`; `check_relationship`; §4.4.6 `since` a list, a member dropped alone, `has_more`; §4.4.8 *Where to start*; §4.4.9's integration and *Diverged* wording |
+| 22.2 (g) | §7.2 condition (g), and *Three or more peers* with 22.5's *not claimed* |
+| rows | §11.2: four MUST rows, the smallest-hash row replaced, `pull`'s start; §11.2a: the twelve rows of 22.7, 24.7, 25.5 and 26.4 standing (23.8's three withdrawn rows are not carried) |
+
+**Guides changed with it:** `GUIDE-REVISION` 1.4 (the merge base, the order at a path, the strategy table,
+`since` a list, `pull`'s start); `GUIDE-REVISION-AUTO-VERSION` 1.4 (*Deterministic* explained from content).
+
+**Not carried:** that admission is decided once per operation is the core's rule, and goes to the core as its own
+proposal. The per-file proposal keeps §12.4's rule for derived versions, now stated over §3.4's definition.
+
+## §28 Amendment 16 (2026-12-17): `since` names what the caller holds, so it excludes by ancestry; a version asked for by name is served; `checkout` binds as every transcription does `[MUST]` (§3.4, §4.4.6, §4.4.8, §4.4.12, §11.2a)
+
+**From three kernels' builds of 3.21.** Each read §4.4.6's `since` against its text, for the same reason, before this
+was written; that agreement is not the argument, which is 28.1's. Two items that 3.21's fold left in the body are
+corrected with it (28.3).
+
+### 28.1 `since` excludes by ancestry `[MUST]` (corrects §26.3's first row)
+
+**The hole.** §26.3 put `fetch`'s `since` among the sites that read §3.4's *at or behind*. `since` names what the
+caller **holds**. *At or behind* says where a version's **content** is. A caller that holds every content version under a
+cross-link does not thereby hold the cross-link's own entry.
+
+**The case, reachable in 3.21.** The responder's head `W` is a commit on the cross-link `X = {A, B}`. The caller's
+`since` is `M`, a commit on `X2 = {A, B, C}`. `X` is at or behind `M`, so it is withheld. `W` is served and names `X` as
+a parent, so the caller's next page asks AT `X` under the same `since`, and is answered nothing. Only §4.4.8's deepen,
+which asks with no `since`, brings `X`, and it brings the whole history with it: the re-send §26 exists to end. Under
+the per-file proposal a derived version is the same case.
+
+**The rule.** §4.4.6 *The walk*, first bullet, reads: **"Behind `since` is each member and every version reachable from
+one by parent links. The returned set is the versions reachable from the walk's start and behind no member."** §3.4's
+sentence naming what reads its placement keeps the relationship and `pull`'s start, and drops `fetch`'s `since`. The
+`since` field comment reads *"the walk returns no member and no ancestor of one"*.
+
+**Why §26's measurement still holds.** What ended the dropped `since` is `pull`'s **start**: the content versions under
+its remote pointer. They are never replaced, so the responder can always place them, and ancestry places them exactly.
+`REV-SINCE-IS-UNDER` passes under both readings and cannot tell them apart. 28.4's first row can.
+
+### 28.2 A version asked for in `frontier` is served `[MUST]`
+
+A caller can hold a version and not its history: a shallow fetch, or a history bound (§8.6). It names that version in
+`since` because it holds it. When a later version names one of its unheld ancestors as a parent, the caller asks AT
+that ancestor, and under 28.1 alone the ask is answered nothing: the caller must deepen to recover one version. **A
+responder never refuses an explicit ask because it judges the caller to hold the version.** The caller knows what it
+holds, and `since` is only its summary of that.
+
+§4.4.6's `frontier` bullet gains: **"A listed version is returned even when it is behind `since`. The walk from it still
+stops at `since`."** The `has_more` bullet reads: *"… a version reachable from the walk's start, and either listed in
+`frontier` or behind no member of `since`, was not returned."* The `frontier` field comment reads *"The walk begins AT
+each listed version, inclusive, instead of the head. Each listed version is returned, and the walk from it still stops
+at `since`."*
+
+- **What it costs:** only the versions asked for. A caller that wants a whole gap at once still deepens (§4.4.8).
+- **Unchanged:** a listed version that is not in the prefix's history answers `404 version_not_found`.
+
+### 28.3 Two corrections the 3.21 fold left in the body
+
+- **`checkout` binds conditionally (§4.4.12; completes §25.2).** §25.2 says `checkout` is in invariant (2)'s list of
+  writers, and that a checkout binding unconditionally is a defect against the text. The fold changed invariant (2)
+  and not §4.4.12, whose pseudocode still binds unconditionally and whose *Uncommitted changes* paragraph still says
+  uncommitted changes are overwritten. The pseudocode's two loops become
+  `conditional_bind(prefix + path, current_bindings.get(path), null)` and
+  `conditional_bind(prefix + path, current_bindings.get(path), hash)`, run inside the head writers' serialization as a
+  merge's apply is. The paragraph reads: *"**Uncommitted changes.** A path whose live value differs from the committed
+  head's is a live write, and checkout leaves it as it is (§4.4.4 invariant (2)). The next version records it. Checkout
+  MUST NOT refuse because the tree holds uncommitted changes."* The bullet list under *What checkout does to the tree*
+  gains: *"A path whose live value is not the committed head's is left as it is."*
+- **`REV-CRISS-CROSS` (§11.2a; completes §27's replacement of the smallest-hash row).** *"`find-ancestor` returns the
+  smaller hash at both"* reads *"`find-ancestor` returns one hash at both, the virtual base's name (§3.3, §4.4.10)"*.
+
+### 28.4 Rows
+
+| row | requirement |
+|---|---|
+| `REV-SINCE-BEHIND` | the responder's head `W` is a commit on `X = {A, B}`; the caller holds `M`, a commit on `X2 = {A, B, C}`, and fetches with `since = [M]`: `X` is returned with `W`, and no ancestor of `M` is. **Mutation:** `since` read by *at or behind* (`X` withheld, and a `frontier` page at `X` under the same `since` returns nothing) |
+| `REV-FRONTIER-BEHIND-SINCE` | a caller fetches with `since = [M]` and `frontier = [Q]`, `Q` a strict ancestor of `M`: `Q` is returned, and no ancestor of `Q` is. **Mutation:** a listed version behind `since` skipped (nothing returned, `has_more` false) |
+| `REV-CHECKOUT-LEAVES-A-LIVE-WRITE` | the committed head binds `e₁` at `p`, the target binds `e₂`, and an uncommitted put has bound `e₃`: after `checkout` the live tree binds `e₃` at `p`, and the next version records it. **Mutation:** the unconditional bind (`e₂` bound) |
+
+### 28.5 The fold condition
+
+Each part folds as `EXTENSION-REVISION` 3.22 when the check set carries its rows, each shown red under its mutation, and
+two kernels pass them. **A part whose condition is met folds without the others.**
+
+| part | built at | owed |
+|---|---|---|
+| 28.1 | three kernels (each reads ancestry) | `REV-SINCE-BEHIND` in the check set |
+| 28.2 | none | two kernels build it; `REV-FRONTIER-BEHIND-SINCE` |
+| 28.3, `checkout` | two kernels (conditional binds) | `REV-CHECKOUT-LEAVES-A-LIVE-WRITE` in the check set |
+| 28.3, `REV-CRISS-CROSS` | wording | none: folds with the first part that does |
+
+**Realization.** Rests on `fetch`'s walk and `conditional_bind`. No new field, operation, code or type. **Configuration
+space:** unchanged.
+
+## §29 Folded — 2026-12-17: Amendment 16 as `EXTENSION-REVISION` 3.22
+
+**The conditions, met (§28.5), every part.** The three rows are in the first kernel's check set, each red under its own
+mutation and green under the other two, at the kernel and over the wire. **28.1 and 28.3's `checkout`:**
+three kernels pass. **28.2:** three kernels pass, each scored by the first kernel's validator (`revision` 142 P · 0 F at
+each). *Consistent under one oracle, which is not independent convergence.*
+
+| item | site |
+|---|---|
+| 28.1 | §4.4.6 *The walk*, first bullet; the `since` field comment; §3.4's sentence naming what reads a version's place drops `fetch`'s `since`; §11.2's MUST row split in two |
+| 28.2 | §4.4.6's `frontier` bullet and the `frontier` field comment; the `has_more` bullet |
+| 28.3, `checkout` | §4.4.12: both loops bind by `conditional_bind` inside the head writers' serialization; *What checkout does to the tree* gains its last bullet; *Uncommitted changes* rewritten |
+| 28.3, `REV-CRISS-CROSS` | §11.2a's row reads the virtual base's name |
+| rows | §11.2a: `REV-SINCE-BEHIND`, `REV-FRONTIER-BEHIND-SINCE`; `REV-CHECKOUT-LEAVES-A-LIVE-WRITE` gains §28.4's arm beside §25.5's, under one id, because the first kernel's check names both by it and neither arm detects the other's seam |
+
+**Every home of the rule, enumerated by subject.** `GUIDE-REVISION` 1.5 §3.6 said checkout overwrites uncommitted
+changes; it now says checkout leaves them. `SDK-EXTENSION-OPERATIONS` 0.19 §16's open question 5 rested on the same
+sentence and is answered. No other text in `specs/`, `guides/` or the core reads `fetch`'s `since` by *at or behind*.
+
+**Not carried:** nothing. The per-file proposal reads its `since` row through this fold (its §15.7).
+

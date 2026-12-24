@@ -39,6 +39,28 @@ Development lands on `dev`; `master` carries the last release.
 
 ### Changed in ways that can break an existing caller
 
+- **`EXTENSION-REVISION` 3.22: `since` names what the caller holds, a version asked for by name is served, and
+  `checkout` leaves an uncommitted change in place.** `fetch`'s `since` now excludes each member and every version
+  reachable from one by parent links. Read by *at or behind*, it withheld a cross-link whose content the caller held
+  while the caller did not hold the cross-link itself, and the caller could recover it only by fetching the whole
+  history again (§4.4.6). A version listed in `frontier` is returned even when it is behind `since`, and the walk from it
+  still stops there (§4.4.6). `checkout` binds each path only where the live value is still the committed head's, so a
+  write made before or during a checkout stands and the next version records it; it never refuses for uncommitted
+  changes (§4.4.12). A caller that relied on checkout discarding uncommitted changes must now discard them itself.
+  New rows `REV-SINCE-BEHIND` and `REV-FRONTIER-BEHIND-SINCE`, and a second arm of `REV-CHECKOUT-LEAVES-A-LIVE-WRITE`
+  (§11.2a). `GUIDE-REVISION` 1.5 says the same; `SDK-EXTENSION-OPERATIONS` 0.19 marks its checkout-safety question
+  answered.
+- **`EXTENSION-REVISION` 3.21: a merge decides from content, never from a version hash, and a version is placed by the
+  content versions under it.** With three or more peers, which edit kept a conflicted name, and the merge base on a
+  criss-cross, depended on version hashes, which record the order merges ran in, so a mesh could keep flipping one
+  path. Under `deterministic` the entity with the smaller content hash is now `local` at a path (§4.4.4, *The order at
+  a path*); `source-wins` and `target-wins` are fixed picks from content. A criss-cross merges against a virtual base
+  whose inner merges decide nothing (§3.3). A delete against an edit left open binds the edit, and `keep-both` never
+  ranks a deletion marker (§2.3). A transcription's check and binding at a path are one step (§4.4.4 invariant (2)).
+  **Wire change:** `fetch-params.since` is a list; a member the responder cannot place is dropped alone, and `pull`
+  passes the content versions under its remote pointer, so a follower is no longer re-sent history it holds (§3.4,
+  §4.4.6, §4.4.8). §7.2 states what a pairwise merge costs under `manual`. New rows in §11.2a. `GUIDE-REVISION` 1.4 and
+  `GUIDE-REVISION-AUTO-VERSION` 1.4 teach it.
 - **`EXTENSION-REVISION` 3.20: two heads with one root go in by one version named by the content versions under
   them.** Two peers following each other used to keep minting versions with identical files when each read the
   other's head one merge late, or, in the other reading of the text, to keep the higher head and drop one side's

@@ -1,7 +1,7 @@
 # PROPOSAL — `host/workload`: what a peer runs — a description by hash, an instance under a supervisor, a job that hands back its outputs, and deploying is replacing it
 
 **Status:** DRAFT 1 — 2026-12-08. **A prototype specification: build against it; operation names and fields are
-settled by the first two builds of it.** What changed from DRAFT 0: §9. **Amendment 13 — 2026-12-16 (§21):** a run's live log moves to `host/workload-log/{name}/{id}/log`, so listing runs reads no log; its tags and end record are recorded as the first build chose them; `WL-34`, `WL-35`. **Amendment 12 — 2026-12-16 (§20):** reach is an allowance, `allowances.reach`, absent admits none; `WL-33`. **Amendment 11 — 2026-12-16 (§19):** the live checks (28), the target `EXTENSION-HOST-WORKLOAD` v0.1, and the fold condition. **Amendment 10 — 2026-12-16 (§18):** `apply` admits by *supplied* alone until a member names a path (the readable road is B-578's); a stack names no environment entity. **Amendment 9 — 2026-12-15 (§17):** a caller supplies the description and its stack in `apply`; nothing of the caller's is written to the runner's tree first. **Amendment 8 — 2026-12-15 (§16):** a build step under the stack's own format names no request input; a run carries `isolation` and `instance` into its records and is bound under each input. **Amendment 7 — 2026-12-14 (§15):** what `apply` asks of a grant entry under core `-P` DRAFT 2: the description's payload kind and devices; an entry that admits neither never hides one that does. **Amendment 6 — 2026-12-13 (§14):** an allowance is the grant writer's to fill (`"*"` admits every kind and device; the consent reason is withdrawn); a run's outputs are read under the grants over their paths; `owner` is `author`. **Amendment 2 — 2026-12-10 (§10):** a third lifecycle, `attended`; a grant names the lifecycles it admits; a caller's withdrawal of an attended run ends its request, not the run. **Amendment 3 — 2026-12-11 (§11):** an attended run is seen and heard through the runner that attaches the person, so no port; a port is a binding through the tree; the run record's limit, `given` and `ended_by: "limit"`; Q8's units. **Amendment 4 — 2026-12-11 (§12):** `attended` is retired; two lifecycles; a person reaches a run through a device bound at `apply` (`terminal`, `display`, `input`, `audio`, `picker`); a grant names the devices; detaching is not ending; a native terminal is a spawned process. **Amendment 5 — 2026-12-13 (§13), from the first build (the `job` lifecycle on rootless podman):** payload kinds and devices are `allowances`; the runner half of `offered` lives at `host/workload/offered/{kind}`; a build step names its request and source at `apply`; two refusals get their own code; a terminal on any runner is a process record. PLACEHOLDER (DRAFT 0) 2026-11-20.
+settled by the first two builds of it.** What changed from DRAFT 0: §9. **Amendment 14 — 2026-12-17 (§22):** a run whose payload has exited while its supervisor keeps the outputs is `ending`, never `running`; `starting` already covers laying out inputs; nothing the supervisor does is written into the payload's log; `WL-36`. **Amendment 13 — 2026-12-16 (§21):** a run's live log moves to `host/workload-log/{name}/{id}/log`, so listing runs reads no log; its tags and end record are recorded as the first build chose them; `WL-34`, `WL-35`. **Amendment 12 — 2026-12-16 (§20):** reach is an allowance, `allowances.reach`, absent admits none; `WL-33`. **Amendment 11 — 2026-12-16 (§19):** the live checks (28), the target `EXTENSION-HOST-WORKLOAD` v0.1, and the fold condition. **Amendment 10 — 2026-12-16 (§18):** `apply` admits by *supplied* alone until a member names a path (the readable road is B-578's); a stack names no environment entity. **Amendment 9 — 2026-12-15 (§17):** a caller supplies the description and its stack in `apply`; nothing of the caller's is written to the runner's tree first. **Amendment 8 — 2026-12-15 (§16):** a build step under the stack's own format names no request input; a run carries `isolation` and `instance` into its records and is bound under each input. **Amendment 7 — 2026-12-14 (§15):** what `apply` asks of a grant entry under core `-P` DRAFT 2: the description's payload kind and devices; an entry that admits neither never hides one that does. **Amendment 6 — 2026-12-13 (§14):** an allowance is the grant writer's to fill (`"*"` admits every kind and device; the consent reason is withdrawn); a run's outputs are read under the grants over their paths; `owner` is `author`. **Amendment 2 — 2026-12-10 (§10):** a third lifecycle, `attended`; a grant names the lifecycles it admits; a caller's withdrawal of an attended run ends its request, not the run. **Amendment 3 — 2026-12-11 (§11):** an attended run is seen and heard through the runner that attaches the person, so no port; a port is a binding through the tree; the run record's limit, `given` and `ended_by: "limit"`; Q8's units. **Amendment 4 — 2026-12-11 (§12):** `attended` is retired; two lifecycles; a person reaches a run through a device bound at `apply` (`terminal`, `display`, `input`, `audio`, `picker`); a grant names the devices; detaching is not ending; a native terminal is a spawned process. **Amendment 5 — 2026-12-13 (§13), from the first build (the `job` lifecycle on rootless podman):** payload kinds and devices are `allowances`; the runner half of `offered` lives at `host/workload/offered/{kind}`; a build step names its request and source at `apply`; two refusals get their own code; a terminal on any runner is a process record. PLACEHOLDER (DRAFT 0) 2026-11-20.
 **Amendment 1 — 2026-12-05 — placement:** the namespace is **`host/workload/`**, not `system/workload/`
 (`GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.1a; register `NS-8`). A workload is a foreign program that acts with the host
 account's authority; it fails every one of the guide's §4.0 questions for `system/`, and placing it there would hide
@@ -949,3 +949,52 @@ status*.
 **Realization.** Rests on §3.6, the append log's §2 and §6, core §5.4 (a subtree pattern), the process proposal's 17.3,
 19.1 and 19.4, and `system/tree` `get` and `system/subscription` `subscribe`. No operation, field or code. **One path
 moves.**
+
+---
+
+## 22. Amendment 14 — 2026-12-17: a run whose payload has exited is `ending` while its outputs are kept
+
+**Source:** the first host's press, through a real desktop. A run said `starting`, with no log, for about 50 seconds
+while its supervisor laid out the inputs. After the payload exited it said `running`, with an idle log, for about two
+minutes while the supervisor kept the outputs. The builder asked for one of two things: new §3.6 states, or supervisor
+lines in the live log that a reader can tell apart.
+
+### 22.1 Which half is a gap
+
+- **The first is not.** `starting` *is* the supervisor's work before the payload starts. §21.1 binds the log's head
+  before the inputs are laid out precisely so that a reader handed a starting run finds one. A reader may say
+  *preparing inputs* for `starting`, and that is the whole of what the state means.
+- **The second is.** After the payload exits, `running` is false: nothing is running but the supervisor. And `ended`
+  cannot be written yet, because §21.1 promises that a reader told *ended* finds the bytes served. No word in §3.6
+  says *the payload is done and the run is not*.
+
+### 22.2 `ending` `[MUST]` (amends §3.6's `state`)
+
+```cddl
+  state:       "starting" / "running" / "ending" / "ended" / "failed-to-start" / "lost",
+```
+
+- **[MUST]** When the payload exits, the supervisor writes `state: "ending"` with `exit_code` (where the runner
+  reports one) and `ended_by`, **before** it keeps any output. `ended_at`, `outputs` and `log` are written with
+  `ended`, as before.
+- `starting` and `ending` are the supervisor's two phases on either side of the payload, and they are named alike for
+  that reason. A run that fails while ending is `ended` with `reason`, as any end that kept less than it should.
+- **What `ending` is not**: a success. `exit_code` says how the payload ended, and the run is not over until `ended`.
+
+### 22.3 The live log stays the payload's `[MUST NOT]`
+
+**[MUST NOT]** The supervisor writes its own lines into the live log as page items. §21.2 defines a page item as
+*what the run printed*, and a run's log is evidence: two runs of one step are compared by what they printed, and a
+supervisor's line would make two identical runs differ. **What the supervisor is doing is the record's `state`**,
+which a reader already watches beside the log.
+
+### 22.4 Check
+
+- **`WL-36`:** a job that prints, exits 0, and whose output is large enough that keeping it takes measurable time: a
+  reader watching the run record sees `running`, then `ending` with `exit_code: 0`, then `ended` with `outputs`. The
+  live log holds only what the payload printed. **Mutations:** `running` held until `ended` (no `ending` observed),
+  or a supervisor line in the log.
+
+**Realization.** Rests on §3.6, §21.1 and §21.2, and `system/tree` `get` and `system/subscription` `subscribe` to
+watch a record. **One state value; no operation, field or code.**
+

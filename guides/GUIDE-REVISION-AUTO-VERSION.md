@@ -1,6 +1,6 @@
 # Revision Extension: Auto-Version User Guide (Exploratory)
 
-**Version**: 1.3
+**Version**: 1.4
 **Status**: Draft
 
 **Audience:** Application developers integrating the revision extension. Not a spec. The spec (EXTENSION-REVISION.md + SYSTEM-COMPOSITION.md + EXTENSION-TREE.md) is normative; this guide is descriptive.
@@ -59,7 +59,7 @@ The `merge_order` knob has two values. Under the new default, you get `"determin
 
 **In peer-to-peer,** each peer is its own caller, so the same merge computed on A and B labels the branches differently, and non-commutative merge strategies produce different results. The DAG diverges silently — the hashes differ, sync sees them as different versions, and the system tries to merge the merges. In mesh topologies they can keep merging each other's merges. (Heads that reach the **same files** by different histories are a separate case, and they always settle: EXTENSION-REVISION 3.20 names their merge by the content versions under them, so a stale view makes no new version.)
 
-**Deterministic** hashes the branch contents to decide which is "local" and which is "remote" regardless of who's computing the merge. All peers get the same answer. The tradeoff: your history doesn't read "A merged B"; it reads "whichever-hash-sorts-lower merged whichever-hash-sorts-higher." Cosmetic, not semantic.
+**Deterministic** decides, at each path where a merge has to choose, from the two entities' own content hashes: the smaller one is "local". It never reads a version hash, because a version hash records the order merges happened in, and with three or more peers the same two edits meet in different orders. All peers get the same file. The tradeoff: your history doesn't read "A merged B". Cosmetic, not semantic. (Since EXTENSION-REVISION 3.21. Before it, the order was by version hash, and a mesh of three or more peers could keep flipping which edit held a conflicted name.)
 
 **Rule of thumb:** `auto_version: true` → `merge_order: "deterministic"`. Always. If you want caller-perspective, turn auto-version off and do manual commits.
 

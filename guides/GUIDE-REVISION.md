@@ -1,6 +1,6 @@
 # Revision Extension: User Guide
 
-**Version**: 1.3
+**Version**: 1.5
 **Status**: Draft
 **Audience:** Application developers who know git and want version control over entity tree subtrees. No assumption that they've read the spec.
 **Prerequisite for:** GUIDE-REVISION-AUTO-VERSION (auto-versioning, cross-peer sync composition)
@@ -145,7 +145,7 @@ Just create a branch. Branching is a pointer write, not a copy. There is no sepa
 
 ### 3.6 Uncommitted changes
 
-Checkout applies the target version's trie regardless of uncommitted changes. If you have uncommitted modifications, they are overwritten. **Commit first to preserve them.** The handler MAY warn about uncommitted changes but will not refuse the checkout — the caller's intent is explicit.
+Checkout leaves an uncommitted change where it is. A path whose live value is not the committed head's is a live write: checkout does not bind over it, and your next version records it. Every other path moves to the target. The handler MAY warn that uncommitted changes exist, and never refuses the checkout for them (spec §4.4.12).
 
 ---
 
@@ -162,12 +162,12 @@ EXECUTE system/revision  operation: "merge"
 
 The merge operation:
 
-1. Finds the common ancestor of the current head and the remote version (bilateral BFS on the DAG).
+1. Finds the merge base: the common ancestor of the current head and the remote version. When there are several best ones (a criss-cross, common once three peers sync), it folds them into a virtual base that takes only what one of them changed and otherwise keeps their own common ancestor's entity. The base decides nothing itself, so every peer computes the same one.
 2. Flattens both versions' tries into binding maps.
 3. Walks all paths, comparing each against the ancestor:
    - Same on both sides: no conflict.
    - Only one side changed: take the changed side.
-   - Both changed differently: apply the merge strategy (see [Merge strategies](#42-merge-strategies)).
+   - Both changed differently: apply the merge strategy (see [Merge strategies](#42-merge-strategies)). Under `deterministic`, the side with the smaller **content** hash is `local` at that path. A version hash is never read, so peers that meet the same two edits in different orders bind the same file.
 4. Creates a merge version entry with `parents: [head, remote_version]` (sorted by hash).
 5. Applies the merged bindings to the tree.
 
@@ -189,10 +189,10 @@ Built-in strategies:
 | Strategy | Behavior |
 |----------|---------|
 | `three-way` | Diff3 with common ancestor. Auto-merge non-overlapping changes. Conflict on overlap. |
-| `source-wins` | Always take the incoming (remote) version |
-| `target-wins` | Always keep the local version |
+| `source-wins` | Take the `remote` side: under `deterministic` the larger content hash, under `caller-perspective` the incoming version |
+| `target-wins` | Take the `local` side: under `deterministic` the smaller content hash, under `caller-perspective` your own version |
 | `lww` | Last-write-wins by version timestamp |
-| `keep-both` | Store both versions (local at path, remote at `{path}.keep-both-{hash_prefix}`) |
+| `keep-both` | Store both versions (`local` at path, `remote` at `{path}.keep-both-{hash_prefix}`). A delete against an edit keeps the edit at the path, with nothing beside it |
 | `manual` | Always create a conflict entity |
 
 Custom merge handlers can be configured by setting `strategy: "handler"` with a handler path. The handler receives base, local, and remote entity hashes and returns a merged entity or conflict.
@@ -201,7 +201,7 @@ Custom merge handlers can be configured by setting `strategy: "handler"` with a 
 
 The `merge_order` config controls how "local" and "remote" sides are assigned:
 
-- **`deterministic`** (default): sides are assigned by hash comparison. All peers compute the same merge regardless of who initiates. Required for peer-to-peer convergence.
+- **`deterministic`** (default): at each path where a merge chooses, the entity with the smaller content hash is `local`. All peers compute the same merge regardless of who initiates, and two edits resolve to the same file wherever they meet. Required for peer-to-peer convergence.
 - **`caller-perspective`**: caller's head is "local", incoming is "remote". Git-like but can cause DAG divergence in P2P topologies with asymmetric strategies.
 
 Use `deterministic`. Always. See GUIDE-REVISION-AUTO-VERSION §3 for the full rationale.
@@ -483,7 +483,7 @@ The revision extension provides the primitives for cross-peer sync. The orchestr
 
 ```
 EXECUTE system/revision  operation: "fetch"
-  params: {prefix: "/{peerD}/", since: <last_known_hash>, depth: 50}
+  params: {prefix: "/{peerD}/", since: [<hashes you hold>], depth: 50}
 ```
 
 Gets version DAG metadata and root trie nodes. After fetch, you have the version structure but not the full data entities. Use `fetch-entities` to incrementally retrieve missing content by walking the trie.
@@ -507,7 +507,7 @@ Push is a one-shot operation — for standing sync, use subscription + continuat
 
 ### 11.3 Pull
 
-Fetch + incremental fetch-entities (trie walk) + merge in one operation: following and going in at once. It reads every page, starts from the head it last took from that remote, and when your history is shallow it fetches the missing ancestors rather than guessing a merge base. A failed pull tells you which party failed: `remote_refused` (the remote said no, with its status and code), `incomplete_walk` (the remote did not serve what its own history names), or the transport's own code (EXTENSION-REVISION §4.4.8).
+Fetch + incremental fetch-entities (trie walk) + merge in one operation: following and going in at once. It reads every page, starts from the versions under the head it last took from that remote (a list, so the remote can always place it), and when your history is shallow it fetches the missing ancestors rather than guessing a merge base. A failed pull tells you which party failed: `remote_refused` (the remote said no, with its status and code), `incomplete_walk` (the remote did not serve what its own history names), or the transport's own code (EXTENSION-REVISION §4.4.8).
 
 ### 11.4 Remote head tracking
 

@@ -1,6 +1,6 @@
 # PROPOSAL — each file is decided by its own writes, a sync merge decides nothing, and a conflict travels in the version
 
-**Status:** **DRAFT 5 — 2026-12-16 (Amendment 4, §12): the cost is carried; a sync merge leaves a path its inputs agree on; a writing version's records are its base state's; a derived version's place in history is its cover, at fetch, `since` and the relationship.** · DRAFT 4 — 2026-12-16 (Amendment 3, §11): the merge `EXTENSION-REVISION` carries, at its fold condition; nothing displayed is a write; a display that ended is unbound; two histories with no common write go in by §3. · DRAFT 3 — 2026-12-16 (Amendment 2, §10): a configuration never answers a resolution; a delete is the marker; the record is computed; a handler is handed two entities in content order. · DRAFT 2 — 2026-12-16 (Amendment 1, §9): a sync merge reads only what every holder of the writes holds; a derived version is marked and checked; a peer's own handler writes. §2.4 is replaced. · DRAFT 1 — 2026-12-16 (§1 corrected the same day: rationale only, no rule changed). **For review and an in-process spike, before any kernel builds it.** Opened at the
+**Status:** **DRAFT 9 — 2026-12-17 (Amendment 8, §16): a merge that leaves a conflict open says so; §15.1 needs no history below the frontier; a merge a person asks for is stated as the second kernel built it; the second kernel's harness is received.** · DRAFT 8 — 2026-12-17 (Amendment 7, §15): a path is decided by the cover members that hold its whole frontier; under `.conflicts/` a marker is no record and is carried; a member-only write holds what its version shows at `p`. (§15.4 withdrawn the same day: the history already keeps every save.)** · DRAFT 7 — 2026-12-17 (Amendment 6, §14): the red run is the harness's, and the many-peer condition is met; `declared_by` is the node that declares; a version's place is `EXTENSION-REVISION` 3.21 §3.4's definition; moves and declared units stay out; a second kernel, with its own many-peer harness, is the condition left.** · DRAFT 6 — 2026-12-17 (Amendment 5, §13): a receiver computes in order, and a read it cannot make is no answer; in a version the accept is the marker; §12.4's rule lands first for cross-links (FOLLOWING §26); the many-peer condition waits on one red run.** · DRAFT 5 — 2026-12-16 (Amendment 4, §12): the cost is carried; a sync merge leaves a path its inputs agree on; a writing version's records are its base state's; a derived version's place in history is its cover, at fetch, `since` and the relationship.** · DRAFT 4 — 2026-12-16 (Amendment 3, §11): the merge `EXTENSION-REVISION` carries, at its fold condition; nothing displayed is a write; a display that ended is unbound; two histories with no common write go in by §3. · DRAFT 3 — 2026-12-16 (Amendment 2, §10): a configuration never answers a resolution; a delete is the marker; the record is computed; a handler is handed two entities in content order. · DRAFT 2 — 2026-12-16 (Amendment 1, §9): a sync merge reads only what every holder of the writes holds; a derived version is marked and checked; a peer's own handler writes. §2.4 is replaced. · DRAFT 1 — 2026-12-16 (§1 corrected the same day: rationale only, no rule changed). **For review and an in-process spike, before any kernel builds it.** Opened at the
 owner's direction (backlog B-580). It replaces how a merge decides a shared prefix's state. It does not change the
 version entry, the trie, `fetch`, the remote pointer or the rule record.
 
@@ -930,3 +930,382 @@ the reading the kernel actually built.
 **Fold condition** (§8, §11.1), as of this amendment: one kernel reports the many-peer rows (**met**, DRAFT 2's model;
 **re-run owed on DRAFT 5**); the cost is measured and carried (**met**, §12.1); a second kernel runs §8's rows red
 under their mutations (**owed**).
+
+## §13 Amendment 5 — DRAFT 6 (2026-12-17): a receiver computes in order, and a read it cannot make is no answer; in a version the accept is the marker; the many-peer condition waits on one red run `[MUST]` (§9.2, §11.2, §12.1, §12.4, §12.7)
+
+**From the first kernel's build of DRAFT 5** and its count of the `since` effect. The design held. Two rules the text
+left unstated were found by a build bug (§13.1). One reading is confirmed (§13.2). One site turned out to be in the
+landed text already (§13.3). And one run stands unexplained (§13.4).
+
+### 13.1 A receiver computes in order, and a read it cannot make is no answer `[MUST]` (G-16l-1; §12.4 site 1, §9.2, §12.1)
+
+**What the build met.** It computed the derived versions of a transfer head first. A writing version `W` above an older
+derived version `D` reads `D`'s tree as its base state (§2.1). Read before `D` was computed, `D`'s trie mostly resolved,
+because most nodes are shared with `W`'s fetched tree. `D`'s **record** did not resolve, because a record is computed
+and never fetched (§10.7). The walk read that miss as *no record*, kept the wrong write set under `W`'s hash, and minted
+a derived version every other peer refused. The same walk read a rule record it did not hold as the default rule.
+
+- **In order.** A receiver computes a derived version before it reads any version whose base state that version is.
+  Oldest first, by generation, satisfies this. `fetch` already returns versions in topological order (§4.4.6).
+- **A read the computation cannot make is no answer.** A computation of a derived tree, a write set, a version's records
+  (§12.3) or §9.2's check that reaches an entity it does not hold **never reads it as absent**: not as no record, not as
+  the default rule, not as *no merge* for a field merge or keep-both. The operation answers **`502 incomplete_walk`**,
+  `missing_hash` the entity and `declared_by` the version being computed, the code §4.4.8 already uses for a walk that
+  cannot complete. Where the entity lies beyond a shallow boundary, §10.3 applies instead.
+- **A kept result is kept only from a complete read.** §12.1's means keep each version's writes by its hash. A write set
+  computed on a read that failed is not a result, and is never kept: a hash-keyed store keeps a wrong answer forever.
+
+Each rule needs the other. Without the second, the first fails silently whenever any other path leaves an entity
+unheld. Without the first, the second turns a correct computation into a refused pull.
+
+### 13.2 In a version, the accept is the marker; an omitted record is no opinion (G-16l-2; correcting §11.2)
+
+**Confirmed as the first kernel read it.** §11.2's first bullet spoke of the live tree: there, a record the person
+removed is the accept. A commit carries that accept into the version as **the marker at `.conflicts/{p}`**, as it carries
+every delete (§10.5). **In a version, an omitted record is no opinion**, so a writing version that omits a record its
+base state binds, where it wrote no unit, fails §12.3's equation and is refused `409 derived_mismatch`.
+§11.2's first bullet now opens: *In the live tree, under `.conflicts/`, only the absence of a record that the base
+state binds is a write; a commit binds it in the version as the marker (§10.5).*
+
+### 13.3 §12.4's rule is stated over every version whose parents are its cover (G-16k-1)
+
+The first kernel counted site 2 (§12.4) and found it in **landed 3.20 too**: a cross-link's parents are the content
+versions under it, so a cross-link is placed by its cover in the same way a derived version is. Under 3.21, S8 dropped a
+`since` on 24–33% of first pages, which carried 73–83% of all versions served, with no error. **Nothing was lost**: a
+dropped `since` re-serves versions the follower already holds. **Sites 2 and 3 land first for cross-links, as FOLLOWING
+§26, folded with 3.21.** This draft keeps them for derived versions, which include the cross-link once it folds (P-2).
+Site 1 is this draft's alone, since a cross-link's root is the root of each of its parents and is always admitted.
+
+### 13.4 The many-peer condition waits on one red run (G-16l-0, G-16l-4; §8, §12.7)
+
+The first kernel reported 0 red in 60 runs on DRAFT 5 with no harness retry, at idle. **One other full run on the same
+build had four K5 reds (lost writes, under `manual`) and one K4, with nothing refused**, and 300 runs since have not
+reproduced them. **A lost write is the failure this design exists to end. The condition is not met while that run is
+unexplained.** It is met when the run is attributed to something other than this draft, or the defect it shows is found
+and fixed with a row.
+
+### 13.5 Rows
+
+| row | requirement |
+|---|---|
+| `REV-DERIVED-IN-ORDER` | one transfer carries a writing version `W` above an older derived version `D` that holds an open record. The receiver admits both, and both recompute at every peer. **Mutation:** compute the head first (`W`'s write set misses `D`'s record; `409 derived_mismatch` at the other peers) |
+| `REV-MISSING-READ-IS-NO-ANSWER` | a computation reaches a record and a rule record that the receiver does not hold: `502 incomplete_walk` naming the entity, and nothing is admitted or kept. **Mutation:** a miss read as absent (no record; the default rule) |
+
+`REV-SINCE-IS-A-COVER` and `REV-PUSH-OVER-A-DERIVED-HEAD` stand for derived versions. Their cross-link forms are
+FOLLOWING §26.4.
+
+### 13.6 Corrections to the body
+
+| where | DRAFT 5 | DRAFT 6 |
+|---|---|---|
+| §9.2, *Checking*, and §12.4 site 1 | a receiver computes a derived tree | in order, and a read it cannot make answers `502 incomplete_walk` (§13.1) |
+| §11.2, first bullet | the absence of a record is the accept | in the live tree; in a version the accept is the marker (§13.2) |
+| §12.1, *The means* | writes kept by hash | kept only from a complete read (§13.1) |
+| §12.4, sites 2 and 3 | derived versions | and cross-links, landed first as FOLLOWING §26 (§13.3) |
+| **Fold condition** | many-peer rows: re-run owed on DRAFT 5 | 0/60 at idle; **open on one unexplained run** (§13.4) |
+
+**Fold condition** (§8, §11.1), as of this amendment: one kernel reports the many-peer rows (**open**, §13.4); the cost is
+measured and carried (**met**, §12.1); a second kernel runs §8's rows red under their mutations (**owed**).
+
+## §14 Amendment 6 — DRAFT 7 (2026-12-17): the red run is the harness's; `declared_by` is the node that declares; a version's place is §3.4's definition; the scope stays; the second kernel is the condition `[MUST]` (§7, §13.1, §13.3, §13.4)
+
+**From the first kernel's answer to §13.4** (G-17a-0, -2, -5, -6), and a reading of the red run's own trace. One
+condition is met (§14.1), one field gets the meaning it already has (§14.2), one rule now has a home in the landed text
+(§14.3), and the scope is ruled (§14.5).
+
+### 14.1 The red run is attributed to the harness, and §13.4 is met (G-17a-0)
+
+**The checker.** In the build the red run used, the harness marked a write superseded only when a later put or delete
+replaced it **in the binding that write's parent version showed**. Under `manual`, a write made while a conflict record
+is open supersedes **every** write the record names, because it descends from each of them (§2.2). So the checker read
+a correct resolution as the loss of every recorded side that was not the one shown.
+
+**The trace** (S16, seed 900000, the one the report printed in full). `p0` wrote `fd62787b` at .273; `p2` wrote
+`70c891e9` at .272, from a version that did not hold `p0`'s. Every peer that held both showed `70c891e9` (`p0` at .300,
+`p3` at .304): one order at the path, as §2.3 requires. So when `p2` took in `p0`'s write, its merge changed only
+`.conflicts/shared/s0.txt` and left **no line in the trace**, which followed `shared/s0.txt`. `p2`'s put and its delete
+were **31 ms** apart, against 1.8 and 2.3 ms for its two other pairs in the same run, and merges landed at `p1` and `p3`
+inside that window. Then `p2`'s delete resolved both writes. The checker marked only `70c891e9` superseded, and printed
+*"p0 does not hold p0's round-5 write"*: that line, verbatim. The 31 ms also says why this run: other work on the host
+slowed the process, which opened the window; at idle, `p2`'s put-then-delete is too quick for a merge to land between.
+
+- **Three of the four K5s have this shape** (`shared/s0.txt`, ending in `p2`'s deletes). The fourth's trace was not kept.
+- **The other lead is excluded:** the harness's peers run inside the one test binary, compiled once at start, and the
+  older source was on disk for 1.5 s, 32 s after that; 0 of 30 runs with that source reproduce it.
+- **Not proven:** the trace did not follow the record path, so it cannot show `p2`'s merge directly. Since the red run,
+  0 K5 in 687 runs, 357 of them under load. The checker now applies §2.2's rule, and on any K5 it prints the path's whole
+  history at the peers concerned.
+
+**Ruled: attributed to the harness. §13.4 is met.** The evidence is positive: a demonstrated defect in the checker that
+produces exactly this report, a trace consistent with it at every line, and a timing that says why it happened in that
+run. **A K5 at any kernel from here reopens §13.4 and is read before anything else.**
+
+### 14.2 `declared_by` is the node that declares the entity (G-17a-2; corrects §13.1)
+
+`EXTENSION-TREE` §3.8 R3 gives `declared_by` one meaning: **the hash of the node that holds the dangling link.** §13.1's
+*"the version being computed"* declares nothing (it is what the computation is making), and the first kernel's reading,
+*the root of the tree being read*, is a step above the node. **§13.1 now reads:** `missing_hash` the entity and
+`declared_by` the trie node that names it. One field, one meaning, wherever `incomplete_walk` is answered.
+`REV-MISSING-READ-IS-NO-ANSWER` checks it.
+
+### 14.3 A version's place is §3.4's definition, read over every version whose parents are its cover (G-17a-5)
+
+`EXTENSION-REVISION` 3.21 §3.4 states, as a definition and not as a list of sites, that **a version's place in history
+is the content versions under it**, for cross-links. A derived version's parents are its cover (§10.4) and its root is
+its own, so it is not a cross-link by §3.4's test. **This proposal widens §3.4's test** to every version whose parents
+are its cover. §12.4's three sites and §13.3 then follow from §3.4 with no site named.
+
+**Why a definition and not a list.** Seven readers of a version's parents met this cause, and three rounds of listing
+them by hand missed some. **The fold condition asks each kernel for a check over its readers, not a list:** every
+function that reads a version's parents is classified for how it places a set, and a new reader fails the build until
+it is. A kernel reports the check and shows it failing on an unclassified reader.
+
+### 14.4 Admission is decided once per operation (G-17a-4)
+
+A pull's merge refused the version its own transfer had admitted, because a concurrent operation moved a reference
+between the two checks. **The rule is right, and it is the core's**: what an operation admitted (received, computed from
+what it admitted, or readable when it first relied on it) stays admitted for the rest of that operation. It is stated
+narrowly, over admission by reachability. **A revoked capability still passes no later check**, as the core already
+says. It goes to the core as its own proposal. This draft's receiver computes derived trees under it: a tree computed
+from admitted parents is admitted, as the core's *supplied* already says.
+
+### 14.5 The scope stays: moves and declared units are out (G-17a-6)
+
+**Ruled by the owner, 2026-12-17.** `EXTENSION-REVISION` stays the layer that keeps a folder or a repository current
+across peers, as its §1.1 writes it. It is not made the replication layer for all application data now.
+
+- **Moves** (§7 item 1) stay out. A move is a delete and a write: a concurrent edit at the old path survives there.
+  Nothing is lost.
+- **Declared multi-path units** (paths that must change together, decided as one) stay out. Each path is decided by
+  its own writes, so a merge can combine paths no single writer held together, as git's merge can. An application
+  that needs such a unit keeps one writer for it.
+- **What makes deferring safe:** every save stays in the history (§2), so what each peer wrote can always be read back,
+  even where a combination is not coherent for an application's own meaning. A tool built later reads that history;
+  it changes no rule here.
+
+Both are recorded as deferred, not opened. Finishing this design comes first.
+
+### 14.6 The fold condition
+
+| condition | state |
+|---|---|
+| one kernel reports §8's many-peer rows | **met** (§14.1) |
+| the cost is measured and carried | **met** (§12.1) |
+| **a second kernel** runs §8's rows, as amended through §13.5, red under their mutations | **owed** |
+| **the second kernel's own many-peer harness** reports K5 at S14/`manual` and S16, and K3 at S5/5 and S8 | **owed** |
+| each kernel reports the check over its parent readers (§14.3) | **owed** at the second; the first has it |
+
+**Why the second kernel's own harness.** A lost write is the failure this design exists to end. Every K5 so far, red or
+green, was measured by one harness, and that harness's checker has been wrong twice (K4's head read by ancestry, K5's
+supersession). One oracle cannot tell *the peer is wrong* from *the oracle is wrong*. A second harness, built to §2.2's
+supersession rule and §2.3's display from the text, is the independent measurement.
+
+### 14.7 Corrections to the body
+
+| where | DRAFT 6 | DRAFT 7 |
+|---|---|---|
+| §13.1, *A read the computation cannot make* | `declared_by` the version being computed | the trie node that names the entity (§14.2) |
+| §13.3, §12.4 | sites listed | follows from `EXTENSION-REVISION` §3.4's definition, widened to every version whose parents are its cover (§14.3) |
+| §13.4 | open on one unexplained run | **met**: attributed to the harness (§14.1) |
+| §7 item 1 | moves open | **deferred** by the owner's ruling, with declared units (§14.5) |
+| **Fold condition** | many-peer open; second kernel owed | §14.6 |
+
+## §15 Amendment 7 — DRAFT 8 (2026-12-17): a path is decided by the members that hold its whole frontier; under `.conflicts/` a marker is no record and is carried; a member-only write holds what its version shows at `p` `[MUST]` (§2.1, §12.2, §12.3, §13.2)
+
+**From the second kernel's build of DRAFT 7, and the first kernel's reading of the second kernel's harness.** One rule
+is widened, because its stated reason did not hold (§15.1). Three readings the text left open are ruled (§15.2, §15.3).
+One addition was withdrawn the same day (§15.4). `since` is corrected in the landed text's own track
+(FOLLOWING §28), and §12.4's `since` row is read with it.
+
+### 15.1 A path is decided by the cover members that hold its whole frontier `[MUST]` (R-17a-2; corrects §12.2)
+
+**The hole.** `p`'s frontier is `{d, e}`, a delete and an edit. Under `preserve-on-conflict` the derived version binds
+`e` with no record, and commits on top carry it; call one of them `X`. The rule record then changes to `deletion-wins`.
+A peer that last synced before `d` and `e` commits elsewhere, as `Z`. The cover is `{X, Z}`. At `p`, `X` binds `e` and
+`Z` binds the older `o`, so the members differ, §12.2 reads the frontier `{d, e}` under `deletion-wins`, and `e` is
+deleted at every peer, with no record, and nobody wrote `p`. The pairwise merge keeps `e` here, since only `X`'s side
+changed `p` against their base.
+
+**§12.2's reason did not hold.** It reads *"a sync merge never changes what all its inputs show"*. `Z` is an input, but
+it is only behind at `p`: it holds `o`, which both frontier writes descend from, and so it shows nothing a person
+decided. The member that holds the whole frontier did decide, under the rule of its day.
+
+**The rule.** A member's **own frontier** at `p` is `p`'s frontier under that member alone. The **deciding members** at `p`
+are the members whose own frontier at `p` is the cover's frontier at `p`, or every member where none is. **Where every
+deciding member binds one entity at `p`, and none binds a record at `.conflicts/{p}`, the state at `p` is that
+binding.** Elsewhere the frontier is read (§2.2).
+
+- **It widens §12.2 and narrows nothing.** Where every member agrees, every deciding member agrees. A walk is still
+  needed only where the members differ, and the cover's frontier is computed from the members' own frontiers anyway.
+- **Where deciding members disagree,** two peers decided one frontier differently (the rule changed concurrently at
+  two peers), and the rule read decides, as before.
+- **Determinism is unchanged.** Each member's own frontier is a function of its history, so the deciding members are a
+  function of the cover.
+- §12.2's sentence reads: *"A decision a writing version carries without a record stands under a later rule until
+  someone writes `p`, or a member holding the same frontier carries a different one."*
+
+### 15.2 Under `.conflicts/`, a marker is no record, and a writing version carries it `[MUST]` (R-17a-3; completes §12.3 and §13.2)
+
+§12.3's equation is byte-exact only if what a version binds at `.conflicts/{p}` is said in every case. Two cases were not.
+
+- **In the equation, a marker binds no record.** So the version that accepts (§13.2) meets *"less the record"*.
+- **A writing version that writes a unit whose record its base state binds** binds the marker at `.conflicts/{p}`,
+  whichever member of the unit it wrote. §13.2's accept is one case of this. So is an edit at `p` itself.
+- **A writing version carries every marker its base state binds under `.conflicts/`,** as `EXTENSION-REVISION` §6.1
+  carries any marker. §10.7's first bullet (*"the base state carries the computed records"*) is about records.
+- **A derived root binds under `.conflicts/` only the records it computes** (§10.7, §11.3), so it binds no marker there.
+- **§12.3's check compares a marker as a binding.** A check that reads a marker and an absence as one value accepts two
+  byte strings for one change, and §12.3 is a `[MUST]` to prevent exactly that.
+
+### 15.3 A member-only write holds what its version shows at `p` (G-17c-2; reads §2.1 with §10.5 and §10.7)
+
+§2.1 makes a write to any member of `p`'s unit a write to `p`. §10.7 gives it *"the entity the version binds at `p`"*.
+§10.5 says a version that omits a path its base state binds writes nothing there. Read together: **where a version
+writes only a member of `p`'s unit and omits `p`, the write's entity at `p` is its base state's binding at `p`.** The
+accept holds what was shown (§4). Where neither the version nor its base state binds `p`, the version wrote no unit,
+since a record or kept copy exists only for a path whose frontier was open.
+
+A conformant writer does not omit `p` where its base binds it (`EXTENSION-REVISION` §6.1). This reading says what a
+checker counts, so that a kernel that drops `p` in the version that touched its copy shows as a lost write, never as a
+held one.
+
+**For checkers, the multi-parent case.** A version with several parents writes wherever it differs from the sync merge
+of its parents (§2.1). A sync merge's version differs nowhere. A merge a person asks for (§5) is a writing version with
+several parents, and its decisions are writes. A checker that gives every multi-parent version no writes reads the side
+such a merge overrides as lost.
+
+### 15.4 Withdrawn the same day (R-17c-1)
+
+DRAFT 8 added a computed *set aside* list and a `EXTENSION-REVISION` §8.6 retention floor for it. **Withdrawn by the
+owner, 2026-12-17: the remark it came from was offhand, and the system already holds the answer.** Every save is a
+version, every version is retained unless a peer chooses a bound (§8.6 defaults to none), and every entity is in the
+content store. A file that leaves the tree is recovered from the version that held it. How a person finds that version
+is a host's interface, not a rule here. R-17c-1 is declined, with no row and no change to §8.6.
+
+### 15.5 Rows
+
+| row | requirement |
+|---|---|
+| `REV-AGREED-PATH-STANDS`, the stale-member arm | as §12.5, with the `q`-writer last synced before `d` and `e`: `p` keeps `e` at every peer. **Mutation:** §12.2 as DRAFT 7 (the members differ, the frontier is read, `p` is deleted) |
+| `REV-WRITER-RECORDS`, the marker arms | a version accepts by removing the record: it binds the marker at `.conflicts/{p}`. A commit elsewhere on top of it binds the marker there too. **Mutation:** the marker omitted in either (`409 derived_mismatch` at the peer that checks) |
+
+### 15.6 The fold condition, as of this amendment
+
+| condition | state |
+|---|---|
+| one kernel reports §8's many-peer rows | **met** (§14.1) |
+| the cost is measured and carried | **met** (§12.1) |
+| a second kernel runs §8's rows, as amended through §15.5, red under their mutations | **in progress** |
+| the second kernel's own many-peer harness reports K5 at S14/`manual` and S16, and K3 at S5/5 and S8 | **reported, not yet received**: 0 of 10 at each, with 3.21 as the control at 10 of 10 K5 at S14/`manual` and S16. Its checker was read against §2.1–§2.3 by the first kernel and holds; §15.3 applies to it before §5 is harnessed |
+| each kernel reports the check over its parent readers (§14.3) | **met** at both, by their reports |
+
+### 15.7 Corrections to the body
+
+| where | DRAFT 7 | DRAFT 8 |
+|---|---|---|
+| §12.2, the rule | where every member binds one entity and none a record | where every **deciding** member does (§15.1) |
+| §12.2, *What a rule change does* | a decision stands until someone writes `p` | … or a member holding the same frontier carries a different one (§15.1) |
+| §12.3 | *less the record of every unit it writes* | and binds the marker there for such a unit; carries every marker its base binds under `.conflicts/`; a marker is no record (§15.2) |
+| §12.4, the `fetch` `since` row | behind `since` is behind any member | by ancestry, and a version asked for in `frontier` is served (FOLLOWING §28.1, §28.2) |
+
+## §16 Amendment 8 — DRAFT 9 (2026-12-17): a merge that leaves a conflict open says so; §15.1 is read by reachability; §5 is stated as built; the second kernel's harness is received `[MUST]` (§3, §5, §8, §12.1, §15.1, §15.6)
+
+**From the second kernel's batch review of DRAFT 7 and 8 (R-17f-3), its build of §5, and the first kernel's wire score
+of the second kernel's build (G-17h-1).** Every reading below is the second kernel's recommendation, checked here
+against the draft's own text. None is taken because a kernel built it.
+
+### 16.1 A merge that leaves a conflict open answers `merged_with_conflicts` `[MUST]` (G-17h-1; reads §3 step 4)
+
+§3 step 4 names the success word. It does not replace `EXTENSION-REVISION` §4.4.4's, and nothing in this draft says it
+does. **A merge whose version holds a conflict open at a path it computes** (one where the cover's members differ, §3
+step 2) **answers `merged_with_conflicts`, naming those paths in `conflicts`; otherwise `merged`.** A dry run answers
+`would_conflict` or `would_merge` by the same test. This holds for the sync merge and for §5.
+
+- **Why.** The word is what a caller reads to decide whether to show a conflict, and a caller built on §4.4.4 reads it
+  so. Under this draft the word is a function of the cover, as the version is, so two peers minting one version
+  answer one word.
+- **A conflict the merge does not compute is not counted.** Where every member binds the same record, the conflict
+  is inherited, and the merge reports nothing new about it. A caller that wants every open conflict reads
+  `.conflicts/`.
+
+### 16.2 §15.1, read by reachability `[MUST]` (R-17f-3 §3.3; restates §15.1, same set)
+
+**The deciding members at `p` are the members that hold every write in `p`'s frontier, or every member where none
+does.** This is §15.1's set. A member's own frontier at `p` is the cover's frontier `f` exactly when the member holds
+every write in `f`. If it holds them all, each is maximal in the union of the members' writes and so maximal for the
+member, and any other write it holds lies below one of them. If its frontier is `f`, it holds `f`.
+
+**The difference is cost, and at a shallow boundary it is an answer.** Computing each member's own frontier walks
+below `f` for a member that is only behind at `p`, and so can meet a boundary that `f` alone does not need. The first
+build of §15.1 at the second kernel answered `409 shallow_history` on `REV-SHALLOW-RELATION-3` for that reason.
+Reachability from `f` reads nothing below it.
+
+### 16.3 What a kernel keeps by hash, it holds (R-17f-3 §3.2; adds to §12.1's means) `[MUST]`
+
+A tree computed on a walk and stored by nobody (the base state of a merge a person asks for, the sync merge of its
+parents) **is recomputed where it is needed and never named by a kept hash alone.** A kernel that keeps a computed tree
+by hash holds its bytes. Otherwise a later operation reads a root nobody stored and answers that it is incomplete.
+Before §5, no per-file version had several parents and no mark, so no earlier shape reached this.
+
+**And for the rows (§8):** a row for any road that mints a version has a third peer pull what it minted. A commit that
+bound a marker nothing stored passed six rows at its own peer, and every pull of it was `502 incomplete_walk`.
+
+### 16.4 §5, stated as built `[MUST]` (R-17f-3 §3.5, the four `PF-ASKED-*`)
+
+- **`source-wins` / `target-wins` take one side's frontier writes where they bind one entity** (the marker for a
+  delete). Where that side holds none, or several entities, the conflict stays open. A side's writes are those
+  reachable from its head and not from the other's (`PF-ASKED-SIDE`).
+- **Sides are read by reachability whatever `merge_order` says** (`PF-ASKED-ORDER`). A merge a person asks for is that
+  person's write, not a version two peers must mint alike.
+- **Any other per-call value outranks the rule record's at the paths left open, and decides only where the rule with
+  that value in it decides without a record.** Elsewhere the conflict stays open. **A per-call value never reaches a
+  path the sync merge decided**: a caller built on 3.21's per-call strategy should expect it there and will not see it
+  (`PF-ASKED-OTHER-VALUES`). A per-call `keep-both` decides nothing new. This draft gives it no other meaning.
+- **A decision is a write.** Its version is writing, its parents are the cover, it binds the marker at the decided
+  record (§15.2), and **the decided unit's kept copies end with it**: they are unbound (§11.3, `PF-ASKED-COPIES`). A
+  decision that keeps what the sync merge already showed is a write too, since it closes the record.
+- **Nothing decided, no version.** The answer is the sync merge's.
+
+### 16.5 Four readings of the body (R-17f-3 §3.5)
+
+| reading | ruled |
+|---|---|
+| `PF-RECORD-SHAPE` | §4's record is `{path, frontier: [{version, entity?}], shown?}`, `frontier` sorted by version, `entity` absent for a delete, `shown` absent where `p` binds nothing. It gets a `system/revision/conflict` type block at the fold |
+| `PF-DERIVED-FALSE` | a `derived` member whose value is not `true` is a mismatch (§9.2): `409 derived_mismatch`. A mark has one value |
+| `PF-COPY-OVER-A-WRITE` | where a kept copy's name is also a path some write binds, the path's own state binds there. The display binds a copy only where that state is unbound and is not a delete (§11.2: nothing displayed is a write) |
+| `PF-MISMATCH-PATH` | §9.2 names the first differing path where the receiver holds the claimed tree, and otherwise names the version alone. A receiver does not fetch to name a path |
+
+### 16.6 Three rows, read as the kernels drive them (R-17f-3 §3.4)
+
+- **`REV-SINCE-IS-A-COVER`:** its mutation reads *"no `since` (the whole history served)"*. Under `fetch`'s `since` by
+  ancestry (`EXTENSION-REVISION` 3.22), *the pointer alone* excludes the same versions as the cover, so it no longer
+  discriminates.
+- **`REV-PUSH-OVER-A-DERIVED-HEAD`** is driven where `push` is served. A kernel that answers `501` to `push` is not
+  short a row.
+- **`REV-PRESERVE-ON-CONFLICT`:** *"under `manual`"* reads *under the rule record `manual` with
+  `three-way-fallthrough`*.
+
+### 16.7 The fold condition, as of this amendment
+
+| condition | state |
+|---|---|
+| one kernel reports §8's many-peer rows | **met** (§14.1); DRAFT 8 holds there too (0 failed claims in 57 runs) |
+| the cost is measured and carried | **met** (§12.1) |
+| a second kernel runs §8's rows, as amended through §16, red under their mutations | **in progress:** 28 of 38 and both §15.5 arms, in process; and the first kernel's validator scores ten §8 ids over the wire at the second kernel's build, ten of ten. Left: `REV-DERIVED-IN-ORDER`, `REV-DERIVED-SHALLOW-UNCHECKED`, `REV-SHALLOW-REREAD`, the four own-resolution rows (§9.3, §10.1, §10.2), `REV-CONFLICTS-RESERVED`, `REV-DIR-ENTRY-BELOW` |
+| the second kernel's own many-peer harness reports K5 at S14/`manual` and S16, and K3 at S5/5 and S8 | **met, received:** 0 of 10 at each, and 0 of 10 at S14 with asked merges, against 3.21 as the control at 10 of 10 K5 at S14/`manual`, S16 and S14/asked. The control's K5 is an upper bound, since 3.21's records are peer-local |
+| **§5 at a second kernel** | **new, open.** One kernel has built §5. `REV-ASKED-MERGE-DECIDES` needs a second |
+| each kernel reports the check over its parent readers (§14.3) | **met** at both |
+
+*Consistent under one oracle where the first kernel's validator scores the second's build, which is not independent
+convergence. The second kernel's harness shares no merge code with its kernel, so it is an independent check of that
+kernel, and not a second implementation agreeing with the first.*
+
+### 16.8 Corrections to the body
+
+| where | DRAFT 8 | DRAFT 9 |
+|---|---|---|
+| §3 step 4 | `200 merged` | `merged`, or `merged_with_conflicts` where a computed path stays open (16.1) |
+| §5, first bullet | take the frontier writes reachable only from one head | … where they bind one entity (16.4) |
+| §15.1, the rule | members whose own frontier at `p` is the cover's | members that hold every write in the cover's frontier (16.2) |
+| §8, `REV-SINCE-IS-A-COVER` | mutation: `since` as the pointer alone | mutation: no `since` (16.6) |
+

@@ -1,6 +1,6 @@
 # SDK Extension Operations — Draft
 
-**Version**: 0.18
+**Version**: 0.19
 **Status**: Active
 **Depends**: SDK-OPERATIONS.md (v1.7+), ENTITY-CORE-PROTOCOL.md (v7.40+), SYSTEM-COMPOSITION.md (v1.5+), EXTENSION-COMPUTE.md (v3.18+); SDK-IDENTITY-INFRASTRUCTURE.md (v0.1+) for the identity stack
 
@@ -1335,7 +1335,7 @@ This applies to: continuation `install`, subscription `subscribe`, role `assign`
 
 4. **Revision metadata convention.** Version entries are structural (root + parents). Applications that want commit messages, authors, or timestamps need a convention for storing that metadata alongside versions. Should the SDK provide a metadata helper that associates annotation entities with version hashes? Or should the revision spec be extended to support optional metadata fields?
 
-5. **Checkout safety.** Checkout overwrites current tree state under a prefix. Should the SDK require explicit confirmation when uncommitted changes exist? Should there be a `--force` equivalent and a default safe mode?
+5. **Checkout safety.** Answered by `EXTENSION-REVISION.md` 3.22 (§4.4.12): checkout leaves a live write as it is and never refuses for uncommitted changes, so it overwrites nothing a caller has not committed, and no confirmation or `--force` mode is needed.
 
 6. **Compute expression builder.** When compute is implemented, building expressions programmatically needs an API. The expression types (literal, lookup, apply, if, let, lambda) map naturally to a builder pattern.
 
@@ -1345,6 +1345,7 @@ This applies to: continuation `install`, subscription `subscribe`, role `assign`
 
 ## 17. Document History
 
+- **v0.19:** §16's open question 5 (checkout safety) is answered by `EXTENSION-REVISION.md` 3.22 (§4.4.12): checkout leaves a live write as it is. Informative; no SDK operation moved.
 - **v0.18:** §6's `QueryExpression` gains `scope` (`EXTENSION-QUERY.md` 1.13 §4.1): a query names whether it is a tree or a content-store query, and a grant's allowances admit that, never choose it. §7's `InstallParams` and the L3 `eval`/`install` wrappers gain `content_store_access`, and the `eval` wrapper's depth ask is `max_depth`, the field `EXTENSION-COMPUTE.md` 3.42 §3.2 names; this table read `depth`, which no COMPUTE version carried.
 - **v0.17:** `ApplyClosure`'s closure comes from a lambda reached by hash or a closure in scope, and `LowerRecurse` lowers recursion by self-application, following `EXTENSION-COMPUTE.md` 3.41 (§4.8): code read through a tree path runs with no authority.
 - **v0.16:** §2's mirror chain, §3's walkthrough and §4's `fetch-diff` base follow `EXTENSION-SUBSCRIPTION.md` 3.23 (§2.2, *Bootstrap*): `expected_hash` is present on a created event, null or `ZERO_HASH` (`ENTITY-CORE-PROTOCOL.md` 0.8.3.42, §1.2, §3.9).
