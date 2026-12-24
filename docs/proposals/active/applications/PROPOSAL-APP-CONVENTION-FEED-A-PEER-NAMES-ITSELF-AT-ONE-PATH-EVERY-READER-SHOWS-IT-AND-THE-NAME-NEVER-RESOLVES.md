@@ -1,6 +1,6 @@
 # PROPOSAL — `APP-CONVENTION-FEED`: a peer names itself at one path, every reader shows that name, and the name never resolves
 
-**Status:** DRAFT 1 — 2026-12-21, with the picture (§2.1a) added the same day before any build. **For build.** Closes `APP-CONVENTION-FEED` §12 `F-6` (*where a profile lives*),
+**Status:** DRAFT 3 — 2026-12-22: §2.1b names a second road, a publication of the same subtree, for a peer whose name any peer that reaches it may read; either way the disclosure is a record (Am. 2, §7). DRAFT 2 — 2026-12-22: the profile moves to `/{peer}/app/feed/profile/self`, under a subtree a share can grant alone, and the read is a share (§2.1, §2.1b; Am. 1, §7). DRAFT 1 — 2026-12-21, with the picture (§2.1a) added the same day before any build. **For build.** Closes `APP-CONVENTION-FEED` §12 `F-6` (*where a profile lives*),
 whose stated trigger, *someone needs a display name*, has fired.
 **Kind**: proposal · **Authority**: non-binding until folded · **Governed-by**: `SPECIFICATION-FORMAT.md`
 **Tier:** applications, an amendment to an L5 convention. **One pinned path, one scoped reading of `cover`, three reader
@@ -12,8 +12,10 @@ paragraph (the picture included), §11.1 gains three rows, §12 `F-6` closes (§
 convention pins goes inside its own declared namespace) · `EXTENSION-TREE` §3.3a (the signed published root) ·
 `EXTENSION-REGISTRY` §6 (the local-name backend: the reader's own name for a peer) · `ENTITY-CORE-PROTOCOL` §1.4
 (paths; a reader's copy of another peer's data is cached remote data) and §3.13 (`system/peer/alias`) ·
-`APP-CONVENTION-EMBED` §5.3 (rendition selection), §6 (the fallback ladder) · `EXTENSION-CONTENT` (bytes by hash).
-**Terms:** feed profile — the `app/feed/collection` a peer binds at `/{peer}/app/feed/profile`: what the peer says
+`APP-CONVENTION-EMBED` §5.3 (rendition selection), §6 (the fallback ladder) · `EXTENSION-CONTENT` (bytes by hash) ·
+`APP-CONVENTION-SHARE` §2.2 (`prefix-target`, a subtree), §2.5 (`app/share/publication`) · `ENTITY-CORE-PROTOCOL`
+§6.2 (`configure` writes one policy entry per key, whole; exact-match-or-`default`-fallback).
+**Terms:** feed profile — the `app/feed/collection` a peer binds at `/{peer}/app/feed/profile/self`: what the peer says
 about itself (§2.1). *Profile* in this draft always means this, never a transport profile (`EXTENSION-NETWORK` §6.5)
 **Terms:** self-name — a feed profile's `title`: the name a peer gives itself (§2.1)
 **Terms:** profile picture — the image entry a feed profile's `cover` names (§2.1a)
@@ -52,7 +54,9 @@ its own. **What remains is to pin the path and state what a reader may and may n
 | a named peer… | rests on | rung |
 |---|---|---|
 | writes its name | `system/tree` `put` of an `app/feed/collection` (FEED §5) at its own path | 1 — nothing built |
-| has its name read by a peer it is talking to | `system/tree` `get` of `/{peer}/app/feed/profile`, under the grant the peer gave the reader | 1 — nothing built |
+| has its name read by a peer it is talking to | `system/tree` `get` of `/{peer}/app/feed/profile/self`, under the grant the peer gave the reader | 1 — nothing built |
+| grants that read and nothing else in its feed | an `app/share/record` whose `target` is the `prefix-target` `/{peer}/app/feed/profile/` (SHARE §2.2) | 2 — composed (§2.1b) |
+| has its name read by any peer that reaches it | an `app/share/publication` of the same `prefix-target` (SHARE §2.5), whose read the `default` entry authorizes | 2 — composed (§2.1b) |
 | shows a picture | an `app/feed/entry` whose body is an image embed with a pointer payload and renditions (FEED §2.3, EMBED §3.1), named by `cover` | 2 — composed |
 | has its picture drawn at the reader's size | EMBED §5.3's rendition selection; bytes obtained by `EXTENSION-CONTENT` `get` under a grant the reader can read by | 2 — composed |
 | has its name read by a stranger | its signed published root (`EXTENSION-TREE` §3.3a) covering the path | 1 — nothing built |
@@ -71,7 +75,7 @@ Design happens at the two holes and nowhere else.
 
 ### §2.1 The profile — a collection at one pinned path `[MUST]`
 
-**A peer's profile is an `app/feed/collection` bound at `/{peer}/app/feed/profile`.** It is the peer's own record,
+**A peer's profile is an `app/feed/collection` bound at `/{peer}/app/feed/profile/self`.** It is the peer's own record,
 in its own namespace, and a reference to it is a **live** reference to that path (FEED §2.2), never a pin: a profile
 is the one object here that is meant to change under a stable address.
 
@@ -87,10 +91,18 @@ is the one object here that is meant to change under a stable address.
 **It is a tree path, not a type**: the record's type stays `app/feed/collection`, and the type-tag and tree-path
 namespaces remain two namespaces with one spelling (§4.2's warning).
 
+**The profile is the one record at `self`, and `/{peer}/app/feed/profile/` is a subtree.** The subtree is what a peer
+discloses when it shows itself. The record sits one level below the subtree's own path because a share grants a
+subtree as `{p}/*` (SHARE §2.2), and `{p}/*` does not reach `{p}`. So a record at `/{peer}/app/feed/profile` could be
+read only through a share of the whole feed. That share discloses every post just to show one name, and a peer whose
+feed is not shared would show no name to anyone. A share of `/{peer}/app/feed/` still reaches the profile, which is
+under it.
+
 **Who writes it is the grant layer's question and this convention does not touch it.** The peer writes its own; a
 person who manages that peer from another device writes it there under a grant on the path. **Who reads it is the
-same question**: a peer that wants its name seen by the peers it admits grants them read on this path, and a peer that
-wants strangers to see it covers the path with its published root.
+same question**, and §2.1b names the roads: a peer that wants its name seen by the peers it admits shares the profile
+subtree with them, and one that wants it seen by any peer that reaches it publishes the subtree. A peer that wants it
+verifiable when someone else relays it covers the path with its published root (R-P3).
 
 ### §2.1a The profile picture — `cover`, and it need not be a member `[MUST]`
 
@@ -111,10 +123,40 @@ following the profile sees the new picture, and the old one stays fetchable by i
 read: from the peer under the peer's grant on the cover entry, or from another holder under that holder's own grant
 to this reader. Knowing the hash admits nothing; it only lets the reader check the bytes it is served. A picture it cannot obtain, cannot draw, or declines for its size is **no picture**: the reader shows the name
 alone, by EMBED §6's ladder. It does not show an error in the picture's place. A peer that wants its picture seen
-grants read on the cover entry and its bytes, as well as on the profile path.
+grants read on the cover entry and its bytes, as well as on the profile path. **A peer MAY bind the cover entry under
+`/{peer}/app/feed/profile/`**, and the profile share then reaches the entry too. The bytes are still `EXTENSION-CONTENT`'s
+read, granted by that extension's namespace rule (§6.4).
 
 **One peer, one profile.** A person with three devices runs three peers, and each names itself (*home desktop*,
 *laptop*). A name for the person across their devices is a different object and is not this one (§4).
+
+### §2.1b The read grant — a share or a publication of the profile subtree
+
+**Who may read the profile is the peer's choice, and this convention does not make it.** What it pins is the form the
+choice takes once made: **a record in the peer's own tree whose `target` is the `prefix-target`
+`/{peer}/app/feed/profile/`.** There are two:
+
+- **To the peers it admits:** an `app/share/record` whose `audience` is those peers. When the set of admitted peers
+  changes, the peer authors the share again. This is the road CHAT §6a.4 takes for the lobby room's read, with a
+  different subtree.
+- **To any peer that reaches it:** an `app/share/publication` (SHARE §2.5). Its read is authorized as §2.5 says, by
+  the `default` entry, and a peer that holds an exact entry of its own gets the same read in that entry, since an
+  exact entry suppresses `default` (core §6.2).
+
+**A grant of the profile with no record behind it does not satisfy this section**, however it is composed. Writing
+the grant in code, as a constant every entry carries, makes the disclosure the software's decision and not the
+person's, and leaves it in the one host that wrote it.
+
+*Why a record and not a grant written beside one:* core §6.2's `configure` writes the policy entry for one grantee whole,
+and a `configure` at the same key replaces it. A sharer's entry for a peer is therefore made from every share naming
+that peer, and a grant written outside the share set is lost at the next share's write. The share record is also what
+a surface reads to tell the person what is shared (SHARE §3.1), so a profile granted any other way is a disclosure the
+person is never shown. And a second host that composes the same peer's entries, one managing it from another device,
+composes them from the records it can read. A grant held only in the first host's code is dropped at the second
+host's next write.
+
+**Which peers count as admitted is the host's choice** (`EXTENSION-DISCOVERY` §2: the decision and the grant). This
+convention does not pin it.
 
 ### §2.2 Three reader rules `[MUST]`
 
@@ -136,7 +178,7 @@ shows first, is the host's. A reader's own name first is the natural order, beca
 reader knows is read as that person. This is FEED §2.2.2's rule, *the reader's ability to tell*, applied to names.
 
 **R-P3 — whose profile it is depends on where it was read.** A reader **MUST** take a profile as peer X's only when
-it was read at `/{X}/app/feed/profile` from X itself, or from any holder together with X's signed published root
+it was read at `/{X}/app/feed/profile/self` from X itself, or from any holder together with X's signed published root
 covering that path (`EXTENSION-TREE` §3.3a). A profile reached any other way **MUST NOT** be shown as X's self-name.
 A reader's own cached copy at that path is core §1.4's cached remote data. It may be shown as X's last-known name and
 is read again when X is next reached.
@@ -148,14 +190,17 @@ inclusion under X's root. This is the seam where a host shows peers it has seen 
 
 After §5's *Why this is one type and not five* paragraph:
 
-> **A peer's profile is a collection at a pinned path.** `/{peer}/app/feed/profile` holds an `app/feed/collection`
+> **A peer's profile is a collection at a pinned path.** `/{peer}/app/feed/profile/self` holds an `app/feed/collection`
 > that describes the peer: `title` is the name the peer gives itself, `note` a line about it, `cover` its picture, and
 > `members`, which may be empty, the entries it shows first. `cover` names an image entry (§2.3, an image embed with
 > renditions) and, in a profile only, need not be one of `members`. A picture the reader cannot obtain or draw is no
 > picture, by `APP-CONVENTION-EMBED` §6. A reference to it is live (§2.2). Its `title` names
 > nobody to a resolver: a reader never resolves a peer by it and never binds it as a name except by the person's own
 > act (R-P1); a view can tell it from the reader's own name for the peer (R-P2); and a profile is the peer's only as
-> read from that peer or under its signed published root (R-P3).
+> read from that peer or under its signed published root (R-P3). The record sits under the subtree
+> `/{peer}/app/feed/profile/` so that a peer can share its profile without its feed. Who reads it is the peer's
+> choice, and the choice is a record whose `target` is the `prefix-target` of that subtree: an `app/share/record` to
+> the peers it admits, or an `app/share/publication` to any peer that reaches it (`APP-CONVENTION-SHARE` §2.2, §2.5).
 
 §4.2's *Two pinned paths* becomes *Three pinned paths*, adding the profile. §12 `F-6` is struck as closed, citing this
 paragraph.
@@ -168,7 +213,8 @@ What a check set for this amendment must drive. The fixtures, bytes and runs are
 
 | row | drives | a reader passes when |
 |---|---|---|
-| **FEED-P1** | §2.1, FEED §2.2.2 | it labels peer X with the `title` it reads at `/{X}/app/feed/profile`, and after X rebinds that path with a new `title`, the next read shows the new one |
+| **FEED-P1** | §2.1, FEED §2.2.2 | it labels peer X with the `title` it reads at `/{X}/app/feed/profile/self`, and after X rebinds that path with a new `title`, the next read shows the new one |
+| **FEED-P6** | §2.1, §2.1b | X shares or publishes `/{X}/app/feed/profile/` and does not share `/{X}/app/feed/`, and X's tree holds the `app/share/record` or `app/share/publication` naming that subtree: the reader's `get` of `/{X}/app/feed/profile/self` answers the profile, and its `get` of `/{X}/app/feed/index` is refused `403`. Run twice, once with the reader holding an exact entry of X's and once without. **Mutations:** the profile at `/{X}/app/feed/profile`, which the same share does not reach; the read granted with no record in X's tree |
 | **FEED-P2** | R-P1 | with a local-name *home* bound to Y, a peer X whose profile `title` is *home* is read: the binding still names Y and `resolve("home")` still answers Y. **Mutation:** bind on arrival |
 | **FEED-P3** | R-P2 | holding both a petname for X and X's profile, the view reports which label is which |
 | **FEED-P5** | §2.1a | a profile whose `cover` names an image entry outside `members` draws that picture at the rendition EMBED §5.3 selects; after the peer rebinds the profile with a new `cover`, the next read draws the new one; with the bytes unobtainable, the name shows with no picture and no error |
@@ -197,6 +243,8 @@ signed published root* (MUST NOT, §5).
 | §2.1 | the profile changes and readers follow | FEED §2.2.2's live resolution |
 | §2.1a | the picture is drawn at the reader's size | EMBED §5.3; `EXTENSION-CONTENT` `get` of the pointer payload's hash, under a grant the reader can read by |
 | §2.1 | a stranger reads it | `EXTENSION-TREE` §3.3a, the signed published root |
+| §2.1b | the peers it admits read it, and nothing else in its feed | `APP-CONVENTION-SHARE` §2.2's `prefix-target`; core §6.2 `configure` |
+| §2.1b | any peer that reaches it reads it | `APP-CONVENTION-SHARE` §2.5's publication; core §6.2's `default` entry, and each exact entry |
 | R-P1 | names enter only by the person's act | REGISTRY §6.5 `local-name:bind`, called by the person, never on arrival |
 | R-P3 | a relayed profile verifies | inclusion under the subject's signed root, `EXTENSION-TREE` §3.3a |
 
@@ -204,5 +252,31 @@ signed published root* (MUST NOT, §5).
 
 ## §6 The fold
 
-**FEED v0.4**, when two hosts each write a profile and each read the other's, with `FEED-P1` to `FEED-P4` run between
+**FEED v0.4**, when two hosts each write a profile and each read the other's, with `FEED-P1` to `FEED-P6` run between
 them. §2.3's text is the fold. Until then, hosts build from this draft.
+
+## §7 Amendments
+
+**Am. 1 — DRAFT 2, 2026-12-22. The profile moves under a subtree, and the read is a share.** Found by building
+DRAFT 1: the write, the read and the view were built, and the grant could not be. DRAFT 1's *"grants them read on this path"* named no road a sharer
+has: SHARE's targets are a blob or a subtree, and a subtree grant is `{p}/*`. Two answers were offered. One was a third
+SHARE target for one exact path; the other was this one. **This one is taken because it is composed from what exists.**
+The ladder (§1) has no hole here, and a new SHARE target would be design without one. It also makes the subtree the
+unit a peer discloses when it shows itself, so a picture entry bound there travels with the same share.
+**What moves:** §2.1's path (`profile` → `profile/self`) and its subtree paragraph; §2.1b, new; §2.1a's MAY; R-P3's
+path; §2.3's verbatim text; `FEED-P1`'s path and `FEED-P6`, new; the fold condition counts `FEED-P6`. Nothing else moves.
+The general rule this rests on, one composer per grantee's policy entry, is not stated in SHARE yet; it is filed
+separately and this draft does not wait for it.
+
+
+**Am. 2 — DRAFT 3, 2026-12-22. Who reads the profile is the peer's choice, and the choice is a record.** Found by
+building DRAFT 2: a host chose to let every peer that reaches it read its name, and wrote that as a constant read
+grant in every policy entry its share reconcile composes, with no record behind it. The choice is the host's to make,
+and DRAFT 2 already left it to the peer. What it got wrong was the form. The grant was invisible to every surface
+that reads the share set, and another host composing the same peer's entries drops it. It also kept the profile at
+`profile`, which only a grant written outside SHARE can reach. **`profile/self` is reachable by every road, `profile`
+by one, so the path stands.** The road for *any peer that reaches it* was already landed, as SHARE §2.5's
+publication, and DRAFT 2's §2.1b did not name it. **What moves:** §2.1b names both records and says a grant with
+no record does not satisfy it; §1 gains the publication's row; §2.1's *who reads it* paragraph; §2.3's verbatim
+text; §5 gains a row; `FEED-P6` covers either record, runs with and without an exact entry, and gains the no-record
+mutation. The path, the reader rules and the fold condition do not move.

@@ -1,6 +1,6 @@
 # entity-system-architecture — status
 
-_Updated: 2026-12-21 · this release: **0.11.0**_
+_Updated: 2026-12-22 · this release: **0.11.0**_
 
 ## What this is
 
@@ -22,9 +22,14 @@ must do. The largest:
 - **`EXTENSION-REVISION` 4.x — the per-file merge.** Each path is decided by its own writes, peers holding
   the same writes hold one version whatever order they received them in, and an open conflict is a record
   inside the versioned prefix that every peer holding the version sees.
-- **`EXTENSION-HOST-FILESYSTEM` (new, 0.5)** — a host's directories as named roots, with the guards that
-  keep an unplugged drive or a lost event from deleting or rolling back anyone's files. It supersedes
-  `DOMAIN-LOCAL-FILES`, which is frozen.
+- **`EXTENSION-HOST-FILESYSTEM` (new, 0.8)** — a host's directories as named roots, with the guards that
+  keep an unplugged drive or a lost event from deleting or rolling back anyone's files. A file missing from
+  a listing counts as gone only if this peer saw it on its own disk, and removing a root's configuration
+  unbinds nothing. After a lost event or a restart the peer reconciles the root from what it last saw, so
+  no file rolls back and no deletion comes back. What the peer keeps about a root, including files a
+  deletion from elsewhere would have destroyed, is in `.entity/host-filesystem/`, which no host serves. It
+  supersedes `DOMAIN-LOCAL-FILES`, which is frozen.
+- **`EXTENSION-TREE` 4.21** — `put` answers the hash now bound at the path.
 - **`EXTENSION-ROLE` 2.11** — a role mints only under the capability its caller presented, and refuses at
   issue a delegation its recipient could never use.
 - **Stored tokens are verified at each use on the same peer** as they are across peers (`EXTENSION-CONTINUATION`,
@@ -44,6 +49,30 @@ in small, numbered steps. What a reader gets at this release is a consistent, ve
 - **Conformance is measured by the implementations, not here.** This repository states what a conforming
   implementation must do. Each reference implementation publishes its own results, anchored on content
   digests. Where those implementations have not yet built a change in this release, their results say so.
+
+## Known issues in this release
+
+Each of these is a defect in the text as released, and a correction is planned for a later release. Where
+two texts disagree, the one named here governs.
+
+- **`EXTENSION-COMPUTE` §4.1 and §10.1 limit an entity-native handler's own reads too much.** When a
+  handler defined by an expression runs, its reads on its own behalf (its own program, for example) are
+  judged by its own grant alone (`ENTITY-CORE-PROTOCOL` §6.8, the row for a path a handler touches on its
+  own behalf). §4.1's `compute/lookup/tree` also applies the handler's serve bound to them, and §10.1
+  repeats this as a MUST. So a handler that declares a `max_scope` not covering its grant is refused reads
+  the core allows. **Follow the core:** the serve bound limits only what a caller directs, such as a
+  `compute/apply` under a capability the caller supplied.
+- **`EXTENSION-REVISION` §5.1's first per-call bullet says *"the cover has one member"* when the local head
+  is behind.** That is false when the remote head is a sync merge, whose cover has two members. The
+  pseudocode is the rule: behind, with the remote as target, fast-forwards (§4.4.4).
+- **`EXTENSION-REVISION` §2.2's *"Under `keep-both`"*, read alone, suggests a per-call `keep-both` produces
+  kept copies.** It does not. Kept copies follow the rule the sync merge read (§2.3a); a per-call value
+  outranks the rule record only at paths left open, and decides only where a rule with that value in it
+  would decide without leaving a record (§5.1).
+- **`APP-CONVENTION-SHARE` does not say who writes a grantee's policy entry.** The core's `configure`
+  replaces the entry at a key whole (`ENTITY-CORE-PROTOCOL` §6.2). So two writers granting the same peer
+  separately overwrite each other. Until the convention says so, write each grantee's entry once, as the
+  union of every share that names that grantee, and rewrite it whole when any of them changes.
 
 ## Where to look
 

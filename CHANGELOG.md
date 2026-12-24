@@ -9,10 +9,20 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 Development lands on `dev`; `master` carries the last release.
 
+## [0.11.0] — 2026-12-22
+
 ### Added
 
-- **`specs/extra-extensions/EXTENSION-HOST-FILESYSTEM.md` v0.6 — the host filesystem at `host/filesystem/{root}/`.**
-  It carries `DOMAIN-LOCAL-FILES`' surface under the new prefix, reviewed. **Since v0.5:** an absence from an
+- **`specs/extra-extensions/EXTENSION-HOST-FILESYSTEM.md` v0.8 — the host filesystem at `host/filesystem/{root}/`.**
+  It carries `DOMAIN-LOCAL-FILES`' surface under the new prefix, reviewed. **Since v0.6, so that a lost event or a
+  restart never rolls a file back or brings a deletion back:** a handler that cannot show it received every tree change
+  under a root reconciles the root from state, after a dropped event, a refused delivery and at every start; a write it
+  missed is pending for nobody and guards its path, and a deletion it missed is applied as a reverse delete (§5.7).
+  What this peer last saw on its disk survives a start (§5.6). An event for a directory is not evidence for each file
+  under it: what it removes is reconciled as an enumeration, under the hold (§6.2, §6.4). A root's own state, including
+  what a reverse delete keeps for recovery and an identity marker, is at `.entity/host-filesystem/` under the root, and
+  no host serves that pair at any depth; `.entity` alone is not reserved, and a directory holding the pair is never
+  empty (§2.5, §5.4, §8.4a). Rows `HFS-25` to `HFS-28` (§10.5). **Since v0.5:** an absence from an
   enumeration is evidence only against an entity this peer saw on its own disk at that path, so a delivery a read-only
   root never wrote is neither unbound nor counted toward a hold (§6.4). Unconfiguring a root unbinds nothing, and the
   root answers `404 root_mapping_not_found` from the removal, not from a restart; what a peer may collect is declared
@@ -28,7 +38,7 @@ Development lands on `dev`; `master` carries the last release.
   unbinds what is gone, and a walk that fails anywhere unbinds nothing (§6.4, §10.2). An enumeration that would unbind
   every file of a root, or more than `max_unbind_fraction` of them, is held until the owner writes `confirm_hold`
   naming the handler's `hold`; a re-hold of the same set keeps its `hold` (§2.6, §6.4). A deletion that arrives from
-  another peer moves the file to a trash this peer keeps, and only when the disk holds what the tree deleted; a file
+  another peer keeps the file for recovery, and only when the disk holds what the tree deleted; a file
   that differs, or that cannot be compared, stays and is reported as a conflict (§5.4). **Since v0.2:** a refusal by the operating
   system is `403 filesystem_refused`, never `404` and never silent (§4.0); `list` pages in a normative order (§3.4, §4.2);
   a write is atomic (§4.3); a reverse write waiting for bytes runs when they arrive (§5.3); a disk-state record that

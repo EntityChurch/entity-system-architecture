@@ -1,6 +1,6 @@
 # Host Filesystem Extension — Normative Specification
 
-**Version**: 0.6
+**Version**: 0.8
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.51+), EXTENSION-CONTENT.md (v3.9+), EXTENSION-TREE.md (v3.1+), EXTENSION-SUBSCRIPTION.md (v3.4+)
 **Optional**: EXTENSION-REVISION.md (v2.0+) — versioning and cross-peer sync
@@ -201,7 +201,8 @@ host/filesystem/root-config := {
   that is the same after the same filesystem is mounted again and differs for any other directory. It is what tells a
   root's own directory from another one at the same path (§6.4). *Informative:* on Linux and macOS, `statfs`'s `f_fsid`
   with the root directory's inode number; on Windows, the volume serial number with the directory's file ID. Where the
-  platform gives no stable identity, the handler MAY write a marker file at the root and read it back.
+  platform gives no stable identity, the handler MAY write a marker at `.entity/host-filesystem/identity` (§8.4a) and
+  read it back.
 - **`exclude` and `include` decide what is listed and watched, never what is refused.** They filter `list` (§4.2) and the watcher (§6). They do not refuse an operation on a path a caller names: a `read` of an excluded name is served. A path kept out of every operation is on the exclusion list (§8.4).
 
 **Knowing what is on a disk is not bringing it in (informative).** `list` stores nothing: names, kinds, sizes and change times, read from the directory. `read` stores one blob entity per file from one hashing pass. A root's watcher, or a copy into the person's files, brings the bytes in. **So a survey of a whole disk is a root at `/` with only `list` granted.**
@@ -826,15 +827,15 @@ reverse_delete(tree_path, previous_hash):
   if err is not null or content_hash(current) != deleted.data.content:
     keep_as_conflict(root, tree_path); return       ; differs, or not comparable
 
-  move_to_trash(root, fs_path)                       ; never unlink
+  keep_for_recovery(root, fs_path)                   ; never unlink
 ```
 
 **A deletion that arrives from elsewhere never unlinks `[MUST]`.** It is the one reverse write the tree cannot rebuild:
 the file's bytes may be held nowhere else.
 
-- **The file moves to a trash this peer keeps for the root.** The trash is the peer's own state, which no root serves
-  (§8.4). Its retention is bounded and the owner's to configure; where it is and how a file is restored from it are
-  the host's.
+- **The file is kept for recovery** in `.entity/host-filesystem/recovery/` under its root (§8.4a). That directory is
+  the peer's own state, which no root serves. Its retention is bounded and the owner's to configure; how it is laid
+  out and how a file is restored from it are the host's.
 - **It moves only when the disk holds what the tree deleted**, compared with the entity at the event's `previous_hash`
   as §5.3's loop prevention compares, under that entity's own chunking. A disk file that differs is a local change that
   raced the deletion.
@@ -882,8 +883,41 @@ Implementations MAY additionally track which tree paths were recently written by
   rolls the incoming version back and sends the rollback on.
 - **If the disk changed since the entry was recorded**, a real local change raced a pending delivery. It is surfaced as
   a conflict on that path, with both versions kept, and never applied silently in either direction.
+- **What this peer last saw on its disk at each path of a root survives a start `[MUST]`.** A start that holds no
+  such record cannot tell a write it missed from a local change, and its enumeration would index the old file over the
+  tree. It is the root's own state: where the handler keeps it on the disk, it is under §8.4a's directory. How often
+  it is written is the host's. **A record older than the disk at a path is evidence that something changed there**,
+  read as §5.7 reads a changed path: it never admits the disk's bytes as a local change over a tree that moved. A
+  read-only root keeps none across a start: nothing is reverse-written there.
 
-Where the record is stored is the implementation's.
+Where the rest of the record is stored is the implementation's.
+
+### 5.7 Reconciling from state `[MUST]`
+
+**A notification is a wake-up, never the record.** What happened is in the tree, and what the disk held is in the
+disk-state record (§5.6), so a lost event costs latency, never a file, once the handler reconciles the two. What a lost
+event takes with it is the writer, and a write with no writer is admitted for nobody, as a restored pending entry is
+(§5.6).
+
+- **A handler that cannot show it received every tree change under a root since it last reconciled it reconciles the
+  root from state `[MUST]`:** after a dropped event, a refused or failed delivery, and at every start. Where delivery
+  can drop, the drop is detected, as §10.2 requires of the watcher.
+- **Reconciling compares, for each path under the root, the entity the tree binds with what this peer last saw on its
+  disk there (§5.6):**
+  - **The tree changed and the disk still holds what this peer last saw:** an incoming write this peer missed. It is
+    recorded pending (§5.6) with no writer, so it guards its path, and **no rescan, enumeration or watcher flush
+    indexes the old disk file over it.** It lands when the path is written again, as a restored entry does.
+  - **The tree binds a path this peer never saw, and the disk holds nothing there:** a create this peer missed. It is
+    pending with no writer, as a missed write is, and guards its path.
+  - **This peer last saw the path and the tree no longer binds it:** a deletion this peer missed. It is applied as a
+    deletion that arrives is (§5.4): kept for recovery while the disk holds what this peer last saw there, and
+    otherwise a conflict, both kept. It writes no bytes and admits nothing.
+  - **Both changed:** a conflict (§5.6's last bullet), both kept.
+- **The owner's authority is never applied to a found write `[MUST NOT]`.** A party that may bind a hash it cannot
+  read could otherwise force a drop, by flooding, and have the owner's authority write those bytes to a disk the party
+  can `read`. Admission stays the writer's, or nobody's.
+- **A host SHOULD size its delivery so that ordinary pulls do not drop.** That is a mitigation; correctness never rests
+  on it, since no delivery survives a restart.
 
 ---
 
@@ -968,6 +1002,12 @@ on_debounce_flush(root_name, changes):
       entity_tree.put(tree_path, file_entity)
 ```
 
+**An event for a directory is not evidence for each file under it `[MUST]`.** A directory renamed out of a root, or
+within it, is one event that names none of the files under it; it is evidence that something under it changed. An
+event for a directory that leaves the root or moves within it removes what was bound under it as an enumeration would
+(§6.4), under its identity check, its hold and what this peer saw; what moved within the root is bound at its new
+paths.
+
 **Unchanged bytes are not a write `[MUST]`.** A watcher flush, a rescan, a `read` or a `write` that indexes a file whose blob equals the `content` already bound at that path does not rebind it. A reverse write's own disk write therefore produces no tree write back, and a time-only change on the disk writes nothing.
 
 **The watcher never binds a file it could not read `[MUST]`** (no empty blob, no stale one), and records the refusal (§5.6). A directory under the root that the walk cannot enter is the same case: recorded, never skipped as if empty.
@@ -998,7 +1038,9 @@ When a file is removed from the filesystem, the watcher removes the correspondin
 the entity this peer saw on its own disk at that path: one it read there or wrote there, as the disk-state record
 (§5.6) keeps it. An entity bound at a path under the root that never reached this disk (a delivery a read-only root
 never writes, §5.2, or a reverse write still in flight) is not unbound by an enumeration, and is not counted toward a
-hold. A file missing from a disk is evidence that it left the disk only if it was there.
+hold. A file missing from a disk is evidence that it left the disk only if it was there. What this peer saw survives
+a start (§5.6), so a file deleted while the peer was down, whose entity this peer had seen there, is unbound by the
+start's enumeration, under the identity check and the hold below.
 
 **An enumeration is evidence only of the root it was taken from `[MUST]`.** Before any enumeration counts toward an unbind (at startup, at a rescan, or of an empty root), the root's identity is read again and compared with the one recorded (§2.5). A different identity unbinds nothing and binds nothing, and the watcher reports `"error"` with `error_message: "root_identity_changed"` until the owner writes the root's configuration again, which records the identity anew. A root of the recorded identity that is present, readable and empty is positive evidence, and its unbinds are held as below.
 
@@ -1009,7 +1051,8 @@ hold. A file missing from a disk is evidence that it left the disk only if it wa
 - **The handler holds it.** The watcher reports `status: "held"`, `held_unbinds` (the count) and `hold`, an identifier the handler has never written for this watcher before, and clears `confirm_hold`. *Informative:* a random value, or a digest of the held set with a counter.
 - **The same set is the same hold.** An enumeration that would hold exactly the set the current hold holds (the same paths, each still bound to the same entity) keeps the current `hold` and any `confirm_hold`. A different set gets a new `hold` and clears `confirm_hold`. So a root that stays empty does not win every race with the owner, and a confirmation never releases an unbind of something the owner was not shown.
 - **The owner releases it** by writing `confirm_hold` equal to `hold`. The handler applies the held unbinds if the root's identity is unchanged and the hold is still the current one, each held path still bound to the entity it was held with, then clears `confirm_hold`, removes `hold` and `held_unbinds`, and reports `"active"`. A `confirm_hold` naming any other value releases nothing. `held_unbinds` is what a person is shown; it is not what they confirm.
-- **Deletions the watcher observed one at a time** (events, §6.2) are not held. Each is its own evidence.
+- **Deletions the watcher observed one at a time** (events, §6.2) are not held. Each is its own evidence. An event for
+  a directory is not one of them: it names no file, and what it removes is held as an enumeration's is (§6.2).
 
 The blob and chunks of an unbound file remain in the content store (CONTENT v3.5 §6.6 persistence-by-default; EXTENSION-GC will define the normative reachability contract when it lands).
 
@@ -1160,7 +1203,7 @@ A property-level non-atomic mitigation (`Lstat` the resolved path; reject if sym
 
 **Normative error code (MUST).** Both the parent-traversal defense and the leaf-symlink defense MUST surface failure as **HTTP-style status 403 with error code `path_traversal_rejected`**. The mechanism varies by platform (`O_NOFOLLOW`, `openat2(RESOLVE_BENEATH)`, `cap-std`, `FILE_FLAG_OPEN_REPARSE_POINT`); the wire response shape is uniform.
 
-**All path-resolving callsites MUST satisfy the invariant.** The three defenses above MUST be applied at every callsite that resolves a tree path to a filesystem path — `read`, `write`, `list`, `delete`, the watcher's debounce-flush ingest, and the reverse-write / reverse-delete handlers. A reverse write or reverse delete that derives the filesystem path by a bare join bypasses the resolver and every defense; reverse-write is the more critical path (its input is incoming sync content, not a local action), and the defenses MUST apply there. **§8.4 applies at the same callsites.**
+**All path-resolving callsites MUST satisfy the invariant.** The three defenses above MUST be applied at every callsite that resolves a tree path to a filesystem path — `read`, `write`, `list`, `delete`, the watcher's debounce-flush ingest, and the reverse-write / reverse-delete handlers. A reverse write or reverse delete that derives the filesystem path by a bare join bypasses the resolver and every defense; reverse-write is the more critical path (its input is incoming sync content, not a local action), and the defenses MUST apply there. **§8.4 and §8.4a apply at the same callsites.**
 
 **Implicit dependency on the tree layer (informative).** The filesystem path defenses derive the relative path from the tree path via `strip_prefix(tree_path, root_prefix(root))` (or equivalent). The defenses assume the tree path itself is free of traversal segments — `./` and `../` rejected by ENTITY-CORE-PROTOCOL.md §1.4 + `CleanPath` discipline. If the core ever admitted a `..`-permitting path form, these defenses would silently weaken. Implementations and reviewers SHOULD treat the tree-layer traversal rejection as a load-bearing dependency.
 
@@ -1178,6 +1221,40 @@ patterns, that no root serves. Whoever configures the peer chooses its contents.
   is not on the list.
 - **The host account the peer runs as is the layer beneath:** what that account cannot read, no root serves.
 - **In a browser** a directory a picker hands over is the root, and the origin's own storage is not one (§1.3).
+
+### 8.4a A root's own state: `.entity/host-filesystem/` `[MUST]`
+
+**A root's own state has one location, fixed by this specification, and no host serves it at any depth.** A host can
+exclude only a name it knows. If each host chose where to keep what a reverse delete keeps (§5.4) or a marker (§2.5),
+a directory served first by one host and then by another would bind the first host's state as ordinary files, and a
+sync would carry every file kept for recovery to every replica as a live one. A host cannot know which hosts served a
+directory before it, or which roots they configured, so the name is one and is refused everywhere. The location is
+inside the root's directory because what it keeps is moved into it, and a move within one filesystem is a rename.
+
+- **`[MUST]`** A handler keeps the state it holds per root on the disk, and nothing else, in
+  **`.entity/host-filesystem/`** directly under the root's `filesystem_root`. What a reverse delete keeps (§5.4) is in
+  **`.entity/host-filesystem/recovery/`**. An identity marker, where §2.5 permits one, is
+  **`.entity/host-filesystem/identity`**. What each holds, how it is laid out, and how a file is restored are the
+  host's.
+- **`[MUST]`** **A path in which a segment `.entity` is immediately followed by a segment `host-filesystem`**, under
+  any root and at any depth, **is treated as being on the exclusion list (§8.4)**, whether or not this handler wrote
+  it and whether or not that segment sits at this root's top. Every operation refuses it `403
+  path_traversal_rejected`. A listing omits it and a `total` does not count it. The watcher neither binds nor reports
+  it. The reverse write writes nothing to it.
+- **`.entity` alone is not reserved.** A repository's own content can live under `.entity/` (a build file at
+  `.entity/build.toml`, for one), and a sync must carry it. What else a `.entity/` directory holds is served as any
+  file is.
+- **`[MUST]`** **A reserved directory that a handler finds and did not write is left alone.** It is neither served nor
+  removed.
+- **`[MUST]`** **A directory that holds the reserved directory is not empty.** It is never bound as an empty
+  directory, and never removed as one, so a deletion that empties its parent of everything else leaves the host's
+  state in place.
+- §8.5a's names apply. `.entity` and `host-filesystem` are matched exactly, byte for byte, after the NFC check, so
+  `.Entity/Host-Filesystem` is not the pair. A disk that folds case therefore holds one directory for both names, and
+  that directory is excluded.
+- **At a root that is a home directory**, `.entity/` is also the SDK's default configuration directory
+  (`SDK-OPERATIONS.md` §15). Its layout names no `host-filesystem`, so the two do not collide, and listing the peer's
+  own state on the exclusion list (§8.5) excludes the pair with it.
 
 ### 8.5 What to put on the list (informative)
 
@@ -1257,7 +1334,7 @@ its files (the directory moved, a grant narrowed, a disk retired), so reading th
 
 - **Entities.** The file entity (§2.1), bound at `host/filesystem/{root}/{path}`, and the blob and chunks its `content`
   names. A descriptor `read` publishes (§2.5 `publish_descriptors`) is `EXTENSION-CONTENT`'s, about the blob. The root
-  and watcher configurations (§2.5, §2.6). The disk-state record (§5.6) and the trash (§5.4) are the peer's own state,
+  and watcher configurations (§2.5, §2.6). The disk-state record (§5.6) and what is kept for recovery (§5.4, §8.4a) are the peer's own state,
   outside the tree. `list`, `write` and `delete` answer `directory`, `file` and `deleted` entities and store none of
   them.
 - **Roots and reachability.** A bound file entity is a root (`GUIDE-GC.md` §2), and its blob and chunks are reachable
@@ -1266,19 +1343,19 @@ its files (the directory moved, a grant narrowed, a disk retired), so reading th
   unless `EXTENSION-REVISION` retains a version that names it (`GUIDE-GC.md` §3.4).
 - **Functional state.** The bound projection; a root's configuration and its watcher's while the root is configured;
   the disk-state record while its root is configured (§5.6: a full record never evicts).
-- **Historical.** The trash. Its retention is bounded and the owner's to configure (§5.4); a file removed from it is
+- **Historical.** What is kept for recovery. Its retention is bounded and the owner's to configure (§5.4); a file removed from it is
   gone from this peer.
 - **After a root is unconfigured.** The projection stays (§9a.1). The disk-state record is the host's to keep or drop.
   A host that drops it and later configures the same root again unbinds nothing on the first enumeration, because no
   entity is recorded as seen on the disk (§6.4).
-- **Retention knobs.** None in this extension. The trash's bound is the host's (§5.4).
+- **Retention knobs.** None in this extension. The bound on what is kept for recovery is the host's (§5.4).
 - **Cross-peer.** A shared prefix's projection is a replica's like any other: a peer that removes it removes it for
   every peer the prefix is shared with. A peer that wants only its own copy gone stops sharing the prefix first. Blobs
   other peers fetched are theirs.
 - **Cross-extension.** `EXTENSION-CONTENT` (the blob; a descriptor is its sidecar, `GUIDE-GC.md` §3.7),
   `EXTENSION-REVISION` (versions of the prefix retain earlier file entities by its own rules), and
   `EXTENSION-SUBSCRIPTION` (the reverse-write subscription is runtime state, `GUIDE-GC.md` §3.6).
-- **Conformance impact.** `HFS-24` (§10.5). Everything else is local.
+- **Conformance impact.** `HFS-24` and `HFS-25` (§10.5). Everything else is local.
 - **Signatures kept after the request.** None.
 
 ---
@@ -1302,13 +1379,17 @@ its files (the directory moved, a grant narrowed, a disk retired), so reading th
   peer saw on its disk** (§6.4).
 - **Unconfiguring a root unbinds nothing**, and the root answers `404` from the removal (§9a.1).
 - **The root's identity** recorded (§2.5) and read again before any enumeration counts (§6.4); **a mass unbind held
-  for the owner** and released by naming its hold (§6.4); **a reverse delete that moves to a trash, and only what the
-  tree deleted** (§5.4).
+  for the owner** and released by naming its hold (§6.4); **a reverse delete that keeps the file for recovery, and only
+  what the tree deleted** (§5.4).
+- **A root's own state at `.entity/host-filesystem/`**, refused at any depth, and a directory holding it never empty
+  (§8.4a).
+- **Reconciling from state** after a dropped event, a refused or failed delivery, and at every start (§5.7), with
+  what this peer last saw surviving a start (§5.6); **an event for a directory** reconciled as an enumeration (§6.2).
 - **A reverse write waiting for bytes runs when they arrive** (§5.3).
 - **`list` pages in the normative order** (§4.2), and **names** per §8.5a.
 - Path traversal prevention (§8.3) — the containment **invariant**, via parent-traversal, leaf-symlink and component-boundary defense; all required at every path-resolving callsite including reverse-write / reverse-delete.
 - **No root, no reach** (§1.2), and admission by the core's check alone (§7.1).
-- **The exclusion list** (§8.4), at every callsite §8.3 names.
+- **The exclusion list** (§8.4) and the reserved directory (§8.4a), at every callsite §8.3 names.
 - Root names per §2.5.
 - **`HFS-4` (component boundary).** Root `/x/root` with a sibling `/x/root-backup`; reach the sibling both by an in-root symlink and by a bare `../root-backup/f` join, with the leaf an ordinary file. Both MUST be `403 path_traversal_rejected`. **This evidence is a local test per implementation, not a wire probe** — see below.
 
@@ -1325,6 +1406,7 @@ its files (the directory moved, a grant narrowed, a disk retired), so reading th
 
 - File watcher SHOULD be implemented (deployments without filesystem-change propagation lose key sync semantics). When implemented, the watcher MUST follow §10.1 — filesystem monitoring via a platform-native notification API is mandatory for any impl that exposes `watch` in its manifest. When not implemented, the impl MUST omit `watch` from the manifest per §10.1 rather than ship a config-only handler that returns success without monitoring.
 - Debounce with configurable window (default 2000 ms).
+- Delivery to the reverse write sized so that ordinary pulls do not drop (§5.7); correctness never rests on it.
 - `create_dirs` support on write.
 - Auto-start watcher based on persisted configuration (§6.1).
 - `media_type` derivation from path extension via the platform mime registry when the extension is well-known.
@@ -1379,8 +1461,9 @@ its files (the directory moved, a grant narrowed, a disk retired), so reading th
     cleared. A `confirm_hold` naming an earlier hold releases nothing, and a second hold of the same count after a
     first was confirmed is not released without a new confirmation.
 23. **`HFS-17`** a rescan whose walk fails partway unbinds nothing.
-24. **`HFS-18`** a tree unbind arriving at a root removes the file from its path and keeps its bytes in the root's
-    trash. *Control:* a disk file changed since it was bound is left in place and reported as a conflict.
+24. **`HFS-18`** a tree unbind arriving at a root removes the file from its path and keeps its bytes in
+    `.entity/host-filesystem/recovery/` (§8.4a). *Control:* a disk file changed since it was bound is left in place
+    and reported as a conflict.
 25. **`HFS-19`** a tree unbind arrives whose `previous_hash` names an entity this peer does not hold: the file stays and
     is reported as a conflict. The same with the entity held and its content unreadable.
 26. **`HFS-20`** a held root rescanned with nothing changed keeps its `hold`, and a `confirm_hold` written between the
@@ -1397,6 +1480,26 @@ its files (the directory moved, a grant narrowed, a disk retired), so reading th
     arm, by a tree unbind of `system/config/host/filesystem/root/{root}`: the file entity is still bound at its tree
     path, no tree change removes it, and from the removal every handler operation under the root answers `404
     root_mapping_not_found` (§9a.1). *Control:* an operation under a root still configured answers `200`.
+31. **`HFS-25`** a root whose directory holds, put there on the disk and never by this peer, a file under
+    `.entity/host-filesystem/recovery/` and a file under `sub/.entity/host-filesystem/`, beside `a.txt` and
+    `.entity/build.toml`. After the root is configured and enumerated, and after a rescan: `a.txt` and
+    `.entity/build.toml` are bound and listed, and nothing under either reserved directory is. `list` of the root, of
+    `.entity/` and of `sub/` names neither reserved path, and `total` counts neither. `read` of each reserved path
+    answers `403 path_traversal_rejected`. A tree `put` under `host/filesystem/{root}/.entity/host-filesystem/` writes
+    nothing to the disk. A file a reverse delete moves lands under `.entity/host-filesystem/recovery/`. A `.entity/`
+    holding only `host-filesystem/` is never bound as an empty directory, and a deletion from elsewhere that empties
+    its parent leaves it in place (§8.4a).
+32. **`HFS-26`** two peers keep a root the same by `pull`. Delivery to the receiver's reverse write is dropped for some
+    of a 300-file pull (forced, as `HFS-14` forces an overflow), then the receiver's watcher rescans: no bound file's
+    entity is replaced by the disk's older bytes, no rollback reaches the sender, and each missed file is pending with
+    no writer. A later write of one missed path at the sender lands at the receiver (§5.7). *Start arm:* the receiver
+    stops with the pull's events undelivered and starts again, with the same outcome (§5.6).
+33. **`HFS-27`** a directory of 30 files renamed out of the root: all 30 are unbound. Renamed within the root: bound at
+    the new paths and unbound at the old. A directory holding more than `max_unbind_fraction` of the root renamed out:
+    held (§6.2, §6.4).
+34. **`HFS-28`** two peers keep a root the same by `pull`. A deletion of some of the files at the sender reaches the
+    receiver's tree with its events dropped (forced, as `HFS-26`), then the receiver reconciles: each missed file is
+    unbound and in `.entity/host-filesystem/recovery/`, and no file is bound again or sent back to the sender (§5.7).
 
 The architecture team does not pre-author conformance vectors; they emerge from the builds per `GUIDE-EXTENSION-DEVELOPMENT.md` §7.
 
