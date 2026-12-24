@@ -1,6 +1,6 @@
 # PROPOSAL — the build record (`APP-CONVENTION-BUILDS`; filed as EXTENSION-PACKAGE): which builds agree, which should, and how many builders stand behind an output
 
-**Status:** DRAFT 6 (2026-12-04, amended the same day, **2026-12-05: Amendment 1, §13-A1, 2026-12-06: Amendment 2, §13-A2, and 2026-12-08: Amendment 3, §13-A3, and Amendment 4, §13-A4 (every run is evidence; canonical is a publisher's act), each read over the body**; DRAFTs 2–5 the same day; DRAFT 1 2026-07-24; what changed: §13). **A prototype
+**Status:** DRAFT 6 (2026-12-04, amended the same day, **2026-12-05: Amendment 1, §13-A1, 2026-12-06: Amendment 2, §13-A2, and 2026-12-08: Amendment 3, §13-A3, and Amendment 4, §13-A4 (every run is evidence; canonical is a publisher's act), and 2026-12-09: Amendment 5, §13-A5 (tools show every record; a request introduced here is an entity), each read over the body**; DRAFTs 2–5 the same day; DRAFT 1 2026-07-24; what changed: §13). **A prototype
 specification: build against it, and it is refined by amendment as builders build.** It folds when two independent
 builders attest one artifact through it and a consumer counts them (§10). *The file keeps its first stem because
 routed packets cite it by that stem; what it proposes is the convention named in the title.*
@@ -325,11 +325,12 @@ shipped**:
 
 For Lane-B builds (the field's hard-won lessons → MUSTs):
 
-- **Hermetic or it doesn't count.** Pin the build environment by **digest** (`environment.engine`; a base image the
-  output is built on is an input, §2.5, named by content, never a tag); **no network in the build step** (every input is named in `source_ref` /
-  `build_inputs`, §3.2); **record `environment.sandbox` and `environment.hermetic` truthfully**; `SOURCE_DATE_EPOCH`
-  and stripped timestamps and paths; deterministic output. A record with either `false` is outside the key and counted
-  by no consumer (§2.5): the output may depend on the build directory or on something unnamed.
+- **Record the settings truthfully; every run is evidence** (A4, A5-1). Pin the build environment by **digest**
+  (`environment.engine`; a base image the output is built on is an input, §2.5, named by content, never a tag); **no
+  network in the build step** (every input is named in `source_ref` / `build_inputs`, §3.2); **record
+  `environment.sandbox` and `environment.hermetic` truthfully**; `SOURCE_DATE_EPOCH` and stripped timestamps and paths;
+  deterministic output. A record with either `false` is a run under those settings, read as one: the output may depend
+  on the build directory or on something unnamed, and the records under its key show whether it did (A4-2).
 - **No false cache hits.** If a build result is cached, the cache key MUST cover the full declared closure +
   `environment` + a salt; **cache nothing on unclear success** (the Bazel poisoning class).
 - **`make package` / `make verify`.** One new build verb — `make package` = build (hermetic) → put the artifact
@@ -444,6 +445,43 @@ For Lane-B builds (the field's hard-won lessons → MUSTs):
 source, environment, recipe, and manifest, distributed by the existing substituter and release manifest — so the
 only genuinely-new surface is one attestation kind plus a hermetic-build contract, and reproducibility is proven,
 for entity-native artifacts, by the re-derivation gate almost no other supply chain can offer.*
+
+## 13-A5. Amendment 5 to DRAFT 6 — 2026-12-09: a reader's tools show every record; a request this ecosystem introduces is an entity; A4 is in the body
+
+**From meta's review of the chain** (`ROUTING-2026-12-08-a-entity-system-architecture-THE-BUILD-CHAIN-HOLDS-FOUR-NAMING-FIXES-ONE-RUNNER-RULE-A-KERNEL-BOOT-AND-TRUST-STAYS-A-TOOL`,
+MA-08a-4 and MA-08a-7) and entity-apps' BH-25.
+
+**A5-1 — A4-1 states what a tool shows, not what a reader accepts `[MUST]`** (MA-08a-7). A4-1's *"No reader drops,
+discounts or hides a record because of its settings"* is a rule over what a person accepts, and §7 and A4-3 leave that
+to them: a consumer that requires hermetic runs is configured that way, and is right to be. What has to hold for every
+reader is that the evidence is **visible**. A4-1's `[MUST NOT]` sentence is replaced by:
+
+> **[MUST]** A tool that presents the records for an output presents every record it holds under the output's key, each
+> with its settings (`sandbox`, `hermetic`, `isolation`, `instance`, the runner chain). What a person accepts from them is
+> their configuration (§7, A4-3), and a tool **[MUST NOT]** present a configured acceptance as a property of the records.
+
+**A5-2 — a request format introduced here names its requests as entities `[MUST]`** (MA-08a-4). §2.2 asks a format's
+statement for *one byte form*, and the first format to arrive shows why that is not enough: one builder's two writers of
+one canonical-JSON form disagree on key order (code point vs UTF-16 unit) and on floats (`1.0` vs `1`), so equal
+requests got two hashes. That loses agreements, never makes false ones, and it re-solves a problem the ecosystem has
+already solved once, with a conformance corpus: the entity encoding (`ENTITY-CBOR-ENCODING`). So:
+
+- **[MUST]** A request format introduced in this ecosystem (a plan, a step a builder writes itself) states its requests
+  as **entities**, and `request.hash` is the request entity's hash in the floor format. A plan at
+  `app/builds/plans/{plan_hex}` (A3-3) is named the same way.
+- A **foreign** format whose requests are already a byte string (a Nix `.drv`, a Guix derivation) keeps §2.2 as written:
+  the floor hash of those bytes as one blob. Its own name for the request (a store path) is a correspondence, never the key.
+- A format with no statement yields records that predict nothing about each other (A4's reading of §2.2), as before.
+
+**A5-3 — `sandbox` is observed; the chain's isolation is the runner's** (BH-25). §2's `environment.sandbox` keeps A1's
+meaning: what the build tool itself enforced, observed. What the runner chain isolates is `isolation`, derived per
+property (`PROPOSAL-SYSTEM-RUNNER-ONE-INTERFACE-FOR-EVERY-RUNNER-A-STACK-IS-AN-ENVIRONMENT-PLUS-A-COMMAND-AND-A-RUNNER-MAY-BE-AN-APP`
+§12.3), and a record carries both. A record that carries only one is read as carrying only that one.
+
+**A5-4 — A4 is now in §8's body.** §8's first bullet is rewritten to read as A4 does (below); A4's list of what it
+replaces stands for the other sections until the fold carries them.
+
+**Rests on:** §2, §2.2, §7, §8, A1, A3-3, A4 · `ENTITY-CBOR-ENCODING` · the runner draft §12.3. **No new kind, no wire form.**
 
 ## 13-A4. Amendment 4 to DRAFT 6 — 2026-12-08: every run is evidence, and canonical is a publisher's act
 

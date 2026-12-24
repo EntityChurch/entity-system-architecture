@@ -1,6 +1,6 @@
 # SDK Operations — Normative Specification
 
-**Version**: 1.18
+**Version**: 1.19
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.40+), SYSTEM-COMPOSITION.md (v1.5+), EXTENSION-COMPUTE.md (v3.18+)
 
@@ -1061,12 +1061,12 @@ The handler manifest includes `expression_path` (V7 §3.7). Dispatch evaluates t
 | Body location | Compiled binary | In-memory dispatch index | Tree (expression entity) |
 | Transferable | No | No | Yes (content-addressed) |
 | Inspectable | No | No | Yes (walk expression graph) |
-| Hot-swappable | No (recompile) | Close handle + re-register | Replace expression at tree path |
+| Replaced by | Recompile | Close handle + re-register | Re-register (dispatch runs the expression `register` recorded) |
 | Restart survival | Yes (in binary) | No (re-register on startup) | Yes (expression in tree) |
 | Auditable | Implementation trust | Implementation trust | Static analysis (compute install audit) |
 | Performance | Native | Native | Interpreted (~5x overhead) |
 
-**Choosing a model.** Precompiled for system infrastructure and extensions that need native performance. SDK language-native for application handlers that need compiled performance without recompiling the peer. Entity-native for handler logic that needs to be transferred between peers, audited by capability inspection, or updated without re-registration. `compute/apply` handler mode bridges entity-native expressions to language-native handlers when an entity-native handler needs native performance for a specific operation.
+**Choosing a model.** Precompiled for system infrastructure and extensions that need native performance. SDK language-native for application handlers that need compiled performance without recompiling the peer. Entity-native for handler logic that needs to be transferred between peers, or audited by capability inspection. `compute/apply` handler mode bridges entity-native expressions to language-native handlers when an entity-native handler needs native performance for a specific operation.
 
 **Handler-context chain-root primitive (SEC-3).** For SDK language-native handlers that accept caller-provided capability references in their input and embed them in entities the handler creates (continuations, subscriptions, role assignments, compute installs, or any handler-created entity carrying an embedded cap), the handler context (`ctx`) **MUST** expose an in-chain authority check — `ctx.identity_in_authority_chain(cap_hash) → bool` or an equivalent named primitive. (The primitive's own name is the correct semantics: *in* the chain, not *rooted at* the caller — ENTITY-CORE-PROTOCOL.md §5.5. This sentence read "chain-root check" while naming `identity_in_authority_chain` in the same breath.) The handler uses it to validate that the EXECUTE author appears as a granter in the embedded cap's authority chain before persisting the entity. Without this primitive at the handler tier, the handler is forced to either (a) reconstruct the chain walk independently (fragile, error-prone) or (b) trust the caller (recreating Finding 3 at the application level — see GUIDE-CAPABILITIES §8.3). Entity-native handlers don't need the primitive directly: the compute install audit validates static-literal cap references at install time, and runtime-passed caps go through R1 at the underlying handler operation.
 
@@ -1646,6 +1646,7 @@ The SDK wraps these into an application-facing interface. The types referenced i
 
 ## 19. Document History
 
+- **v1.19:** §11.3's comparison table follows `EXTENSION-COMPUTE.md` 3.41 (§4.8): an entity-native handler is replaced by re-registering it, since dispatch runs the expression `register` recorded, and *Choosing a model* no longer offers updating one without re-registration.
 - **v1.18:** §2's pointer to the namespace conventions names `ext/` where it named `bridge/`, matching the convention it points at (`GUIDE-PEER-CONCERNS-AND-NAMESPACES.md` §4.1a). Informative; no obligation moved.
 - **v1.17:** §3.2's `put_cas` table follows `ENTITY-CORE-PROTOCOL.md` 0.8.3.42: CAS-create is a present `ZERO_HASH` (§1.2) or a present null, and the SDK never expresses it by omitting `expected_hash`.
 - **v1.16:** §3.3–§3.4 restated as bindings of the core's `get` and `put` (`ENTITY-CORE-PROTOCOL.md` §3.9, §6.3). The earlier text gave `list` its own entry shape with every field populated and an implementation-defined order, and let `remove` succeed silently on an unbound path. The core's listing has an optional `hash`, a lexicographic order, scope filtering before paging, and `next_page`, and its removal answers `404`. §3.9, the §11.2A grant example and §16.1 follow. Corrections of restatements to their authority.

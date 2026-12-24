@@ -1,6 +1,6 @@
 # Content Extension — Normative Specification
 
-**Version**: 3.8
+**Version**: 3.9
 **Status**: Active
 **Conformance grade:** Draft (per `GUIDE-EXTENSION-DEVELOPMENT.md` §9). No cross-impl validation pass yet. Reference impls pending.
 
@@ -86,15 +86,15 @@ For public / hash-addressable content where no domain-specific referencing entit
 
 ### 1.3 Uniform Chunking
 
-All content uses the blob+chunk pattern, regardless of size. Content smaller than the chunk size produces a blob with a single chunk. This uniformity means:
+All content uses the blob+chunk pattern, regardless of size. **Every producer chunks with FastCDC at a 1 MiB target (§3.6) `[MUST]`**, so the same bytes are the same blob whoever wrote them (§1.2). Non-empty content smaller than the minimum chunk produces a blob with a single chunk; **empty content produces a blob with no chunks.** This uniformity means:
 
 - One code path for all content handling
 - Consistent references (always ref a blob, never inline raw bytes)
 - No special-case logic for small vs. large content
 
-This extension specifies two chunking algorithms: fixed-size (§3.2) and content-defined (§3.6). **Content-defined chunking (FastCDC) is RECOMMENDED** — it produces edit-stable boundaries, so modifying content in one region does not invalidate chunks in other regions. Fixed-size chunking is simpler but produces different chunks after any insertion or deletion.
+**One configuration.** A blob's `chunking` and `chunk_size` (§2.1) record how it was made. A producer writes `chunking: 1` and `chunk_size: 1048576` `[MUST]`; a reader accepts any declared pair (§3.3). A blob produced at any other pair reassembles, and shares no chunk with the canonical blob of the same bytes. The **canonical blob** of a byte string is the blob §3.6 produces from it at this configuration.
 
-**Convergence is load-bearing (v3.6).** Cross-peer deduplication is the primary value the content extension provides; convergent chunking is the mechanism. Implementations that diverge from the canonical FastCDC parameters (gear table, target/min/max size, mask derivation per §3.6.2) lose cross-peer dedup for the divergent content. Interoperability is preserved (receivers reassemble any conformant blob), but the storage-savings and bandwidth-savings properties degrade. Deployments operating outside the canonical chunking are effectively running their own content-store topology layered on top of the entity-core content system; this is permitted but explicitly named.
+**Convergence is load-bearing.** Cross-peer deduplication is the primary value the content extension provides, and one chunker is the mechanism: content-defined boundaries are edit-stable, so modifying content in one region does not invalidate chunks in other regions, and every producer finding the same boundaries makes the same bytes one blob. **A producer has no chunking choice to make.** A blob made otherwise is still content: a reader reassembles and verifies it, but it does not deduplicate with the canonical blob, and a convention that names content by its blob may refuse it. **A change to the chunker or its target is a new `chunking` value, never an edit to value `1`.**
 
 ---
 
@@ -111,6 +111,7 @@ system/content/blob := {
     chunk_size:  {type_ref: "primitive/uint"}                ; Nominal chunk size in bytes
     chunking:    {type_ref: "primitive/uint"}                ; Chunking algorithm identifier
     chunks:      {array_of: {type_ref: "system/hash"}}       ; Ordered entity hashes of chunks
+    sizes:       {array_of: {type_ref: "primitive/uint"}}    ; Byte length of each chunk, in order
   }
 }
 ```
@@ -130,7 +131,7 @@ system/content/blob := {
 
   | Value | Configuration | Specification |
   |-------|---------------|---------------|
-  | 0 | Fixed-size | §3.2. Chunks at every `chunk_size` bytes. |
+  | 0 | Fixed-size | §3.2. Chunks at every `chunk_size` bytes. Read only: no producer writes it (§1.3). |
   | 1 | FastCDC/NC2 | §3.6. Gear table from §3.6.1, NC=2, min=`chunk_size/4`, max=`chunk_size*2`. |
   | 2–255 | Reserved | For future standardized configurations. |
 
@@ -144,11 +145,16 @@ system/content/blob := {
   | 1 (FastCDC/NC2) | 4 MiB | No — different boundaries, different chunks |
   | 0 (Fixed-size) | 1 MiB | No — different algorithm, different chunks |
 
-  Convergence on both values (recommended: `chunking: 1`, `chunk_size: 1 MiB` — the §3.5 default, §10.1 `DEFAULT_CHUNK_SIZE`) maximizes cross-peer deduplication. Peers using custom configurations accept that their chunks will not deduplicate with peers using standardized settings.
+  A producer writes the first row (§1.3); the others are claims a reader may meet.
 
 - `chunks`: Ordered list of entity hashes (`system/hash`) identifying the chunk entities. The order determines reassembly order. This field is in `data`, so it is covered by the blob's own entity hash.
+- `sizes`: **`sizes[i]` is the byte length of the chunk `chunks[i]` names `[MUST]`.** Required: a blob without `sizes` is not a v3.9 blob. Empty content has `chunks: []` and `sizes: []`.
 
-All four fields are structural and deterministic for given content and chunking parameters. The blob carries no semantic metadata — content type, filename, purpose, etc. belong on the referencing entity (§5.1). Same content + same `chunking` + same `chunk_size` → same blob entity hash, regardless of which handler or peer created it.
+**Well-formed.** A blob is well-formed only if `len(sizes) == len(chunks)`, every size is at least 1, and `sum(sizes) == total_size` `[MUST]`; a fixed-size blob (`chunking: 0`) also needs every non-final size equal to `chunk_size`. **A consumer MUST NOT use a malformed blob for chunk selection (§3.8) or reassembly (§3.4).** Where a request's params carry a malformed blob, or a chunk whose payload length is not its `sizes[i]`, for an operation that reassembles or selects from it, the operation answers **`400 invalid_params`** (`ENTITY-CORE-PROTOCOL` §3.3) and keeps nothing from the request.
+
+**Why `sizes` is inside the blob hash.** A reader holding the blob can find the chunk that holds byte *X* without fetching the chunks before it (§3.8). The blob's author supplies `sizes`, as it supplies the chunk list, and covering them by the blob hash binds every offset to one blob: a server cannot place a byte differently for two readers of the same blob, and any reader that fetches the whole blob detects a misstated size. A size list the blob hash did not cover would not be verifiable, because one misstated early size moves every later offset. **The deduplication identity does not gain a member:** sizes are fixed by the bytes and the (`chunking`, `chunk_size`) pair, so two producers that agree on the pair produce the same `sizes` and the same blob.
+
+All five fields are structural and deterministic for given content and chunking parameters. The blob carries no semantic metadata — content type, filename, purpose, etc. belong on the referencing entity (§5.1). Same content + same `chunking` + same `chunk_size` → same blob entity hash, regardless of which handler or peer created it.
 
 The blob entity's hash is `ecfv1-sha256(ecf_encode({type: "system/content/blob", data: {...}}))`. Two blobs with identical content, chunking algorithm, and chunk size produce the same entity hash — content deduplication uses the entity system's native content addressing, not a separate hash.
 
@@ -266,12 +272,17 @@ The content store is shared across all handlers. A chunk stored by the local fil
 
 ### 3.2 Fixed-Size Chunking
 
+No producer writes a fixed-size blob (§1.3). The algorithm is kept so a reader that chunks again to compare (§3.3) can reproduce a declared `chunking: 0`.
+
 ```
 create_blob(raw_bytes, chunk_size):
+  if chunk_size < 1:
+    return error("outside_domain")   ; internal predicate: no blob is produced
   total_size = length(raw_bytes)
 
   ; Split into chunks
   chunks = []
+  sizes = []
   offset = 0
   while offset < total_size:
     end = min(offset + chunk_size, total_size)
@@ -285,6 +296,7 @@ create_blob(raw_bytes, chunk_size):
     chunk_hash = ecf_hash(chunk_entity)
     content_store.put(chunk_hash, chunk_entity)
     chunks.append(chunk_hash)
+    sizes.append(end - offset)
     offset = end
 
   ; Create blob entity
@@ -295,6 +307,7 @@ create_blob(raw_bytes, chunk_size):
       chunk_size: chunk_size
       chunking:   0               ; fixed-size
       chunks:     chunks
+      sizes:      sizes
     }
   }
   blob_hash = ecf_hash(blob_entity)
@@ -302,6 +315,8 @@ create_blob(raw_bytes, chunk_size):
 
   return blob_hash
 ```
+
+**Domain `[MUST]`.** `create_blob` is defined for `chunk_size ≥ 1`. Given `0`, it returns an error and produces no blob.
 
 ### 3.3 Content Verification
 
@@ -311,8 +326,11 @@ verify_content(blob):
   ; The blob's entity hash covers the chunks list (§2.1)
   ; Verification here confirms completeness and total size consistency
 
+  if not well_formed(blob):           ; §2.1
+    return error("malformed_blob")
+
   total = 0
-  for chunk_hash in blob.data.chunks:
+  for i, chunk_hash in enumerate(blob.data.chunks):
     chunk = content_store.get(chunk_hash)
     if chunk is null:
       return error("missing_chunk", chunk_hash)
@@ -320,6 +338,8 @@ verify_content(blob):
     payload_size = length(chunk.data.payload)
     if payload_size == 0:
       return error("empty_chunk", chunk_hash)
+    if payload_size != blob.data.sizes[i]:
+      return error("size_mismatch", chunk_hash)
 
     total = total + payload_size
 
@@ -333,10 +353,12 @@ verify_content(blob):
 Verification is entity-native — the same mechanism used for every other entity:
 
 1. **Chunk entity hash** — verified on receipt per entity fidelity (ENTITY-CORE-PROTOCOL.md §1.8). Confirms each chunk was not tampered with in transit.
-2. **Blob entity hash** — verified on receipt. Covers the ordered chunk list, chunk_size, and total_size. If the blob hash validates, the chunk list is authoritative.
-3. **Completeness** — all chunks present, non-empty, and total size matches the blob's declaration.
+2. **Blob entity hash** — verified on receipt. Covers the ordered chunk list, `sizes`, `chunk_size` and `total_size`. If the blob hash validates, the chunk list is authoritative.
+3. **Completeness** — the blob is well-formed (§2.1), all chunks are present and non-empty, each chunk's length is its `sizes[i]`, and the total matches the blob's declaration.
 
-There is no separate content hash. If every chunk entity hash is valid and the blob entity hash is valid, the reassembled content is correct by construction. Per-chunk size validation against `chunk_size` is not performed — the entity hash already guarantees chunk integrity, and content-defined chunking (§3.6) produces variable-size chunks.
+There is no separate content hash. If every chunk entity hash is valid and the blob entity hash is valid, the reassembled content is correct by construction. Beyond §2.1's fixed-size rule, per-chunk size validation against `chunk_size` is not performed — the entity hash already guarantees chunk integrity, and content-defined chunking (§3.6) produces variable-size chunks. **A reader that selects by range (§3.8) MUST check `length(payload) == sizes[i]` on every chunk it receives `[MUST]`**, because a ranged reader never runs the full verification.
+
+**A blob's `chunking` and `chunk_size` are its author's claim about how it was made.** Reassembly does not read them, and a value outside the chunker's domain (§3.2, §3.6.2) does not make a blob invalid. **A reader that compares bytes with a blob by chunking them again** — `DOMAIN-LOCAL-FILES` §5.5's circuit breaker, or any check for unchanged bytes — **answers *differs* wherever it cannot chunk at the blob's parameters `[MUST]`**, and never suppresses or drops the operation the comparison guards. An *equal* answer needs no such rule: equal chunk hashes are equal bytes.
 
 ### 3.4 Content Reassembly
 
@@ -369,33 +391,21 @@ Consumers needing to materialize blob bytes route through one of these capabilit
 
 **Architectural note (v3.6 update).** The broader content-store cap-discipline question — how content-store access is capability-scoped at the substrate level — is answered in v3.6 by §6.4's two-topology framing: **namespace-scoped (Hash Tree Presence, §6.4.2) is the production default for multi-party deployments**; single-trust-domain is the opt-in restricted-use mode (§6.4.1). The algorithm-reference framing in this §3.4 (`reassemble_content` is a published algorithm, NOT a substrate primitive callable from SDK / third-party consumers) composes with §6.4: capability-checked access to materialized bytes routes through `system/content:get` (namespace-cap-scoped per the cap-matrix §6.4.3) or `local/files:read` (tree-path-cap-scoped). The unification question — fully merging the substrate cap-discipline across all content-bearing handlers into a single mechanism — remains for a future cycle; v3.6 settles the substrate-side answer for `system/content` access.
 
-### 3.5 Recommended Chunk Sizes
+### 3.5 Chunk Size
 
-| Content Size | Recommended Chunk Size | Resulting Chunks |
-|-------------|----------------------|------------------|
-| < 1 MiB | 1 MiB (single chunk) | 1 |
-| 1 MiB — 1 GiB | 1 MiB | 1 — 1024 |
-| 1 GiB — 16 GiB | 4 MiB | 256 — 4096 |
-| > 16 GiB | Implementation-defined | ~1000–4000 target |
+The target is **1 MiB (1,048,576 bytes)** for all content (§1.3), whatever its size, kind or handler. A target keyed on content size would break edit stability at each tier boundary: a file that grows past it is re-chunked whole, and its two versions share no chunk.
 
-The default chunk size is **1 MiB (1,048,576 bytes)** (v3.6 — was 4 MiB in v3.5). This matches the centroid of production CDC systems (Borg, restic, casync) and balances:
-- ~1024 chunks per GiB — manageable manifest size
-- Effective deduplication granularity for typical edit workloads
-- Per-chunk overhead (entity hash, envelope framing) remains negligible
+One target covers every file a peer is likely to hold. A chunk reference and its size cost about 40 bytes, so a 100 GiB file's blob is about 4 MB, and a blob stays inside a 16 MiB frame up to roughly 400 GiB of content; a larger blob crosses as a large entity (§8.3). Every chunk FastCDC produces at this target is at most 2 MiB (§3.6.2).
 
-Implementations **MAY** use any chunk size. The chunk size is recorded in the blob entity, so receivers handle any chunk size transparently. Implementations **SHOULD** ensure chunks fit within the transport's frame limit when one exists.
-
-**Migration note (v3.5 → v3.6 cutover).** Existing deployments running the v3.5 4 MiB default remain conformant — chunks are self-describing per blob entity. New deployments SHOULD use 1 MiB. Migration does NOT require rechunking existing content (existing 4 MiB chunks stay valid); new content chunked at 1 MiB co-exists with old content chunked at 4 MiB in the same store. **Cross-peer dedup is preserved for any content chunked with the same parameters on both peers.** **Cutover coordination required:** implementations adopting the 1 MiB default SHOULD coordinate the cutover with sibling implementations to preserve cross-peer dedup during the transition window; un-coordinated cutovers lose dedup for content ingested mid-flight. **Prerequisite:** DOMAIN-LOCAL-FILES v1.3 Amendment 3 (§5.5 circuit-breaker recompute uses incoming blob's `chunk_size`, not consumer's local default) MUST land across all three impls before A2 cutover is safe — without it, mixed-size peers spuriously fire the circuit-breaker rewrite even when content is identical.
-
-### 3.6 Content-Defined Chunking (Recommended)
+### 3.6 Content-Defined Chunking
 
 The fixed-size algorithm (§3.2) splits at every N bytes regardless of content. Inserting a single byte at the start shifts every chunk boundary — all subsequent chunks get new hashes, and the entire content must be re-transferred. For content that is modified (working files, projects, datasets), this defeats deduplication.
 
 Content-defined chunking (CDC) derives chunk boundaries from the content itself, so boundaries are stable across edits. Modifying content in one region only invalidates chunks in that region — chunks before and after retain their boundaries and hashes.
 
-This extension specifies **FastCDC** as the recommended CDC algorithm. FastCDC uses a gear hash (one shift, one table lookup, one addition per byte — no sliding window) with normalized boundary selection. It is well-proven in production (Google cdc-file-transfer, Plakar), significantly faster than alternatives (Rabin fingerprint, Buzhash), and fully deterministic — two implementations with the same parameters produce identical chunks.
+This extension specifies **FastCDC** as the CDC algorithm every producer uses (§1.3). FastCDC uses a gear hash (one shift, one table lookup, one addition per byte — no sliding window) with normalized boundary selection. It is well-proven in production (Google cdc-file-transfer, Plakar), significantly faster than alternatives (Rabin fingerprint, Buzhash), and fully deterministic — two implementations with the same parameters produce identical chunks.
 
-**Convergence is the mechanism (v3.6 strengthened).** The spec defines a specific gear table, specific parameters, and a specific boundary condition. Two implementations following this specification exactly produce identical chunks for the same content and target size. **Diverging from any of these parameters — different table, different mask derivation, different algorithm — drops the implementation out of the cross-peer dedup system for any content chunked with the divergent parameters.** Receivers still reassemble (chunk-list is self-describing), but the storage/bandwidth value of the substrate degrades to per-impl. Deployments that diverge SHOULD document the divergence in their conformance reporting per `GUIDE-EXTENSION-DEVELOPMENT.md` §9.
+**Convergence is the mechanism.** The spec defines a specific gear table, specific parameters, and a specific boundary condition. Two implementations following this specification exactly produce identical chunks for the same content. **A producer that diverges from any of them — a different table, mask derivation, target or algorithm — is non-conformant (§1.3).** Receivers still reassemble its blobs (the chunk list is self-describing), but those blobs deduplicate with no one.
 
 #### 3.6.1 Gear Table
 
@@ -412,9 +422,9 @@ All conforming implementations **MUST** use this derivation. The table is comput
 
 #### 3.6.2 Parameters
 
-| Parameter | Derivation | Default (1 MiB target — v3.6) |
+| Parameter | Derivation | Value (the 1 MiB target, §1.3) |
 |-----------|------------|----------------------|
-| `target_size` | Configured (§3.5) | 1,048,576 |
+| `target_size` | A producer: §3.5. A reader chunking again: the blob's `chunk_size` (§3.3) | 1,048,576 |
 | `min_size` | `target_size / 4` | 262,144 (256 KiB) |
 | `max_size` | `target_size * 2` | 2,097,152 (2 MiB) |
 | `bits` | `floor(log2(target_size))` | 20 |
@@ -424,10 +434,14 @@ All conforming implementations **MUST** use this derivation. The table is comput
 
 The normalization level `NC = 2` is the recommended value from the FastCDC paper. It controls the spread between the small-phase and large-phase masks — higher values produce tighter normalization around the target size.
 
+**Domain `[MUST]`.** The derivation is defined for `4 ≤ target_size < 2^62`, where `bits ≥ NC` and every mask fits in 64 bits. Given a `target_size` outside it, `create_blob_cdc` returns an error. It never loops and never allocates without bound (`ENTITY-CORE-PROTOCOL` §4.9).
+
 #### 3.6.3 Algorithm
 
 ```
 create_blob_cdc(raw_bytes, target_size):
+  if target_size < 4 or target_size >= 2^62:
+    return error("outside_domain")   ; internal predicate (§3.6.2): no blob is produced
   min_size = target_size / 4
   max_size = target_size * 2
   bits = floor(log2(target_size))
@@ -435,8 +449,9 @@ create_blob_cdc(raw_bytes, target_size):
   mask_l = (1 << (bits - 2)) - 1
 
   chunks = []
+  sizes = []
   offset = 0
-  while offset < length(raw_bytes):
+  while offset < length(raw_bytes):         ; empty content: no chunks (§1.3)
     remaining = length(raw_bytes) - offset
     if remaining <= min_size:
       ; Final piece: too small to split further
@@ -450,6 +465,7 @@ create_blob_cdc(raw_bytes, target_size):
     chunk_hash = ecf_hash(chunk_entity)
     content_store.put(chunk_hash, chunk_entity)
     chunks.append(chunk_hash)
+    sizes.append(end - offset)
     offset = end
 
   blob_entity = {
@@ -459,6 +475,7 @@ create_blob_cdc(raw_bytes, target_size):
       chunk_size: target_size
       chunking:   1               ; fastcdc
       chunks:     chunks
+      sizes:      sizes
     }
   }
   blob_hash = ecf_hash(blob_entity)
@@ -502,18 +519,20 @@ The two-phase mask (normalized chunking) concentrates chunk sizes around the tar
 
 FastCDC's gear hash requires one shift + one table lookup + one addition per byte — no sliding window, no polynomial arithmetic. The normalized boundary selection (dual masks) is unique to FastCDC and controls chunk size variance, which other algorithms lack. Performance scales with modern hardware (the v2020 variant processes two bytes per iteration for an additional 20–40% speedup with identical boundary decisions).
 
-Implementations **SHOULD** use the FastCDC algorithm specified above. Implementations **MAY** use fixed-size chunking (§3.2) as a simpler alternative, with the understanding that edit-stability and cross-peer deduplication of modified content will be reduced.
+Every producer uses the FastCDC algorithm specified above, at the one target (§1.3). Fixed-size chunking (§3.2) is not produced: it shifts every boundary after an insertion, so modified content would share no chunk with its earlier version.
 
 #### 3.6.5 Conformance vectors (surfaces)
 
-Cross-impl convergence for FastCDC (and fixed-size, for completeness) will produce conformance vectors at the surfaces below. These vectors are a Stage-4 byproduct per `GUIDE-EXTENSION-DEVELOPMENT.md` §7 — the architecture team does NOT pre-author them. The surfaces are named here so impl teams know what shape the vectors will take when they emerge.
+A check set for the chunker drives the surfaces below at the one configuration (§1.3). **The seed and generator of every input are part of the case**, written into it, so a third implementation computes the same input. The values are computed by implementations and agreed between two that share no chunker source (`GUIDE-EXTENSION-DEVELOPMENT.md` §7).
 
-- **Gear table surface.** First 16 entries of the gear table (§3.6.1), as 64-bit unsigned integers. Mechanically derivable from the formula; the role of a vector here is sanity-check, not novelty.
-- **Fixed-size chunking surface.** For each of a small canonical input set (e.g., zeros, repeating patterns, pseudo-random with documented seed), the produced chunk boundaries and chunk hashes at each standardized chunk size.
-- **FastCDC boundary surface.** Same canonical input set, with target sizes from the §3.5 recommended table, the produced chunk boundaries (byte offsets), chunk count, and chunk hashes. Edit-stability vectors — same input with a 1-byte insertion at a known offset, and the expected boundary delta — are the most interop-critical.
-- **ECF byte-equality surface** (cross-references `EXTENSION-TYPE.md` §5.5). Vectors that exercise the canonical-encoding boundary for blob and chunk entities. Two impls disagreeing on the entity hash for the same `(chunks, chunk_size, chunking, total_size)` tuple breaks cross-peer dedup silently — the same class of risk that drove `ENTITY-CBOR-ENCODING.md` Appendix E.
-
-Vectors land in the cross-impl validation matrix (compare `reviews/VALIDATION-MATRIX-IDENTITY-FOUNDATIONS.md`) once the first multi-impl pass surfaces them. The spec absorbs the canonical set at conformance lock.
+- **Gear table surface.** First 16 entries of the gear table (§3.6.1), as 64-bit unsigned integers.
+- **Empty content.** Zero bytes give `chunks: []`, `sizes: []`, `total_size: 0`, and one blob hash.
+- **The `min_size` skip.** Inputs at and just above `min_size` give one chunk each: the last piece at or below `min_size` is never split.
+- **The mask switch.** Inputs at the target and one byte either side, with seeds chosen so a boundary falls where the scan crosses from `mask_s` to `mask_l`. A random seed at those lengths does not exercise the switch.
+- **The forced cut.** Inputs of zero bytes at and past `max_size`, where every cut is forced at `max_size`.
+- **FastCDC boundary surface.** An input of several targets' length: every boundary, byte offset by byte offset, and the blob hash. **Edit stability** — the same input with one byte inserted at a stated offset, and only the chunks around the insertion changing — is the most interop-critical.
+- **One blob across producers.** The same bytes written through two producing roads of one peer, and on two peers, give one blob hash, and the blob crosses between the peers.
+- **ECF byte-equality surface** (cross-references `EXTENSION-TYPE.md` §5.5). Two implementations disagreeing on the entity hash for the same `(chunks, sizes, chunk_size, chunking, total_size)` tuple breaks cross-peer dedup silently — the same class of risk that drove `ENTITY-CBOR-ENCODING.md` Appendix E.
 
 ### 3.7 Algorithm Classification
 
@@ -521,16 +540,42 @@ Per `ENTITY-CORE-PROTOCOL.md` §7 and `GUIDE-EXTENSION-DEVELOPMENT.md` §4.5, al
 
 | Algorithm | Classification | Requirement |
 |-----------|---------------|-------------|
-| Fixed-size chunking (§3.2) | **Conformance** | Implementations producing fixed-size blobs MUST produce byte-identical chunks for the same input + `chunk_size`. Cross-peer deduplication depends on this. |
+| Fixed-size chunking (§3.2) | **Conformance** | No producer writes it (§1.3). A reader that chunks again to compare a declared `chunking: 0` (§3.3) MUST produce byte-identical chunks for the same input + `chunk_size`. |
+| Chunker domain (§3.2, §3.6.2) | **Conformance** | Outside its domain a chunker returns an error, promptly and with bounded memory. |
 | FastCDC chunking — gear table (§3.6.1) | **Conformance** | All conforming implementations MUST derive the gear table per `gear_table[i] = uint64_le(SHA-256("FastCDC" \|\| byte(i))[0:8])`. Table values are byte-identical across impls. |
-| FastCDC chunking — boundary algorithm (§3.6.3) | **Conformance** | Implementations producing `chunking: 1` blobs MUST produce byte-identical chunk boundaries for the same input + `target_size`, given the gear table from §3.6.1. |
-| Content verification (§3.3) | **Conformance** | Implementations MUST agree on whether a blob is complete (all chunks present, non-empty, total size matches). The completeness verdict is cross-peer-uniform. |
+| FastCDC chunking — boundary algorithm (§3.6.3) | **Conformance** | Implementations producing `chunking: 1` blobs MUST produce byte-identical chunk boundaries for the same input + `target_size`, given the gear table from §3.6.1. Every producer produces them at the one target (§1.3). |
+| Content verification (§3.3) | **Conformance** | Implementations MUST agree on whether a blob is complete (well-formed, all chunks present, non-empty, each at its `sizes[i]`, total size matches). The completeness verdict is cross-peer-uniform. |
 | Content reassembly (§3.4) | **Reference** | The pseudocode shows expected behavior. Implementations MAY stream, parallelize, or pre-allocate. The reassembled bytes MUST be identical. |
-| Hash validation (§4.4) | **Conformance** | The membership check (chunk hashes in blob's `chunks` list; blob managed by this handler) MUST agree across implementations. The mechanism for step 1 (`handler.manages_blob`) is implementation-defined. |
+| Chunk selection for a range (§3.8) | **Reference** | Implementations MAY index or search differently. The chunks selected for the same blob and `(offset, length)` MUST be the same. |
+| Hash validation (§4.4) | **Conformance** | The membership check (chunk hashes in blob's `chunks` list) and step 1, scoped to the request's resource, MUST agree across implementations. |
+| Handler blob ownership check (§4.4 step 1) | **Conformance** for what it verifies; **implementation-defined** for how | The scope — the request's resource references the blob through a record the handler authored — is Conformance. The mechanism (a tree read at the resource, an index keyed by path) is implementation-defined. |
 | Descriptor lookup (§5.3) | **Reference** | The pseudocode in §5.3 shows expected behavior. Implementations MAY index, batch, or order publishers differently. The set of valid (publisher, descriptor) pairs returned MUST be equivalent for the same `(blob_hash, publisher_set, tree_state)`. |
-| Handler blob ownership check (§4.4 step 1) | **Implementation-defined** | Each handler chooses its own mechanism (entity-tree walk, managed-blob set, etc.). The check's verdict is local. |
 | Namespace-to-content mapping (§6.4) | **Implementation-defined** | Tagging, partitioning, default-everything, or hash-presence-in-tree — all valid. |
 | Transfer parallelism (§7.4) | **Implementation-defined** | Concurrent request count is a local performance decision. |
+
+### 3.8 Selecting the Chunks for a Range
+
+A reader that wants bytes `[offset, offset + length)` of a blob selects the chunks that hold them from `sizes`, without fetching the chunks before them:
+
+```
+chunks_covering(blob, offset, length):
+  ; Reference per §3.7. Returns (index, start) for every chunk that overlaps
+  ; [offset, min(offset + length, total_size)). The blob hash commits to every
+  ; position (§2.1); the reader checks each chunk's hash and its length (§3.3).
+  if not well_formed(blob): return error("malformed_blob")     ; internal predicate (§2.1)
+  if length == 0 or offset >= blob.data.total_size: return []  ; nothing to read
+  stop  = min(offset + length, blob.data.total_size)           ; a range past the end is clamped
+  out   = []
+  start = 0
+  for i in 0 .. len(blob.data.chunks) - 1:
+    end = start + blob.data.sizes[i]
+    if start >= stop: break
+    if end > offset: out.append((i, start))
+    start = end
+  return out
+```
+
+The reader asks the serving handler for `[blob.data.chunks[i] for (i, _) in out]` through that handler's `get-request` (§4.2) or `system/content:get` (§6.2), and slices the first and last chunks to the range. **No operation is added, and no response shape changes.** A server-supplied offset is never used: the only range a reader can trust is one computed from a list the blob hash covers.
 
 ---
 
@@ -575,7 +620,7 @@ Client                                      Handler (e.g., local files)
   │    }                                      │
   │  } ─────────────────────────────────────>│
   │                                           ├─ Validates capability for local/files/*
-  │                                           ├─ Validates blob belongs to this handler
+  │                                           ├─ Validates the resource references the blob (§4.4)
   │                                           ├─ Validates chunk hashes are in blob
   │                                           ├─ Reads chunks from content store
   │                                           │
@@ -592,7 +637,7 @@ Client                                      Handler (e.g., local files)
 The handler:
 1. Validates the client's capability against its own path pattern
 2. Returns content-referencing entities with the blob included in the envelope
-3. On get-request, validates the blob belongs to this handler and chunk hashes are in the blob
+3. On get-request, validates that the request's resource references the blob through a record the handler authored, and that the chunk hashes are in the blob (§4.4)
 4. Reads from the shared content store and returns chunks in the envelope's included map
 
 The client:
@@ -620,7 +665,7 @@ get-request := {
 
 The `blob_hash` field serves two purposes: it identifies which content the client is requesting chunks for, and it enables the handler to validate chunk ownership efficiently (§4.4). The response reuses `system/content/content-response` (§6.2) — the `found`/`missing` pattern is the same regardless of whether the handler or the system content handler serves the chunks.
 
-This operates under the handler's own capability scope. The handler **MUST** verify that the blob belongs to content it manages and that the requested chunk hashes are in that blob's manifest — a handler **MUST NOT** serve arbitrary hashes from the content store, as that would bypass the handler-centric access model (§4.4).
+This operates under the handler's own capability scope. The handler **MUST** verify that the request's resource references the blob through a record the handler authored, and that the requested chunk hashes are in that blob's manifest — a handler **MUST NOT** serve arbitrary hashes from the content store, as that would bypass the handler-centric access model (§4.4).
 
 Implementations **MUST** respect **the transport's configured frame budget** (per V7 §1.6; consult the connection's configured budget at response-construction time, NOT a hardcoded 16 MiB literal) when constructing the response. If including all resolved entities would exceed the limit, the implementation **SHOULD** include as many as fit (in request order) and move the remainder to `missing`. The requester retries with the missing hashes.
 
@@ -628,11 +673,9 @@ Implementations **MUST** respect **the transport's configured frame budget** (pe
 
 ### 4.3 Small Content Optimization
 
-Handlers **SHOULD** inline-include chunk entities in the metadata response's `included` map when the blob's `total_size` is **≤ 65,536 bytes (64 KiB)**. Above 64 KiB, handlers SHOULD require the client to follow up with the handler's `<handler-uri>:get-request` operation (§4.2) or, where the system content handler is installed, `system/content:get` (§6.2).
+Handlers **SHOULD** inline-include chunk entities in the metadata response's `included` map when the blob's `total_size` is **≤ `INLINE_THRESHOLD`, 65,536 bytes (64 KiB)** (§10.1). Above 64 KiB, handlers SHOULD require the client to follow up with the handler's `<handler-uri>:get-request` operation (§4.2) or, where the system content handler is installed, `system/content:get` (§6.2).
 
-The 64 KiB threshold balances three concerns: (a) small files (thumbnails, config snippets, short text documents) round-trip in one envelope, eliminating the second EXECUTE for the dominant case; (b) the threshold sits below the typical transport frame limit (~1 MiB) by a wide margin, leaving headroom for the envelope framing and the metadata entity itself; (c) the threshold is small enough that even on a peer storing millions of small entities, the per-call envelope cost stays bounded. Handlers MAY use a larger inline threshold when their deployment knows the transport headroom; the 64 KiB pin is the cross-impl-uniform default.
-
-**Alignment with `MIN_CHUNK_SIZE` (§10.1).** The 64 KiB threshold equals the protocol's `MIN_CHUNK_SIZE`: a blob with `total_size ≤ 64 KiB` is exactly one chunk at the minimum chunk size (the final-chunk exception in §10.1 covers this). The inline-include optimization therefore activates precisely when the blob's chunk graph collapses to a single sub-`MIN_CHUNK_SIZE` chunk — the simplest possible content shape. The alignment is intentional, not coincidental: above 64 KiB a blob has either two minimum-size chunks or one chunk above the minimum, and the round-trip cost of the second EXECUTE becomes comparable to the per-chunk envelope overhead.
+The 64 KiB threshold balances three concerns: (a) small files (thumbnails, config snippets, short text documents) round-trip in one envelope, eliminating the second EXECUTE for the dominant case; (b) the threshold sits below the typical transport frame limit (~1 MiB) by a wide margin, leaving headroom for the envelope framing and the metadata entity itself; (c) the threshold is small enough that even on a peer storing millions of small entities, the per-call envelope cost stays bounded. Handlers MAY use a larger inline threshold when their deployment knows the transport headroom; the 64 KiB pin is the cross-impl-uniform default. **The threshold rests on those three concerns alone, not on any chunk-size bound.** At the one target (§1.3) every blob up to 256 KiB (FastCDC's `min_size`) is a single chunk, so a blob under the threshold is always one chunk; non-empty, it is exactly one, and empty, none.
 
 ```
 ; Handler returns metadata + blob + all chunks in one response
@@ -650,14 +693,14 @@ handle_read(params, ctx):
 
 ### 4.4 Hash Validation
 
-A handler serving content **MUST** validate that requested chunk hashes are in the specified blob, and that the blob belongs to content this handler manages. This prevents the handler from becoming an open proxy to the content store.
+A handler serving content **MUST** validate that requested chunk hashes are in the specified blob, and that the request's resource references the blob. This prevents the handler from becoming an open proxy to the content store.
 
 The `blob_hash` in the get-request request (§4.2) makes validation straightforward:
 
 ```
-validate_get_content(handler, blob_hash, requested_hashes):
-  ; Step 1: Verify this handler manages content referencing this blob
-  if not handler.manages_blob(blob_hash):
+validate_get_content(handler, ctx, blob_hash, requested_hashes):
+  ; Step 1: scoped to the request's resource, never to the handler as a whole
+  if not handler.authored_reference_at(ctx.resource, blob_hash):   ; never a caller-writable binding
     DENY
 
   ; Step 2: Load the blob manifest and verify chunk membership
@@ -673,7 +716,9 @@ validate_get_content(handler, blob_hash, requested_hashes):
   ALLOW
 ```
 
-Step 1 checks that the blob is reachable from an entity this handler manages (e.g., a file entity in the handler's entity tree path with a content ref pointing to this blob). The mechanism is implementation-defined — handlers may check the entity tree directly, maintain a set of managed blob hashes, or use other strategies.
+**Step 1 is scoped to the request's resource, and made against a reference the handler authored `[MUST]`.** The blob MUST be referenced, for the request's resource (`ENTITY-CORE-PROTOCOL` §3.2), by a record **the handler itself wrote or validated**: what it computed, ingested or bound. For a handler whose resource names a prefix, that is a record under it that the caller's capability covers. It is never merely some entity the handler manages, **and never a binding a caller could have written**: a tree entry under the handler's prefix that another party may `put` does not satisfy step 1, because the party that wrote it chose the blob it names. Grants are path-scoped, so a check against everything the handler manages would serve a caller granted one folder the bytes of another. **What step 1 verifies is Conformance; how** — a tree read at the resource, an index keyed by path — **is implementation-defined** (§3.7). A handler whose namespace has no sub-path grants is unaffected in practice, because its resource is then the whole namespace.
+
+**What a DENY answers** is the handler's own code. A handler that distinguishes *other content at this path* from *nothing at this path* answers the codes its own code set defines for them; a handler with no such distinction answers `403 capability_denied`, which is what a scope failure is.
 
 Step 2 is a set membership check against the blob's chunk list. The blob manifest is typically already in the content store from the preceding metadata request, so this is a local lookup.
 
@@ -1113,7 +1158,7 @@ Deployments concerned with index size MAY:
 - **Sub-namespace by deployment-specific categorization** to keep any individual prefix probeable in bounded time (`{namespace}/{category}/{hex(H)}`; categorization rule is deployment-defined).
 - **Use a non-canonical namespacing shape** per §6.4.4 (Tagging or Separate stores) where the per-entry tree cost is not paid.
 
-The 4 MiB→1 MiB chunk default shift in v3.6 (§3.5) makes typical content land at ~4× chunks per blob, which increases per-blob index entries proportionally if chunks are also bound by namespace presence. Deployments storing chunks under namespaces SHOULD account for this.
+At the 1 MiB target (§3.5) a blob has about 1,024 chunks per GiB, and each is an index entry if chunks are also bound by namespace presence. Deployments storing chunks under namespaces SHOULD account for this.
 
 ---
 
@@ -1126,7 +1171,7 @@ The system content handler has a fundamentally different security model from han
 | | Handler-mediated (§4) | System content handler (§6) |
 |--|--|--|
 | **Addressing** | Path (via handler URI) | Hash (content store lookup) |
-| **Ownership check** | Handler validates blob belongs to its content (§4.4) | None — serves any hash in scope |
+| **Ownership check** | Handler validates that the request's resource references the blob through a record it authored (§4.4) | None — serves any hash in scope |
 | **View tree scoping** | Yes — handler receives capability-scoped tree | No — accesses content store directly |
 | **Security model** | Capability + ownership validation | Capability + hash secrecy |
 
@@ -1301,7 +1346,7 @@ Content chunking is designed for binary payloads — files, media, datasets — 
 ```
 transfer_large_entity(entity):
   entity_bytes = ecf_encode(entity)
-  blob_hash = create_blob(entity_bytes, DEFAULT_CHUNK_SIZE)
+  blob_hash = create_blob_cdc(entity_bytes, CHUNK_SIZE)   ; §1.3
   ; Transfer via content chunking (§7)
   ; Receiver: raw_bytes → ecf_decode → entity → validate entity hash
 ```
@@ -1337,11 +1382,10 @@ At this size, multiple chunks fit within a typical batch `get` response. Individ
 
 | Constant | Value | Description |
 |----------|-------|-------------|
-| `DEFAULT_CHUNK_SIZE` | 1,048,576 (1 MiB) | Recommended default target chunk size (§3.5) |
-| `MIN_CHUNK_SIZE` | 65,536 (64 KiB) | Protocol minimum — no chunk may be smaller (except the final chunk of a blob) |
-| `MAX_CHUNK_SIZE` | 8,388,608 (8 MiB) | Recommended maximum chunk size |
+| `CHUNK_SIZE` | 1,048,576 (1 MiB) | The one target every producer chunks at (§1.3, §3.5) |
+| `INLINE_THRESHOLD` | 65,536 (64 KiB) | The largest `total_size` whose chunks a handler inline-includes (§4.3). Not a chunk-size bound |
 
-These are protocol-level constraints, independent of the chunking algorithm's internal parameters. For example, FastCDC's `min_size` (§3.6.2) is `target_size / 4` = 256 KiB at the default target — well above `MIN_CHUNK_SIZE`.
+FastCDC's own bounds (§3.6.2: `min_size` 256 KiB, `max_size` 2 MiB at this target) are the only chunk-size bounds a producer meets. A reader never checks a chunk's size against a constant: it checks each chunk against its `sizes[i]` (§3.3).
 
 ### 10.2 Transfer
 
@@ -1365,22 +1409,22 @@ This table enumerates the operations the `system/content` handler declares in it
 ### 11.1 MUST Implement
 
 - Content blob type (`system/content/blob`) — creation and parsing (§2.1)
+- Blob `sizes`, and a blob used for selection or reassembly only when well-formed (§2.1)
 - Content chunk type (`system/content/chunk`) — creation and parsing (§2.2)
-- Content creation algorithm — fixed-size (§3.2) or FastCDC (§3.6)
+- Content creation by FastCDC at the one target (§1.3, §3.6)
+- A chunker refuses outside its domain (§3.2, §3.6.2)
+- A comparison by chunking again answers *differs* where it cannot chunk (§3.3)
 - Content entities stored in content store, not entity tree (§3.1)
 - Content verification — completeness and size consistency (§3.3)
 - Handlers returning content refs **MUST** include the blob entity in the response envelope (§5.2)
-- Handlers serving content **MUST** validate blob ownership and chunk membership on get-request (§4.4)
+- Handlers serving content **MUST** validate, on get-request, that the request's resource references the blob through a record the handler authored, and chunk membership (§4.4)
 - `content:ingest` result **MUST** include `root` when called in envelope mode with non-null `envelope.root` (§6.3)
 
 ### 11.2 SHOULD Implement
 
-- FastCDC content-defined chunking with the specified gear table and parameters (§3.6)
-- Chunk sizes that fit within the transport's frame limit when one exists (§10.1)
 - Handler content get operation for handlers that serve binary content (§4.2)
 - Small content optimization — include chunks in metadata response when they fit (§4.3)
 - Resumable transfer (§7.3)
-- Default target chunk size of 1 MiB (§3.5, §10.1)
 - CBOR binary encoding for chunk payloads (§2.2)
 
 ### 11.3 MAY Implement
@@ -1388,19 +1432,14 @@ This table enumerates the operations the `system/content` handler declares in it
 - System content handler at `system/content/*` (§6)
 - System content `ingest` operation (§6.3) — SHOULD be supported when system content handler is installed
 - System content namespace scoping (§6.4)
-- Fixed-size chunking as alternative to FastCDC (§3.2)
-- Alternative target chunk sizes based on content size (§3.5)
-- Local re-chunking after transfer (receiver re-chunks to preferred chunk size)
 
 ### 11.4 Implementation-Defined
 
-- Chunk size selection strategy
 - Transfer parallelism (concurrent chunk gets)
-- Handler blob ownership check mechanism (§4.4 Step 1)
+- Handler blob ownership check **mechanism only** (§4.4 step 1); what it verifies is Conformance
 - Namespace-to-content mapping strategy when using system content handler (§6.4)
 - Storage backend for chunks and blobs
 - Cache eviction policy for chunk entities
-- Re-chunking policy after transfer
 
 ---
 
@@ -1428,9 +1467,12 @@ before this handler runs, so a copy here would be a second home for a rule this 
 
 **Core codes this handler also emits, defined by `ENTITY-CORE-PROTOCOL` §3.3 and not by this table:** `capability_denied` (403 — the handler-level `check_caller_path` refused the request's namespace, §6.4) · `path_required` (400 — no `resource` on a directly-callable op, §6.2/§6.3). **Named here so an implementer knows which arise, defined there so there is one home.**
 
-**Three pseudocode returns in §3.3 are not wire codes.** `verify_content`'s `missing_chunk`,
-`empty_chunk` and `size_mismatch` are the return values of an **internal predicate** over locally
-stored state, not codes a handler emits; they are written without a status for that reason. Where such
+**The pseudocode returns in §3.2, §3.3, §3.6.3 and §3.8 are not wire codes.** `verify_content`'s
+`malformed_blob`, `missing_chunk`, `empty_chunk` and `size_mismatch` (for the total and for each
+chunk against its `sizes[i]`), `chunks_covering`'s `malformed_blob`, and the chunkers'
+`outside_domain` are the return values of an **internal predicate** over locally stored state, not
+codes a handler emits; they are written without a status for that reason. A malformed blob or a
+wrong-length chunk carried in a request's params is `400 invalid_params` (§2.1). Where such
 a failure does reach the wire it is a content-store read failure and carries **500 `storage_error`**
 (`ENTITY-CORE-PROTOCOL` §3.3's enumerated 500 specific), never one of those three spellings.
 
@@ -1460,6 +1502,8 @@ conditions and cite this section as their authority.
 ---
 
 ## Document History
+
+**v3.9: one cutover — one chunker, and the blob carries its chunk sizes.** **Every blob hash changes once.** Every producer chunks with FastCDC at a 1 MiB target (§1.3); fixed-size production, §3.5's size table and every chunk-size choice retire, and `DEFAULT_CHUNK_SIZE`, `MIN_CHUNK_SIZE` and `MAX_CHUNK_SIZE` leave §10.1 for `CHUNK_SIZE` and `INLINE_THRESHOLD`. Empty content is a blob with no chunks. `system/content/blob` gains the required `sizes` and a well-formedness rule (§2.1), so a reader selects the chunks for a range without fetching the ones before it (new §3.8). A handler's get-request check is scoped to the request's resource and made against a record the handler authored (§4.4; §3.7's step-1 row is replaced, not supplemented). A blob's `chunking` and `chunk_size` are its author's claim: each chunker refuses outside its stated domain, and a comparison that cannot chunk again answers *differs* (§3.2, §3.3, §3.6.2). A reader accepts any declared pair; what it does not do with a non-canonical blob is deduplicate. **Major for a producer; for a reader, the new field and its checks.** Every vector pinning a blob hash, and every hash built over one, regenerates.
 
 **v3.7:** **Appendix A — the handler's error-code table**, which this extension never had. `ENTITY-CORE-PROTOCOL` §3.3 permits a more-specific code only where a spec code set defines one, so every code in this document was undefined by construction of the corpus. The table pins `ambiguous_input` / `missing_input` / `hash_mismatch` (400), `blob_not_found` (404), `blob_pending_sync` (**503** — the retryable arm, newly distinguished by status) and `capability_denied` (403); rules that **the token is the `code`, never a label in the `message`**; and records that `verify_content`'s three status-less pseudocode returns are an internal predicate rather than wire codes. §6.4's `403 forbidden` is corrected to **`capability_denied`**, §3.3's 403 default — `forbidden` was defined nowhere and is a fallback case, not a code.
 **Prior change:** §10 constants reconciled with the amendment prose they had drifted from — `DEFAULT_CHUNK_SIZE` is **1 MiB** (§3.5, A2) at every site, and `GET_BATCH_SIZE` is **16** (§7.1, A4). A2 and A4 landed in prose and in the §3.6.2 parameter table and never reached §10.1, §10.2, §11.2 or §2.1's convergence recommendation, so the document stated two defaults for the value §2.1 makes the deduplication identity. Also: §10.3 gains the `ingest` row it omitted, and §6.1's `get` gains its `output_type`. Behaviour is unchanged for the value that matters — `entity-core-{go,rust,py}` already emit 1 MiB. Prior: Amendment 4 naming normalization — the frame-limit check label / type-path renamed snake → kebab, now `system/content/frame-limit-respected`, per `STYLE-NAMING-CONVENTIONS.md`; Go renames the check label in lockstep, Rust/Py doc-comment-only for this one. (Version lineage: v3.6 + Amendments 1–3, then v3.6, v3.5, v3.4, v3.3 baselines — see the changelog table for per-version detail.)

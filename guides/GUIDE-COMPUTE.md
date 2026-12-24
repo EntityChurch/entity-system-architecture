@@ -1,6 +1,6 @@
 # Compute Extension: User Guide
 
-**Version**: 1.0
+**Version**: 1.1
 **Audience:** Application developers who want to add computation to entity trees.
 **Spec reference:** EXTENSION-COMPUTE.md v3.19c
 
@@ -18,7 +18,7 @@ The compute extension embeds an expression language in the entity type system. E
 
 - A pure expression language: literals, arithmetic, comparison, logic, conditionals, let bindings, lambdas/closures
 - Content-addressed computation — same inputs always produce the same result hash across all peers
-- Spreadsheet semantics — referencing a cell with a formula gives you the formula's result, not the formula itself
+- Spreadsheet semantics — referencing a cell with a formula gives you the formula's result, not the formula itself. The formula runs with no authority (EXTENSION-COMPUTE.md §4.8): it computes from its own expression and reads nothing
 - Reactive — installed expressions re-evaluate when their tree dependencies change
 - Capability-gated — impure operations (tree reads, handler dispatch) require authorization
 
@@ -139,18 +139,22 @@ let{bindings: [{name: "f", value: H_lambda}], body: H_apply}
 
 Evaluating the lambda produces a `compute/closure` — a value type that captures the current scope. When applied, the closure's body is evaluated with the captured scope extended by the argument bindings.
 
-### 3.4 Recursion via tree self-reference
+### 3.4 Recursion by self-application
 
-The language has no direct recursion (`fib` can't reference itself during its own definition). The pattern: store the lambda at a tree path and use `compute/lookup/tree` to self-reference.
+The language has no direct recursion (`fib` can't reference itself during its own definition). The pattern: the lambda takes itself as its first argument, and each recursive call passes it on.
 
 ```
-fib = lambda(n):
-  if(lte(n, 1), n, add(fib(n-1), fib(n-2)))
+fib = lambda(self, n):
+  if(lte(n,1), n, add(apply(self, {self, n: n-1}), apply(self, {self, n: n-2})))
 ```
 
-Where `fib` inside the body is `lookup/tree("path/to/fib-lambda")`. When lookup/tree reads a lambda entity from the tree, it evaluates it to a closure (spreadsheet semantic), which can then be applied.
+invoked as:
 
-This works because `lookup/tree` is evaluated at call time, not at definition time — by the time the recursive call happens, the lambda is already stored at the tree path.
+```
+let f = fib in apply(f, {self: f, n: 10})
+```
+
+Every reference is by hash or scope, so the whole program is supplied code (EXTENSION-COMPUTE.md §4.8) and tail calls still iterate. Do not reach the lambda through a tree path instead: an expression `lookup/tree` reads is evaluated with no authority and in an empty scope, and a closure built from it runs with none.
 
 ---
 
@@ -295,6 +299,8 @@ EXECUTE system/compute install
   params:   {result_path: "app/sheet/B1-result"}
 ```
 
+**A cell reads another cell's result path, never its formula.** When `lookup/tree` reads an expression, it evaluates it with no authority and in an empty scope (EXTENSION-COMPUTE.md §4.8). A cell holding a constant, like `A1` above, still reads as its value. A cell holding a formula does not: anything in it that resolves a sub-expression, reads, dispatches or writes fails. Read that cell's result path instead. The result is data, written under that cell's own installation, and it cascades: when the cell's inputs change, it re-evaluates and writes its result, and every cell reading the result re-evaluates in turn. Reading the formula would not have followed those inputs anyway, since only the dependencies of the installed expression are registered.
+
 ### 5.3 What triggers re-evaluation
 
 Only `compute/lookup/tree` paths register as dependencies. Changes to entities referenced by `compute/lookup/hash` do NOT trigger re-evaluation (hash references are immutable — there's nothing to react to).
@@ -375,7 +381,7 @@ You can't build expressions top-down. Every hash reference must resolve to an en
 
 ### 8.2 Recursion patterns
 
-**Via tree (impure, reactive).** Store the lambda at a tree path, use `lookup/tree` in the body to self-reference. The expression is impure and registers a reactive dependency on the lambda's path — which means it re-evaluates if the lambda is updated.
+**Self-application (pure).** The lambda takes itself as its first argument (§3.4). Nothing is read from the tree, so the whole program is supplied code and runs with the evaluation's authority.
 
 **Via hash (pure, fixed).** Store the lambda, get its content hash, build the body with `lookup/hash{hash: H_lambda}`. The expression is pure — the hash is immutable, so the recursion target never changes. The challenge is bootstrapping: you need the lambda's hash to build the body, but you need the body to build the lambda. This is a fixpoint construction that an SDK resolves at graph-build time.
 
@@ -441,10 +447,12 @@ Entity-native handlers are dispatched on demand (an EXECUTE arrives). Reactive c
 | Input | EXECUTE params entity | Tree entities at dependency paths |
 | Output | EXECUTE response entity | Result entity at result path |
 | Budget | Per-request, from caller's capability | Per-trigger, from installation grant |
-| Hot-swap | Replace expression at expression_path | Replace expression at root path |
+| To change it | Re-register | Re-install |
 | Cascade | No (request/response) | Yes (result write triggers downstream) |
 
 Both use the same evaluator, expression types, budget/depth, and TCO. The difference is what triggers evaluation and where the result goes.
+
+**To change it: re-register / re-install.** The installation runs the expression it audited, and an entity-native handler's dispatch runs the expression `register` recorded. Rebinding an installation's root path does not run the new expression: the result path receives `root_expression_changed` and the subgraph freezes until it is re-installed (EXTENSION-COMPUTE.md §7.2).
 
 **Cascade chains.** Subgraph A's result write triggers subgraph B's re-evaluation. The tree write notification (SYSTEM-COMPOSITION §1.1) fires the reactive engine, which re-evaluates B. Synchronous, bounded by cascade depth limit.
 
@@ -452,17 +460,17 @@ Both use the same evaluator, expression types, budget/depth, and TCO. The differ
 
 ### 9.3 Library as entities
 
-**`map`/`filter`/`fold` are standard builtins (§10.2) — you don't hand-roll them.** The pattern below is for *your own* library functions; it also illustrates how the builtins themselves can be expressed (over `compute/index`/`compute/length` + recursion). With TCO, library functions are lambda entities in the tree:
+**`map`/`filter`/`fold` are standard builtins (§10.2) — you don't hand-roll them.** The pattern below is for *your own* library functions; it also illustrates how the builtins themselves can be expressed (over `compute/index`/`compute/length` + recursion by self-application, §3.4). With TCO, library functions are lambda entities in the tree:
 
 ```
-system/compute/lib/fold   = lambda(fn, acc, items, idx):
+system/compute/lib/fold   = lambda(self, fn, acc, items, idx):
                               if idx >= length(items) then acc
-                              else fold(fn, fn(acc, items[idx]), items, idx+1)
+                              else self(self, fn, fn(acc, items[idx]), items, idx+1)
 system/compute/lib/map    = lambda(fn, items): fold(...)
 system/compute/lib/filter = lambda(pred, items): fold(...)
 ```
 
-Content-addressed, transferable, inspectable, versionable. Entity-native handlers and compute subgraphs reference library functions via `lookup/tree` (live, reactive) or `lookup/hash` (pinned version, pure).
+Content-addressed, transferable, inspectable, versionable. Entity-native handlers and compute subgraphs reference library functions via `lookup/hash`. A function read through the tree runs with no authority (EXTENSION-COMPUTE.md §4.8).
 
 **Performance.** Interpreted lambda chains: ~5 ops per function call. At 100K budget, ~20K elements per fold vs ~100K for compiled builtins. For hot-path processing, `compute/apply` handler mode dispatches to language-native handlers — the escape hatch from entity-native interpretation to compiled code.
 
@@ -473,11 +481,10 @@ A compute subgraph with relative paths is a self-contained subtree. The `relativ
 ```
 app/compute/my-job/                   ← root (subgraph root)
 app/compute/my-job/data/input         ← data (relative: "data/input")
-app/compute/my-job/lib/normalize      ← helper lambda (relative: "lib/normalize")
 app/compute/my-job/result             ← result
 ```
 
-Transfer the subtree to another peer, install at a different prefix — `relative: true` references resolve against the new root.
+Data lives under the root; helpers are referenced by hash, which is position-free and part of the root's graph. Transfer the subtree to another peer, install at a different prefix — `relative: true` references resolve against the new root.
 
 **Transferring a closure (v3.19b/c, N7 — semantics pinned, wire deferred).** A `compute/closure` that captured scope is also transferable: its reachable scope subtree (the `kind:"entity"` bindings, transitively) travels in the envelope `included` map — the same materialized-subtree mechanism continuations and installed subgraphs already use. The *semantics* are pinned (what travels, how it resolves on arrival, and `scope_unreachable` if a needed binding is absent on both sides — §7.2); the cross-peer *wire build* is deferred until a consumer needs it, so today this is a documented contract rather than a shipped path. When it ships it must also honor cross-peer capability-provenance (V7 §5.8/§3.5), not just subtree bundling.
 

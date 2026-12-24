@@ -1,6 +1,6 @@
 # SDK Extension Operations — Draft
 
-**Version**: 0.16
+**Version**: 0.17
 **Status**: Active
 **Depends**: SDK-OPERATIONS.md (v1.7+), ENTITY-CORE-PROTOCOL.md (v7.40+), SYSTEM-COMPOSITION.md (v1.5+), EXTENSION-COMPUTE.md (v3.18+); SDK-IDENTITY-INFRASTRUCTURE.md (v0.1+) for the identity stack
 
@@ -772,7 +772,7 @@ NumericCast(value, toType) Arithmetic(op, l, r)       Compare(op, l, r)   Logic(
 // Complex
 Construct(entityType, fields{name→node})
 Apply(path, operation, args{name→node}, ...ApplyOption)   // HANDLER mode — WithCapability / WithResource
-ApplyClosure(fnNode, args{name→node})  // CLOSURE mode — fnNode produces a compute/closure (LookupHash/LookupTree of a stored lambda); emits compute/apply with `fn`, not `path`. The recursion/self-reference primitive (EXTENSION-COMPUTE §2.2 closure mode + §4.x TCO).
+ApplyClosure(fnNode, args{name→node})  // CLOSURE mode — fnNode produces a compute/closure (a lambda reached by hash, or a closure in scope); emits compute/apply with `fn`, not `path`. The recursion/self-reference primitive (EXTENSION-COMPUTE §2.2 closure mode + §4.x TCO).
 BuiltinsCall(builtin, args)            // sugar over Apply("system/compute/builtins/{builtin}", ...)
 If(cond, then, else)   Let(bindings{name→node}, body)   Lambda(params[], body)
 
@@ -812,7 +812,7 @@ LowerFold(cb, collection, initial, step(acc, elem) → body)   // loop-over-coll
 LowerFilter(cb, collection, pred(elem) → body)               // single-param; absorbs the F11 arg-name
 LowerMap(cb, collection, xform(elem) → body)                 // single-param transform
 LowerRecord(cb, entityType, fields{name → node|value})       // Construct sugar; auto-wraps bare values
-LowerRecurse(cb, params[], body(self, params...) → node)     // recursion/TCO via ApplyClosure self-reference (the pure-hash fixpoint)
+LowerRecurse(cb, params[], body(self, params...) → node)     // recursion/TCO via self-application: the lambda takes itself as its first argument
 LowerMatch(cb, value, tagField, arms{tag → bind(inner) → node}, default)  // sum-type discrimination → if/eq chain on a .data tag; binds the matched value
 ```
 
@@ -1340,6 +1340,7 @@ This applies to: continuation `install`, subscription `subscribe`, role `assign`
 
 ## 17. Document History
 
+- **v0.17:** `ApplyClosure`'s closure comes from a lambda reached by hash or a closure in scope, and `LowerRecurse` lowers recursion by self-application, following `EXTENSION-COMPUTE.md` 3.41 (§4.8): code read through a tree path runs with no authority.
 - **v0.16:** §2's mirror chain, §3's walkthrough and §4's `fetch-diff` base follow `EXTENSION-SUBSCRIPTION.md` 3.23 (§2.2, *Bootstrap*): `expected_hash` is present on a created event, null or `ZERO_HASH` (`ENTITY-CORE-PROTOCOL.md` 0.8.3.42, §1.2, §3.9).
 - **v0.15:** `EXTENSION-ONCE`'s `execute` is listed in §14.1. Informative; no normative token moved.
 - **v0.14:** the retired exploratory durability extension is no longer listed among extensions with no handler. Informative; no normative token moved.

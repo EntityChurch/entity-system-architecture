@@ -1,6 +1,6 @@
 # PROPOSAL — `EXTENSION-CONTENT` v3.9: the blob carries its chunk sizes, so a reader can seek; and a handler serves only what the request names
 
-**Status:** DRAFT 2 — 2026-11-03 (DRAFT 1 the same day; §6 lists what an independent review changed). **A prototype specification: build against it, and it is refined by
+**Status:** **IMPLEMENTED — folded at `EXTENSION-CONTENT` 3.9 (2026-12-09; §7).** Was: DRAFT 2 — 2026-11-03 (DRAFT 1 the same day; §6 lists what an independent review changed). **A prototype specification: build against it, and it is refined by
 amendment as implementations build.** It folds once two implementations exchange blobs in the new shape
 and one serves a ranged read the other selected. **Amended 2026-12-08: R1 travels with
 `PROPOSAL-ONE-CHUNKER-FOR-ALL-CONTENT-SO-THE-SAME-BYTES-ARE-ONE-BLOB-WHOEVER-WROTE-THEM` as one cutover**, so every blob
@@ -196,3 +196,35 @@ distinction answers `403 capability_denied`, which is what a scope failure is.
 | **commitment, not trust**; a ranged reader checks every chunk's length; fixed-size non-final sizes equal `chunk_size` (§1.2) | the author supplies `sizes`, so DRAFT 1's *"nothing the server says places a byte"* overclaimed |
 | `chunks_covering` edges: zero length → none, past the end → clamped; `malformed_blob` named as an internal predicate (§1.4, §3) | DRAFT 1 left both edges undefined and minted a token while saying it minted none |
 
+
+## §7 Folded — 2026-12-09
+
+**R1 and R2 fold at `EXTENSION-CONTENT` 3.9**, as one cutover with
+`PROPOSAL-ONE-CHUNKER-FOR-ALL-CONTENT-SO-THE-SAME-BYTES-ARE-ONE-BLOB-WHOEVER-WROTE-THEM`, whose §8 is the fold's main
+record (the gate figures, and the readings ruled for the chunker).
+
+| item | site |
+|---|---|
+| R1 `sizes`, well-formed, *commitment, not trust*, inside the hash | §2.1 (field, bullet, *Well-formed*, *Why `sizes` is inside the blob hash*) |
+| R1 creation | §3.2, §3.6.3 pseudocode |
+| R1 verification; a ranged reader checks every chunk | §3.3 (pseudocode and prose), §3.7's verification row |
+| R1 `chunks_covering` | new §3.8; §3.7's row (Reference) |
+| R2 step 1 | §4.4 (pseudocode, rule, DENY), §4.1, §4.2, §6.5's table, §3.7 (the landed step-1 row **replaced**), §11.1, §11.4 |
+| Appendix A | the internal predicates, `malformed_blob` and the per-chunk `size_mismatch` among them |
+| §3 item 8 | the v3.9 history paragraph |
+
+**The fold condition, as met.** **Exchange in the new shape:** OC-8 crosses rust↔go and py→go with `sizes` (the row failed
+at rust's parent on *"the blob carries no sizes"*). **R2 (CT-SCOPE, the security cell):** passes at go, rust and py; py
+built `local/files:get-request` to carry it. **CT-SIZES** passes at all three. **A ranged read one peer selected and
+another served:** the serving half is OC-8's, since a get-request answers hash by hash and a selected subset is served
+as the whole list is. The selecting half is §3.8, Reference, which each kernel implements and tests at its edges
+(zero length, past the end, a boundary). **CT-RANGE as a two-peer row: authored, not yet exercised.**
+
+**Readings ruled at the fold:**
+
+| reading | ruling | where |
+|---|---|---|
+| go R-T1, py, rust A-C39-1 (3): no wire code for a malformed blob or a wrong-length chunk at a content-mode write | **`400 invalid_params`, and nothing is kept**, for any operation that reassembles or selects from a blob its params carry. All three already answer it | §2.1, Appendix A |
+| rust A-C39-1 (2), py §3 item 11: **security** — does R2's *authored reference* bind `system/content:get`, which admits a hash bound at `{namespace}/{hex(H)}`, a binding a `tree:put` holder there can write? | **No new hole, and R2 does not extend to §6.** `tree:put` carries the entity itself, so a binding admits only the entity the caller supplied; and a hash an entity carries is its author's claim, never an admission (`ENTITY-CORE-PROTOCOL` §6.8, *A hash the request names*). So a caller who binds a blob, its own or one naming another's chunk hashes, is served under the namespace only the blob it wrote. A chunk is served there only if it is bound there itself (binding a chunk means supplying its bytes) or reached by a hop whose admission was guaranteed when it was written (§6.8): the blob of an ingest, which admitted its chunks, and **never a blob bound by `put`**, which admitted none. **The one site that does not yet say so is §6.2's pseudocode**, which reads the store directly where §6.4.2's prose resolves through the namespace binding. That is `PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ`'s CONTENT §6.2 row, drafted for build; this fold neither closes nor widens it. **Py's `system/content:get` is that row's to move, not this fold's** | — |
+
+**What the fold carries that no kernel has built:** nothing.

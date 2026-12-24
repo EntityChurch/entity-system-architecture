@@ -1,8 +1,8 @@
 # Compute Extension — Normative Specification
 
-**Version**: 3.40
+**Version**: 3.41
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.4.10+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.4.13+)
 
 **The dependency contract** (per `GUIDE-EXTENSION-DEVELOPMENT.md` §3.3 — *"an implementer scanning
 the spec should be able to answer 'what does installing this extension touch' from the header
@@ -73,7 +73,7 @@ All three extensions share an internal tree notification pattern (tree change tr
 
 `system/compute/subgraph` entities and the compute expressions they reference are load-bearing: their `installation_grant`, `authorized_data_hashes`, and embedded `compute/apply.capability` fields authorize future evaluations and dispatches. Use `system/compute:install` to create subgraphs. The install operation audits the expression graph, validates literal capability references against the installer's authority chain (§3.3), and persists subgraph metadata under the handler's own grant.
 
-Direct `tree:put` to `system/compute/processes/*` is permitted but bypasses the install audit's validation; metadata written that way is not guaranteed to satisfy the subgraph invariants. The compute handler writes to its managed namespace under its own grant during normal install; direct `tree:put` is appropriate for system-extension code and administrative/bootstrap contexts. Direct writes to expression entity paths similarly bypass the install audit and produce expressions that have not been validated for capability embedding. See ENTITY-CORE-PROTOCOL.md §6.3 for the kernel-vs-handler principle.
+Direct `tree:put` to `system/compute/processes/*` is permitted but bypasses the install audit's validation; metadata written that way is not guaranteed to satisfy the subgraph invariants. The compute handler writes to its managed namespace under its own grant during normal install; direct `tree:put` is appropriate for system-extension code and administrative/bootstrap contexts. Direct writes to expression entity paths similarly bypass the install audit and produce expressions that have not been validated for capability embedding. Such an expression never runs under authority it was not named or installed with: read through the tree it runs with none, and at an installed root it freezes the installation (§4.8, §7.2). See ENTITY-CORE-PROTOCOL.md §6.3 for the kernel-vs-handler principle.
 
 ---
 
@@ -122,7 +122,7 @@ compute/lookup/tree := {
 }
 ```
 
-If the tree entity at `path` is itself a compute expression (§4.7), it is evaluated — `compute/lookup/tree` returns the computed **value**, not the raw expression entity. This is the spreadsheet semantic: referencing a cell with a formula gives you the formula's result. This enables recursive patterns: a `compute/lambda` stored at a tree path evaluates to a `compute/closure` when looked up, which can then be applied via `compute/apply`. Note that storing a `compute/closure` directly at a tree path returns it as a value — closures are values, not expressions, and are not re-evaluated (see §4.7).
+If the tree entity at `path` is itself a compute expression (§4.7), it is evaluated **with no authority and in an empty scope** (§4.8), and `compute/lookup/tree` returns that value. An expression bound at a path is data from whoever bound it, and the reader's authority is not theirs. So a cell holding a literal yields its value. A cell holding a formula is read at its **result path** (§7.2): the formula runs under its own installation, and the result is data that cascades. A `compute/lambda` read this way becomes a closure that runs with no authority. For recursion, apply a closure to itself (self-application), or reference the lambda by hash (`compute/lookup/hash`). A `compute/closure` stored at a tree path is returned as a value, and it too runs with no authority if applied (§4.8).
 
 If the tree entity is NOT a compute expression (e.g., a regular `system/peer` or application entity), it is returned as-is.
 
@@ -138,11 +138,10 @@ A typical subgraph layout:
 app/compute/my-job/             ← root_expression_path (subgraph root)
 app/compute/my-job/data/input-1 ← data entity (relative path: "data/input-1")
 app/compute/my-job/data/input-2 ← data entity (relative path: "data/input-2")
-app/compute/my-job/lib/helper   ← helper lambda (relative path: "lib/helper")
 app/compute/my-job/result       ← result (default result_path)
 ```
 
-Relative paths make expressions portable — the same expression entity can be installed at `app/compute/my-job/` on one peer and `other/prefix/` on another. The expression entities are content-addressed and don't encode the root; the root is provided by the installation context. Data and helpers under the root are part of the transferable subtree.
+Relative paths make expressions portable — the same expression entity can be installed at `app/compute/my-job/` on one peer and `other/prefix/` on another. The expression entities are content-addressed and don't encode the root; the root is provided by the installation context. Data under the root is part of the transferable subtree; helpers are referenced by hash, which is position-free and part of the root's graph (§3.3).
 
 Absolute paths remain available for dependencies outside the subgraph — cross-peer references, external data sources, etc. These are non-portable by definition. A "cross-peer reference" here is a tree path *in another peer's namespace that resides in the **local** tree*, kept current by subscription/inbox (§7.5) — it is read locally, not fetched across the peer boundary. **Reactive evaluation and dispatch remain local: the reactive engine triggers on local tree writes only (§7.1, §7.2) and does not re-evaluate or dispatch across the peer boundary. Cross-peer data flow is the subscription/inbox seam writing into the local tree (§7.5), not reactive re-evaluation itself.** (Explicit `eval` MAY dispatch `compute/apply` to a remote handler; that is the caller-driven path, distinct from reactive mode.)
 
@@ -152,7 +151,7 @@ For explicit eval, the subgraph root is the expression URI (the tree path target
 
 #### compute/lookup/hash
 
-Read a value from the content store by content hash. Pure — the hash is immutable, so the result is deterministic. Requires install-time authorization via path hint (§3.3) or `content_store_access` allowance.
+Read a value from the content store by content hash. Pure — the hash is immutable, so the result is deterministic. Requires install-time authorization via path hint, or the `content_store_access` allowance on install's authorizing entry (§3.3, §4.2).
 
 ```
 compute/lookup/hash := {
@@ -458,7 +457,7 @@ Interpretation is **eager and at the point of use** — see §2.2 arithmetic rul
 
 Produced during evaluation. Not written directly by users.
 
-**Evaluating a value-type entity returns it unchanged (SA-1).** When `Evaluate` is applied to an entity whose type is a value type (`compute/closure`, `compute/scope`, `compute/result`, `compute/error`) — e.g. a `compute/apply` arg whose `system/hash` references a pre-computed `compute/closure` — it returns the value as-is, generalizing the `compute/lookup/hash` "return non-expressions as values" rule (§4.1). This lets pre-computed values be threaded directly as args.
+**Evaluating a value-type entity returns it unchanged (SA-1).** When `Evaluate` is applied to an entity whose type is a value type (`compute/closure`, `compute/scope`, `compute/result`, `compute/error`) — e.g. a `compute/apply` arg whose `system/hash` references a pre-computed `compute/closure` — it returns the value as-is, generalizing the `compute/lookup/hash` "return non-expressions as values" rule (§4.1). This lets pre-computed values be threaded directly as args. A `compute/closure` returned this way joins the evaluation's authorized set when the frame that reached it by hash has authority (§4.8).
 
 #### compute/closure
 
@@ -573,7 +572,7 @@ system/compute/subgraph := {
 | Field | Description |
 |-------|-------------|
 | `root_expression_path` | Tree path where the root expression entity lives |
-| `root_expression` | Content hash of the root expression at installation time (audit record) |
+| `root_expression` | Content hash of the root expression install audited: the expression every re-evaluation runs (§7.2) |
 | `installation_grant` | Content hash of the capability the caller presented at installation, as presented: never a re-encoding of it, since §7.2 verifies the stored token against the chain install persisted |
 | `installed_by` | Content hash of the installer's identity entity |
 | `result_path` | Tree path where reactive results are written |
@@ -792,8 +791,17 @@ handle_install(ctx, params):
         return error(403, "capability_denied",
           "Caller grant does not cover tree GET at: " + entry.path)
       authorized_data_hashes.add(entry.hash)
+    else if carries_allowance(install_entry, "content_store_access"):
+      ; install_entry: the entry of the caller's grants that install's
+      ; check_permission matched (ENTITY-CORE-PROTOCOL.md §6.8), the one
+      ; §7.2's install_entry_of re-derives for every re-evaluation.
+      ; No path hint, but install's authorizing entry carries the allowance:
+      ; every evaluation of this installation resolves the hash at Tier 0
+      ; (§4.2), reading the same entry (§7.2). Nothing to authorize here.
+      continue
     else:
-      ; No path hint — implementation-defined (reverse index, scan, or reject)
+      ; No path hint and no allowance — implementation-defined (reverse index,
+      ; scan, or reject)
       return error(400, "no_authorization_path",
         "compute/lookup/hash without path hint requires reverse index or content_store_access")
 
@@ -850,7 +858,7 @@ All conformant implementations MUST use this derivation so that cross-peer subgr
 
 **Note (v7.68).** The SHA-256 here is a *referential* algorithm choice for a local-namespace identifier — it is **not** a `content_hash_format` decision (the `subgraph_id` is not part of the content-address space; it is a deterministic path-segment identifier). All implementations MUST use SHA-256 here regardless of their configured `content_hash_format` (§1.2), precisely so that cross-peer subgraph inspection is consistent across a mixed-format cohort. This site is pinned so a future agility round does not mistake it for a `content_hash_format` dispatch site.
 
-**Subgraph boundary.** A subgraph is defined by its root expression path, which is a tree node. All expressions reachable from the root expression (via hash references in expression data) are part of the subgraph. The installation grant covers the entire reachable graph from the root. The root expression path also serves as the resolution prefix for relative paths (§2.1) — data, helpers, and results organized as children of the root form a self-contained subtree that can be transferred and installed at a different tree prefix. This mirrors revision's trie model: a tree node defines a subtree, internally coherent, externally relocatable. Pure inline expression types (including `compute/index`, `compute/length`, `compute/numeric-cast`) carry only hash references in their data fields, so this generic reachability walk follows them with no type-specific audit hook. Likewise the **pure collection builtins** (`map`/`filter`/`fold`) require no install-time handler-target authorization grant — they perform no tree or capability access (SA-11); only `store` is authorization-gated at install time, via its `write_path`.
+**Subgraph boundary.** A subgraph is defined by its root expression path, which is a tree node. All expressions reachable from the root expression (via hash references in expression data) are part of the subgraph. The installation grant covers the entire reachable graph from the root. It covers nothing else. An expression bound at a path the subgraph reads is data, and runs with no authority (§4.8). The root expression path also serves as the resolution prefix for relative paths (§2.1) — data and results organized as children of the root form a self-contained subtree that can be transferred and installed at a different tree prefix. This mirrors revision's trie model: a tree node defines a subtree, internally coherent, externally relocatable. Pure inline expression types (including `compute/index`, `compute/length`, `compute/numeric-cast`) carry only hash references in their data fields, so this generic reachability walk follows them with no type-specific audit hook. Likewise the **pure collection builtins** (`map`/`filter`/`fold`) require no install-time handler-target authorization grant — they perform no tree or capability access (SA-11); only `store` is authorization-gated at install time, via its `write_path`.
 
 **Content store retention (normative).** An installed subgraph's metadata references entities by hash in its data fields: `installation_grant`, `root_expression`, and `authorized_data_hashes`. The installation grant's chain is held by the retention above, not by these references. These are hash references in entity data, not tree bindings. Additionally, expression sub-entities (referenced by hash from parent expressions) may be content-store-only. GC implementations MUST treat these hashes as reachable — they are required for reactive re-evaluation (§7.2), dependency index rebuild (§7.1), and `compute/lookup/hash` resolution. The same reachability requirement applies to entities in the subgraph's tree subtree (expression, data, helpers at tree paths under `root_expression_path`). This parallels revision's requirement that version trie nodes in the content store are reachable from the version entry.
 
@@ -1316,6 +1324,7 @@ evaluate(entity, scope, budget, ctx):
     if is_tail_call(result):
       entity = result.entity
       scope  = result.scope
+      if result.ctx is not null: ctx = result.ctx   ; §4.8 — a frame without authority
       continue
 
     budget.depth += 1
@@ -1348,7 +1357,9 @@ evaluate_inner(entity, scope, budget, ctx):
       if tree_entity is null:
         return error("not_found", "No entity at path: " + path)
       if is_compute_expression(tree_entity):
-        return tail_call(tree_entity, scope)
+        ; Code read from the tree is data from whoever bound it (§4.8):
+        ; evaluate it with no authority and in an empty scope.
+        return tail_call(tree_entity, empty_scope(), without_authority(ctx))
       return tree_entity
 
     "compute/lookup/hash":
@@ -1478,7 +1489,11 @@ evaluate_inner(entity, scope, budget, ctx):
         if fn_value.type != "compute/closure":
           return error("type_mismatch", "Apply target is not a closure")
 
-        new_scope = load_scope(fn_value.data.env, ctx)
+        ; §4.8 rule 3: a closure this evaluation did not build from supplied code runs with none
+        body_ctx = ctx
+        if not (has_authority(ctx) and content_hash(fn_value) in ctx.authorized_closures):
+          body_ctx = without_authority(ctx)
+        new_scope = load_scope(fn_value.data.env, body_ctx)
         if is_error(new_scope): return new_scope
         for param in fn_value.data.params:
           arg_hash = entity.data.args[param]
@@ -1488,11 +1503,11 @@ evaluate_inner(entity, scope, budget, ctx):
           if is_error(arg_target): return arg_target
           arg = evaluate(arg_target, scope, budget, ctx)
           if is_error(arg): return arg
-          new_scope.set(param, arg)
+          new_scope.set(param, arg)     ; arguments are evaluated in the applying frame, unchanged
 
-        body_target = resolve_or_error(fn_value.data.body, ctx, "closure body")
+        body_target = resolve_or_error(fn_value.data.body, body_ctx, "closure body")
         if is_error(body_target): return body_target
-        return tail_call(body_target, new_scope)
+        return tail_call(body_target, new_scope, body_ctx)
 
       return error("invalid_expression", "compute/apply requires path or fn")
 
@@ -1529,7 +1544,7 @@ evaluate_inner(entity, scope, budget, ctx):
     "compute/lambda":
       ; Capture scope, produce closure — do NOT evaluate body
       env_hash = capture_scope(scope, entity.data.body, ctx)
-      return {
+      closure = {
         type: "compute/closure"
         data: {
           params: entity.data.params
@@ -1537,6 +1552,8 @@ evaluate_inner(entity, scope, budget, ctx):
           env:    env_hash    ; null if scope was empty, otherwise content hash
         }
       }
+      if has_authority(ctx): ctx.authorized_closures.add(content_hash(closure))   ; §4.8 rule 3
+      return closure
 
     ; Inline types — evaluated directly
     "compute/arithmetic":
@@ -1735,8 +1752,8 @@ truncated_remainder(a, b):
 
 ; Tail call continuation — internal to the evaluator, never escapes evaluate().
 ; (v3.8, PROPOSAL-COMPUTE-TAIL-CALL-OPTIMIZATION T2)
-tail_call(entity, scope):
-  return {_tail_call: true, entity: entity, scope: scope}
+tail_call(entity, scope, ctx = null):
+  return {_tail_call: true, entity: entity, scope: scope, ctx: ctx}
 
 is_tail_call(result):
   return result is not null and result._tail_call == true
@@ -1787,7 +1804,8 @@ resolve(hash, ctx):
 ; External data access uses compute/lookup/tree (capability-checked) instead.
 ; (v3.6, PROPOSAL-COMPUTE-SPEC-AMBIGUITIES D2)
 validate_compute_resolvable(entity, hash, ctx):
-  ; Tier 0: content_store_access allowance bypasses all checks
+  ; Tier 0: content_store_access allowance bypasses all checks.
+  ; An entity-native dispatch reads no allowance: its evaluation has no Tier 0.
   if ctx.has_content_store_access:
     return entity
   ; Tier 1: membership in the expression the caller supplied (v3.39). Being a
@@ -1824,6 +1842,11 @@ is_compute_type(entity):
   ]
 ```
 
+**`created_by_evaluation(hash, ctx)` `[MUST]`** holds when this evaluation's own steps put the entity into the
+content store: a construct it materialized, a scope it captured, a closure it built, or a value a `store` it ran
+wrote. An entity a handler it dispatched wrote is not one; that write is the handler's. **In a frame without
+authority it holds only for what a frame without authority put** (§4.8).
+
 Implementations SHOULD ensure entity resolution is O(1) per hash (e.g., via reverse index).
 
 **The observable operation budget charges `evaluate()` steps only (normative — cross-impl determinism; v3.21, `PROPOSAL-COMPUTE-BUDGET-CEILING-DETERMINISM`, validated three-way by the corpus LOCK 330/330).** The
@@ -1855,7 +1878,7 @@ implementation-defined" guidance, which let impl-defined cost leak into the obse
 |------|-----------|------|
 | Envelope included | Pre-authorized (sent together) | Always available during EXECUTE eval |
 | Tree-scoped (default) | Hash reachable via tree paths under the capability | Default for reactive re-evaluation |
-| Content store (allowance) | Direct hash resolution from content store | Requires `allowances.content_store_access` on the grant entry that authorized the evaluation: dispatch's matched entry for an explicit `eval`, `install`'s for a re-evaluation (ENTITY-CORE-PROTOCOL.md §5.2) |
+| Content store (allowance) | Direct hash resolution from content store | Requires `allowances.content_store_access` on the grant entry that authorized the evaluation: dispatch's matched entry for an explicit `eval`, `install`'s for a re-evaluation (ENTITY-CORE-PROTOCOL.md §5.2). The allowance is carried only by the value `true`; any other value, an absent key, or `allowances` that do not decode carry nothing. |
 
 The tree-scoped default prevents compute from being a content store bypass vector. The `content_store_access` allowance is opt-in — the installer explicitly grants it at installation time.
 
@@ -1982,6 +2005,40 @@ is_compute_expression(entity):
 ```
 
 Note that `compute/closure`, `compute/scope`, `compute/result`, and `compute/error` are value types, not expression types. A stored `compute/closure` at a tree path is returned as a value by `compute/lookup/tree`, not re-evaluated.
+
+### 4.8 Authority follows the code's source `[MUST]`
+
+**A principal's authority runs only code that principal supplied.** An evaluation's **root** is supplied: the
+expression `eval` names, the expression an installation audited (§7.2), or an entity-native handler's recorded
+expression (`ENTITY-CORE-PROTOCOL.md` §6.1). So is every entity the root reaches **by content hash** (§3.3
+*Subgraph boundary*). **Code that arrives as data is not supplied.** That means an expression bound at a path
+this evaluation reads, and any closure this evaluation did not build from supplied code. Whoever bound it wrote
+it, and their authority is not the evaluation's (`ENTITY-CORE-PROTOCOL.md` §6.8, *a hash a principal placed*).
+
+Evaluation proceeds in **frames**, and each frame either has the evaluation's authority or has none:
+
+1. **The root runs with the evaluation's authority.** An entity reached by content hash from a frame runs in that
+   frame's authority.
+2. **An expression `compute/lookup/tree` reads is evaluated with none, and in an empty scope** (§4.1).
+3. **A closure runs with the applying frame's authority only if its content hash is in the evaluation's
+   authorized set.** That set holds every closure this evaluation built by evaluating a `compute/lambda` in a frame
+   with authority, and every `compute/closure` entity reached by content hash from such a frame (§2.3 SA-1). Any
+   other closure runs with none. That includes one read from the tree, returned by a dispatch, received in a
+   request's `params`, or built in a frame without authority. The set lasts for one evaluation. A closure bound in
+   a scope this evaluation captured joins the set only as it joined when built. Capturing it authorizes nothing.
+4. **A frame without authority confers none.** Code it applies or reaches runs with none.
+
+**A frame without authority** holds a capability that covers nothing, so every impure operation in it is
+`permission_denied` (§6.2). It reads no `content_store_access` allowance (Tier 0) and no sealed set (Tier 2).
+Tier 1 admits only entities **a frame without authority** in this evaluation put into the content store, so it
+resolves nothing by readability or supply, and nothing a frame with authority produced (§4.2). The bindings of a
+closure in the authorized set that it applies still resolve as N4 says: they ride that closure. Any other closure's
+environment it cannot admit is `scope_unreachable` (§2.3 N8). In practice a `compute/literal` evaluates
+there, and a lambda becomes a closure, which nothing can then run with authority. Nothing that resolves another
+entity, reads, dispatches or writes succeeds.
+
+The rule is local to an evaluation and decided by its inputs and its order (§8), so two peers give one answer. It
+is never on the wire, and nothing it decides is materialized.
 
 ---
 
@@ -2120,7 +2177,7 @@ An expression is pure if it and all its subexpressions are pure. A pure expressi
 
 ### 6.2 Capability Requirements
 
-Compute applies **ENTITY-CORE-PROTOCOL.md §6.8's caller-specified-paths rule** to its impure operations: any operation whose target is determined by caller-supplied expression data MUST be authorized against the caller's capability (explicit eval path) or the installation grant (reactive path), with the compute handler's serve bound as the ceiling, using canonical core helpers (`check_caller_path` per ENTITY-CORE-PROTOCOL.md §6.3 for path-level probes, `check_grant_covers` per ENTITY-CORE-PROTOCOL.md §5.2 for handler+operation probes). The compute handler does not perform compute-specific capability verification — it calls the canonical core helpers for the actual checks, and follows the same handler-authorship pattern as other handlers (e.g., the history extension §4.2).
+Compute applies **ENTITY-CORE-PROTOCOL.md §6.8's caller-specified-paths rule** to its impure operations: any operation whose target is determined by caller-supplied expression data MUST be authorized against the caller's capability (explicit eval path) or the installation grant (reactive path), with the compute handler's serve bound as the ceiling, using canonical core helpers (`check_caller_path` per ENTITY-CORE-PROTOCOL.md §6.3 for path-level probes, `check_grant_covers` per ENTITY-CORE-PROTOCOL.md §5.2 for handler+operation probes). The compute handler does not perform compute-specific capability verification — it calls the canonical core helpers for the actual checks, and follows the same handler-authorship pattern as other handlers (e.g., the history extension §4.2). Expression data an evaluation reaches through a tree read is not caller-supplied; it runs with no authority (§4.8).
 
 The compute handler **MUST** verify the caller's capability — within its serve bound — before executing impure operations:
 
@@ -2183,6 +2240,7 @@ register_subgraph_dependencies(subgraph_path, root_path, expression, ctx):
       expression_uri: root_path,
       subgraph_path:  subgraph_path
     })
+  dependency_index.add(root_path, {expression_uri: root_path, subgraph_path: subgraph_path})   ; the root path: a rebinding is a trigger (§7.2)
 
 walk_tree_lookups(expression, root_path, ctx):
   deps = []
@@ -2276,16 +2334,14 @@ rebuild_dependency_index():
   for subgraph_path in entity_tree.list("system/compute/processes"):
     subgraph = entity_tree.get(subgraph_path)
     if subgraph.type == "system/compute/subgraph":
-      ; Read the CURRENT expression at the tree path, not the original hash.
-      ; The expression may have been modified since installation — per-operation
-      ; checks catch unauthorized operations at evaluation time.
-      expression = entity_tree.get(subgraph.data.root_expression_path)
+      ; The installation's expression is the one install audited (§7.2).
+      expression = content_store.get(subgraph.data.root_expression)
       if expression is not null and is_compute_expression(expression):
         register_subgraph_dependencies(subgraph_path,
           subgraph.data.root_expression_path, expression, local_ctx)
 ```
 
-The scan covers `system/compute/processes/*` — the compute handler's managed namespace. This is O(installed subgraphs), not O(tree size). The `root_expression_path` field on the subgraph metadata provides the tree path to the expression; the `root_expression` hash field records what was audited at installation time but is not used for rebuild.
+The scan covers `system/compute/processes/*` — the compute handler's managed namespace. This is O(installed subgraphs), not O(tree size). The `root_expression_path` field on the subgraph metadata provides the tree path to the expression; the `root_expression` hash is the expression the installation runs, and the rebuild registers its dependencies.
 
 ### 7.2 Re-evaluation Trigger
 
@@ -2352,10 +2408,20 @@ re_evaluate(expression_uri, subgraph_path, emission_context):
   ; signed and its grants order is fixed (ENTITY-CORE-PROTOCOL.md §5.2).
   installation_entry = install_entry_of(subgraph, installation_grant)
 
-  expression = entity_tree.get(expression_uri)
-  if expression is null:
+  ; The installation runs the expression install audited, never another (§4.8).
+  bound = entity_tree.get_hash(expression_uri)
+  if bound is null:
     dependency_index.remove_subgraph(subgraph_path)
     return
+  if bound != subgraph.data.root_expression:
+    ; The root path now holds an expression install did not audit. It is
+    ; not run under the installation grant; re-installation audits it.
+    error_entity = {type: "compute/error", data: {code: "root_expression_changed"}}
+    entity_tree.put(subgraph.data.result_path, error_entity, emission_context)
+    subgraph.data.status = "frozen"
+    entity_tree.put(subgraph_path, subgraph)
+    return
+  expression = content_store.get(subgraph.data.root_expression)
 
   ; Build evaluation context with installation grant as capability source
   eval_ctx = {
@@ -2390,7 +2456,7 @@ re_evaluate(expression_uri, subgraph_path, emission_context):
 
 **Result path.** The result path is set at installation time and stored on the subgraph metadata entity (§2.5). The default convention is `{root_expression_path}/result`. The installer MAY override this via the install request's `result_path` field. The result path MUST be covered by the installation grant with write access.
 
-**Authorization source.** Reactive re-evaluation uses the subgraph's installation grant (§3.3) as the authorization for all impure operations — tree reads, handler dispatches, and result writes — presenting the chain and signatures install kept, with nothing carried. The installation grant was verified at installation time to cover all impure operations in the subgraph. At reactive time, the grant is checked for validity (not expired, not revoked) but not re-audited against the subgraph's operations. If the installation grant is no longer valid, re-evaluation writes a `compute/error` entity to the result path and the subgraph freezes.
+**Authorization source.** Reactive re-evaluation uses the subgraph's installation grant (§3.3) as the authorization for all impure operations — tree reads, handler dispatches, and result writes — presenting the chain and signatures install kept, with nothing carried. The installation grant was verified at installation time to cover all impure operations in the subgraph. At reactive time, the grant is checked for validity (not expired, not revoked) but not re-audited against the subgraph's operations. It need not be: the expression it runs is the one install audited (`root_expression`), and code that expression reaches through the tree runs with none of the grant (§4.8). If the installation grant is no longer valid, re-evaluation writes a `compute/error` entity to the result path and the subgraph freezes.
 
 **Reactive error handling.** When reactive re-evaluation produces a `compute/error` entity:
 
@@ -2451,6 +2517,10 @@ This is the same model as NaN propagation in IEEE 754 arithmetic — errors are 
 > whole taxonomy is reachable.
 
 **Installation grant failure** is a special case. When the installation grant fails its verification (§7.2: revoked, expired, not held, or its root's record not held), the error entity written to the result path has code `installation_grant_invalid`. The subgraph freezes — no further re-evaluations occur until a new installation grant is provided (via re-installation).
+
+**A rebound root** is the same kind of condition. When the root path holds an expression whose hash is not
+`root_expression`, the result path receives `root_expression_changed` and the subgraph freezes. Re-installation
+(§3.3) audits the new expression and resumes.
 
 **Revocation is read before every re-evaluation `[MUST]`.** No operation on the reactive road passes through `verify_request`, so `re_evaluate`'s verification of the installation token is where a revocation of any link of its chain, an expiry, a link no longer held, or a dropped issuance record of its root ends the subgraph. A re-evaluation that finds any of these writes `installation_grant_invalid` and freezes. A verification the store could not complete is no verdict: that re-evaluation does not run, writes nothing, and the subgraph stays active. One that has begun completes under the verdict it was given.
 
@@ -2564,6 +2634,7 @@ ECF encoding (ENTITY-CBOR-ENCODING.md; ENTITY-CORE-PROTOCOL.md §1.3) ensures id
 | `cascade_limit` | Reactive cascade depth exceeded |
 | `permission_denied` | Capability does not cover the target path or operation |
 | `installation_grant_invalid` | Installation grant revoked, expired, or missing |
+| `root_expression_changed` | An installed subgraph's root path holds an expression whose hash is not `root_expression`; the subgraph freezes (§7.2) |
 | `index_out_of_range` | An array index is negative or ≥ array length — `compute/index`, and `compute/builtins/assoc` (§3.5) |
 | `cast_out_of_range` | `compute/numeric-cast` float→integer target out of range, `NaN`, or ±`Inf` |
 | `count_out_of_range` | `compute/builtins/range` `n` is negative, or exceeds the maximum representable array length (§3.5) |
@@ -2620,6 +2691,7 @@ These peer-wide defaults apply when the capability's `constraints["system/comput
 - Encountered-during-read minimum resolution guarantee — scoped to `system/hash`-typed fields and compute-typed entities (§4.2)
 - `compute/lookup/hash` evaluation: resolve hash, return non-expressions as values (§4.1)
 - Install audit collects `compute/lookup/hash` targets and validates path hints against caller's tree GET grant (§3.3 Phase 2b)
+- `install` admits a `compute/lookup/hash` with no path hint when its authorizing entry carries `content_store_access: true` (§3.3, §4.2)
 - Sealed `authorized_data_hashes` on subgraph metadata (§3.3)
 - `validate_compute_resolvable` Tier 2: sealed set check for installed subgraphs (§4.2)
 - Tail calls in identified tail positions (closure body, if branches, let body, lookup/tree expression, lookup/hash expression) MUST NOT consume depth (§4.1)
@@ -2651,6 +2723,12 @@ These peer-wide defaults apply when the capability's `constraints["system/comput
 - Entity-defined handler evaluation — handlers whose logic is a compute expression (`expression_path`, ENTITY-CORE-PROTOCOL.md §3.7)
 - Integer `add`/`sub`/`mul` sign-agnostic 64-bit two's-complement (truncate to 64 bits on arbitrary-precision hosts); `div`/`mod`/`compare` signed-default; integer results canonically encoded by their signed interpretation; `numeric-cast` eager / point-of-use (§2.2 rules 8–11)
 - `compute/numeric-cast` conversion semantics — intra-numeric, with the pinned edge cases (§2.2)
+- Authority follows the code's source: tree-read expressions are evaluated with no authority and in an empty scope;
+  a closure runs with authority only when its hash is in the evaluation's authorized set; a frame without
+  authority confers none (§4.8)
+- A re-evaluation runs `root_expression`; a root path bound to another hash freezes with `root_expression_changed`;
+  the root path is a dependency of its own subgraph; the rebuild registers `root_expression`'s dependencies (§7.1,
+  §7.2)
 - All error codes (§9.1)
 
 ### 10.2 SHOULD Implement
@@ -2835,6 +2913,8 @@ conformance ledger for the residual coverage items.)*
 ---
 
 ## Document History
+
+**v3.41 — code that arrives as data runs with no authority, an installation runs the expression it audited, and the content-store allowance is `true`** (§1.1, §2.1, §2.3, §2.5, §3.3, §4.1, §4.2, §4.8, §6.2, §7.1, §7.2, §9.1, §10.1). A re-evaluation ran whatever was bound at the root path when it fired, not the expression install audited, and an expression read through `compute/lookup/tree` ran under the reader's capability and in the reader's scope; whoever could write either path had their code run under authority they did not hold. The new §4.8 states the rule once `[MUST]`: an evaluation's authority runs only code it was supplied — the root `eval` names, the expression an installation audited, an entity-native handler's recorded expression, and what those reach by content hash. An expression read through the tree is evaluated with no authority and in an empty scope; a closure runs with authority only if its hash is in the evaluation's authorized set, the closures built or reached by hash in a frame with authority; a frame without authority confers none, and resolves by hash only what a frame without authority put into the content store. §4.2 defines `created_by_evaluation`, and an entity-native dispatch has no Tier 0. A re-evaluation and the index rebuild run `root_expression`; a root path bound to another hash writes the new code `root_expression_changed` and freezes, and the root path is a dependency of its own subgraph. Recursion is by self-application, and helpers are referenced by hash. The `content_store_access` allowance is carried only by the value `true`, and `install` admits a `compute/lookup/hash` with no path hint when its authorizing entry carries it (§3.3 Phase 2b), the entry every re-evaluation reads. Core floor 0.8.4.13.
 
 **v3.40 — a re-evaluation verifies the authority it runs under, and its terms are the authorizing entry's** (§3.3, §4.2, §5.2, §5.5, §7.2, §7.4). §7.2's `re_evaluate` checked the installation token for expiry only and said revocation was read by `verify_request` on each sub-dispatch; nothing on the reactive road reaches it, so a revoked or withdrawn installation kept running. A re-evaluation now verifies the token from what install persisted before it runs `[MUST]`: every link held, the chain, every link's revocation and validity, and the root's issuance record. A refusal writes `installation_grant_invalid` and freezes; a read the store did not complete runs nothing, writes nothing and freezes nothing. The fail-fast `MAY` is subsumed. `installation_grant` is the hash of the token as presented. The budget (§5.2 `init_budget`, §7.4 `reactive_budget`) and the `content_store_access` allowance are read from the grant entry that authorized the evaluation, `install`'s for a re-evaluation (`ENTITY-CORE-PROTOCOL.md` §5.2), not from a token-level `constraints` member, which a token does not have. Core floor 0.8.4.10.
 

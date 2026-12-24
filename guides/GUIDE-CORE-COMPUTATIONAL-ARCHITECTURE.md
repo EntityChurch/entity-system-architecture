@@ -1,6 +1,6 @@
 # Core Computational Architecture
 
-**Version**: 1.0
+**Version**: 1.1
 **Tier:** Foundation. The "why and how" of computation in the entity system — the umbrella over `GUIDE-COMPUTE.md` (the expression-language reference) and `GUIDE-COMPUTE-PROGRAMMING.md` (the SDK authoring surface). Read this first for the model; read those two for the language and the API.
 
 **Status**: Active
@@ -144,7 +144,7 @@ The invariant from §6 applies at every layer: each layer ultimately emits *sour
 
 Lowering is where frontends meet the IR's family shape (§3). The recurring decompositions — the seed of the §8 layer-2 toolkit:
 
-- **Loops → recursion + TCO.** A counting or accumulating loop becomes a tail-recursive lambda stored at a tree path and self-referenced via `lookup/tree` (the spreadsheet semantic). The evaluator guarantees tail-position calls iterate without stack growth.
+- **Loops → recursion + TCO.** A counting or accumulating loop becomes a tail-recursive lambda applied to itself. The evaluator guarantees tail-position calls iterate without stack growth.
 - **Collection iteration → the stdlib.** `map`/`filter`/`fold` over a CBOR array, built on `compute/index`/`compute/length`. Plain list transforms live in pure compute now (§7); per-element *effectful* work drops down (§5).
 - **Pattern match → `if`/`eq` chains** on a `.data` discriminant tag (`LowerMatch`); a variant lowers to an entity carrying that tag (the entity-native answer to 4-B — there is no type-system `union_of` to discriminate over, and `field` reads only `.data` not the entity `type`). A first-class `compute/match` primitive is a deferred v3.20 candidate (§11). See `PROPOSAL-COMPUTE-RECURSION-AND-SUM-TYPES.md`.
 - **Data-structure access → `field` / `index` / `length` / `construct`.** Records by field name, arrays by integer index, length checks, structured results by construction. **(v3.19 value model — three rules a lowering author must encode.)** Navigation **composes** (`field`/`index`/`length` to arbitrary depth, `field` over an entity *or* a record), and disambiguation is by the value's **`kind`, never by sniffing keys** (N3) — so the toolkit threads kind on in-flight values rather than shape-detecting. A **`construct`** result, once it leaves compute, **materializes to a plain bare entity** (entity fields → bare `system/hash` refs, no kind-tags — `EXTENSION-COMPUTE` §2.3, v3.19c α): a lowered `construct` produces exactly what a hand-built entity would, which is what keeps it interoperable and dedup-correct. And **navigating back into a materialized entity returns a `system/hash` field as the hash** — the toolkit must emit an explicit `lookup/hash` to follow it, never auto-resolve, and never size a hash by a fixed byte length (it is variable-length, V7 §1.2).

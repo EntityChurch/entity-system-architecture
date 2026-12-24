@@ -105,7 +105,7 @@ it.** ⭐ **Versioning is undefined without a declared surface.**
 
 **"Stay in your tree" is about not reaching into *another team's* repo — not a rule against the three
 this team owns.** Reading it that way got a linter defect filed as "a sibling-repo item" instead of
-fixed, **twice**, because the tool lives in a different directory.
+fixed.
 
 | Repo | This team's role |
 |---|---|
@@ -176,7 +176,7 @@ corpus itself** — so its disciplines are lifecycle disciplines. **A0–A12** (
 
 **Three homes. `docs/DISCIPLINE-CHARTER.md` is the AUTHORITY** for the set and its statuses, internal,
 never published; **the bullet below is the always-in-context restatement, the `what`** (`spec charter`
-compares them — they drifted four times); **`docs/ANTI-PATTERN-CASEBOOK.md` is the `why`**, by trigger.
+compares them); **`docs/ANTI-PATTERN-CASEBOOK.md` is the `why`**, by trigger.
 
 - **L1** no spec edit without a proposal · **L2** read the filing seat's own document ·
   **L3** a partial fold gets no completeness marker *(**ratified**)* · **L4** a claim about a
@@ -302,7 +302,7 @@ byte-identically to a clean run.**
 | edit an `EXTENSION-*` schema · an extension header · a `## N. Conformance` section | `sdksync` · `declare` · `inventory` · `opsync` |
 | bump a version · touch a rule | `roster` `charter` |
 | change a choice a peer makes | `docs/CONFIGURATION-SPACE.md` + a **Configuration space:** header line |
-| fold a core revision | ⭐ **`disclose --root ../entity-core-protocol --peer-root .`** — §5.3a, binding |
+| write/fold a core proposal | ⛔ **`contract`** (gated in core preflight): **Counterparty** + DC-10/DC-13 graded; none: not core · fold: ⭐ **`disclose --root ../entity-core-protocol --peer-root .`** |
 | change how authority is issued, lent, armed or revoked | `scenarios --set docs/agents/AUTHORITY-SCENARIOS.md` |
 | fold any revision | `carried <proposal> --backlog <tracker> --home <EXT> --gate` |
 | touch a pseudocode refusal arm · a `check_*_path` call | `arms` — then **the prose enumeration of its class** · `frame` |

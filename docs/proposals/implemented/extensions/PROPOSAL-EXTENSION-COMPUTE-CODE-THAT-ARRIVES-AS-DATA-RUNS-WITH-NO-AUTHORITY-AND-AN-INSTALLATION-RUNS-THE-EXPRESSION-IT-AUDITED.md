@@ -1,6 +1,9 @@
 # PROPOSAL — `EXTENSION-COMPUTE`: code that arrives as data runs with no authority, and an installation runs the expression it audited
 
-**Status:** DRAFT 1 — 2026-12-08. ⛔ **A security fix to landed text.** **For build.** Behaviour (K1–K3), guidance (G).
+**Status:** **IMPLEMENTED — folded at `EXTENSION-COMPUTE` 3.41 (2026-12-09; §10), with Amendment 1.** Was: DRAFT 1 — 2026-12-08. ⛔ **A security fix to landed text.** **For build.** Behaviour (K1–K3), guidance (G).
+**Amendment 1 — 2026-12-09** (§9): the shapes the rule retires, named in place of rows; what *created by this
+evaluation* is, in a frame with authority and in one without; a capture authorizes nothing; no content-store tier at
+entity-native dispatch.
 It folds when two implementations have built K1–K3 and rows CX-1…CX-9 agree at them, together with the core companion
 `PROPOSAL-POST-0.8.4-J-AN-ENTITY-NATIVE-HANDLER-RUNS-THE-EXPRESSION-REGISTER-RECORDED`, which closes the same defect
 at entity-native dispatch.
@@ -451,9 +454,16 @@ and is refused there. A row asserting the other code would be asserting a differ
 | K3 the authorized set; closure application | `evalApplyClosure` | the closure arm, `eval/apply.rs` | `_invoke_closure` |
 | a check set | CX-1…CX-9 | | |
 
-**A check set's existing rows move too.** A row that exercises recursion through a tree path, or that swaps an
-entity-native handler's expression and expects the new one to run, now asserts the opposite. Each such row is restated
-by self-application or by re-registration. The arbiter is §4.8, not the row's history.
+**A check set's existing rows move too.** Any row whose input has one of these three shapes now asserts the
+opposite, whatever the row is called:
+1. **recursion through a tree path**: an expression that reaches itself, or a sibling, by `compute/lookup/tree`;
+2. **code read through `compute/lookup/tree`**: a `compute/lambda`, a closure, or a construct whose evaluation
+   resolves, reads, dispatches or writes, bound at a path the evaluation reads;
+3. **a body rebound after it was audited**: an installation's root path, or an entity-native handler's
+   `expression_path`, rebound after `install` or `register`, with the new body expected to run.
+
+Each is restated by self-application (shapes 1 and 2) or by re-installing and re-registering (shape 3). The arbiter
+is §4.8, not the row's history. *(Amendment 1, §9.1.)*
 
 ---
 
@@ -477,3 +487,137 @@ by self-application or by re-registration. The arbiter is §4.8, not the row's h
    *"trust the installation grant scope"* is withdrawn by name (§1).
 7. **Band and regime.** Band A: whose authority runs which code. The regime is security. No configuration space; no
    wire field.
+
+---
+
+## §9 Amendment 1 — 2026-12-09: what building it at three kernels settled
+
+Built at three kernels before this amendment (go oracle `a72593ae`, rust `989f8b93`, py `37c7d0d`). CX-1…CX-9 pass
+at each. Their build reports named what DRAFT 1 left open: four items, one of which is a security gap in landed text.
+
+### §9.1 The shapes this rule retires, not the rows
+
+§7's last paragraph named two shapes and the reply to DRAFT 1 found eight existing rows and one corpus vector that
+assert the opposite of §4.8, four more than DRAFT 1's packet named. A check set finds them by shape, never by name. §7's paragraph
+*"A check set's existing rows move too. …"* is replaced by:
+
+> **A check set's existing rows move too.** Any row whose input has one of these three shapes now asserts the
+> opposite, whatever the row is called:
+> 1. **recursion through a tree path**: an expression that reaches itself, or a sibling, by `compute/lookup/tree`;
+> 2. **code read through `compute/lookup/tree`**: a `compute/lambda`, a closure, or a construct whose evaluation
+>    resolves, reads, dispatches or writes, bound at a path the evaluation reads;
+> 3. **a body rebound after it was audited**: an installation's root path, or an entity-native handler's
+>    `expression_path`, rebound after `install` or `register`, with the new body expected to run.
+>
+> Each is restated by self-application (shapes 1 and 2) or by re-installing and re-registering (shape 3). The arbiter
+> is §4.8, not the row's history.
+
+### §9.2 *Created by this evaluation*, in each kind of frame (rust `A-CX-1`; a security gap in 3.39)
+
+§4.2's Tier 1 reads `created_by_evaluation(hash, ctx)` and no section defines it. The three kernels read three sets
+over the whole evaluation: go records every entity the evaluation puts into the content store; rust records the scopes
+it captured and the entities it constructed; py keeps one shared set of what it created. No CX row separates them.
+
+**In a frame without authority, any of the three readings leaks.** Such a frame resolves by hash, by §4.8, what
+*"this evaluation created"*. Its code was written by whoever bound the path, before this evaluation ran, so the only
+way it can name an entity a frame with authority produced is to know that entity's hash already:
+
+- **an entity read under authority and put again** (go's reading) has a hash a tree listing can show to a principal
+  who cannot read its content. Core §6.8's *a hash the request names is authority to nothing* is then broken inside
+  one evaluation.
+- **an entity constructed from what was read under authority** (every reading) has a hash computable from its
+  content. Code without authority can test a guess for each low-entropy value by resolving its hash, and return the
+  answer as its value.
+
+Nothing legitimate needs it. Code without authority cannot know, except by such a test, the hash of anything a frame
+with authority will produce. A closure handed to it still runs: N4 resolves the closure's own bindings, which is the
+author passing a value, not a lookup by hash.
+
+**§4.8, *A frame without authority*,** *"Tier 1 admits only entities this evaluation created, so it resolves nothing by
+readability or supply (§4.2)"* becomes:
+
+> Tier 1 admits only entities **a frame without authority** in this evaluation put into the content store, so it
+> resolves nothing by readability or supply, and nothing a frame with authority produced (§4.2). The bindings of a
+> closure in the authorized set that it applies still resolve as N4 says: they ride that closure. Any other closure's
+> environment it cannot admit is `scope_unreachable` (§2.3 N8).
+
+**§4.2**, after the Tier 1 pseudocode, add:
+
+> **`created_by_evaluation(hash, ctx)` `[MUST]`** holds when this evaluation's own steps put the entity into the
+> content store: a construct it materialized, a scope it captured, a closure it built, or a value a `store` it ran
+> wrote. An entity a handler it dispatched wrote is not one; that write is the handler's. **In a frame without
+> authority it holds only for what a frame without authority put** (§4.8).
+
+**This moves all three kernels.** Each keeps one set for the whole evaluation and must keep the frame's kind with
+each entry.
+
+### §9.3 A capture authorizes nothing (py `-08-c` §2 item 7)
+
+§4.8 rule 3's *"every `compute/closure` entity reached by content hash from such a frame"* means a hash reference in
+the supplied graph, or in a stored entity the frame resolves (§2.3 SA-1, §3.3 *Subgraph boundary*). A scope this
+evaluation captured is a runtime value, and a closure bound in it is whatever it was when built. Otherwise a frame
+without authority builds a closure, a frame with authority captures it, and loading the scope authorizes it.
+go's `resolveScopeBinding` (`ext/compute/scope.go`, created branch) and py read it so. Rule 3 gains:
+
+> A closure bound in a scope this evaluation captured joins the set only as it joined when built. Capturing it
+> authorizes nothing.
+
+### §9.4 No content-store tier at entity-native dispatch (rust `A-CX-2`)
+
+The allowance is read from explicit `eval`'s matched entry and a re-evaluation's installation entry (3.40 §7.2;
+`PROPOSAL-EXTENSION-COMPUTE-THE-CONTENT-STORE-ALLOWANCE-IS-TRUE-AND-INSTALL-ADMITS-WHAT-IT-ALLOWS` C1). An
+entity-native dispatch has neither, and an allowance not plainly given grants nothing (core §5.2). So the text already
+decides this, and go and rust read it that way. It is stated where it is read: **§4.2, Tier 0** gains *"An
+entity-native dispatch reads no allowance: its evaluation has no Tier 0."*
+
+### §9.5 Rows
+
+| row | input | expected | control |
+|---|---|---|---|
+| **CX-10** a hash a frame with authority produced | the caller evaluates `let k = construct(T, {v: 7}) in lookup/tree(P)`; `P` holds `lookup/hash(H)`, `H` the hash of `k`'s entity | `compute/error{not_found}` | `P` holds `let j = construct(T, {v: 7}) in lookup/hash(H)`: the frame without authority put the same bytes, and `H` resolves |
+| **CX-11** a closure handed over | the caller evaluates `let s = literal(42) in let f = lambda() s in apply(fn: lookup/tree(P), args: {g: f})`; `P` holds `lambda(g) apply(fn: g, args: {})` | `42`: `f` runs with none, and its binding `s` rides it (N4) | — |
+| **CX-12** a capture authorizes nothing | the caller evaluates `let c = lookup/tree(P) in let h = lambda() apply(fn: c, args: {}) in apply(fn: h, args: {})`; `P` holds a lambda with no params whose body is `store(W, literal(1))`, `W` covered | `W` unwritten; CX-8's error | CX-8's control |
+
+**Fold disclosure.** §9.2 moves all three kernels, and no kernel has built it. CX-10 is authored, not yet exercised.
+§9.1 and §9.4 move no kernel. §9.3 is go's and py's reading, read at go in its source; rust confirms its own, and CX-12 drives it.
+
+---
+
+## §10 Folded — 2026-12-09
+
+**K1, K2, K3, G and Amendment 1 fold at `EXTENSION-COMPUTE` 3.41**, together with
+`PROPOSAL-EXTENSION-COMPUTE-THE-CONTENT-STORE-ALLOWANCE-IS-TRUE-AND-INSTALL-ADMITS-WHAT-IT-ALLOWS` (C1, C2), in the same
+cut as `entity-core-protocol`'s `PROPOSAL-POST-0.8.4-J-AN-ENTITY-NATIVE-HANDLER-RUNS-THE-EXPRESSION-REGISTER-RECORDED`,
+which folds at `ENTITY-CORE-PROTOCOL` 0.8.4.13. `EXTENSION-COMPUTE`'s `Depends` moves to 0.8.4.13: §4.8 names an
+entity-native handler's recorded expression (core §6.1) as a supplied root.
+
+| item | site |
+|---|---|
+| K2, K3 | new §4.8 |
+| K2 | §4.1 the `compute/lookup/tree` arm, the trampoline and `tail_call`; §2.1 `compute/lookup/tree`, the subgraph layout and the paragraph after it |
+| K3 | §4.1 the `compute/lambda` arm and closure-mode `compute/apply`; §2.3 SA-1 |
+| K1 | §7.2 `re_evaluate`, *Authorization source*, *A rebound root* (after *Installation grant failure*); §7.1 `register_subgraph_dependencies`, `rebuild_dependency_index` and the paragraph after it; §2.5 the `root_expression` row; §9.1 `root_expression_changed` |
+| pointers | §1.1, §3.3 *Subgraph boundary*, §6.2's first paragraph |
+| §10.1 | two lines |
+| G | `SDK-OPERATIONS` 1.19 §11.3; `SDK-EXTENSION-OPERATIONS` 0.17 `ApplyClosure`, `LowerRecurse`; `GUIDE-COMPUTE` 1.1 §3.4, §5.2, §8.2, §9.2–§9.4; `GUIDE-COMPUTE-PROGRAMMING` 1.1 §6.4, §8.2; `GUIDE-CORE-COMPUTATIONAL-ARCHITECTURE` 1.1, the loops line; `GUIDE-SDK-PATTERNS` 1.1, the entity-native lines |
+| Am. 1 §9.1 | §7 of this proposal; no spec text |
+| Am. 1 §9.2 | §4.8 *A frame without authority*; §4.2, `created_by_evaluation` after Tier 1's pseudocode |
+| Am. 1 §9.3 | §4.8 rule 3 |
+| Am. 1 §9.4 | §4.2 Tier 0, as a comment beside Tier 0's in `validate_compute_resolvable` |
+
+**The fold condition, as met: built at three kernels** — go oracle `a72593ae`, rust `989f8b93`, py `37c7d0d` (each
+read present in its repository on 2026-12-09). CX-1…CX-9 pass at each. Go's gate at `a72593ae` ran exit 0 at SHA-256
+and SHA-384.
+
+**What the fold carries that no kernel has built:** Amendment 1 §9.2. It moves all three kernels: each keeps one
+created set for the whole evaluation and must keep the frame's kind with each entry. CX-10 is authored, not yet
+exercised. CX-11 and CX-12 are authored. §9.3 is go's and py's reading and rust confirms its own; CX-12 drives it.
+§9.1 and §9.4 move no kernel.
+
+**How the text was placed.** §4.2's resolution-table cell carries C1's sentence; §9.4's sentence is a comment at Tier 0
+in `validate_compute_resolvable`, where Tier 0 is named. §4.8's *A frame without authority* takes §9.2's sentences
+in place of DRAFT 1's, and keeps DRAFT 1's tail for a closure outside the authorized set: its environment, if the
+frame cannot admit it, is `scope_unreachable`. §9.2's N4 sentence covers only a closure in the set. The `compute/lambda` arm names the closure it builds so that §4.8's line can add it.
+`tail_call` carries `ctx`, which the trampoline reads. §7.1's root-path line cites §7.2 in place of the item id. The
+two explanatory sentences under §4's K1 and K2 headings (the order of the two checks; where `without_authority` is
+defined) are the proposal's and carry no spec text.

@@ -1,6 +1,6 @@
 # PROPOSAL — scheduling with no scheduler extension: a job is a `host/workload` `apply` placed by composition, and a plan runs as jobs
 
-**Status:** DRAFT 1 — 2026-12-08. **A prototype: build against it; refined by amendment.** It folds as text into the
+**Status:** DRAFT 1 — 2026-12-08. **Amendment 1 — 2026-12-09 (§10): S8 and SJ-8 are withdrawn; when a timed placement may dial is the requester host's.** **A prototype: build against it; refined by amendment.** It folds as text into the
 homes under *Target* once two hosts have placed steps of one plan on each other's peers and §7 is driven at them.
 **Kind**: proposal · **Authority**: non-binding · **Governed-by**: `SPECIFICATION-FORMAT.md`
 **Tier:** extension (a composition over extensions), with the plan executor's records at the applications tier.
@@ -291,3 +291,14 @@ placement target.
   no home there. Lean: the executor's own state until it ends, then the record.
 - **O6 — wake at a time** (§5), on `PROPOSAL-CLOCK-ADDRESSABLE-TICK-AND-DEADLINE`.
 - **O7 — the placement record as a convention**, when a fleet view outside a plan must read where jobs run (`AD-7`).
+
+---
+
+## §10 Amendment 1 — 2026-12-09: S8 is withdrawn
+
+> **S8 `[MUST]` and row SJ-8 are withdrawn.** Whether a placement a timer starts may open a connection to reach its
+> candidate is the requester host's choice. The mark S8 dispatched under is removed from the core (0.8.4.15) and from
+> `EXTENSION-NETWORK` (1.26), and the data exchange rule it applied is withdrawn (that proposal's §21).
+
+**Why.** A candidate host cannot tell whether a placement it receives was started by a timer, so S8 constrained only
+the requester's own scheduling, which is the requester's.

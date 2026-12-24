@@ -1,6 +1,6 @@
 # PROPOSAL — one chunker for all content, so the same bytes are one blob whoever wrote them
 
-**Status:** DRAFT 1 — 2026-12-08. For build. **It travels with
+**Status:** **IMPLEMENTED — folded at `EXTENSION-CONTENT` 3.9 (2026-12-09; §8).** Was: DRAFT 1 — 2026-12-08, **Amendment 1 2026-12-09** (§7: frozen by two implementations; changed only by a new derivation). For build. **It travels with
 `PROPOSAL-THE-BLOB-CARRIES-ITS-CHUNK-SIZES-SO-A-READER-CAN-SEEK-AND-A-HANDLER-SERVES-ONLY-WHAT-THE-REQUEST-NAMES` (R1) as
 one cutover**: both change what a producer writes, every blob hash changes once, and doing them apart would change it
 twice. It folds when two implementations agree on every §4 row and exchange blobs in the shared shape.
@@ -148,10 +148,79 @@ OC-6 and OC-7 are the interop-critical rows (§3.6.5).
 
 ## §6 Open, for the attack
 
-1. **Should the pair leave the blob?** With one configuration, `chunking` and `chunk_size` carry no choice. Keeping them
-   lets a reader that chunks again know what it compares against, and lets a later configuration be introduced
-   without guessing. Lean: keep them.
+1. ~~**Should the pair leave the blob?**~~ **Answered 2026-12-09 (Amendment 1): it stays.** It is the blob's own record of
+   its derivation, and the file bundle's numbered derivation (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2) rests on it:
+   a holder of the bytes detects a non-canonical blob only by comparing the declared pair (W6).
 2. **Encrypted content.** `EXTENSION-ENCRYPTION`'s dedup sentence and content-defined chunking's boundary leak are an
    open security finding. A pinned chunker makes chunk sizes a property of the plaintext for everyone. That finding is
    not settled here and is not made worse for content readable only by its grantees. It is made worse for any public
    blob of encrypted bytes, and it is named so the fold reads it.
+
+## §7 Amendment 1 — 2026-12-09: the chunker is frozen by two implementations, and changed only by a new derivation
+
+**From meta's review of the chain** (`ROUTING-2026-12-08-a-entity-system-architecture-THE-BUILD-CHAIN-HOLDS-FOUR-NAMING-FIXES-ONE-RUNNER-RULE-A-KERNEL-BOOT-AND-TRUST-STAYS-A-TOOL`,
+MA-08a-2 and MA-08a-3), which agrees with the trade: a name over chunks is fetchable piece by piece from many holders,
+and its price is that the chunker never changes in place.
+
+- **The fold condition is the freeze, and nothing earlier freezes it.** The status line's *two implementations agree on
+  every §4 row* is the condition: OC-6 and OC-7 byte offset by byte offset, from two code bases that share no chunker
+  source. One file cross-checked at one seat (13 MB, 12-08) is evidence of the shape and not the freeze.
+- **After the fold, a change to the chunker or its size is a new `chunking` value and a new file-bundle derivation**
+  (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2), never an edit to value `1`.
+- **No name is published before this cutover lands.** Every bundle name and blob hash computed in the pre-v3.9 shape is
+  scratch; a producer that writes the old shape keeps working for itself, and its names are not compared with anyone's.
+
+**Rests on:** §2, §4, §6 item 1 · `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.1 (W6), §2.2. **No wire form.**
+
+## §8 Folded — 2026-12-09
+
+**OC1–OC5 fold at `EXTENSION-CONTENT` 3.9, as one cutover** with
+`PROPOSAL-THE-BLOB-CARRIES-ITS-CHUNK-SIZES-SO-A-READER-CAN-SEEK-AND-A-HANDLER-SERVES-ONLY-WHAT-THE-REQUEST-NAMES` (R1, R2) and
+`PROPOSAL-A-CHUNK-SIZE-IS-THE-SENDER-S-CLAIM-A-CHUNKER-REFUSES-WHAT-IT-CANNOT-COMPUTE-AND-A-RECOMPUTE-THAT-CANNOT-RUN-ANSWERS-DIFFERS`
+(C1–C4, also `DOMAIN-LOCAL-FILES` 1.6). The same cut folds
+`PROPOSAL-A-TRIE-KEY-IS-ROUTED-BY-ITS-OWN-BYTES-AND-NO-PEER-NORMALIZES-IT` at `EXTENSION-TREE` 4.19.
+
+| item | site |
+|---|---|
+| OC1 | §1.3 (the `[MUST]`, *One configuration*, the term *canonical blob*), §3.5, §3.6, §3.6.2's *Value* column, §3.6.4, §3.7's FastCDC row, §11.1 |
+| OC2 | §2.1's `chunking` table (value `0` read only) and deduplication sentence, §3.2's lead sentence, §3.5 (the size table and the migration note leave), §3.7's fixed-size row, §11.2–§11.4 |
+| OC3 | §1.3 (*a reader accepts any declared pair … and shares no chunk*), §3.6's convergence paragraph |
+| OC4 | §1.3, §2.1's `sizes` bullet, §3.6.3's loop comment |
+| OC5 | one version, one history paragraph |
+| §3's §10.1 | `CHUNK_SIZE`; `MIN_CHUNK_SIZE` and `MAX_CHUNK_SIZE` leave. **`INLINE_THRESHOLD` (64 KiB) is new** (below, SA-PY-168) |
+| §4 rows | §3.6.5, restated as the surfaces a check set drives at the one configuration |
+| §7 (freeze) | §1.3: *a change to the chunker or its target is a new `chunking` value* |
+
+**Every other home moved, enumerated by subject** (`specs/`, `guides/`): `DOMAIN-LOCAL-FILES` §4.1, §4.3, §6 (three
+producers: `CHUNK_SIZE`), §4.1, §4.3, §10 (the inline boundary: `INLINE_THRESHOLD`); `GUIDE-EXTENSION-DEVELOPMENT` §4.11
+(1.1). `APP-CONVENTION-SEMANTIC-CONTENT-SITE` §6.1 already locks the same configuration and is unchanged.
+
+**The fold condition, as met: OC-6 and OC-7 byte offset by byte offset, from three code bases that share no chunker
+source,** and the two-peer OC-8 in both orders. Go authored OC-1…OC-8 and pinned OC-6 = `00650d79…630a07f`,
+OC-7 = `007743d8…dc9fa9`, OC-8 = `00897637…5656d4` (SHA-256 home). Rust's chunker and py's each computed those blob
+hashes and every boundary independently, and OC-1…OC-8 pass at all three on the wire; OC-8 crossed rust↔go and py→go.
+Gate figures, at the check set they ran: go and py at `check_set_digest
+sha256:d753dfd385668c50b4e92fe765cedf00fa48f82e799bcd12c9ab4c873780da9b` (go 2036 P · 9 W · 0 F · 0 S; py 2027 P · 17 W
+· 0 F · 1 S, the S its declared §3.3 row), rust at `sha256:8e699894c10f682a912807e8f049fd6c70f7c55b31ac6e4d98f93d4029ebbbf8`
+(2025 P · 23 W · 0 F · 0 S). Content and local-files rows also pass at SHA-384 at all three.
+
+**Readings ruled at the fold:**
+
+| reading | ruling | where |
+|---|---|---|
+| go R-T2: *"two handlers of one peer"* where a peer has one producer | **Accepted.** The row drives two producing **roads** (write, read/index, content-mode exchange) | §3.6.5 *One blob across producers* |
+| go R-T4: OC-4's seeds are searched so a boundary falls at the mask switch; OC-4/d is new | **Accepted for the check set.** A random seed at those lengths never exercises the switch | §3.6.5 *The mask switch* |
+| py SA-PY-168: §4.3's 64 KiB rested on `MIN_CHUNK_SIZE`, which leaves | **The threshold is its own constant, `INLINE_THRESHOLD`,** justified by §4.3's three concerns alone. Same value; every site that named the old constant names the new one | CONTENT §4.3, §10.1; LOCAL-FILES; the guide |
+| rust A-C39-1 (1): `sizes: []` against *"absent, never empty"* | **`sizes` is required, so it is present; empty content is `sizes: []`.** *Absent, never empty* is rust's own house convention, which no specification states for a required field. OC-2's agreed hash already carries `[]` | §2.1 |
+
+**What the fold carries that no kernel has built:** nothing.
+
+**Open item §6.2, read at the fold, as the status line asked.** `EXTENSION-ENCRYPTION` §13.5's backup pattern chunks
+the **plaintext** and encrypts each chunk, so a public blob made that way carries plaintext boundaries in its chunk
+lengths. Anyone who can guess a candidate plaintext can chunk it and compare the length sequence (confirmation of a
+file). **What this cut changes:** the chunker was already fixed by text (§3.6.1's gear table, §3.6.2's derivation) and
+every producer already ran it at 1 MiB, so pinning it adds no information. `sizes` puts the length sequence in the
+manifest, so it is readable without fetching chunks; for a public blob the chunks were fetchable anyway, so the
+information is the same and only the cost falls. **Not a blocker, and not settled here.** The remedy belongs to
+ENCRYPTION (padding chunks to buckets, or a keyed chunker per key), whose §19 padding item already owes the dedup
+analysis. Carried on `B-138`.

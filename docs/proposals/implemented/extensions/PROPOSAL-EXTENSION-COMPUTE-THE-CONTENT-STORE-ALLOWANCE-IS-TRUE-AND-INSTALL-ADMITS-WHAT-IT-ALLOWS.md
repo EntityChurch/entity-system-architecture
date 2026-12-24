@@ -1,6 +1,6 @@
 # PROPOSAL — `EXTENSION-COMPUTE`: the content-store allowance is `true`, and `install` admits what it allows
 
-**Status:** DRAFT 1 — 2026-12-08. **For build.** Correction (C1), behaviour (C2). It folds when two implementations
+**Status:** **IMPLEMENTED — folded at `EXTENSION-COMPUTE` 3.41 (2026-12-09; §9).** Was: DRAFT 1 — 2026-12-08. **For build.** Correction (C1), behaviour (C2). It folds when two implementations
 have built C2 and row CR-4 is driven at them.
 **Kind**: proposal · **Authority**: non-binding · **Governed-by**: `SPECIFICATION-FORMAT.md`
 **Tier:** extension.
@@ -156,3 +156,24 @@ both points. **Satisfaction mode:** in process at the installing peer, or on the
 5. **The ledger.** `[MUST]`s: ±0.
 6. **Reduction verdict.** §5 names the regions searched.
 7. **Band and regime.** Band A: what a grant entry's term means, read at two points of one installation.
+
+---
+
+## §9 Folded — 2026-12-09
+
+**C1 and C2 fold at `EXTENSION-COMPUTE` 3.41**, together with
+`PROPOSAL-EXTENSION-COMPUTE-CODE-THAT-ARRIVES-AS-DATA-RUNS-WITH-NO-AUTHORITY-AND-AN-INSTALLATION-RUNS-THE-EXPRESSION-IT-AUDITED`
+(K1–K3, Amendment 1), whose §9.4 states at §4.2's Tier 0 what this proposal's reading already implies: an entity-native
+dispatch reads no allowance. The same cut folds `entity-core-protocol`'s
+`PROPOSAL-POST-0.8.4-J-AN-ENTITY-NATIVE-HANDLER-RUNS-THE-EXPRESSION-REGISTER-RECORDED` at `ENTITY-CORE-PROTOCOL` 0.8.4.13.
+
+| item | site |
+|---|---|
+| C1 | §4.2, the *Content store access model* table's *Content store (allowance)* row |
+| C2 | §3.3 Phase 2b, the `else if carries_allowance(install_entry, …)` branch; §2.1 `compute/lookup/hash`, the sentence on install-time authorization (§4's *"§1's row"*: the sentence lives in §2.1's type description, not a §1 table) |
+| §10.1 | one line, after the Phase 2b line |
+
+**The fold condition, as met: built at three kernels** — go oracle `a72593ae`, rust `989f8b93`, py `37c7d0d`. CR-4
+(as restated in §6) and CR-5 pass at each.
+
+**What the fold carries that no kernel has built:** nothing.

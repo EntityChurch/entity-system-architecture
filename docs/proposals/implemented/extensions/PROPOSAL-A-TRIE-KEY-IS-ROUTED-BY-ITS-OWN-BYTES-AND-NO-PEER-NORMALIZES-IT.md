@@ -1,6 +1,6 @@
 # PROPOSAL — a trie key is routed by its own bytes, and no peer normalizes it
 
-**Status:** DRAFT 1 — 2026-12-08. For build. It folds when two implementations, one of which normalized before, compute
+**Status:** **IMPLEMENTED — folded at `EXTENSION-TREE` 4.19 (2026-12-09; §6).** Was: DRAFT 1 — 2026-12-08. For build. It folds when two implementations, one of which normalized before, compute
 one root for the §4 fixtures.
 **Tier:** extension.
 **Proposes:** `EXTENSION-TREE` §3.1 (four sites), §3.4.2 pseudocode, §3.7.1's precondition and §12.1's parameter list: the
@@ -95,3 +95,24 @@ follows the existing rules in the spec (see §5.4 and `ENTITY-CORE-PROTOCOL` §5
    fold checks each implementation's bucket sort against TK-2.
 2. **Other readers of a key.** Any operation that compares keys (prefix filtering, `list`, a grant pattern's match) is
    reached by K1. A fold enumerates them by subject, never by the token.
+
+## §6 Folded — 2026-12-09
+
+**K1 and K2 fold at `EXTENSION-TREE` 4.19**, in the cut that folds `EXTENSION-CONTENT` 3.9.
+
+| item | site |
+|---|---|
+| K1 | §3.1 (the node paragraph's routing sentence, the hash-function parameter, fixture #2's sentence, the *relative_key* paragraph), §3.4.2 step 1, §3.7.1's precondition, §12.1's parameter bullet |
+| K2 | §3.1's hash-function parameter: *a convention that wants one spelling per name rewrites the name before it binds* |
+| §5 item 1 (bucket order) | §3.1's bucket-sort invariant: **bytewise over the key's UTF-8 bytes exactly as bound** |
+
+**The fold condition, as met:** py, the implementation that applied NFC, stopped normalizing and passes TK-1…TK-4;
+go and rust, which never normalized, pass them too. **Go's TK-2 adds a key, `"f48"`, that shares the decomposed key's
+level-0 bucket** (go R-T3): the composed and decomposed spellings never share one, so TK-2 as drafted could not judge
+bucket order. Py reports its old test passed an NFC sort inside a bucket that only `"f48"` catches. **Accepted into the
+row.**
+
+**§5 item 2, the other readers of a key, by subject:** prefix filtering (§3.7.1, now stated), and a grant pattern's match,
+which is the core's pattern matching over paths (`ENTITY-CORE-PROTOCOL` §5.4) and normalizes nothing (§1.4).
+
+**What the fold carries that no kernel has built:** nothing.

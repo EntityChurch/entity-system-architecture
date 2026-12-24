@@ -4,7 +4,7 @@
 `EXTENSION-DATA-EXCHANGE` (Tier 2b), `SYSTEM-DATA-EXCHANGE` (the composition half),
 `SDK-DATA-EXCHANGE` (the entry point an application actually touches) and a developer guide — plus
 corrections to `EXTENSION-SUBSCRIPTION`, `APP-CONVENTION-FEED` and `APP-CONVENTION-EMBED`.
-**Status:** DRAFT 2026-09-12 · **§20 (2026-12-08, b): a ninth outcome, `incomplete` (a source served a commitment and not what it names); the `unreadable`/`unheard` boundary; a leg never falls back to a weaker witness, and the floor is keyed by the writer and kept as long as the copies it protects; the timer rule is transport-blind and the legs are the writer live · its publication · a republisher; content under a verified hash is fetched below the model from an unordered holder set; keeping is the reader's declaration and serving is a grant.** · **§19 (2026-12-08): the entry point is blind to the data model — each kind answers same / newer / older / diverged — and an absence the writer signed is a served answer; an *older* answer does not end the walk (19-1a), and the no-dial mode is the local mark `open_connection_only`, which `NETWORK` §10 honours at rung 1 (19-4a).** · **Revision 6 (2026-11-25, §18) is withdrawn (2026-11-26):** keeping a versioned prefix current across a few known peers is `EXTENSION-REPLICA` (`PROPOSAL-A-REPLICA-KEEPS-A-PREFIX-CURRENT-ACROSS-ITS-MEMBERS-UNDER-ITS-DECLARER-S-AUTHORITY`), not a slice of this mechanism. Previously revision 5. **PARTIALLY FOLDED and stays `active/`** (L3): the
+**Status:** DRAFT 2026-09-12 · **§21 (2026-12-09): when a pass runs and whether it may dial is the implementation's; §6.0's timer qualifier, 19-4 and 20-4's timer rule are withdrawn.** · **§20 (2026-12-08, b): a ninth outcome, `incomplete` (a source served a commitment and not what it names); the `unreadable`/`unheard` boundary; a leg never falls back to a weaker witness, and the floor is keyed by the writer and kept as long as the copies it protects; the timer rule is transport-blind and the legs are the writer live · its publication · a republisher; content under a verified hash is fetched below the model from an unordered holder set; keeping is the reader's declaration and serving is a grant.** · **§19 (2026-12-08): the entry point is blind to the data model — each kind answers same / newer / older / diverged — and an absence the writer signed is a served answer; an *older* answer does not end the walk (19-1a), and the no-dial mode is the local mark `open_connection_only`, which `NETWORK` §10 honours at rung 1 (19-4a).** · **Revision 6 (2026-11-25, §18) is withdrawn (2026-11-26):** keeping a versioned prefix current across a few known peers is `EXTENSION-REPLICA` (`PROPOSAL-A-REPLICA-KEEPS-A-PREFIX-CURRENT-ACROSS-ITS-MEMBERS-UNDER-ITS-DECLARER-S-AUTHORITY`), not a slice of this mechanism. Previously revision 5. **PARTIALLY FOLDED and stays `active/`** (L3): the
 closure chapter has landed as `specs/SYSTEM-DATA-EXCHANGE.md` v0.1 (`D20`, `D24`) and the gathered-view
 corrections into `APP-CONVENTION-FEED` (`D25`, `D26`); everything else is open. Revision 3 restored the
 closure property as the spine; **revision 4 is what happened when one seat BUILT it and the other read
@@ -2608,3 +2608,33 @@ have to meet.
 **Rests on:** §5.0.0a, §6.0, §6.0.1, §6.1, §6.2, §6.2.1–§6.2.3, §6.2.4, §6.3.1a, §6.4, §6.5.2a, §6.6, §19 ·
 `EXTENSION-TREE` §3.3a, §3.8 R1, R3, R5 · `EXTENSION-CONTENT` §6.4.2, §6.4.3 · `APP-CONVENTION-CHAT` §2, §6 ·
 `GUIDE-RESOLUTION` §4, §5. **No new operation; no wire form.** One outcome is added (20-1).
+
+---
+
+## §21 Amendment (2026-12-09) — when a pass runs, and whether it may dial, is the implementation's
+
+**Why.** The timer qualifier constrained how a host schedules its own work, and nothing in it reaches another peer: a
+source cannot tell whether the request it serves came from a timer, a person or a connection event. Carried down, it
+became a mode in `EXTENSION-NETWORK`'s dispatcher and a field in the core's execution context, to keep a host from
+doing something it can simply not do. Both are removed (`ENTITY-CORE-PROTOCOL` 0.8.4.15, `EXTENSION-NETWORK` 1.26).
+
+### 21-1 — withdrawn
+
+- **§6.0's `[MUST]`** *"An implementation MUST state which of its reconciling entry points may be driven by a timer, and
+  a pass that establishes outbound connections MUST NOT be timer-driven by default."*
+- **19-4 and 19-4a** — the dispatch mode, and the reasoning that placed it in the core.
+- **20-4's timer rule** — its first paragraph, its *Why*, and the bullet *A cadence that dials*. Its last block, the
+  SOURCE row and §6.2.4's given source set named by leg, stands.
+- **§6.6's retry sentences** *"The retry runs only while a session to the source is open. While there is none, the
+  connection event is the trigger. That is §6.0's rule …"*. The back-off stays; when it may dial is the host's.
+- **§6.6's** *"On a timer is §6.0's qualifier, and it is not unconditional"*, and **Q10's** first clause, which cite the
+  qualifier.
+
+### 21-2 — what stands
+
+§6.6's triggers (start-up, a change of declaration, a connection event) and the requirement that a pass be idempotent
+and safe to run on each. **Whether a pass also runs on a timer, how often, and whether that pass may open a connection
+is the implementation's choice**, and this document states no default.
+
+**Rests on:** §6.0, §6.6, §19, §20 · `ENTITY-CORE-PROTOCOL` §6.8 (0.8.4.15) · `EXTENSION-NETWORK` §10 (1.26).
+**No new operation; no wire form.** One `[MUST]` withdrawn.

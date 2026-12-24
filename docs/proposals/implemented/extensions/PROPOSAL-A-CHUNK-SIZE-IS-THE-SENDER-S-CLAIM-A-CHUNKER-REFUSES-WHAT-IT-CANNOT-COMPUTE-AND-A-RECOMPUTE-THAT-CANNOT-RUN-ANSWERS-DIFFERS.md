@@ -1,6 +1,6 @@
 # PROPOSAL — a chunk size is the sender's claim: a chunker refuses what it cannot compute, and a recompute that cannot run answers *differs*
 
-**Status:** DRAFT 1 — 2026-11-25. Security. For build. It folds when two seats have built it and the §4 rows agree.
+**Status:** **IMPLEMENTED — folded at `EXTENSION-CONTENT` 3.9 and `DOMAIN-LOCAL-FILES` 1.6 (2026-12-09; §6).** Was: DRAFT 1 — 2026-11-25. Security. For build. It folds when two seats have built it and the §4 rows agree.
 **Tier:** extension.
 **Proposes:** `EXTENSION-CONTENT` §3.2 and §3.6.2 (the chunkers' domain) and §3.3 (what a blob's `chunk_size` is, and a
 comparison by re-chunking); `DOMAIN-LOCAL-FILES` §5.3 and §5.5 (the circuit-breaker recompute). Minor on each: a
@@ -133,3 +133,23 @@ CS-3 is the row that fails quietly: the peer stays up and the person's file is s
    writes, not about what it must survive. It is not settled here.
 2. **Other readers that consume `chunk_size`.** Any extension or convention that chunks again to compare is reached by
    C3 through §3.3. A fold enumerates them by subject, never by the token.
+
+## §6 Folded — 2026-12-09
+
+**C1–C4 fold at `EXTENSION-CONTENT` 3.9 and `DOMAIN-LOCAL-FILES` 1.6**, in the cut that folds
+`PROPOSAL-ONE-CHUNKER-FOR-ALL-CONTENT-SO-THE-SAME-BYTES-ARE-ONE-BLOB-WHOEVER-WROTE-THEM` (its §8 is the main record).
+
+| item | site |
+|---|---|
+| C1 | CONTENT §3.2 (*Domain* and the pseudocode's guard), §3.6.2 (*Domain*), §3.6.3's guard, §3.7's *Chunker domain* row, §11.1, Appendix A (`outside_domain`, an internal predicate) |
+| C2 | CONTENT §3.3, *a blob's `chunking` and `chunk_size` are its author's claim* |
+| C3 | CONTENT §3.3, the *differs* rule; §11.1; LOCAL-FILES §5.3 pseudocode, §5.5 |
+| C4 | LOCAL-FILES §5.3 (`build_blob(…, blob.data.chunking, …)`), §5.5 |
+
+**The fold condition, as met:** CS-1…CS-6 pass at go, rust and py; CS-5 also through a content-mode write at py.
+
+**§5's open items, closed by the cut:** (1) the producing side's range is settled by the one-chunker proposal: a
+producer writes the one configuration, and `MIN_CHUNK_SIZE` and `MAX_CHUNK_SIZE` leave §10.1. (2) The readers that chunk
+again to compare, enumerated by subject in `specs/` and `guides/`: `DOMAIN-LOCAL-FILES` §5.3/§5.5 only. Both carry C3.
+
+**What the fold carries that no kernel has built:** nothing.

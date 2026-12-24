@@ -1,6 +1,6 @@
 # PROPOSAL — runners: one interface for every runner, a stack is an environment plus a command, and a runner may be an app
 
-**Status:** DRAFT 1 — 2026-12-08. A host may build against it; field and message names are settled by the first two
+**Status:** DRAFT 1 — 2026-12-08, **Amendment 1 2026-12-09** (§12: inputs presented one way by every runner, a mount says where it appears, `isolation` derived per property beside an observed `sandbox`, `instance` on every run, an interim OCI environment). A host may build against it; field and message names are settled by the first two
 runners of each kind. **2026-12-08:** §6's person's-files seam re-read: a person's file is a file-bundle entry and
 carries the flag (`PROPOSAL-APP-CONVENTION-FILES` Amendment 14); what remains is the contract's requests (SOFTWARE-TREE O8).
 **Kind**: proposal · **Authority**: non-binding until folded · **Governed-by**: `SPECIFICATION-FORMAT.md`
@@ -228,3 +228,125 @@ Amendment 2 split puts runners in the workload half of `offered`.
 4. **Time.** Lean: one environment field fixing the start clock for every kind (VM §9 item 3). A native run cannot honour
    it, one more reason it is never sandboxed.
 5. **The web engine under an app runner**: is `host_platform` enough to read a disagreement?
+
+## 12. Amendment 1 — 2026-12-09: the runner presents inputs one way, a mount says where it appears, isolation is derived per property, and an instance is a setting of every run
+
+**From two builders' measurements.** entity-apps built the payload model against DRAFT 1 (`stack.py`, `vmspec.py`,
+its `RUNS.md` §5–§7b) and meta reviewed the chain (`ROUTING-2026-12-08-a-entity-system-architecture-THE-BUILD-CHAIN-HOLDS-FOUR-NAMING-FIXES-ONE-RUNNER-RULE-A-KERNEL-BOOT-AND-TRUST-STAYS-A-TOOL`,
+MA-08a-5). Each item below makes a fact checkable or lets two runners compute the same output. Answers entity-apps
+BH-22, BH-23, BH-25, BH-26, BH-30 (N1–N6) and BH-31, and meta MA-08a-5. **BH-21 and BH-27 are not answered here** (§12.8).
+
+### 12.1 Every runner presents an `in` mount the same way `[MUST]` (MA-08a-5, N1)
+
+A file bundle carries bytes, the executable flag, links and empty directories, and nothing else (SOFTWARE-TREE §1). A
+command that packs its own inputs (a squashfs, a tar, an archive with modes) reads everything else too. So two runners
+that each present "the same" bundle differently produce two outputs that no name explains: measured, a squashfs that
+differed in mode bits only. **[MUST]** Every runner presents each `in` mount **read-only**, with:
+
+| attribute | presented as |
+|---|---|
+| a `file` without the flag | mode `0444` |
+| a `file` with the flag | mode `0555` |
+| a `directory` | mode `0555` |
+| a `link` | a link, its target the entry's bytes |
+| owner and group | `0` and `0`, as the command sees them |
+| every time stamp | `1` second after the Unix epoch |
+| anything else (extended attributes, ACLs, setuid) | absent |
+
+**[MUST]** A run record states that its runner presented its inputs this way, as `presented: 1`. A runner that cannot
+(a host whose file system loses a mode) records what it could not, and the run is `hermetic: false`. **This replaces
+DRAFT 1 §5's and VM §3's *"one constant under every runner"***, which pointed at a table that did not exist.
+
+*Why the runner and not the bundle:* a store that keeps modes and times is exactly what the bundle refuses to be, so
+two equal bundles stay one name. The presentation is the runner's, as a package store's is.
+
+### 12.2 A mount says where it appears; the environment says what is there `[MUST]` (BH-23)
+
+DRAFT 1 put a mount's guest path in the environment (VM §2 `shares`, §5's image `shares`). A path is the command's
+convention, so a new recipe layout minted a new environment, and the environment's hash moved when nothing in it had.
+**§3's `mounts` becomes:**
+
+```cddl
+mounts: { * io-name => { dir: "in" / "out", at: tstr, ? is: "file" } }
+```
+
+- `at` is an absolute path in the environment; for `native`, a path under the working directory.
+- `is: "file"` marks an `out` that is one file. The host lifts it to that file's entry and names it by the entry's hash
+  (SOFTWARE-TREE §2.2, a one-file bundle; PACKAGE A3-2). Without it an `out` is a directory (N2).
+- VM §2's `shares` and §5's image `shares` are removed. How a runner attaches a mount (a 9p tag, virtiofs, a bind
+  mount) is its translation, unchanged.
+
+### 12.3 Two facts, two words: `sandbox` is observed, `isolation` is derived `[MUST]` (BH-25, N5)
+
+DRAFT 1 §4 derived `sandbox` from the chain, and PACKAGE A1 records `sandbox` as the build tool's own sandbox,
+observed. One run had both: a build tool's sandbox on inside a privileged container with network. **They are two
+facts.**
+
+- **`sandbox`** keeps PACKAGE A1's meaning: what the build tool itself enforced, observed.
+- **`isolation`** replaces §4's derived `sandbox`. It is a record per property, each true only where **every** level of
+  the chain isolates it: `network` (no reach beyond what the stack declares), `files` (no host path beyond the mounts),
+  `privilege` (no level ran with more privilege than its own environment grants). A reader recomputes it from the chain.
+  Field names settle with the first two runners of each kind, as DRAFT 1's status says.
+- §4's *"A `native` run records `sandbox: false`"* reads: a `native` run records every `isolation` property `false`
+  and `hermetic: false`.
+
+### 12.4 A run that reads only named mounts is hermetic, whatever produced them `[MUST]` (N6)
+
+`hermetic` is a property of **one** run: true when the run read nothing but its environment and its `in` mounts, each
+by name. A run that fetched (a *prepare* step with reach) records `hermetic: false` and what it reached; a later run
+whose `in` mounts are that run's outputs, by name, is hermetic. **Splitting a step at its fetch is how a builder gets a
+key computable before the run** (SC-10; entity-apps F2): the second run's inputs are its whole closure.
+
+### 12.5 An instance is a setting of every run `[MUST]` (BH-31)
+
+DRAFT 1 §6 item 3 required a fresh isolation unit only for an app runner. Every runner can run in an instance that
+already holds state (a resumed guest, a person's open tab, a container reused across steps). **[MUST]** Every run
+record carries `instance: "fresh"` or `"shared"`, and a `shared` run is `hermetic: false`. §6 item 3 becomes the app
+runner's case of this rule. *A snapshot resumed for every run is `fresh` when the snapshot is named by content and every
+run resumes it; the snapshot is then part of the environment.*
+
+### 12.6 An interim container environment by OCI manifest digest (BH-26)
+
+An OCI manifest digest names an image by content: the runtime checks it on pull. It is a **foreign** name (BRIDGE-PAIR
+§1.2), not a file bundle, and nothing in the entity system can fetch or check its layers until `EXTENSION-BRIDGE-OCI`
+exists (B-395). Until then, §3's `environment` admits:
+
+```cddl
+  / { container: { oci: tstr } }          ; "sha256:<hex>", an OCI image manifest digest
+```
+
+- It is an environment, never an input: a run whose output is built **on** the image's files (a plain step) records
+  `hermetic: false`, because the image's contents are unnamed here; a run whose image is only its runner (a Nix or Guix
+  step, PACKAGE §2.5) is unaffected.
+- When the bridge lands, an image it can name as a file bundle (§5's limit still applies) moves to `{ container: hash }`.
+
+### 12.7 The base names no term only one operating system has (BH-22)
+
+**[MUST]** The base of this family (the file bundle, the stack, the runner interface, the run record, the plan) carries
+no term only one operating system has. An operating system's terms live in an environment kind's document or a runner's
+translation, and enter the base only when a measurement shows one moving an output (12.1 is that case, and it is stated
+as a presentation, not as a field of the bundle). *This is `SYSTEM-ARCHITECTURE` §13.5a applied to this family.* The
+check is a word list grepped over the base drafts (`uid`, `setuid`, `chmod`, `/proc`, `9p`, `cgroup`, …), red when
+one appears outside a kind document or a translation; it is owed to `entity-system-arch-tools` (`B-486`).
+
+### 12.8 Not answered here
+
+**BH-21** (apps, jobs and services as one payload with a `session` lifecycle; the web engine as a runner of an
+environment kind `web`) and **BH-27** (the hand's `run`, `x-hand-update` and `x-hand-cancel` as §6's web binding) are
+one question: whether §6's *"the web engine is not a runner"* and the map's *keep two contracts, bridged* survive the
+spike entity-apps has now run (`RUNS.md` §7b–§7d). They need their own reading and are ruled by **2026-12-16** (`B-487`).
+Until then §6 stands and entity-apps builds against its lean, as it says it will.
+
+### 12.9 What changes in the body, and new checks
+
+- §2 gains 12.1; §3's `mounts` is 12.2's; §4's `sandbox` is 12.3's `isolation`; §5's image loses `shares`; §6 item 3
+  cites 12.5.
+- **RN-7** two runners present one bundle holding a `0444` file, an executable and a link; a probe command lists modes,
+  owners and times: identical output, matching 12.1's table. **RN-8** one stack run `fresh` and in a `shared` instance
+  holding a planted file the command could read: the records say which, and the shared run is `hermetic: false`.
+  **RN-9** an `out` marked `is: "file"` is named by the file entry's hash, and the same file in a directory `out` by the
+  directory's name: two names, each as stated.
+
+**Rests on:** §2–§6 · SOFTWARE-TREE §1, §2.2, §5 · PACKAGE A1, A3-2, §2.5 · `SYSTEM-ARCHITECTURE` §13.5a ·
+`PROPOSAL-THE-BRIDGE-PAIR-THE-CORRESPONDENCE-RECORD-AND-A-CHAIN-THAT-BINDS-AN-ARTIFACT-TO-ITS-HISTORY-ACROSS-SUBSTRATES`
+§1.2. **No wire form.**

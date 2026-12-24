@@ -46,8 +46,8 @@ categories / fixture corpus / GUIDE-CONFORMANCE §9). These are the shippable v1
 
 | extension | ver | what it provides |
 |---|---|---|
-| `EXTENSION-TREE` | 4.18 | snapshot / diff / merge / extract, the HAMT trie, tracked roots, the published root. **Extends core's `system/tree` handler rather than registering its own** — see the note under Stage A |
-| `EXTENSION-CONTENT` | 3.8 | content-hash address space, closure materialization, partial-sync |
+| `EXTENSION-TREE` | 4.19 | snapshot / diff / merge / extract, the HAMT trie, tracked roots, the published root. **Extends core's `system/tree` handler rather than registering its own** — see the note under Stage A |
+| `EXTENSION-CONTENT` | 3.9 | content-hash address space, one chunker, chunk sizes in the blob, closure materialization, partial-sync |
 | `EXTENSION-TYPE` | 1.5 | runtime type registration |
 | `EXTENSION-REVISION` | 3.17 | revision chains, diff/merge-config, deletion markers |
 | `EXTENSION-SUBSCRIPTION` | 3.24 | reactive subscriptions, cross-peer mirror |
@@ -55,7 +55,7 @@ categories / fixture corpus / GUIDE-CONFORMANCE §9). These are the shippable v1
 | `EXTENSION-INBOX` | 5.17 | message inbox, delivery |
 | `EXTENSION-HISTORY` | 1.13 | parent-ref history walk |
 | `EXTENSION-QUERY` | 1.12 | entity query / path-prefix |
-| `EXTENSION-COMPUTE` | 3.40 | expression evaluation, the lowering toolkit |
+| `EXTENSION-COMPUTE` | 3.41 | expression evaluation, the lowering toolkit |
 | `EXTENSION-GROUP` | 1.6 | group membership — **Draft, known security defects** (the spec's notice) |
 | `EXTENSION-IDENTITY` | 3.15 | identity convention over the attestation substrate — **Draft, known security defects, under redesign** (the spec's notice) |
 | `EXTENSION-ATTESTATION` | 1.10 | generic attestation edge substrate — **Draft, known security defects** (the spec's notice) |
@@ -87,7 +87,7 @@ Landed as specs; implementation converging. This is the **release-critical work-
 
 | extension | ver | maturity | phase / open work |
 |---|---|---|---|
-| `EXTENSION-NETWORK` | 1.25 | M4 | transport family; v1 publish/relay gate 3-way green. Base wire framing is core. Amdt 8 (session entity) / 11 (dispatch-fallback) / 13 (reachability facts) / 14 (`establish_live` seam) folded. |
+| `EXTENSION-NETWORK` | 1.26 | M4 | transport family; v1 publish/relay gate 3-way green. Base wire framing is core. Amdt 8 (session entity) / 11 (dispatch-fallback) / 13 (reachability facts) / 14 (`establish_live` seam) folded. |
 | `EXTENSION-RELAY` | 1.9 | M4 | dispatch-fallback seam folded; §8 store bounds (retention clamp + storage refusal) landed; R8 raw-frame gaps tracked. **2 of the 4 modes still carry no normative text** |
 | `EXTENSION-ROUTE` | 1.1 | M3 | source-routed multi-hop; Go build-tested, cohort catching up |
 | `EXTENSION-SIGNALING` | 1.5 | M3 | `system/signaling` rendezvous carrier + `system/nat/*`; built three ways, unwrapped surface + punch not yet built |
@@ -147,7 +147,7 @@ the system is `guides/GUIDE-BRIDGE-EXTENSION-DEVELOPMENT.md`; the placement rati
 
 | extension | ver | state |
 |---|---|---|
-| `DOMAIN-LOCAL-FILES` | 1.5 | **Active** — the host filesystem; the directory's only landed member and the prior art its discipline was derived from. **Named before the family framing existed**; the successor for the general filesystem case is additive, not a rename |
+| `DOMAIN-LOCAL-FILES` | 1.6 | **Active** — the host filesystem; the directory's only landed member and the prior art its discipline was derived from. **Named before the family framing existed**; the successor for the general filesystem case is additive, not a rename |
 
 **Named but unauthored: `EXTENSION-BRIDGE-HTTP` · `EXTENSION-BRIDGE-SMTP`** — both are cited `(planned)`
 by landed documents (Stage D below). ⚠ **Neither is the right first bridge to author.** The web

@@ -2,7 +2,7 @@
 
 **Status:** DRAFT 2 — 2026-12-08 (DRAFT 1 was
 `PROPOSAL-HOST-MACHINE-A-MACHINE-IS-A-DESCRIPTION-BY-CONTENT-AND-ANY-ENGINE-THAT-RUNS-IT-IS-THE-SAME-RUNNER`,
-restructured to its outer shape). A host may build against it. Field names are settled by the first two runners that
+restructured to its outer shape). **Amendment 1, 2026-12-09** (§11): `boot` may be a kernel, an initial RAM disk and a command line; mounts say where they appear; the input constants are the runner draft's. A host may build against it. Field names are settled by the first two runners that
 run one spec; the three nouns and where the line between them falls are not.
 **Kind**: proposal · **Authority**: non-binding until folded · **Governed-by**: `SPECIFICATION-FORMAT.md`
 **Target:** a new extension, `specs/extra-extensions/EXTENSION-HOST-VIRTUAL-MACHINE.md` v0.1.
@@ -193,3 +193,43 @@ compiler), each such disk is in `build_inputs` by bundle name, or the run is `he
 
 One description became three nouns; engine detail left the spec; the stack is the payload, the runner chosen at
 `apply`; an exit status replaced power-off; `host/machine/` became `host/virtual-machine/`.
+
+## 11. Amendment 1 — 2026-12-09: a spec may boot a kernel directly; mounts say where they appear; the input constants are the runner draft's
+
+**Answers** meta MA-08a-6 and entity-apps BH-24 (one ask from two seats), and carries the runner draft's Amendment 1
+(§12 there) into this kind. **Why:** the two VMs that exist cannot be described by DRAFT 2. entity-apps' guest boots
+a kernel and an initramfs with no disk (`apps/nix/machine.json`: `-kernel`, `-initrd`, `-append`), and Firecracker
+boots no other way. A spec that says only *"a root disk; what in it boots is the image's"* leaves V1's two runners out
+of reach.
+
+### 11.1 `boot` is a disk, or a kernel with an optional initial RAM disk and command line `[MUST]`
+
+```cddl
+  boot: { disk: hash }                                 ; a root disk by bundle name; what in it boots is the image's
+      / { kernel: hash, ? initrd: hash, ? cmdline: tstr }   ; each file a one-file bundle (SOFTWARE-TREE §2.2)
+```
+
+- **The command line is the guest's**, so it is in the spec and its hash: it decides what the guest runs. A runner
+  **[MUST NOT]** add to it anything the guest can observe beyond what its translation needs to attach a declared device
+  or share, and records what it added. Engine options stay the runner's translation (§3).
+- The kernel's format is the guest architecture's own boot format, as the engine reads it; it is bytes by name like any
+  disk. **[MUST]** A runner that cannot boot the form a spec declares refuses it at admission, naming the form.
+
+### 11.2 Where a mount appears is the stack's, not the spec's
+
+§2's `shares` is removed. A mount names its guest path in the stack (`mounts: { io-name => { dir, at, ? is } }`, the
+runner draft §12.2), so one spec serves every recipe layout and its hash moves only when the guest does. §4's *"each
+mount names a share of the spec"* reads: **each mount is presented at its `at` path, and nothing else is presented.**
+
+### 11.3 The input constants, and `isolation`
+
+- **§9 item 6 is answered** by the runner draft §12.1: every runner presents an `in` mount read-only, `0444`/`0555` from
+  the flag, directories `0555`, owner and group `0`, every time one second after the epoch, nothing else. DRAFT 1's lean
+  stands unchanged; it now binds every runner kind, not this one.
+- **§6's table:** the `sandbox` row becomes **`isolation`** (runner draft §12.3): `network` true iff the spec's network
+  is `none`; `files` true iff nothing but the stack's mounts is presented; derived, recomputed by a reader. The build
+  tool's own `sandbox` is observed and recorded as PACKAGE A1 says.
+- **New check V7:** one spec booted as `{kernel, initrd, cmdline}` under two runners (an emulator and a virtualized
+  engine): equal output bundle names for V1's stack, and each runner's record says what it added to `cmdline`.
+
+**Rests on:** §2–§6 · runner draft §12.1–§12.3 · SOFTWARE-TREE §2.2 · PACKAGE A1. **No wire form.**

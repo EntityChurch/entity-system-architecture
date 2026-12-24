@@ -1,6 +1,6 @@
 # System Tree Extension
 
-**Version**: 4.18
+**Version**: 4.19
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (0.8.4.10+)
 **Encoding**: ENTITY-CBOR-ENCODING.md (ECF)
@@ -217,19 +217,19 @@ system/tree/snapshot/node := {
 }
 ```
 
-A trie node is an IPLD HashMap node (algorithm reference: [go-hamt-ipld v3.4.1](https://github.com/filecoin-project/go-hamt-ipld/tree/v3.4.1); see also [IPLD HashMap spec](https://ipld.io/specs/advanced-data-layouts/hamt/spec/)). Routing is by 5-bit slices of `SHA-256(UTF-8-bytes(canonical-normalize(relative_key)))` per §3.3. The `map` bitmap indicates which of K=32 positions are occupied; `data` is the dense popcount-compressed array of entries at occupied positions. Each entry is either a bucket of up to 3 `[key, value_hash]` tuples (for leaf-level storage) or a link to a sub-node entity (when a bucket overflowed and split). **Wire format is ours (ECF + `system/hash`); we adopt the IPLD HashMap algorithm + parameters as reference only, not byte-wire-compat. See `proposals/implemented/PROPOSAL-TREE-NODE-SHAPE-BOUNDED-FANOUT.md` §6 / §8.4.**
+A trie node is an IPLD HashMap node (algorithm reference: [go-hamt-ipld v3.4.1](https://github.com/filecoin-project/go-hamt-ipld/tree/v3.4.1); see also [IPLD HashMap spec](https://ipld.io/specs/advanced-data-layouts/hamt/spec/)). Routing is by 5-bit slices of `SHA-256(UTF-8-bytes(relative_key))` per §3.3, the key exactly as bound. The `map` bitmap indicates which of K=32 positions are occupied; `data` is the dense popcount-compressed array of entries at occupied positions. Each entry is either a bucket of up to 3 `[key, value_hash]` tuples (for leaf-level storage) or a link to a sub-node entity (when a bucket overflowed and split). **Wire format is ours (ECF + `system/hash`); we adopt the IPLD HashMap algorithm + parameters as reference only, not byte-wire-compat. See `proposals/implemented/PROPOSAL-TREE-NODE-SHAPE-BOUNDED-FANOUT.md` §6 / §8.4.**
 
 **Parameters (MUST, pinned in spec; not exposed on wire):**
 
 - `bitWidth = 5` → K = 32 buckets per node, bitmap = 4 bytes
 - `bucketSize = 3` — maximum tuples per bucket before recursing to a sub-node
-- Hash function: SHA-256, input is `UTF-8-bytes(canonical-normalize(relative_key))` per §3.3
+- Hash function: SHA-256, input is `UTF-8-bytes(relative_key)` per §3.3, **the key exactly as bound `[MUST]`**. No implementation normalizes, case-folds or otherwise rewrites a key before routing it, storing it or comparing it. A convention that wants one spelling per name rewrites the name before it binds, at its own prefix.
 
 Implementations MUST NOT expose these as per-tree configuration. Drift on bitWidth, bucketSize, or hash function produces silently divergent root hashes — the v2-class bug Stage 7 exists to eliminate.
 
 **Canonical form (MUST, per IPLD HashMap spec).** No non-root node may contain, either directly or via links through child nodes, fewer than `bucketSize + 1 = 4` reachable entries. On deletion, when a non-root node would violate this, it MUST be collapsed and its contents inlined into the parent bucket (preserving the bucket-sort invariant). This is the CHAMP-equivalent canonicalization property that guarantees byte-identical-output for the same binding set under arbitrary insert/delete history; without it, two peers building "the same" tree by different histories produce different root hashes and `convergent_mirror` breaks.
 
-**Bucket-sort invariant (MUST).** Within any bucket entry, the `[key, value_hash]` tuples MUST be sorted lex by `key` (UTF-8 lexicographic order), on both insertion and deletion. Per IPLD HashMap spec.
+**Bucket-sort invariant (MUST).** Within any bucket entry, the `[key, value_hash]` tuples MUST be sorted by `key`, bytewise over the key's UTF-8 bytes exactly as bound, on both insertion and deletion. Per IPLD HashMap spec.
 
 **Determinism** is guaranteed by:
 
@@ -261,7 +261,7 @@ A2 63 6D6170 44 10000000 64 64617461 81 81 82 60 58 21 <H>
 
 > **This fixture is `content_hash_format = 0x00` (ECFv1-SHA-256) `[qualification added 2026-08-10]`.** The `58 21` header below is bytes(33) and the routing digest is SHA-256 — **both are properties of this fixture's format, not of the node shape.** A SHA-384-home peer produces the identical *structure* with `58 31` (bytes(49)); the Entry discriminator is the CBOR **major type**, never the length (§3.1). The "**All** implementations MUST produce this exact byte sequence" below is therefore scoped to a SHA-256-home peer — read unqualified it would forbid a conformant SHA-384 peer from producing anything at all (`SPECIFICATION-FORMAT.md` §8.4.5).
 
-Where: `A2` map(2); `63 6D6170` "map"; `44 10000000` bytes(4) bitmap; `64 64617461` "data"; `81` array(1) (one entry in data); `81` array(1) (bucket with one tuple); `82` array(2) (`[key, value_hash]`); `60` empty text string ""; `58 21` bytes(0x21 = 33); `<H>` 33-byte value hash. **All implementations MUST produce this exact byte sequence given identical canonical-normalize on the empty-string relative_key.** This is conformance fixture #2 — the canonical fuzzer seed for catching SHA-256-input ambiguity (relative-key vs absolute-path) and bitmap-convention ambiguity at fuzzer-touch time.
+Where: `A2` map(2); `63 6D6170` "map"; `44 10000000` bytes(4) bitmap; `64 64617461` "data"; `81` array(1) (one entry in data); `81` array(1) (bucket with one tuple); `82` array(2) (`[key, value_hash]`); `60` empty text string ""; `58 21` bytes(0x21 = 33); `<H>` 33-byte value hash. **All implementations MUST produce this exact byte sequence for the empty-string relative_key.** This is conformance fixture #2 — the canonical fuzzer seed for catching SHA-256-input ambiguity (relative-key vs absolute-path) and bitmap-convention ambiguity at fuzzer-touch time.
 
 **Trie bindings use prefix-relative keys.** Bindings in the trie are keyed by path segments relative to the prefix the trie was built under. These are not paths — they are structural keys within a subtree, produced by trimming that prefix in **absolute form** from the stored path:
 
@@ -285,7 +285,7 @@ Full paths are reconstructed by the consumer: `absolute_prefix + relative_key`. 
 
 **Where the prefix comes from, and the one entity that carries it.** For `snapshot`, `extract`, and `merge` the prefix is an **operational parameter of the request** and is deliberately *not* stored in the snapshot entity (§12.1). A **published root** has no request — it is fetched by a consumer who was not present at publish time — so it **MUST** carry its prefix in the entity (§3.3a). Do not generalize the published-root field back onto the snapshot entity; the two differ precisely in whether a request channel exists.
 
-**The SHA-256 input is the relative_key, not the absolute path.** Two impls hashing different forms of the path produce different routing positions and silently divergent root hashes. Canonical-normalize follows the existing rules in the spec (see §5.4 and ENTITY-CORE-PROTOCOL.md §5.4); the resulting `UTF-8-bytes(canonical-normalize(relative_key))` is the SHA-256 input for routing per §3.3.
+**The SHA-256 input is the relative_key, not the absolute path.** Two impls hashing different forms of the path produce different routing positions and silently divergent root hashes. The key is not normalized (§3.1); `UTF-8-bytes(relative_key)` is the SHA-256 input for routing per §3.3.
 
 > **This rule is unchanged by the universal case, and is not an exception to it.** Under `prefix: "/"` the `relative_key` **is** the absolute path — because the trim is a **no-op**, not because the rule was skipped. The hash input is still the relative_key in every case. Conformance fixture #2 (single binding at `relative_key = ""`) is unaffected.
 
@@ -544,7 +544,7 @@ The incremental trie update for a single `put(path, hash)` uses IPLD HashMap rou
 
 ```
 trie_put(current_root_hash, relative_key, value_hash):
-  ; 1. Compute hash_bytes = SHA-256(UTF-8-bytes(canonical-normalize(relative_key)))
+  ; 1. Compute hash_bytes = SHA-256(UTF-8-bytes(relative_key))   ; the key as bound (§3.1)
   ;    Produces 32 bytes.
   ;
   ; 2. Walk levels by consuming bitWidth=5 bits from hash_bytes
@@ -653,7 +653,7 @@ Given any subset S' of bindings under prefix X, an implementation can build a fr
 
 **Cost:** O(|S'| × log_K |S'|) — for typical workloads (filesystem subdir = 100-1000 entries; subscription prefix = thousands), microseconds to low-ms. Cheap.
 
-**Precondition:** all peers reconstructing R_{S'} MUST apply identical canonical-normalize semantics to relative-key strings. The §3.1 SHA-256 input rule (`UTF-8-bytes(canonical-normalize(relative_key))`) pins this; the same rule applies when filtering bindings by prefix. Two peers using different Unicode normalization upstream would filter to different subsets and reconstruct to different roots.
+**Precondition:** all peers reconstructing R_{S'} use the keys exactly as bound (§3.1), both for routing and for filtering by prefix. A peer that rewrote a key would filter to a different subset and reconstruct a different root.
 
 **What this gives you:** subtree-hash equality survives — it's *constructed* rather than *extracted as a structural subtree*. Operations that need a stable hash for a subset compute one cheaply; cross-peer comparison of "do we have the same set under X" works by comparing reconstructed R_{S'} values.
 
@@ -1685,7 +1685,7 @@ Merge requires `put` authorization on every path it writes. The handler **MUST**
 
 - **HAMT node shape (§3.1)** — `{map: bytes(4), data: [Entry]}`; Entry discriminated by CBOR major type (array = bucket of [key, value_hash] tuples sorted lex; byte string = link to sub-node, its length per its format byte — §8.4.5). No `binding` field. Field names `map` / `data` per spec text (chosen for terseness; we are NOT wire-compatible with IPLD HashMap tooling).
 - **Bitmap convention (§3.1)** — K-bit unsigned integer where position p is bit p (LSB-indexed); serialized as K/8 bytes big-endian.
-- **Parameters pinned (§3.1)** — `bitWidth=5` (K=32), `bucketSize=3`, hash=SHA-256, hash input = `UTF-8-bytes(canonical-normalize(relative_key))`. Implementations MUST NOT expose these as per-tree configuration; MUST NOT carry parameter values on wire.
+- **Parameters pinned (§3.1)** — `bitWidth=5` (K=32), `bucketSize=3`, hash=SHA-256, hash input = `UTF-8-bytes(relative_key)`, the key exactly as bound. Implementations MUST NOT expose these as per-tree configuration; MUST NOT carry parameter values on wire.
 - **Canonical-form invariant (§3.1)** — IPLD HashMap form: no non-root node may contain (directly or via links) fewer than `bucketSize+1 = 4` reachable entries; on deletion, violations MUST be collapsed and inlined into parent (CHAMP-equivalent). The root node MAY be exempt from the lower bound.
 - **Bucket-sort invariant (§3.1)** — `[key, value_hash]` tuples within any bucket MUST be sorted lex by key on both insertion and deletion.
 - **Empty-root literal hex (§3.1)** — implementations MUST produce `A2 63 6D6170 44 00000000 64 64617461 80` for the empty-root node. Conformance fixture #1.
@@ -1802,6 +1802,8 @@ The location index remains a flat path → hash map. The trie is a content-addre
 ---
 
 ## Document History
+
+**v4.19:** **A trie key is routed, sorted and compared by its own bytes, exactly as bound** (§3.1, §3.4.2, §3.7.1, §12.1). The undefined `canonical-normalize` leaves: it cited two sections that define no normalization, and one reading applied NFC, which gave a key holding a decomposed character a different root. Within a bucket, tuples sort bytewise over the bound key. A convention that wants one spelling per name rewrites the name before it binds, at its own prefix. Roots over keys already in NFC, every ASCII key among them, are unchanged.
 
 **v4.18:** §12.1 gains `TREE-PARAMS-PATH-TOTAL-1`, a malformed path in `extract`'s `paths` or `merge`'s `target_prefix`. It was the core suite's `CORE-PARAMS-PATH-TOTAL-1`, which had no subject at a core peer; `ENTITY-CORE-CONFORMANCE-SUITE` 1.3 removes it there.
 

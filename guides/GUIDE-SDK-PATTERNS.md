@@ -1,6 +1,6 @@
 # Guide: SDK Patterns
 
-**Version**: 1.0
+**Version**: 1.1
 **Status**: Active
 **Source:** SDK-OPERATIONS.md L2 advisory patterns, EXPLORATION-SDK-ACCESS-MODEL.md
 
@@ -231,14 +231,14 @@ When handler logic needs to be **transferable**, **inspectable**, or **survive r
 - Logic that needs to move between peers (transfer manifest + expression + libraries, register at the target).
 - Logic that needs static analysis (the compute install audit walks the expression graph and validates capability references; opaque code cannot be audited).
 - Logic that needs to survive restart without code-side re-registration (the expression is in the tree; the peer rehydrates dispatch from the manifest).
-- Hot-swappable logic (replace the expression at the tree path; subsequent dispatches use the new body).
+- Re-registrable logic.
 
 **When not to use:**
 
 - Tight inner loops or numerically intensive paths — interpreted expressions carry ~5x overhead vs. compiled code. Use SDK language-native for those, or bridge with `compute/apply` handler mode (entity-native expression calling a language-native handler for a specific operation).
 - Logic that fundamentally needs language-native I/O (filesystem, network sockets) — use language-native handlers; entity-native is for pure logic + dispatched effects.
 
-**Comparison** (SDK-OPERATIONS §11.3 has the full table): entity-native is transferable, inspectable, hot-swappable, restart-surviving, statically auditable; SDK language-native is faster but ephemeral and opaque.
+**Comparison** (SDK-OPERATIONS §11.3 has the full table): entity-native is transferable, inspectable, re-registrable, restart-surviving, statically auditable; SDK language-native is faster but ephemeral and opaque.
 
 ---
 

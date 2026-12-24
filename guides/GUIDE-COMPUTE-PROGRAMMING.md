@@ -1,6 +1,6 @@
 # Compute: Programming Guide
 
-**Version**: 1.0
+**Version**: 1.1
 **Status**: Active
 **Audience:** Application developers building with the compute extension from the SDK side. Assumes you have read GUIDE-COMPUTE.md (the language reference) and want to know how to actually construct, install, and run compute expressions from program code.
 **Spec reference:** EXTENSION-COMPUTE.md v3.19c; ENTITY-CORE-PROTOCOL.md §3.2 (path-as-resource convention, empty-params wire shape); SDK-OPERATIONS.md §11.3 (Handler Execution Models), §11.6 (Dynamic Handler Registration), Addendum A (notation conventions); SDK-EXTENSION-OPERATIONS.md §8 (Compute).
@@ -39,7 +39,7 @@ put_expr(path, expr_entity) → Hash:
   return expr_entity.content_hash
 ```
 
-`tree.put` writes to both the content store (keyed by content hash) and the location index (keyed by path). For composing expressions, what you need is the hash. The path matters when you want to reference the expression by tree lookup later (hot-swapping, recursive self-reference).
+`tree.put` writes to both the content store (keyed by content hash) and the location index (keyed by path). For composing expressions, what you need is the hash. The path matters when an `install` or a handler's `expression_path` names the expression by where it is bound.
 
 The validate-peer suite calls this helper `putCE` (compute.go:2287-2290). Each language implementation will spell it differently, but the shape is the same: store-and-return-hash.
 
@@ -389,7 +389,7 @@ Dynamic capability values — `compute/apply.capability` set to a `lookup/scope(
 
 ---
 
-## 6. Entity-native handlers — write, register, hot-swap
+## 6. Entity-native handlers — write, register, re-register
 
 ### 6.1 The model
 
@@ -442,21 +442,19 @@ response = peer.execute(uri, "compute", params, null)
 
 The result entity in the response is the **raw expression value**, not a `compute/result` wrapper (PROPOSAL-ENTITY-NATIVE-HANDLER-DISPATCH E3 — entity-native handlers return the evaluated entity directly, so callers don't need to unwrap).
 
-### 6.4 Hot-swap
+### 6.4 Changing a handler's body: re-register
 
-The handler entity points at `expression_path`. Replace the entity at `expression_path`; the next dispatch picks up the new expression. No re-registration, no restart.
+Dispatch runs the expression `register` recorded. Replacing the entity at `expression_path` does not change what runs: a dispatch that finds a different expression bound there is refused with `403 permission_denied` (ENTITY-CORE-PROTOCOL.md §6.1), because the handler's grant covers only the body `register` installed. To change the body, write the new expression and register the handler again.
 
 ```
 ; Initial expression: literal(1)
 peer.tree.put("app/myhandler/expr", entity(compute/literal, {value: 1}))
-; dispatch returns 1
+; register; dispatch returns 1
 
-; Hot-swap to literal(99)
+; New body: literal(99)
 peer.tree.put("app/myhandler/expr", entity(compute/literal, {value: 99}))
-; next dispatch returns 99
+; re-register; the next dispatch returns 99
 ```
-
-This is the property that makes entity-native handlers different from compiled handlers: their behavior is data, not code. The validate-peer `hot_swap_expression` test exercises this directly.
 
 ### 6.5 Branching on operation
 
@@ -565,7 +563,7 @@ For reactive subgraphs the handler may also cache per-dependency results so that
 
 ### 8.2 Tail-call optimization
 
-The compute evaluator MUST treat tail-position calls as iteration (no stack growth). This is what makes recursion via `lookup/tree` self-reference (§2.3) practical. validate-peer's tail-recursive sum test validates this with `n` of order 10^4+ without stack issues.
+The compute evaluator MUST treat tail-position calls as iteration (no stack growth). This is what makes recursion by self-application (GUIDE-COMPUTE.md §3.4) practical. validate-peer's tail-recursive sum test validates this with `n` of order 10^4+ without stack issues.
 
 ### 8.3 When to bridge to language-native
 

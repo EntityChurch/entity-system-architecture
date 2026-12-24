@@ -1,8 +1,8 @@
 # Local Files Domain — Normative Specification
 
-**Version**: 1.5
+**Version**: 1.6
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (v7.51+), EXTENSION-CONTENT.md (v3.5+), EXTENSION-TREE.md (v3.1+), EXTENSION-SUBSCRIPTION.md (v3.4+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (v7.51+), EXTENSION-CONTENT.md (v3.9+), EXTENSION-TREE.md (v3.1+), EXTENSION-SUBSCRIPTION.md (v3.4+)
 **Optional**: EXTENSION-REVISION.md (v2.0+) — versioning and cross-peer sync
 **Encoding**: ENTITY-CBOR-ENCODING.md (ECF)
 
@@ -356,7 +356,7 @@ handle_read(ctx):
   raw_bytes = read_file(fs_path)
 
   ; CONTENT v3.5 §3.6 — chunk + persist via the shared substrate
-  blob, chunks = build_blob_fastcdc(raw_bytes, DEFAULT_CHUNK_SIZE)
+  blob, chunks = build_blob_fastcdc(raw_bytes, CHUNK_SIZE)   ; CONTENT §1.3
   for chunk in chunks:
     content_store.put(chunk)
   blob_hash = content_store.put(blob)
@@ -380,7 +380,7 @@ handle_read(ctx):
   ; CONTENT v3.5 §5.2 MUST: blob always included
   ctx.include(blob_hash, blob)
   ; CONTENT v3.5 §4.3 SHOULD: chunks included when blob fits the inline threshold
-  if blob.data.total_size <= MIN_CHUNK_SIZE:
+  if blob.data.total_size <= INLINE_THRESHOLD:
     for chunk in chunks:
       ctx.include(chunk.content_hash, chunk)
 
@@ -391,7 +391,7 @@ handle_read(ctx):
   return {status: 200, result: file_entity}
 ```
 
-`MIN_CHUNK_SIZE` is the CONTENT v3.5 constant (64 KiB = 65536 bytes per CONTENT §10.1). The inline-include boundary at `total_size ≤ MIN_CHUNK_SIZE` is a v1.2 MUST (see §10 conformance) — making the inline-include boundary cross-impl-uniform avoids divergent wire shapes for the same file across implementations.
+`INLINE_THRESHOLD` is the CONTENT constant (64 KiB = 65536 bytes per CONTENT §10.1). The inline-include boundary at `total_size ≤ INLINE_THRESHOLD` is a v1.2 MUST (see §10 conformance) — making the inline-include boundary cross-impl-uniform avoids divergent wire shapes for the same file across implementations.
 
 `guess_media_type(path)` derives an IANA media type from the path extension via the platform's mime registry (Go's `mime.TypeByExtension`, Python's `mimetypes.guess_type`, equivalent in Rust). Returns absent when the extension is unknown; the `media_type` field stays absent rather than carrying a guessed-wrong value.
 
@@ -483,7 +483,7 @@ handle_write(ctx, params):
 
   if has_bytes:
     raw_bytes = params.bytes
-    blob, chunks = build_blob_fastcdc(raw_bytes, DEFAULT_CHUNK_SIZE)
+    blob, chunks = build_blob_fastcdc(raw_bytes, CHUNK_SIZE)   ; CONTENT §1.3
     for chunk in chunks:
       content_store.put(chunk)
     blob_hash = content_store.put(blob)
@@ -512,7 +512,7 @@ handle_write(ctx, params):
   ctx.emit(tree_path, file_entity)
 
   ctx.include(blob_hash, blob)
-  if blob.data.total_size <= MIN_CHUNK_SIZE:
+  if blob.data.total_size <= INLINE_THRESHOLD:
     for chunk in chunks_of(blob):                     ; bytes-mode: see note below
       ctx.include(chunk.content_hash, chunk)
 
@@ -666,23 +666,24 @@ reverse_write(root, tree_path, file_entity):
   fs_path            = root.filesystem_root + relative_path
   incoming_blob_hash = file_entity.data.content
 
-  ; Fetch the incoming blob entity early — its chunk_size is required for the
-  ; circuit-breaker recompute (§5.5) and we'll need the entity for reassembly.
+  ; Fetch the incoming blob entity early — its chunking and chunk_size are
+  ; required for the circuit-breaker recompute (§5.5) and we'll need the
+  ; entity for reassembly.
   blob = content_store.get(incoming_blob_hash)
   if blob is null: return    ; Blob entity not yet arrived; await next sync delivery
-  incoming_chunk_size = blob.data.chunk_size         ; CONTENT v3.5 §3.5 — per-blob
+  incoming_chunk_size = blob.data.chunk_size         ; CONTENT §3.3 — the author's claim
 
   ; Loop prevention — early-out when local FS already matches.
-  ; The circuit-breaker recompute MUST use the incoming blob's chunk_size
-  ; (per §5.5), not the consumer's local default; otherwise a peer running
-  ; a different chunk-size default re-chunks the on-disk file at the wrong
-  ; size, hashes diverge, and the circuit-breaker spuriously rewrites
-  ; identical content.
+  ; The circuit-breaker recompute MUST use the incoming blob's own chunking
+  ; and chunk_size (per §5.5), not the consumer's own; otherwise a blob made
+  ; at another pair re-chunks the on-disk file wrongly, hashes diverge, and
+  ; the circuit-breaker spuriously rewrites identical content. Where they
+  ; cannot be chunked at (CONTENT §3.3), the comparison answers differs: write.
   if exists(fs_path):
     current_bytes      = read_file(fs_path)
-    current_blob, _    = build_blob_fastcdc(current_bytes, incoming_chunk_size)
-    current_blob_hash  = content_hash(current_blob)
-    if current_blob_hash == incoming_blob_hash:
+    current_blob, err  = build_blob(current_bytes, blob.data.chunking,
+                                    incoming_chunk_size)
+    if err is null and content_hash(current_blob) == incoming_blob_hash:
       return    ; Filesystem already matches — skip
 
   raw_bytes = reassemble_content(blob)               ; CONTENT v3.5 §3.4
@@ -725,7 +726,7 @@ file change → watcher → tree put → subscription fires → reverse write �
 
 The blob-hash comparison in §5.3 is the primary circuit breaker. When the handler writes to the tree (via `read`, `write`, or watcher), the filesystem already has that content. The reverse write detects `current_blob_hash == incoming_blob_hash` and skips. Same bytes ⇒ same FastCDC chunks ⇒ same blob hash — the comparison is sufficient **as long as both sides chunk with the same parameters**.
 
-**Circuit-breaker recompute MUST use the incoming blob's `chunk_size` field (normative).** When the reverse-write handler recomputes the on-disk file's blob hash for the circuit-breaker comparison, it MUST chunk the on-disk file using the `chunk_size` value carried in the incoming blob entity (CONTENT v3.5 §3.5 — recorded on every `system/content/blob` entity), **not** the consumer's local `DEFAULT_CHUNK_SIZE`. Using the local default produces hash divergence whenever a peer running a different chunk-size default ingests the same content; this breaks cross-peer dedup and triggers unnecessary rewrites that loop the content back to the sender. The pseudocode in §5.3 reflects this — `build_blob_fastcdc(current_bytes, incoming_chunk_size)` reads `chunk_size` off the fetched blob entity and uses it for the recompute. The local `DEFAULT_CHUNK_SIZE` is only relevant for forward chunking (the watcher path and user writes when the consumer is producing the blob), never for the circuit-breaker recompute.
+**Circuit-breaker recompute MUST use the incoming blob's `chunk_size` field (normative).** When the reverse-write handler recomputes the on-disk file's blob hash for the circuit-breaker comparison, it MUST chunk the on-disk file using the `chunk_size` value carried in the incoming blob entity (CONTENT §2.1 — recorded on every `system/content/blob` entity), **not** the consumer's own `CHUNK_SIZE`. It chunks with the incoming blob's `chunking` as well. **Where the recompute cannot run at those parameters, the comparison answers *differs* and the write proceeds `[MUST]`** (CONTENT §3.3). A recompute failure never drops the write. Using its own produces hash divergence whenever the incoming blob was made at another pair (CONTENT §3.3: a reader accepts any declared pair); this breaks cross-peer dedup and triggers unnecessary rewrites that loop the content back to the sender. The pseudocode in §5.3 reflects this — `build_blob(current_bytes, blob.data.chunking, incoming_chunk_size)` reads both off the fetched blob entity and uses them for the recompute. The consumer's `CHUNK_SIZE` is only relevant for forward chunking (the watcher path and user writes when the consumer is producing the blob), never for the circuit-breaker recompute.
 
 For tree deletes → filesystem deletes → watcher detects deletion → tree delete: the second tree delete is a no-op (path already unbound).
 
@@ -787,7 +788,7 @@ on_debounce_flush(root_name, changes):
     ; CONTENT v3.5 §3.6 — re-chunk via FastCDC. Edit stability means
     ; small edits produce ~1 new chunk; the rest reuse identically.
     raw_bytes = read_file(fs_path)
-    blob, chunks = build_blob_fastcdc(raw_bytes, DEFAULT_CHUNK_SIZE)
+    blob, chunks = build_blob_fastcdc(raw_bytes, CHUNK_SIZE)   ; CONTENT §1.3
     for chunk in chunks:
       content_store.put(chunk)
     blob_hash = content_store.put(blob)
@@ -994,7 +995,7 @@ See ENTITY-CORE-PROTOCOL.md §6.8 for the general write authorization model.
 - Write-request two-mode shape (§3.2): exactly one of `bytes` / `content` MUST be present.
 - Chunking via CONTENT v3.5 §3.6 FastCDC (the protocol default), producing byte-identical chunk boundaries on the same input across implementations.
 - Blob and chunk entities persisted to the content store per CONTENT v3.5 §6.
-- Response envelope `included` on `read` and `write`: blob always (CONTENT v3.5 §5.2 MUST); chunks when `total_size ≤ MIN_CHUNK_SIZE` (CONTENT v3.5 §4.3 SHOULD applied as MUST at this surface so the cross-impl inline-include boundary is deterministic).
+- Response envelope `included` on `read` and `write`: blob always (CONTENT v3.5 §5.2 MUST); chunks when `total_size ≤ INLINE_THRESHOLD` (CONTENT §4.3 SHOULD applied as MUST at this surface so the cross-impl inline-include boundary is deterministic).
 - Reverse write via subscription on configured root mapping prefixes (§5). **Reverse-write fires eventually after the producing tree-write commits; implementations MAY satisfy this synchronously or asynchronously. The producing tree-write's emit cascade MUST NOT be blocked on filesystem work — synchronous implementations dispatch the FS work in a way that does not stall the cascade (executor, thread pool, task queue, dedicated goroutine driven by a buffered channel); asynchronous implementations post a notification and complete the FS write when the executor reaches it.** Both shapes are conformant. The §10.2 stat-cache SHOULD makes the FS-work cost cheap in the common case but is not normatively prerequisite for the MUST — the non-blocking property holds regardless of cache presence.
 - Blob-hash comparison for loop prevention (§5.5).
 - Path traversal prevention (§8.3) — the containment **invariant**, via parent-traversal, leaf-symlink and component-boundary defense; all required at every path-resolving callsite including reverse-write / reverse-delete.
@@ -1111,6 +1112,8 @@ ruling.
 ---
 
 ## Document History
+
+**v1.6:** The CONTENT v3.9 cutover. Every producer here chunks at `CHUNK_SIZE` (CONTENT §1.3), and the inline-include boundary is `INLINE_THRESHOLD` (CONTENT §10.1), the same 64 KiB under a name that is not a chunk-size bound. **The circuit-breaker recompute chunks with the incoming blob's `chunking` as well as its `chunk_size`, and where it cannot chunk at them it answers *differs* and writes** (§5.3, §5.5): a blob declaring a value outside the chunker's domain could hang a chunker or have its write dropped, and the person's file stayed stale.
 
 **v1.5:** **§4.0 Resource resolution**, binding every operation in §4. The four operation blocks read `ctx.resource.targets[0]` with no guard of any kind — no arity check, no pattern check, no selection rule — which is the sharpest instance in the corpus of a composition where a caller names a target, excludes the same target, clears dispatch-level authorization vacuously and is acted upon anyway. Every operation now resolves through `effective_targets` (`ENTITY-CORE-PROTOCOL.md` §5.2) and answers arity per §3.3's 400 row.
 

@@ -5,7 +5,7 @@ of the person's files, and a disk view it could not complete never unbinds; DRAF
 amendment as implementations build.** It folds once two implementations serve a mounted folder through
 it to a reader on another peer.
 
-**Target:** `DOMAIN-LOCAL-FILES` v1.5 → **v1.6** — §1.2, §2.1–§2.5, §3.1–§3.2, §4.1–§4.3, a new §4.6,
+**Target:** `DOMAIN-LOCAL-FILES` v1.5 → **v1.6** ⚠ **Retargeted 2026-12-09: v1.6 is the CONTENT v3.9 cutover** (`CHUNK_SIZE`, `INLINE_THRESHOLD`, and §5.3/§5.5's recompute by the blob's own `chunking`, answering *differs* where it cannot run). **This folds as v1.7, on that text**; its §5.3 edit is made against v1.6's pseudocode — §1.2, §2.1–§2.5, §3.1–§3.2, §4.1–§4.3, a new §4.6,
 §5.3, §6.2, §7.1, §7.3, §9, §10, Appendix A. **And two sentences of** `GUIDE-BRIDGE-EXTENSION-DEVELOPMENT`
 §4 (§10.9 below).
 

@@ -14,7 +14,7 @@ core, and every site is an instance of it. **For build.** It folds with the core
 §7's rows agree.
 **Target:** `EXTENSION-TREE` §4.2, §5.1, §5.2, §5.4, §7.1–§7.2, Appendix A (4.15 → 4.16) · `EXTENSION-REVISION` §4.4.2,
 §4.4.4, §4.4.5, §4.4.8, §4.4.9, §4.4.10–§4.4.16, §4.4.19, §5.1, §5.3, §7.3, §9.5 (3.18 → 3.19; §9.2 landed at 3.17) · `EXTENSION-TRANSACTION`
-§5.1 (0.3 → 0.4) · `EXTENSION-CONTENT` §4.4, §6.3, §6.4.2, §7.1–§7.2 (3.8 → 3.9) · `EXTENSION-CONTINUATION` §1.1, §3.2 ·
+§5.1 (0.3 → 0.4) · `EXTENSION-CONTENT` §4.4, §6.3, §6.4.2, §7.1–§7.2 (3.9 → 3.10: 3.9 is the one-chunker cutover, 2026-12-09, whose §4.4 already scopes step 1 to the request's resource; this document's §4.4 row adds chunk admission on top of it) · `EXTENSION-CONTINUATION` §1.1, §3.2 ·
 `EXTENSION-SUBSCRIPTION` §1.1 · `EXTENSION-QUERY` §4.1 · `EXTENSION-NETWORK` §6.5.6 (one informative sentence) ·
 `DOMAIN-LOCAL-FILES` §4.3, §5.2–§5.3 (by the v1.6 proposal that already carries the fix).
 **Depends:** the core half, `-L`. **Required by:** `PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX`

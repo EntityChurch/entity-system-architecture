@@ -1,7 +1,8 @@
 # PROPOSAL — `APP-CONVENTION-FILE-BUNDLE`: one file entry for every file — its bytes, an executable flag, links and empty folders — and one name for each bundle
 
 **Status:** DRAFT 9 — 2026-12-08, **amended the same day (b): W6, a blob that is not canonical is refused where a
-bundle is named, and links are carried but never followed** (§11). **The convention is now `APP-CONVENTION-FILE-BUNDLE`. This document keeps its stem,
+bundle is named, and links are carried but never followed; amended 2026-12-09 (c): W5 refuses `.` and `..`, and the
+name's derivation is numbered** (§11). **The convention is now `APP-CONVENTION-FILE-BUNDLE`. This document keeps its stem,
 `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE`, because other proposals cite it by that stem and by its section numbers, which
 are unchanged.** DRAFT 9 makes the software tree of DRAFTs 5–8 the **one** file model: a person's folder, a repository's
 version, a build's input and output and an app's payload are each a file bundle (§1). It states the criterion for what
@@ -172,7 +173,7 @@ and are ignored here. A set of bindings is a **file bundle** only if all of thes
 | W2 | every entry has exactly its type's fields: no other key, no `null`, no `executable: false` |
 | W3 | nothing is bound below the path of a `file` or a `link` |
 | W4 | no `directory` is bound at the root |
-| W5 | every path segment is admitted by `ENTITY-CORE-PROTOCOL` §1.4 |
+| W5 | every path segment is admitted by `ENTITY-CORE-PROTOCOL` §1.4, **and is neither `.` nor `..`** |
 | W6 | every `file`'s `content` is a canonical blob (§2): it declares `chunking: 1` and `chunk_size` 1 MiB, and, **where the checking party holds the file's bytes**, its chunk list is the one §3.6.3 yields from them |
 
 **[MUST]** A party that **names, holds, raises or materializes** a file bundle checks W1–W5 first and **refuses** a
@@ -235,6 +236,14 @@ of another home format re-derives the closure in the floor format to compute the
 format (`ENTITY-CORE-PROTOCOL` §1.2: a peer's persistent state is uniformly its home format). **[MUST]** Computing a
 bundle name therefore requires floor support; a peer without it cannot name a bundle and says so rather than naming one
 in its home format.
+
+**[MUST] The derivation is numbered, and this document defines derivation 1.** A bundle name depends on four things:
+the entry types (§2), the blob shape (`EXTENSION-CONTENT` v3.9), the canonical chunking (W6) and the projection above.
+**Any change to any of them is a new derivation with its own number**, and from that change on every record that carries
+a bundle name carries the number it was computed under; a name carried with no number is derivation 1. **Names under
+two numbers are never compared.** A name computed before `EXTENSION-CONTENT` v3.9 is no derivation's: it is scratch, and
+nothing published carries it. *Otherwise one set of files carries two names that look alike, and a reader of build
+records (`PROPOSAL-EXTENSION-PACKAGE` A4-2) reads the difference as a non-deterministic build.*
 
 ### 2.3 Holding a bundle by its name
 
@@ -469,6 +478,7 @@ holder from that envelope plus the blobs and chunks.
 | **T19** | ⭐ **two writers who write the same bytes at different times bind one entry**, and two folders holding only that file have one bundle name |
 | **T20** | ⭐ a bundle whose file's blob declares another pair (`chunking: 0`, or `chunk_size` 4 MiB), and one whose blob declares the canonical pair over a different split of the same bytes, are each **refused by a party that names or holds it**, naming the path and W6; a party materializing either writes the bytes and reports the path |
 | T21 | two parties repair one W6 failure at once: each writes the canonical blob, the merge has nothing to resolve, and the merged version's name equals the bundle written canonically from the start |
+| T23 | a bundle with a path `a/../../x`, one with `a/./b`, and one with a segment `..` alone: each refused by a party that names, holds or materializes it, naming the path and W5; nothing is written outside the root |
 | T22 | a version binds `A` to a link pointing outside the root; a later version replaces it with a directory and binds `A/x`; a third bundle binds a link `A` and a file `a/x`. Materialized on a file system that folds case, and on one that does not: **no byte is written outside the root**, the case-fold collision is reported, and the name is unchanged by any declined link |
 
 **The routes are the bridges' checks.** That a git import and a NAR lowering of one fixture reach T1's name, that a
@@ -510,6 +520,13 @@ its names in that shape from the start, so nothing it pins is computed twice.
 | O17 | **Which held prefix a name is at.** A name alone does not say whether it is held under `held/entry/` or `held/tree/`, and neither a build record nor a correspondence says which, so a fetcher probes both. Acceptable, or does the reference carry the kind? | the first fetcher of a held bundle |
 
 ## §11 What changed
+
+### DRAFT 9, amended 2026-12-09 (c) — from meta's review of the chain
+
+| finding | amendment |
+|---|---|
+| `ENTITY-CORE-PROTOCOL` §1.4 admits `.` and `..` as segments, which is right for entity paths. W5 deferred to it, so `a/../../x` was a well-formed bundle that materializes outside its root and cannot be raised to NAR or git. One producer already refused them, citing §1.4, which does not say so: two implementations disagreed (meta MA-08a-1) | **W5 refuses `.` and `..` at the bundle layer** (T23). The core is unchanged: a bundle is a file system's view of paths, and a file system resolves those two segments |
+| The floor byte names the hash function and nothing else, and `EXTENSION-CONTENT` v3.9 changes both the blob shape and the chunker. One set of files would carry two names a reader cannot tell apart (MA-08a-2) | **the derivation is numbered; this document is derivation 1**; pre-v3.9 names are scratch (§2.2) |
 
 ### DRAFT 9, amended 2026-12-08 (b) — from the first two seats to build the name
 

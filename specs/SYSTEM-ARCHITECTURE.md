@@ -446,7 +446,7 @@ Irreducible add-ons — a peer fundamentally needs these to run. Together with T
 | `EXTENSION-INBOX` | Draft v5.17 | Async delivery handler. |
 | `EXTENSION-SUBSCRIPTION` | Draft v3.24 | Publish-subscribe / cross-peer reactivity. |
 | `EXTENSION-CONTINUATION` | Draft v1.34 | Chained execution / cross-peer dispatch. |
-| `EXTENSION-COMPUTE` | Draft v3.40 | Embedded expression language; programs-as-entities; the standard-IR floor (nav primitives, MUST collection stdlib, pinned integer model). Foundational for entity-native compute. |
+| `EXTENSION-COMPUTE` | Draft v3.41 | Embedded expression language; programs-as-entities; the standard-IR floor (nav primitives, MUST collection stdlib, pinned integer model). Foundational for entity-native compute. |
 | `EXTENSION-QUERY` | Draft v1.12 | Query operations over the tree. |
 | `EXTENSION-REVISION` | Draft v3.17 | Versioning + three-way merge / cross-peer merge convergence. |
 | `EXTENSION-HISTORY` | Draft v1.13 | Path-level transition recording. |
@@ -477,7 +477,7 @@ Cross-peer connection, sync, discovery, relay. Architecturally established for s
 
 | Member | Status | Role |
 |---|---|---|
-| `EXTENSION-NETWORK` | Draft v1.25 | Sync, peer connection, bootstrap conventions. |
+| `EXTENSION-NETWORK` | Draft v1.26 | Sync, peer connection, bootstrap conventions. |
 | `EXTENSION-DISCOVERY` | Active v1.2 | Peer discovery beyond ad-hoc connection (mDNS / local + registry-assisted resolution). Authored as a normative extension. |
 | `EXTENSION-RELAY` | Active v1.9 | Peer-to-peer message relay through intermediaries — four canonical modes (Forward / Store-and-poll ship in v1; Aggregate / Circuit named-but-deferred). Reauthored against the v7-substrate model. |
 | `EXTENSION-REGISTRY` | Active v1.29 | Name → target bindings, the peer-local resolver chain and its backend vocabulary, supersession and revocation. **Placement is the spec's own declaration.** |
