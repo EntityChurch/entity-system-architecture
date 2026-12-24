@@ -1,25 +1,25 @@
-# PROPOSAL — the build record (`EXTENSION-BUILD`; filed as EXTENSION-PACKAGE): which builds agree, which should, and how many builders stand behind an output
+# PROPOSAL — the build record (`APP-CONVENTION-BUILDS`; filed as EXTENSION-PACKAGE): which builds agree, which should, and how many builders stand behind an output
 
-**Status:** DRAFT 4 (2026-12-04; DRAFTs 2 and 3 the same day; DRAFT 1 2026-07-24; what changed: §13). **A prototype
+**Status:** DRAFT 6 (2026-12-04, amended the same day; DRAFTs 2–5 the same day; DRAFT 1 2026-07-24; what changed: §13). **A prototype
 specification: build against it, and it is refined by amendment as builders build.** It folds when two independent
 builders attest one artifact through it and a consumer counts them (§10). *The file keeps its first stem because
-routed packets cite it by that stem; what it proposes is the extension named in the title.*
-**Target:** a new `specs/extensions/EXTENSION-BUILD.md` — L2.5, Tier 3 (`SYSTEM-ARCHITECTURE` §13.1; §13.2 reason 3:
-every build system and package store records how an artifact was made, and nothing in the corpus says how two
-records are compared). Owner segment **`system/build/`**. **Back at L2.5 in DRAFT 4:** DRAFT 3 moved it to L5 because
-software trees were an L5 convention; they now sit at L2.5 (`PROPOSAL-EXTENSION-SOFTWARE-TREE` §1a), and the bridges
-that cite this record and the repository convention above it both need it, so it sits below both. It **defines no new
+routed packets cite it by that stem; what it proposes is the convention named in the title.*
+**Target:** a new `specs/applications/APP-CONVENTION-BUILDS.md` — an L5 convention, because every build system and
+package store records how an artifact was made and nothing in the corpus says how two records are compared. Owner
+segment **`app/builds/`**. **Back at L5 in DRAFT 6:** DRAFTs 4–5 moved it to L2.5 with the software tree, on a misreading
+of `SYSTEM-ARCHITECTURE` §2 (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §1a). A build record is a data model, not something
+a peer runs; the bridges and the repository convention rest on it at L5. It **defines no new
 entity type**: it defines the `build-provenance` attestation kind on `EXTENSION-ATTESTATION`, which leaves a kind, its
-shape and its storage path to the extension that defines it (§3.2 there). **The `build-` prefix names the owner**, as
-that section requires of a kind visible across extensions.
+shape and its storage path to the document that defines it (§3.2 there). **The `build-` prefix names the owner**, as
+that section requires of a kind visible across documents.
 **Provenance:** `EXPLORATION-CONTENT-ADDRESSED-SUPPLY-CHAIN` + `-EXECUTION-AND-REPO-ARCHITECTURE`, reconciled by
 `ANALYSIS-SUPPLY-CHAIN-LANDSCAPE-ALIGNMENT`. DRAFT 2 from
 `EXPLORATION-REPOSITORIES-FORKS-AND-BUILDS-READ-FROM-SOURCE-WHAT-EXISTS-WHAT-THE-FIELD-LEARNED-AND-THE-SIX-DESIGN-QUESTIONS`
 §2, §5 (E5), §13, and from reading a deployed browser builder's record (§2a).
-**Depends on (each authoritative for its own rules):** `PROPOSAL-EXTENSION-SOFTWARE-TREE` §2, §2.2, §2.3, §3 (what an
+**Depends on (each authoritative for its own rules):** `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2, §2.2, §2.3, §3 (what an
 input and an output are, and their names) · `EXTENSION-ATTESTATION` 1.10 §3.1, §3.2, §5.4 · `EXTENSION-CONTENT` 3.8 ·
 `EXTENSION-SUBSTITUTE` 1.4 §1, §4, §7.1 · `EXTENSION-TREE` §3, §6 · `EXTENSION-REVISION` §2.1 ·
-`SPECIFICATION-FORMAT` §8.4.6. **It depends on no bridge and no application convention**; the bridge model cites it.
+`SPECIFICATION-FORMAT` §8.4.6. **It depends on no bridge**; the bridges cite it.
 **Scope:** the record a builder writes for one build, so that two builders' records are comparable, a consumer can
 count agreeing builders, and an artifact can be walked back to its source. It applies to any build whose output
 the entity system did not evaluate itself (Lane B, §6), which today is every build.
@@ -56,21 +56,23 @@ system/attestation = {
     output:        tstr,                         ; the request's name for this output ("out", "dev", "lib" …);
                                                  ; "" where the request format names none (§2.1)
     source_ref:    entity-ref,                   ; the source tree, by tree name (§3)
-    build_inputs:  [* entity-ref],               ; every other input, the FULL closure, by tree name (§3)
+    build_inputs:  [* entity-ref],               ; every other tree the runner was handed, by tree name (§3)
     request:       { format: tstr, hash: content-hash },
                                                  ; the build request as the builder received it: the format it is
                                                  ; written in, and the hash of its canonical form (§2.2)
-    target:        tstr,                         ; what the output is FOR — part of what was requested:
-                                                 ; "aarch64-linux", "wasm32", … (§2.5)
+    target:        tstr,                         ; what the output is FOR, in the request format's own
+                                                 ; spelling, taken from the request (§2.5)
     environment:   {                             ; THE RUNNER: everything the output is claimed not to depend on
       system:      tstr,                         ; the platform the builder ran ON, e.g. "x86_64-linux"
       engine:      { name: tstr, digest: content-hash },
                                                  ; the build tool and the digest of the files it ran from
       sandbox:     bool,                         ; REQUIRED — whether the build ran isolated (§8)
+      hermetic:    bool,                         ; REQUIRED — whether every input the run used is named here (§3)
       ? runner:    { * tstr => content-hash },   ; what the builder wrote from the request before running it
                                                  ; (a derivation file, a job script), and what it ran inside
     },
-    artifact_size: uint,                         ; bytes of the output — references carry no size (§5)
+    artifact_size: uint,                         ; the bytes of the output's closure (§6 of the tree model):
+                                                 ; every blob and chunk, once each — references carry no size (§5)
     ? artifact_media:  tstr,
     ? capability_manifest: manifest,             ; §4
   },
@@ -81,7 +83,7 @@ entity-ref = { subgraph_type: "content", hash: content-hash, ? version: content-
                                                  ; repository version it was taken from, provenance only (§3)
 ```
 
-**[MUST]** A builder stores each record it mints at **`system/build/provenance/{attested_hex}/{attestation_hex}`**:
+**[MUST]** A builder stores each record it mints at **`app/builds/provenance/{attested_hex}/{attestation_hex}`**:
 by the output it names, so a holder of an artifact finds the records about it from the artifact alone. *Reading by
 field (`find_attestations_targeting`, `EXTENSION-ATTESTATION` §5.4) works wherever a record is stored; the path is so a
 record can be fetched by someone who holds only the output's name.*
@@ -90,8 +92,8 @@ record can be fetched by someone who holds only the output's name.*
 
 | hash | disposition | why |
 |---|---|---|
-| `attested`, `source_ref.hash`, every `build_inputs[].hash`, `{attested_hex}` | **derive-to-meet** — the floor tree name (`PROPOSAL-EXTENSION-SOFTWARE-TREE` §2.2) | two builders compute them independently and must match |
-| `request.hash` | **derive-to-meet** — floor, over the request's canonical form | two builders handed one request must show one hash (§2.5) |
+| `attested`, `source_ref.hash`, every `build_inputs[].hash`, `{attested_hex}` | **derive-to-meet** — the floor tree name (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2) | two builders compute them independently and must match |
+| `request.hash` | **derive-to-meet** — the floor hash of the request's bytes **as one `system/content/blob`**, chunked as `EXTENSION-CONTENT` §2.1 says | two builders handed one request must show one hash (§2.5); a request is content, not a file in a tree |
 | `environment.engine.digest`, every `environment.runner` value | **derive-to-meet** — floor | a consumer compares them across builders to see independence (§2.4) |
 | `entity-ref.version`, `supersedes`, `{attestation_hex}` | **hold-and-fetch** | each names a stored entity, as its holder holds it |
 
@@ -104,7 +106,7 @@ record can be fetched by someone who holds only the output's name.*
 
 ### 2.1 **[MUST]** The output is named by its tree name
 
-**[MUST]** `attested` is the output's **tree name** (`PROPOSAL-EXTENSION-SOFTWARE-TREE` §2.2): for a directory, the
+**[MUST]** `attested` is the output's **tree name** (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2): for a directory, the
 marker-free trie root over its entries; for **one file, its `file` entry's hash**, so two binaries that differ only in
 the executable flag have two names. A bare blob is `attested` only for an output that is not a file. The output is
 produced from the file system the run wrote (that proposal's §3, first row), flags and links as written. **[MUST NOT]**
@@ -116,8 +118,12 @@ build read as two builders disagreeing about one output.*
 
 ### 2.2 The request is named, not defined
 
-**[MUST]** `request.hash` is the floor hash of the request's canonical form, and `request.format` names the vocabulary
-it is written in. **This proposal does not define a request format.** A request vocabulary is defined by the party
+**[MUST]** `request.hash` is the floor hash of the request's bytes taken as one blob (§2's table), and
+`request.format` names the vocabulary it is written in. **[MUST]** A request format is **stated by the document that
+introduces it**: its `format` string, its one byte form where its requests are not already a byte string (a request
+held as several files), and how its records spell `target` (§2.5). **[MUST]** A record in a format with no such
+statement is **outside the key** (§2.5) until one exists: two builders cannot be seen to share a request whose
+spelling nobody fixed. **This proposal does not define a request format.** A request vocabulary is defined by the party
 that builds with it, and is proposed here only once a second independent party runs requests in it. What this
 record needs is only that two builders handed **one** request can be seen to have been handed one request.
 
@@ -128,12 +134,25 @@ substitute, a copy. **Agreement counts builds**; an attestation over a fetched o
 builder's work, and would raise the witness count of a build that ran once. A builder that serves a fetched output
 **[MAY]** pass on the attestation it fetched, as that builder's statement.
 
-### 2.4 ⭐ The witness count, and independence
+### 2.4 ⭐ The witness count, and independence — one definition
 
-**[MUST]** The **witness count** of an output is the number of **distinct `attesting` parties** holding a
-`build-provenance` record over its `attested` name, with no disagreement between them (§2.5). **[MUST]** It is
-**computed**, never asserted: `EXTENSION-ATTESTATION` §5.4's `find_attestations_targeting`. Its default is **1**: one
-builder, its own claim.
+**[MUST]** The **witness count** of an output **under one convergence key** (§2.5) is the number of **distinct parties**
+holding a `build-provenance` record under that key whose `attested` is that output. **[MUST]** It is **computed**, never
+asserted, over the records the counting party holds or has fetched (`EXTENSION-ATTESTATION` §5.4's
+`find_attestations_targeting`); a record names its `attesting` party, so a record found anywhere can be checked. One
+builder's own record counts **1**.
+
+- **Distinct parties.** A quorum and any of its members are **one** party: a member's own record does not add to the
+  quorum's.
+- **A disagreement** under a key — two outputs — leaves each output's count as it is, and **marks the key disputed**. A
+  consumer reports a disputed key; it never counts one output's records toward the other.
+- **Agreement across keys** — a Nix build and a Guix build reaching one output, or two unrelated builds with one empty
+  output — **is not in the count.** It is reported beside it, as records under other keys naming the same bytes. *A
+  record under another request says nothing about whether this source produced this output, which is what the count
+  is for.*
+- **Where records come from** is not this convention's: a builder's records are at its own
+  `app/builds/provenance/{attested_hex}/…`, and finding the builders of an output is a discovery question. The count is
+  over what the counting party has found, and a report says so.
 
 - ⚠ **A count is not a trust decision.** Which builders a consumer accepts, and how many it requires, is the
   consumer's configuration (§7). **[MUST NOT]** *Trusted builder* or *witness* become a field of any record: the record
@@ -149,10 +168,11 @@ number.*
 
 ### 2.5 ⭐ Which builds agree, and which should
 
-**Agreement is on the output, and nothing else.** Two records with one `attested` and one `output` are two builders
-agreeing, **whatever their requests**: two copies of one Nix derivation, or a Nix build and a Guix build of the same
-program that reach the same bytes. The second kind is the stronger evidence, and §2.4 makes it visible. **[MUST NOT]**
-A consumer require one `request.hash` before counting agreement.
+**Agreement is counted under a key, and seen across keys.** Two records under one key (below) naming one `attested`
+are two builders agreeing; that is the witness count (§2.4). Two records under **different** keys naming one
+`attested` — a Nix build and a Guix build of one program reaching the same bytes — are reported beside the count: strong
+evidence that two requests agree, and no evidence about either one's source. *DRAFTs 3 and 4 counted both together,
+which let two unrelated builds with one empty output witness each other.*
 
 **An input and the runner are told apart by one test** (a substrate's inputs are its *closure*,
 `EXPLORATION-A-SUBSTRATE-IS-GRAFTABLE-WHEN-IT-CAN-CLOSURE-ITS-INPUTS-…`):
@@ -166,19 +186,23 @@ A consumer require one `request.hash` before counting agreement.
   builder tests.
 
 **Which builds should agree — the convergence key.** **[MUST]** Two records are under **one key** when they have:
-the same `request.format` and `request.hash`; the same `output`; the same `target`, byte for byte; the same
-`source_ref.hash`; and the same **set** of `build_inputs` hashes, compared sorted, **`version` ignored**. **[MUST]**
+the same `request.format` and `request.hash`; the same `output`; the same `target`, byte for byte; and the same **set
+of input names** — `source_ref.hash` together with every `build_inputs` hash, compared as a sorted set, **`version`
+ignored**. *Which input is the source does not change the key: two builders that partition one set differently agree.*
+**[MUST]** `target` is the request format's own spelling, **taken from the request**, never the builder's; a format whose
+requests do not state what they are for spells it as its statement says (§2.2). **[MUST]**
 Two records under one key with **different** `attested` are a **disagreement**: a consumer counting agreement reports
 it, and counts **neither** as a witness of the other. *A disagreement says the runner reached the output (a non-hermetic
 step, §8) or an input went unnamed (§3).* A different `target` or `output` is a different artifact, never a
 disagreement.
 
-**[MUST]** A record with `environment.sandbox: false` is **outside the key**: its output may depend on the build
-directory, so it is neither counted toward a witness count by a consumer that requires reproducibility (§8) nor
+**[MUST]** A record with `environment.sandbox: false` **or `environment.hermetic: false`** is **outside the key**: its
+output may depend on the build directory or on something unnamed, so it is neither counted toward a witness count nor
 reported as a disagreement.
 
 **Across request formats there is no key.** A Nix request and a Guix request are different requests, so this
-extension predicts nothing about them: if they agree, they count (above); if they do not, nothing is reported. A
+extension predicts nothing about them: if they agree, the agreement is reported beside each key's count (above); if
+they do not, nothing is reported. A
 party's claim that two requests in two formats should agree is a statement this draft does not define (§11).
 
 **A run that is not deterministic** still yields a real, content-named output and a valid record. Its witness count
@@ -207,26 +231,34 @@ fields maps, so that its builds can be attested without changing what it measure
 ## 3. `source_ref` and `build_inputs` — tree names of bytes the builder held
 
 `entity-ref` names an input by its tree name: **[MUST]** a tree by its **tree name**
-(`PROPOSAL-EXTENSION-SOFTWARE-TREE` §2.2), one file by its `file` entry, and a bare blob only for content that is not a
+(`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2), one file by its `file` entry, and a bare blob only for content that is not a
 file. A repository version is never the name — a version root depends on deletion history, so two versions of the
 same files can disagree (that proposal §2.2) — and **[MAY]** ride as `version`, provenance only, ignored by the key. A
-chosen subset of a version's paths is a tree of its own (`EXTENSION-TREE` §6, `tree:extract` with `paths`), and so is
-a vendored dependency or a set of wheels.
+chosen part of a version is a tree of its own, rooted where it is handed (below), and so is a vendored dependency or a
+set of wheels.
 
-**[MUST]** `build_inputs` lists **the full closure**: every tree the output may depend on, not only the direct ones.
-*A direct dependency's tree may refer to others by a foreign name inside its bytes, so its name does not commit to
-theirs; two builders with the same direct inputs and different closures would otherwise share a key.*
+**[MUST]** `build_inputs` lists **every tree the runner was handed** besides the source: not only the direct
+dependencies, but everything made available to the run — what a sandbox exposes is exactly this set, so a runner can
+check it. *A direct dependency's tree may refer to others by a foreign name inside its bytes, so its name does not
+commit to theirs; two builders with the same direct inputs and different closures would otherwise share a key.* The
+request itself is not an input: `request.hash` names it.
+
+**[MUST] An input is named as it was laid out for the runner.** A subdirectory handed to the run as a root is named as
+the tree rooted there — its paths relative to it, as a git subtree object or a store path names the same files — never
+as a subset keeping its original paths.
 
 **[MUST]** An input is named by **computing its tree name from bytes the builder held** before the build ran.
 **[MUST NOT]** A foreign identifier (a git commit, a tarball's hash, a store path, a registry `name@version`) be an
 input. A build that used something it did not hold as bytes and name — a network fetch during the build, a tag
-resolved inside it — is not hermetic (§8), and its record says so through `environment.sandbox` and is outside the key.
+resolved inside it, a base image it could not name — **records `hermetic: false`**, whatever its sandbox, and is outside
+the key.
 *(DRAFT 1 listed `git` as a `subgraph_type`; that contradicted this rule and is removed.)*
 
 **Obtaining an input by its name.** A builder obtains a tree from a party that holds it
-(`PROPOSAL-EXTENSION-SOFTWARE-TREE` §2.3), as a read of the held prefix under a grant the builder holds, or through
+(`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.3), as a read of the held prefix under a grant the builder holds, or through
 that party's substitute sources (`EXTENSION-SUBSTITUTE` §1, §4: consulted on a content miss for a **claimed source
-peer**, from endpoints that peer signed, the bytes verified against the hash asked for). **[MUST]** Either way the
+peer**, from endpoints that peer signed, the bytes verified against the hash asked for — **which reaches a tree name only
+from a holder whose home format is the floor**, that proposal §2.3). **[MUST]** Either way the
 builder **recomputes the tree name** over what arrived and refuses a mismatch: a holder of another home format serves
 hashes that are not the floor name (that proposal §2.3). *Knowing a name grants no bytes.*
 
@@ -248,16 +280,17 @@ same identity; it is written once, where `offered` gains it.
 
 ## 5. Distribution — reconciled, not invented `[no new distribution surface]`
 
-A package artifact is an ordinary content blob, so distribution is **already shipped**:
+A package artifact is an ordinary software tree — trie nodes, entries, blobs, chunks — so distribution is **already
+shipped**:
 
-- **Fetch by hash** — the artifact rides `EXTENSION-SUBSTITUTE` v1.0 (ordered priority sources, **signature-MUST on
+- **Fetch by hash** — the artifact's blobs and trie ride `EXTENSION-SUBSTITUTE` 1.4 (ordered priority sources, **signature-MUST on
   the entry, no transitive trust, no wildcards**, opaque polymorphic `endpoint`). A package needs *no new
   substitute type*; the named-future `nix-cache` / `peer-to-peer` types are the **bridge to external hashed
   subgraphs** when wanted.
 - **Release index** — a signed `name/version → artifact_hash` index is an `EXTENSION-REGISTRY` §6a.7
   `system/registry/binding-manifest` (signed, `seq` anti-rollback, `coverage: partial|complete`, delegated/sharded)
   — **TUF-tiered** per §7. No package-specific index is invented.
-- **`size` gap (verified):** a content reference is a bare 33-byte `system/hash` with **no byte size**. So the
+- **`size` gap (verified):** a content reference is a bare `system/hash` with **no byte size**. So the
   package carries `artifact_size` explicitly (§2) as the allocation/DoS bound a consumer needs before fetching.
   *(The general "refs carry no size" gap is logged for core, not fixed here.)*
 
@@ -270,7 +303,7 @@ A package artifact is an ordinary content blob, so distribution is **already shi
   artifact to wrap.
 - **Lane B — foreign toolchain.** cargo/rustc/podman produces bytes the entity system did not evaluate. The
   `build-provenance` attestation is the **on-ramp**: it lifts those bytes into the content store and binds them, by
-  signature, to their source + recipe + environment + manifest. **This is the whole reason `EXTENSION-PACKAGE`
+  signature, to their source + recipe + environment + manifest. **This is the whole reason the build record
   exists.**
 
 ## 7. Trust — three planes, our position on the forks `[from the alignment analysis]`
@@ -286,7 +319,7 @@ A package artifact is an ordinary content blob, so distribution is **already shi
 - **Re-derivation is a *free* verification gate for Lane A** (the compute corpus, 330/330 three-way, proves
   independent evaluators agree byte-for-byte) — a gate almost no other system can offer. For **Lane B**,
   reproducibility is **empirical, not structural**: two independent `attesting` peers agreeing on one `attested`
-  hash is the signal (§2), verified by `make verify`, never asserted.
+  hash **under one convergence key** is the signal (§2.4), verified by `make verify`, never asserted.
 
 ## 8. The build contract — hermeticity MUSTs `[the pitfalls, pinned]`
 
@@ -294,9 +327,9 @@ For Lane-B builds (the field's hard-won lessons → MUSTs):
 
 - **Hermetic or it doesn't count.** Pin the build environment by **digest** (`environment.engine`; a base image the
   output is built on is an input, §2.5, named by content, never a tag); **no network in the build step** (every input is named in `source_ref` /
-  `build_inputs`, §3.2); **record `environment.sandbox` truthfully**; `SOURCE_DATE_EPOCH` and stripped timestamps and
-  paths; deterministic output. **[MUST NOT]** A record with `sandbox: false` be counted toward a witness count by a
-  consumer that requires reproducibility: the output may depend on the build directory.
+  `build_inputs`, §3.2); **record `environment.sandbox` and `environment.hermetic` truthfully**; `SOURCE_DATE_EPOCH`
+  and stripped timestamps and paths; deterministic output. A record with either `false` is outside the key and counted
+  by no consumer (§2.5): the output may depend on the build directory or on something unnamed.
 - **No false cache hits.** If a build result is cached, the cache key MUST cover the full declared closure +
   `environment` + a salt; **cache nothing on unclear success** (the Bazel poisoning class).
 - **`make package` / `make verify`.** One new build verb — `make package` = build (hermetic) → put the artifact
@@ -313,7 +346,8 @@ For Lane-B builds (the field's hard-won lessons → MUSTs):
 - **Artifact substitution** — impossible without changing `attested` (the hash *is* the artifact); SUBSTITUTE's
   signature-MUST + no-transitive-trust prevents a relay forging a source claim.
 - **Reproducibility is a claim, not a proof** — a single builder's attestation attests *its* build; only
-  independent re-derivation (multiple `attesting` over one `attested`) makes it verifiable. State it honestly;
+  independent re-derivation (multiple `attesting` over one `attested`, under one convergence key, §2.4) makes it
+  verifiable. State it honestly;
   never over-claim (Guix ~75% / nixpkgs ~69–91% are the field's real numbers).
 - **Manifest lie** — a builder could claim a false `capability_manifest`; a host SHOULD verify against the artifact
   where the artifact is self-describing (WASM WIT), and admission is still gated by `offered` regardless.
@@ -335,17 +369,23 @@ For Lane-B builds (the field's hard-won lessons → MUSTs):
 | P2 | an input named by entity name **vs** by a tarball hash or a commit id in an input position — the second is refused (§3) |
 | P3 | two builders, one request, one output: witness count **2**; the same builder twice: **1** |
 | P4 | a cached output attested as a build — non-conformant (§2.3) |
-| P5 | a record with no `environment.sandbox` — refused |
+| P5 | a record with no `environment.sandbox`, or no `environment.hermetic` — refused |
 | P6 | two builders with identical `request.hash` and `environment.runner` **vs** different ones — both count; the records tell them apart (§2.4) |
-| P7 | two builders with **different request formats** reaching one output: count **2**; the records show two formats (§2.5) |
+| ~~P7~~ | *withdrawn: it counted two request formats together, which §2.4 forbids. P18 is the check* |
 | P8 | one convergence key, two different outputs: a consumer reports a **disagreement** and counts neither as the other's witness (§2.5) |
 | P9 | two outputs differing only in one file's executable flag: two `attested` names — as trees and as single files (§2.1) |
-| P10 | a record found from the output's name alone, at `system/build/provenance/{attested_hex}/…` (§2) |
+| P10 | a record found from the output's name alone, at `app/builds/provenance/{attested_hex}/…` (§2) |
 | P11 | one request with three outputs: three records, each with its `output`; no disagreement is reported among them (§2.1) |
 | P12 | two records whose `build_inputs` list one set in two orders, with different `version`s: one key (§2.5) |
 | P13 | a record with `sandbox: false` and a different `attested` under an otherwise equal key: neither counted nor reported as a disagreement (§2.5) |
 | P14 | an input obtained from a holder whose home format is not the floor: the builder recomputes the floor tree name and refuses a mismatch (§3) |
 | P15 | two records equal but for `target`: two artifacts, no disagreement; equal but for `environment.system`: one key (§2.5) |
+| P16 | two builders partitioning one input set differently between `source_ref` and `build_inputs`: one key (§2.5) |
+| P17 | builders A and B agree on X under one key, C produces Y: X counts 2, Y counts 1, the key is reported disputed (§2.4) |
+| P18 | a Nix and a Guix record naming one output: each counts 1 under its own key, and the agreement is reported beside the counts, not in them (§2.4) |
+| P19 | a quorum's record and one of its member's records naming one output under one key: count 1 (§2.4) |
+| P20 | a sandboxed build with one unnamed input records `hermetic: false` and is outside the key (§3) |
+| P21 | one request's bytes, hashed by two builders: one `request.hash` (§2.2) |
 - **Validation gate:** not real until a run **builds an artifact hermetically from a source named by entity name,
   mints and signs the attestation, distributes the output by hash, and a second builder attests the same `attested`
   hash, which a consumer counts as 2.** Prose does not prove a build pipeline. **The first run available is the
@@ -358,11 +398,17 @@ For Lane-B builds (the field's hard-won lessons → MUSTs):
   the build plan: communication after data models).
 - **Who signs a build whose runner holds no key** (a run inside a sandboxed application). `attesting` must be a party.
   If the party hosting the run signs, it attests to a run it hosted but did not perform. *Moved here from
-  `PROPOSAL-EXTENSION-SOFTWARE-TREE` DRAFT 5's O9.*
+  `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` DRAFT 5's O9.*
 - **How a base image is named as an input.** An image whose files the output is built on is an input (§2.5), and a
   container image's root file system carries owners and modes a software tree does not
-  (`PROPOSAL-EXTENSION-SOFTWARE-TREE` §1). Its name is a container bridge's to define; until one exists, such a build
+  (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §1). Its name is a container bridge's to define; until one exists, such a build
   cannot name that input and is outside the key (§3).
+- **Who counts as a party, and which records count** (§2.4). A holder of another builder's record is not its
+  `attesting` party; whether a counted record must verify and be live (`EXTENSION-ATTESTATION` §4.1, §4.3 — revoked,
+  expired, superseded) is unsaid; a quorum's membership changes, and fetching a quorum's record can lower a count its
+  members' records had raised. Open until a consumer counts records it did not fetch from the builders themselves.
+- **What `artifact_size` measures** (§2, §5): the files' bytes, each blob once, or the encoded closure — which differs
+  between home formats. §10 makes it observable, so one of the two is owed before two builders compare it.
 - **A claim that two requests in two formats should agree** (§2.5) — the statement that would give a Nix request and a
   Guix request a shared key. Deferred until two formats build one program.
 
@@ -394,11 +440,38 @@ source, environment, recipe, and manifest, distributed by the existing substitut
 only genuinely-new surface is one attestation kind plus a hermetic-build contract, and reproducibility is proven,
 for entity-native artifacts, by the re-derivation gate almost no other supply chain can offer.*
 
-## 13. What DRAFT 4 changed, and why
+## 13. DRAFT 6, amended 2026-12-04 (from the fifth review)
+
+| finding | amendment |
+|---|---|
+| ⛔ **P7 counted two request formats as 2 and P18 as 1 each, for one fixture**; §2.5's last paragraph, §7 and §9 still counted agreement without a key | P7 withdrawn; §2.5, §7 and §9 say *under one convergence key*, and agreement across keys is reported beside the counts |
+| ⛔ **a format was told to "state" its byte form and its `target` spelling**, with no site for the statement and no consequence without one | §2.2: the document that introduces a format states both, and its `format` string; until it does, its records are outside the key |
+| who counts as a party and what `artifact_size` measures were a builder's choice | §11, open |
+| §8 made excluding an unsandboxed record a consumer's choice, against §2.5, and never named `hermetic`; P5 checked `sandbox` only; a hash width was pinned; §6 named the old target | §8 cites §2.5 for both fields; P5 checks both; the width removed; *the build record* |
+
+## 13a. What DRAFT 6 changed, and why
+
+| change | why |
+|---|---|
+| **an L5 convention again**: target `APP-CONVENTION-BUILDS`, records at `app/builds/provenance/…` | a build record is a data model, not something a peer runs. DRAFTs 4–5 followed the software tree to L2.5 on a misreading of `SYSTEM-ARCHITECTURE` §2; L5 has its own dependency structure (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §1a) |
+| the Tier and `SYSTEM-ARCHITECTURE` §13.2 justification removed | they classify system extensions |
+
+## 13b. What DRAFT 5 changed, and why
+
+| finding | DRAFT 5 |
+|---|---|
+| ⛔ **the key could not be computed identically**: how a request is hashed, how `target` is spelled, which input is the source, what "full closure" covers, how a subdirectory is named | `request.hash` over the request's bytes as one blob; `target` from the request; the key over the **set** of input names; inputs are what the runner was handed; a subdirectory is named re-rooted. P16, P21 |
+| ⛔ **two definitions of the witness count**, and no effect of a disagreement | §2.4: per key; a disagreement marks the key disputed; a quorum and its members are one party; agreement across keys is reported beside the count. P17–P19. *This narrows DRAFT 3's "agreement whatever the request"* |
+| `sandbox` carried two meanings | `hermetic` REQUIRED beside it; the key needs both. P20 |
+| records found "from our name" only on a peer the reader knows | §2.4 says the count is over what was found |
+| the substitute route to a tree name in a non-floor holder | §3 states it |
+| `artifact_size` undefined for a tree; §5 called the artifact a blob; SUBSTITUTE pinned at 1.0 | the closure's bytes; a software tree; 1.4 |
+
+## 13c. What DRAFT 4 changed, and why
 
 | finding | DRAFT 4 |
 |---|---|
-| ⛔ **the layer**: software trees moved to L2.5 (`PROPOSAL-EXTENSION-SOFTWARE-TREE` §1a), and both the bridges and the repository convention need this record | **back to L2.5**, target `EXTENSION-BUILD`, segment `system/build/`; the kind keeps `build-provenance`, whose prefix now names its owner (`EXTENSION-ATTESTATION` §3.2) |
+| ⛔ **the layer**: software trees moved to L2.5 (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §1a), and both the bridges and the repository convention need this record | **back to L2.5**, target `EXTENSION-BUILD`, segment `system/build/`; the kind keeps `build-provenance`, whose prefix now names its owner (`EXTENSION-ATTESTATION` §3.2) |
 | ⛔ **an L2.5 record depending on the bridge model** — the witness count, the correspondence record, the declared external root | §2.4 **defines the witness count**; the `correspondences` field is removed (a foreign name is a bridge's statement about our name, found from our name); an input is named from bytes the builder held, so a foreign-name-only input is a non-hermetic build (§3) |
 | ⛔ **multi-output builds read as disagreements** | `output` in the record and the key; one record per output (§2.1). P11 |
 | ⛔ **the key compared input lists, versions included**, and the inputs were only the direct ones | the key compares a sorted set of hashes, `version` ignored; `build_inputs` is the full closure (§2.5, §3). P12 |
@@ -409,12 +482,12 @@ for entity-native artifacts, by the re-derivation gate almost no other supply ch
 | `environment.system` read as the platform the output is for | it is the platform the builder ran on (the runner); `target` is what the output is for, part of the request. P15 |
 | §3 described fetching as a bare-hash Mechanism A under a grant — SUBSTITUTE consults only for a claimed source peer, and Mechanism A takes no grant | §3: a read of the holder's held prefix, or the holder's substitute sources; the builder recomputes the floor name either way. P14 |
 
-## 13a. What DRAFT 3 changed, and why
+## 13d. What DRAFT 3 changed, and why
 
 | change | why |
 |---|---|
 | **Target moved to L5: `APP-CONVENTION-BUILDS`** (the file keeps its stem) | it names software trees, an L5 convention; a layer depends on nothing above it |
-| **§2.1: `attested` is a tree name**; a single-file output is its `file` entry; the runner extracts the output | two outputs differing only in a flag or a link must differ (`PROPOSAL-EXTENSION-SOFTWARE-TREE` §1) |
+| **§2.1: `attested` is a tree name**; a single-file output is its `file` entry; the runner extracts the output | two outputs differing only in a flag or a link must differ (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §1) |
 | **§3: inputs are tree names; a version rides as `? version`**; `revision` removed as a `subgraph_type` | a version root depends on deletion history, so it cannot be a source's one name |
 | **§3: fetching needs a grant**, not only a name | knowing a hash grants no bytes |
 | **§2: a storage path** `app/builds/provenance/{attested_hex}/{attestation_hex}` | `EXTENSION-ATTESTATION` §3.2 leaves the path to the kind's owner; DRAFT 2 declared none |
@@ -422,7 +495,7 @@ for entity-native artifacts, by the re-derivation gate almost no other supply ch
 | **§4: one runner identity** for admission and provenance | `offered` names without identifying (`AD-17`) |
 | **P7–P10** | each new rule has a check |
 
-## 13b. What DRAFT 2 changed, and why
+## 13e. What DRAFT 2 changed, and why
 
 | change | why |
 |---|---|

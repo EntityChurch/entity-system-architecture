@@ -1,9 +1,19 @@
 # PROPOSAL — the bridge pair, the correspondence record, and a chain that binds an artifact to its history across substrates
 
-**Status:** DRAFT 2 — 2026-12-04 (DRAFT 1 2026-11-28; what changed: §11). **The generalization both bridge drafts
+**Status:** DRAFT 3 — 2026-12-04 (DRAFT 2 the same day; DRAFT 1 2026-11-28; what changed: §11). **The generalization both bridge drafts
 instantiate.** It folds when two bridges and one multi-stage pipeline have been built against it. **DRAFT 2 brings it
 to the record it chains** (`PROPOSAL-EXTENSION-PACKAGE` DRAFT 4) **and the trees it names**
-(`PROPOSAL-EXTENSION-SOFTWARE-TREE` DRAFT 6), both of which now sit below the bridges.
+(`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` DRAFT 6), both L5 conventions the bridges rest on.
+**Amendment 4 — 2026-12-04:** contradictions with the drafts that rest on this one, each corrected to the
+narrower text. §3.2–§3.2a and C14: a raise is reference-free until a runtime reference set is declared (the Nix
+bridge's egress), never references from `build_inputs`. §4.2's lockfile instance, §5b.1, C12–C13: an entry is cited by
+its unpacked tree name and its integrity digest is the independent digest that makes it a source, never an input name.
+§1.2 and §5 hop 6: an image archive is a one-file software tree, as the build record attests it. §4.4a and Terms: the
+count is per convergence key, with no default; which key an edge carries is open (§9).
+Two more, the same way: C4 ends a walk at an unattested intermediate as a **declared** external root, as §4.3 defines
+it; §1.2 names a retained request by its `request.hash`, derive-to-meet, as the build record carries it. §9 gains two open
+questions for whoever builds a walker: the source/input partition, and how a lane is computed.
+**Amendment 3 — 2026-12-04:** the software tree and the build record are L5 conventions again (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §1a); placement and namespace wording only.
 **Amendment 2 — 2026-11-29:** §5b (⭐⭐ **the admission criterion — closure of inputs — which this
 document lacked entirely**, with its three rungs), §3.2 (**the reverse direction: raise a closure as
 declared-digest objects**), §3.2a (the inbound/outbound reference asymmetry), `C13`, `C14`. From
@@ -16,7 +26,7 @@ declared-digest objects**), §3.2a (the inbound/outbound reference asymmetry), `
 **Kind**: proposal · **Authority**: non-binding until folded · **Governed-by**: `SPECIFICATION-FORMAT.md`
 **Audience**: whoever authors a bridge, whoever runs a build pipeline, whoever has to answer *"where did
 this artifact come from?"*
-**Tier:** extensions. **It defines one new record and one convention-dispatch surface**; everything else is
+**Tier:** bridge extensions (`specs/bridge-extensions/`). **It defines one record shape and one convention-dispatch surface**; everything else is
 a rule over mechanisms that already exist.
 
 **Proposes:** a new `specs/bridge-extensions/BRIDGE-MODEL.md`, plus the egress convention surface named in
@@ -35,7 +45,7 @@ hazards) · `review REVIEW-2026-11-28-A-GIT-CLONE-OFF-A-CDN-IS-TWO-STATIC-MECHAN
 
 **Depends on (each authoritative for its own rules):** `PROPOSAL-EXTENSION-PACKAGE` §2–§3 (the
 `build-provenance` record, one per output; §2.4 the witness count; §2.5 the convergence key; §3 inputs) ·
-`PROPOSAL-EXTENSION-SOFTWARE-TREE` §2.2, §2.3, §3.2 (tree names, held trees, a lossless production) · `EXTENSION-ATTESTATION` (the signed-claim primitive) ·
+`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2, §2.3, §3.2 (tree names, held trees, a lossless production) · `EXTENSION-ATTESTATION` (the signed-claim primitive) ·
 `EXTENSION-SUBSTITUTE` §6 (convention dispatch, and the MUST-NOT-tighten ruling §3 mirrors) · §7.1
 (Mechanism A) · `EXTENSION-CONTENT` (chunking and dedup) · `EXTENSION-REVISION` §2.1 (what a version entry
 is) · `GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.1 (the `bridge/` prefix, decided in §1.3).
@@ -49,7 +59,7 @@ same kind and shape as `EXTENSION-SUBSTITUTE` §6's `substitute_type` set. A hea
 **Terms:** stage — one hop of a pipeline: inputs named by content, one request, outputs named by content
 **Terms:** chain — the DAG of stage records reachable from an artifact; §4
 **Terms:** lane — A: re-derivable by the receiver · B: accepted on a signature. Per edge, and per path; §4.4
-**Terms:** witness count — how many distinct parties hold an agreeing attestation over one output; defined in
+**Terms:** witness count — how many distinct parties hold an agreeing build record over one output, under one convergence key; defined in
 `PROPOSAL-EXTENSION-PACKAGE` §2.4, used by the chain in §4.4a
 
 ---
@@ -96,7 +106,7 @@ otherwise invent one.
 
 ```cddl
 correspondence = {
-  type: "bridge/correspondence",
+  type: "bridge/<substrate>/correspondence",   ; each bridge's own type, this shape
   data: {
     substrate:   tstr,            ; "git" | "nix" | "oci" | … — the bridge that owns the spelling
     foreign:     tstr,            ; the foreign identity, in the substrate's OWN spelling, verbatim
@@ -119,24 +129,32 @@ them and they must not collapse:
 
 | `entity_kind` | `entity` is | disposition (`SPECIFICATION-FORMAT` §8.4.6) |
 |---|---|---|
-| `software-tree` | a tree name (`PROPOSAL-EXTENSION-SOFTWARE-TREE` §2.2), one entry's hash for a one-file tree | derive-to-meet: floor |
+| `software-tree` | a tree name (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2), one entry's hash for a one-file tree | derive-to-meet: floor |
 | `version` | a `system/revision/entry` — the history's name, which depends on deletion history | hold-and-fetch |
-| `content` | a bare blob, for content that is not a file | hold-and-fetch |
+| `content` | a bare blob: bytes that are never a file's — a git blob, a retained request. *An image archive is a file, so it is a one-file `software-tree`* | hold-and-fetch; **a retained request's `entity` is its `request.hash`** (`PROPOSAL-EXTENSION-PACKAGE` §2.2): derive-to-meet, floor, so a reader holding a build record finds it |
 | `attestation` | a build record (`PROPOSAL-EXTENSION-PACKAGE` §2) | hold-and-fetch |
 
 *A git commit corresponds to a `version`; its tree to a `software-tree`. DRAFT 1's `tree-root` could not tell the two
 apart, and they differ for any version with deletions in its history.*
 
 **[MUST] `recomputable` is true only when a party holding the entity side can compute `foreign` from it alone**: a tree
-whose lowering was **lossless** (`PROPOSAL-EXTENSION-SOFTWARE-TREE` §3.2) against a foreign tree identity (a git tree
-id, a NAR hash). A consumer **[MAY]** then check the correspondence by recomputing rather than trust its signer. **Every
-other correspondence is false** — a lossy lowering, a commit or tag (signed, metadata-bearing), a store path — and is
-checkable only against the foreign bytes the bridge retained, which each bridge's own retention rule covers.
+whose lowering was **lossless** (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §3.2) against a foreign tree identity (a git tree
+id, a NAR hash) — **or a foreign content id that is a function of bytes we hold** (a git blob id over a blob's bytes).
+A consumer **[MAY]** then check the correspondence by recomputing rather than trust its signer. **Every other
+correspondence is false** — a lossy lowering, a commit or tag (signed, metadata-bearing), a store path — and is
+checkable only against the foreign bytes the bridge retained, which each bridge's own retention rule covers. *A foreign
+object whose bytes we hold only inside an entry — a git blob that is a link's target — gets no correspondence: it is
+reached through its tree's.*
+
+**[MUST]** Each bridge defines its correspondence type as `bridge/<substrate>/correspondence`, with this shape: the
+`bridge/` prefix is shared by every bridge, and one segment has one owner (`SPECIFICATION-FORMAT` §8.4.4).
 
 **[MUST] A correspondence is found from our name.** A bridge binds each one at
 **`bridge/<substrate>/correspondence/{entity_hex}/{correspondence_hex}`**. `{entity_hex}` has `entity`'s disposition
 above; `{correspondence_hex}` is hold-and-fetch. *The build record carries no foreign name
-(`PROPOSAL-EXTENSION-PACKAGE` §2), so this lookup is the join between a chain and a foreign system's records.*
+(`PROPOSAL-EXTENSION-PACKAGE` §2), so this lookup is the join between a chain and a foreign system's records.* **The
+path is on the bridge's peer**: a walker asks the peer it obtained the input from, or a bridge peer it already knows;
+finding bridges is discovery, not this model's.
 
 **[MUST]** `foreign` is carried **verbatim, in the foreign system's own spelling.** No normalization, no
 re-encoding into our hash format, no stripping a prefix. ⛔ **A translated foreign name cannot be checked
@@ -189,7 +207,7 @@ name is a *lookup*, and a lookup recorded as an identity is the wrong-success th
 ## §2 ⭐ The two-digest rule — and the container world already agrees
 
 **[MUST]** A bridge that serializes an entity subgraph for a foreign consumer records **two** names: the
-**entity name** (the tree root or content hash — what this system keys on) and the **serialization digest**
+**entity name** (a tree name, or a content hash for bytes that are not a tree — what this system keys on) and the **serialization digest**
 (what the foreign system pins). **[MUST NOT]** Either stand in for the other.
 
 **Why it is not bookkeeping.** An archive's hash names **one serialization**, not a tree: change one file
@@ -218,15 +236,16 @@ serialization digest as a name for a subgraph it cannot re-serialize identically
 canonical-encoding-only, with a two-publisher reproducible-publish check) **from a site root to any
 subgraph root. The constraint is already written and gated for one case; this says it is the general rule.**
 
-## §3 The egress convention — `system/emit/<type>:produce`
+## §3 The egress convention — `bridge/<substrate>/emit:produce`
 
 `EXTENSION-SUBSTITUTE` answers *given an identity, get the bytes.* **Nothing answers the mirror**, and
 that design §4 records that gap with the fix already named. **Its §10 defers
 it to arch "once there are two consumers." There are now two** — a git surface and a package-store
 surface — **so this discharges it.**
 
-**[MUST]** Each emit target is a **separately-installed convention extension** registering a handler at
-`system/emit/<type>:produce`. Dispatch is ordinary handler-URI dispatch: **installing a convention makes
+**[MUST]** Each emit target is a **separately-installed bridge** registering a handler at
+`bridge/<substrate>/emit:produce`, in its own namespace. *DRAFTs 1–2 put it under `system/emit/`, which no specification
+owns and which §1.3's own reason 4 rules out for a reached-across integration.* Dispatch is ordinary handler-URI dispatch: **installing a convention makes
 its emitter discoverable, uninstalling makes it unavailable, and there is no new registry surface.**
 
 **[MUST]** The target descriptor is **OPAQUE** (`primitive/any?`). **[MUST NOT]** The substrate pin it to a
@@ -248,7 +267,7 @@ property. A count is not a report.
 
 **The worked instance, from that document:** git trees carry `100644`, `100755`, `120000`, `40000` and
 `160000` gitlinks, plus legacy spellings (`100664`); a NAR node carries **one executable bit and has no analog for a
-submodule pointer**. Our entries carry git's canonical set and NAR's exactly (`PROPOSAL-EXTENSION-SOFTWARE-TREE` §2).
+submodule pointer**. Our entries carry git's canonical set and NAR's exactly (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2).
 ⇒ `git → entities` loses only a non-canonical spelling (reported, the original retained) and has nowhere to put a
 gitlink, while `entities → NAR → entities` round-trips exactly. **An emitter meeting a gitlink has one correct behaviour
 and it is not best-effort.**
@@ -262,8 +281,11 @@ that request, and the bytes do not determine the name.
 ⇒ ⭐ **The declared-digest form is the escape, and it is §5's source mechanism run backwards.** An object
 presented **with its digest declared** is a first-class citizen of such a store — that is what the form
 *is*. **[MUST]** A bridge raising a closure present each artifact as a **declared-digest object**
-carrying its canonical serialization (§2), its **reference set stated from our declared
-`build_inputs`** (§4.2), and our signature (§3).
+carrying its canonical serialization (§2) and our signature (§3).
+
+⚠ **Its reference set is open.** A foreign store's references are an object's **runtime** closure; `build_inputs`
+(§4.2) is the build-time set, and nothing here declares a runtime one. **[MUST]** Until something does, a raise is
+**reference-free**: an object with references is refused (§3.1). The Nix bridge's egress (§5 there) is the instance.
 
 - ⭐ **[MUST NOT]** This wait on an experimental foreign feature. Declared-digest objects are
   long-standing; a content-addressed output mode would make the fit tidier and **nothing here depends on
@@ -272,15 +294,15 @@ carrying its canonical serialization (§2), its **reference set stated from our 
   you can REPRODUCE"*: **what crosses is the closure, not the request**, because our request form is not
   expressed in the foreign language (§4.5).
 
-**[MUST]** A round-trip claim state the asymmetry of §4.2a rather than implying equivalence.
+**[MUST]** A round-trip claim state the asymmetry of §3.2a rather than implying equivalence.
 
 ### 3.2a ⚠ The reference set is derived outbound and ACCEPTED inbound `[Am. 2]`
 
-**[MUST]** A round trip **not** report its two directions as equivalent. Outbound, we state references
-from declared inputs — **derived.** Inbound, a foreign object's reference set was discovered by the
+**[MUST]** A round trip **not** report its two directions as equivalent. Outbound, we state **no** references until a
+runtime reference set is declared (§3.2). Inbound, a foreign object's reference set was discovered by the
 foreign system **scanning bytes for its inputs' names**: a measurement we cannot repeat, since what the
 embedded strings spell are names we may not cite (§1.4).
-⇒ **The serialization round-trips exactly; the CLOSURE does not, and the inbound half is the weak one.**
+⇒ **The serialization round-trips exactly; the CLOSURE does not**: inbound it is accepted, outbound it is not yet stated.
 
 ## §4 ⭐⭐ The chain — what binds an artifact to its history
 
@@ -319,8 +341,12 @@ Stated once, here, generally — not patched per bridge.
 > A vendoring step that resolves `name@version` against a registry carries, in an input position, **two
 > identities not derived from the bytes**: the version string and the registry URL. **[MUST]** Both are
 > `mutable: true` (§1.4) and **[MUST NOT]** be stage inputs.
-> ⇒ **The content-derived names are already in the file:** the per-entry **integrity digests**
-> (`sha512-…`, cargo's `checksum`, a go `h1:` sum) are what the stage cites; the version strings and
+> ⇒ **The content-derived evidence is already in the file:** the per-entry **integrity digests**
+> (`sha512-…`, cargo's `checksum`, a go `h1:` sum). Each is a digest over a package archive, **not a
+> tree name**, so it is not cited as an input either. **[MUST]** The stage cites the **tree name of the
+> unpacked entry**; the integrity digest is the **independent digest** the entry's bytes were verified
+> against on arrival, which makes it a **source** (§4.3), as the Nix bridge's fixed-output case is (§3.1a
+> there). It rides beside the entry as a correspondence, never in the record; the version strings and
 > registry URLs ride as correspondences, **verbatim.** ⛔ **[MUST]** A lockfile entry carrying **no**
 > integrity digest be treated as a **declared external root** (§4.3) — **[MUST NOT]** a resolver's
 > answer be recorded as a pin. **A hash of the vendored directory names one serialization of one
@@ -337,9 +363,13 @@ cites it as an input.
   artifact  ──its attestation──▶  inputs  ──each input's attestation──▶  inputs  ──▶ … ──▶  a source tree
 ```
 
-**[MUST]** The walk terminates at either a **source** — a record's `source_ref`, a tree name held where the chain's
-reader can fetch it (`PROPOSAL-EXTENSION-SOFTWARE-TREE` §2.3), its version, where given, provenance — or a **declared
-external root**: an input with no build record, which the walk reports as such. **[MUST NOT]** An unattested input be
+**[MUST]** The walk terminates at one of three things, and reports which:
+
+| end | what it is |
+|---|---|
+| a **source** | a record's `source_ref`, a tree name held where the reader can fetch it (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.3), its version, where given, provenance; **or** a foreign object whose bytes were verified on arrival against a digest obtained independently of whoever served them (a fixed-output source, the Nix bridge §3.1a) |
+| a **declared external root** | an input with no build record and no independent digest — **including one admitted on a foreign cache's signature**: that signature is evidence about the cache, kept on the bridge's observation, and **never a witness** (`PROPOSAL-EXTENSION-PACKAGE` §2.4 counts build records only, and §2.3 forbids minting one for a substitute) |
+| an **undeclared external root** | the same, not reported as such — non-conformant | **[MUST NOT]** An unattested input be
 silently indistinguishable from an attested one: **a chain with an undeclared external root is a chain
 claiming more than it has.**
 
@@ -351,13 +381,15 @@ claiming more than it has.**
 
 ### 4.4 **[MUST]** The claim is the weakest lane on the PATH, not on the edge
 
-`DESIGN-INTERCHANGEABLE-BRIDGE-SUBSTRATES` §7 states that **a build's lane is its weakest edge**, with
+The bridge-substrates design states that **a build's lane is its weakest edge**, with
 lanes per edge so that a Lane B input cannot be presented under a Lane A claim. **A multi-stage pipeline
 generalizes it:**
 
 **[MUST]** A chain's lane is the **weakest lane over every edge on every path** from the artifact to a
-root. **[MUST]** It is stated, not inferred. **[MUST NOT]** A path containing one Lane B edge be presented
-as Lane A.
+root. **[MUST]** The walker **computes** each edge's lane from the records the input has — its build records and their
+count, its sources, the bridge's observations and correspondences — and states the result in its report; it never
+reads a lane off a label. **[MUST NOT]** A record carry a lane: a build record states facts, and what they amount to is
+the walker's judgment. **[MUST NOT]** A path containing one Lane B edge be presented as Lane A.
 
 | edge | lane |
 |---|---|
@@ -374,8 +406,8 @@ apart.** ⛔ **They are one claim locally and two along a path:** the second deg
 single builder is compromised or simply wrong, and **the first has nothing behind it but one key.**
 
 **[MUST]** A Lane B edge carries the output's **witness count**, defined in `PROPOSAL-EXTENSION-PACKAGE` §2.4:
-distinct `attesting` parties with agreeing records, computed, never asserted, default **1**, and a disagreement under
-one convergence key witnessing neither side.
+distinct `attesting` parties with agreeing records under one convergence key, computed, never asserted, and a
+disagreement under one key witnessing neither side.
 
 **[MUST]** §4.4's weakest-edge rule then minimizes over **`(lane, witnesses)`**, not over `lane` alone:
 a path's claim is Lane A only if every edge is A, and otherwise it is **Lane B at the LOWEST witness
@@ -403,12 +435,12 @@ Every row's mechanism was read first-hand; nothing here is built.
 
 | # | hop | what names the output | binding point | state |
 |---|---|---|---|---|
-| 1 | our source | its **tree name**, held (`PROPOSAL-EXTENSION-SOFTWARE-TREE` §2.3); the version entry as provenance | the revision DAG for history; the tree name for the files. **This is the chain's root** | **drafted** |
+| 1 | our source | its **tree name**, held (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.3); the version entry as provenance | the revision DAG for history; the tree name for the files. **This is the chain's root** | **drafted** |
 | 2 | source → foreign-fetchable form | **two names** (§2): the tree root, **and** the serialization digest the package manager pins | a correspondence (§1.2) + the canonical-lowering MUST | ⛔ **the canonical lowering is OPEN** — the one blocker |
 | 3 | a package build | its **store path**, plus the output's own content digest | ⛔ **weak: store paths are input-addressed by default** — the producing request, builder and platform are in the name, so **swapping a builder moves the name even when the bytes are identical** | foreign, understood |
 | 4 | store objects → image layers | **one layer per store object**, each a **DiffID** = digest over the layer's **uncompressed tar** | ⭐ **1:1 and explicit** — the cleanest hop in the chain | foreign, shipping |
 | 5 | layers → image | the **manifest digest**; config referenced **by digest**; `ChainID` is a recursive digest over the ordered layer stack | ⭐ **content-addressed sha256 throughout** | foreign, shipping |
-| 6 | image → artifact | our **content hash** over the bytes we hold | the stage record (§4.1) + correspondence to the manifest digest | **ours, expressible today** |
+| 6 | image → artifact | the image archive's **tree name**: it is one file, so its `file` entry's hash (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2), as the build record attests it. *What the archive holds — a root file system — is not what is named* | the stage record (§4.1) + correspondence to the manifest digest | **ours, expressible today** |
 
 ⭐ **The finding that matters for planning: the container half is already sha256 content-addressed end to
 end.** The OCI manifest spec's first stated goal is *"content-addressable images, by supporting an image
@@ -454,7 +486,7 @@ confirm an entry is the bytes the build consumed — **a label is a lookup whose
 | rung | the substrate can state | **[MUST]** treat it as |
 |---|---|---|
 | **full closure** | every input of a result, by content, completely | **a hop** — the walk continues through it |
-| **per-entry closure** | a content digest per **named** input, while the **resolution** from name to entry is not itself closed | **a hop only for entries cited by digest**; the names ride as correspondence and **the resolution step is a declared external root** (§4.3) |
+| **per-entry closure** | a content digest per **named** input, while the **resolution** from name to entry is not itself closed | **a hop only for entries verified against their digest**, each cited by its tree name (§4.2); the names ride as correspondence and **the resolution step is a declared external root** (§4.3) |
 | **no closure** | inputs by label, path or version only | ⛔ **never a hop — always a declared external root** |
 
 ⇒ **This is what §4.2's lockfile instance is an instance OF** `[Am. 1]`: a language ecosystem is the
@@ -515,9 +547,9 @@ gap that makes a chain unwalkable. **That is a claim we can be held to, and §8 
 |---|---|---|
 | §1.2 | the correspondence record | `tree:put` at a declared namespace; `EXTENSION-ATTESTATION` for the signature; the invariant signature pointer |
 | §1.3 | `bridge/<substrate>/…` | `GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.1's reservation |
-| §1.2 | a correspondence found from our name; `recomputable` | `tree:put` at `bridge/<substrate>/correspondence/…`; `PROPOSAL-EXTENSION-SOFTWARE-TREE` §3.2 |
+| §1.2 | a correspondence found from our name; `recomputable` | `tree:put` at `bridge/<substrate>/correspondence/…`; `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §3.2 |
 | §2 | two digests, canonical serialization | `EXTENSION-CONTENT` chunking; `APP-CONVENTION-SEMANTIC-CONTENT-SITE` §6.0–§6.1 generalized |
-| §3 | `system/emit/<type>:produce` | ordinary handler-URI dispatch, exactly as `EXTENSION-SUBSTITUTE` §6 |
+| §3 | `bridge/<substrate>/emit:produce` | ordinary handler-URI dispatch, exactly as `EXTENSION-SUBSTITUTE` §6 |
 | §3.1 | refuse or report | the emitter's own refusal arm; no new mechanism |
 | §4.1–§4.3 | the stage record and the walk | `PROPOSAL-EXTENSION-PACKAGE` §2–§3; `EXTENSION-ATTESTATION` |
 | §4.4 | lanes per path | nothing mechanical — a stated claim, checked by C6 |
@@ -533,20 +565,22 @@ gap that makes a chain unwalkable. **That is a claim we can be held to, and §8 
 | C1 | a correspondence signed by the peer that computed it **vs** the same bytes under another peer's path — **the second is refused** |
 | C2 | a `foreign` field carried **verbatim vs normalized** — a normalized one **cannot be checked against the foreign system** and is non-conformant |
 | C3 | a correspondence with `mutable: true` used as a stage input — **refused** (§1.4) |
-| C4 | ⭐ a chain whose every hop is attested **vs** one with an unattested intermediate — **the second is REFUSED as a chain**, and reported as an **undeclared external root** (§4.3) |
-| C5 | a chain terminating at a source tree **vs** at a **declared** external root **vs** at an undeclared one — three distinct answers, never two |
+| C4 | ⭐ a chain whose every hop is attested **vs** one with an unattested intermediate — **the second ends at that intermediate as a declared external root**, reported as such; a report that presents it as attested is non-conformant (§4.3) |
+| C5 | a chain terminating at a source **vs** at a **declared** external root **vs** at an undeclared one — three distinct answers, never two; an artifact admitted on a foreign cache's signature ends at a declared external root, a fixed-output source verified against an independent digest at a source |
 | C6 | a path containing one Lane B edge presented as **Lane A** — non-conformant (§4.4) |
 | C7 | ⭐ two implementations serializing one subgraph for a foreign target produce **byte-identical** output (§2) |
 | C8 | an emitter asked to raise an unrepresentable item (a gitlink into a NAR) **refuses or reports per item** — a summarized loss is non-conformant (§3.1) |
 | C9 | an implementation that tightens the emit descriptor to one target type — **non-conformant** (§3) |
 | C10 | an image hop whose request, holding the fields that decide reproducibility, the builder cannot produce — cannot explain a mismatch, and is non-conformant (§5) |
 | C11 | ⭐ **one** builder's attestation over an output **vs three** independent agreeing ones — **two distinct witness counts, never one Lane B verdict**; and a chain reporting a count above its weakest edge's is non-conformant (§4.4a) `[Am. 1]` |
-| C12 | a lockfile entry **with** an integrity digest cited by that digest — **accepted**; the same entry cited by `name@version`, or an entry with no integrity digest cited as a pin — **refused** (§4.2) `[Am. 1]` |
-| C13 | ⭐⭐ a substrate at each of the **three closure rungs** — full, per-entry, none — yields **three distinct treatments**: a hop · a hop only for digest-cited entries with the resolution as a root · never a hop. **Collapsing any two is non-conformant** (§5b.1) `[Am. 2]` |
+| C12 | a lockfile entry **with** an integrity digest, cited by the tree name of its unpacked entry and verified against that digest — **accepted, a source**; the same entry cited by the digest itself or by `name@version`, or an entry with no integrity digest cited as a pin — **refused** (§4.2) `[Am. 1]` |
+| C13 | ⭐⭐ a substrate at each of the **three closure rungs** — full, per-entry, none — yields **three distinct treatments**: a hop · a hop only for digest-verified entries with the resolution as a root · never a hop. **Collapsing any two is non-conformant** (§5b.1) `[Am. 2]` |
+| C14 | a closure raised into a foreign store and claimed **re-derivable there** — non-conformant; claimed **checkable** — conformant (§3.2); a raise asked for an object with references — **refused** (§3.2); and a round trip reporting its two reference directions as **equivalent** — non-conformant (§3.2a) `[Am. 2]` |
 | C15 | ⭐ a correspondence over a lossless tree lowering says `recomputable: true` and a consumer recomputes the foreign id from the entries; one over a lowering that reported a drop, or over a commit, says `false` (§1.2) |
 | C16 | a correspondence found from the entity name alone, at `bridge/<substrate>/correspondence/{entity_hex}/…` (§1.2) |
 | C17 | one git commit with deletions in its history: a `version` correspondence and a `software-tree` correspondence, with two different `entity` hashes, never one (§1.2) |
-| C14 | a closure raised into a foreign store and claimed **re-derivable there** — non-conformant; claimed **checkable** — conformant (§3.2); and a round trip reporting its two reference directions as **equivalent** — non-conformant (§3.2a) `[Am. 2]` |
+| C18 | a walker's report gives each edge's lane computed from the input's records; a record carrying a lane field is non-conformant (§4.4) |
+| C19 | a git blob's correspondence is `content`, `recomputable: true`; a link-target blob has none (§1.2) |
 
 ⛔ **Not ratifiable on prose.** C4, C7 and C8 are the three that cannot be reviewed into correctness: each
 is a claim about what bytes a mechanism produces or refuses. **The honest state of this draft is: authored;
@@ -575,6 +609,19 @@ not yet exercised.**
   demonstrable chain.
 - **Whether a lowering is a COMPUTE expression** — that design's owed-items list, item 2,
   recorded as *"unowned, cheap"* and still untried. §1.1's three consequences rest on it.
+- **The source/input partition in the walk.** The convergence key ignores which input is the source
+  (`PROPOSAL-EXTENSION-PACKAGE` §2.5, P16), but §4.3 ends a walk at a *source* only through `source_ref`, so two records
+  under one key can give two verdicts for one artifact. Make the walk partition-free (an input with no build record is a
+  source if it is a held tree name the reader can fetch or was verified against an independent digest, whichever field
+  names it), or keep one input set and drop `source_ref`. Open until two builders partition one set differently.
+- **How the walker computes a lane** (§4.4). No rule maps the records an input has to a lane; an entity-native input
+  has no build record and so ends as a declared external root, which leaves Lane A unreachable while §4.5's request form
+  is unspecified; a git source has a lane and no count. And *lane* means a toolchain in `PROPOSAL-EXTENSION-PACKAGE` §6
+  and a per-edge property here. Open until a walker is built; a decision table from (records found, independent digest,
+  entity-native) to (end, lane, count) is the likely shape.
+- **Which records a Lane B edge is built from** when its output has records under more than one convergence key, and
+  what a disputed key contributes. `PROPOSAL-EXTENSION-PACKAGE` §2.4 counts per key; §4.4a consumes one number per
+  edge. Open until a walker meets an output built under two keys.
 - **The Guix delta measurement** — §6's falsifier. Unmeasured.
 - **Scheduling, caching, distributed build, builder selection.** Not this document, ever.
 - **Mail, web and filesystem bridges.** The model is written to fit them; **no claim is made that it
@@ -592,7 +639,18 @@ not yet exercised.**
 - **It does not say this is worth doing now.** Sequencing is not this document's to decide; the drafts
   exist so that the decision is made against a design rather than against a sketch.
 
-## §11 What DRAFT 2 changed, and why
+## §11 What DRAFT 3 changed, and why
+
+| finding | DRAFT 3 |
+|---|---|
+| ⛔ **three drafts required a record to declare a lane, and the record has no field** | the lane is the walker's, computed from the input's records; no record carries one (§4.4). C18 |
+| ⛔ **a substituted artifact was "Lane B, witness 1" in one draft and a declared external root in another** | a declared external root; a foreign signature is evidence on the observation, never a witness. A fixed-output source verified independently ends a walk as a source (§4.3). C5 |
+| `recomputable` was false for every non-tree id, though a git blob id is a function of the bytes | true for a foreign content id over bytes we hold; a link-target blob has none. C19 |
+| `system/emit/` had no owner and contradicted §1.3; `bridge/correspondence` likewise | `bridge/<substrate>/emit:produce`; `bridge/<substrate>/correspondence` |
+| correspondences "found from our name" on a peer the walker may not know | said: on the bridge's peer; finding bridges is discovery |
+| stale "tree root"; the tier line; an internal design cited by name; C14's order | fixed |
+
+## §11a What DRAFT 2 changed, and why
 
 | finding | DRAFT 2 |
 |---|---|

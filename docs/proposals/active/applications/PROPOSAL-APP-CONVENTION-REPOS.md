@@ -1,8 +1,14 @@
 # PROPOSAL — `APP-CONVENTION-REPOS`: a repository is a revision-versioned prefix and the commit metadata the revision extension defers
 
-**Status:** DRAFT 4 — 2026-12-04 (DRAFTs 2 and 3 the same day; DRAFT 1 — 2026-11-28; what changed: §12). **A prototype specification: build against it, and it is refined by
+**Status:** DRAFT 5 — 2026-12-04 (DRAFTs 2–4 the same day; DRAFT 1 — 2026-11-28; what changed: §12). **A prototype specification: build against it, and it is refined by
 amendment as hosts build.** It folds once two independent implementations exchange a repository through
 it.
+**Amendment 2 — 2026-12-04:** §2.2 says what a cross-type merge commits (the local side, the conflict recorded on the
+merging peer only) and that per-path merge configs are the peer's, not the repository's; C17 says *refuses*, as the tree
+model's check does; §8's note moved below the table. Q9 (commit records across home formats) and Q10 (a subset
+bundle's root) are open for whoever builds them.
+**Amendment — 2026-12-04:** the software tree is an L5 convention again (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §1a);
+its entry types are `app/software-tree/*`. Namespace wording only.
 
 
 
@@ -33,7 +39,7 @@ signed-reference failures) ·
 `EXPLORATION-REPOSITORIES-FORKS-AND-BUILDS-READ-FROM-SOURCE-WHAT-EXISTS-WHAT-THE-FIELD-LEARNED-AND-THE-SIX-DESIGN-QUESTIONS`
 §13 (what DRAFT 2 changes, and why).
 
-**Depends on (each authoritative for its own rules):** `PROPOSAL-EXTENSION-SOFTWARE-TREE` §2, §2.1, §2.2, §3, §4, §6 (what a version holds, when it is well-formed, its tree name, how it is produced, how it merges, its closure) · `ENTITY-CORE-PROTOCOL` §3.1.1 (the envelope a bundle is),
+**Depends on (each authoritative for its own rules):** `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2, §2.1, §2.2, §3, §4, §6 (what a version holds, when it is well-formed, its tree name, how it is produced, how it merges, its closure) · `ENTITY-CORE-PROTOCOL` §3.1.1 (the envelope a bundle is),
 §3.3 (every response is signed by its responder) · `EXTENSION-REVISION` §2.1, §3.1, §6.3, §7.2, §7.3 (the DAG, the
 refs, following, convergence, import) · `EXTENSION-TREE` §3, §6 (the snapshot a `root` names; extract) · `EXTENSION-CONTENT` (the bytes) ·
 `SYSTEM-DATA-EXCHANGE` v0.3 §1–§2 (closure, and the republication rules §6 rests on entirely) ·
@@ -67,7 +73,7 @@ comments are out of DRAFT 1** (§9.1), and nothing here blocks them.
 *leaf annotation* on a version entry, never a link in a chain, and §3.3's rules exist to keep it that
 way. **Two DAGs that can disagree is the failure this section names in advance.**
 
-**What a version holds is a software tree** (`PROPOSAL-EXTENSION-SOFTWARE-TREE`): files with an executable flag,
+**What a version holds is a software tree** (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE`): files with an executable flag,
 links and empty folders, the model git converged on. This convention adopts it rather than restating it (§2.2).
 
 **How a repository is kept current between peers is exchange, not this convention's subject.** §3.2's live and static
@@ -141,9 +147,10 @@ one-sentence hygiene change to that document, routed separately.
 
 ### 2.2 The versioned prefix holds a software tree
 
-**[MUST]** Every entity bound under a repository's versioned prefix is a software-tree entry
-(`PROPOSAL-EXTENSION-SOFTWARE-TREE` §2): `system/software-tree/file`, `…/symlink` or `…/directory`, and every version
-is a well-formed software tree (that proposal §2.1).
+**[MUST]** Every entity bound under a repository's versioned prefix, and every binding of its versions' tries other
+than a deletion marker, is a software-tree entry (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2): `app/software-tree/file`, `…/symlink` or `…/directory`. **[MUST]** A party
+**names, builds from and publishes only well-formed versions** (that proposal §2.1). *A merge can commit a version that
+is not one — an entry below a file — and a later version repairs it; until then nothing names it.*
 
 - **A change that only makes a file executable is a version**, as it is in git.
 - **A version's tree name** (that proposal §2.2: the trie root with deletion markers removed) is the name a build or a
@@ -153,9 +160,16 @@ is a well-formed software tree (that proposal §2.1).
 - **Committing from a working directory is producing a software tree** (that proposal §3): from the file system where
   the host reads the files directly, else from the parent version's flags, else reported as unknown.
 - **Merging goes through the software-tree merge** (that proposal §4): a mode change on one side and a content change
-  on the other become one entry carrying both; a file against a link at one path does not merge; and the party that
-  merged checks the result is well-formed before anyone names it, which catches a file that the other side made a
-  directory of.
+  on the other become one entry carrying both; a file against a link at one path is a conflict, which REVISION records
+  on the merging peer only while the merged version keeps the local side (§4.4.4); an edit against a delete is decided
+  by `deletion_resolution`, so the peer's per-path merge configs (global, REVISION §3.1.1) still apply; and the party that
+  merged checks the result is well-formed before anyone names it, which catches an entry the other side put below a
+  file.
+
+**[MUST] Every hash this convention introduces is hold-and-fetch** (`SPECIFICATION-FORMAT` §8.4.6): `commit.version`
+and the `{version_hash_hex}` segment, `catalog-entry.repo`, a log page's `versions`, a patch series' `versions`. Each
+names a stored entity — a version entry, a record — in its holder's format, and a reader uses it verbatim. *A tree name
+is the one derive-to-meet name a repository carries, and it is the software tree's.*
 
 ## §3 The records
 
@@ -326,8 +340,10 @@ source, and a clone is a refs-walk against it.** Nothing here is new.
 
 1. **`root` is the `system/revision/entry` the bundle carries**, as an entity.
 2. **`included` is closure-complete** to the depth the bundle claims (§4.2.1): the version entries reachable
-   through `parents`, and for each version its software tree's closure (`PROPOSAL-EXTENSION-SOFTWARE-TREE` §6):
-   every trie node, every entry, every file's blob and every blob's chunks. It **[MAY]** also carry
+   through `parents`, and for each version **every node of `version.root`'s own trie — deletion markers included** —
+   with every entry it binds, every file's blob and every blob's chunks. *Not the marker-free trie a tree name is
+   computed over (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2): a bundle that carried that one could not resolve its own
+   root, and a consumer rebuilding versions from it would lose every deletion, which the next merge undoes.* It **[MAY]** also carry
    commit records (§3.3), the `repo` record, and their detached signatures.
 3. **Canonical encoding only, and one content hash format.** **[MUST]** Every hash in one bundle is in one
    `content_hash_format`, and two bundles are compared only within one format: two correct peers on different
@@ -337,7 +353,7 @@ source, and a clone is a refs-walk against it.** Nothing here is new.
 its reproducible-publish check — one fixture, two publishers, an identical bundle — is this convention's too.
 **A tree with no version** (a chosen subset of a version's paths, or a tree with no history) is bundled the same way,
 rooted at its tree name. `tree:extract` (`EXTENSION-TREE` §6, its `paths` filter for a subset) supplies the trie nodes
-and entries **but neither blobs nor chunks**; the holder adds those (`PROPOSAL-EXTENSION-SOFTWARE-TREE` §6).
+and entries **but neither blobs nor chunks**; the holder adds those (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §6).
 
 > ⭐ **A bundle that carries only the head version and its tree, with `parents` not followed, is a
 > SNAPSHOT and [MUST NOT] be called a repository bundle.** It is a legitimate and useful object — §7
@@ -449,11 +465,12 @@ subject is a no-op** rather than republishing a root.
 **This section is the reason the convention is wanted now, and it adds no record.**
 
 **[MUST]** A build input taken from a repository is named by the version's **tree name**
-(`PROPOSAL-EXTENSION-SOFTWARE-TREE` §2.2); it **[MAY]** carry the version as provenance:
+(`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2); it **[MAY]** carry the version as provenance:
 `{ subgraph_type: "content", hash: <tree name>, ? version: <version hash> }` (`PROPOSAL-EXTENSION-PACKAGE` §3, whose
 convergence key ignores `version`). A subset of a version's paths is a tree of its own, named the same way. ⇒ **a
 builder handed a version and one handed the same files from a git import record one input**, and a verifier holding
-only a git commit whose tree lowers losslessly (that proposal §3.2) can compute the tree name from it and compare. *DRAFT 2 named the input by its version hash; a version hash depends on deletion
+only a git commit whose tree lowers losslessly (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §3.2) can compute the tree name from
+it and compare. *DRAFT 2 named the input by its version hash; a version hash depends on deletion
 history, so the two would have disagreed.*
 
 **[MUST NOT]** A build input is named by the hash of an archive of a tree. An archive's hash names **one
@@ -478,8 +495,8 @@ never the name.
 | §4.3 | fork | `EXTENSION-REVISION` §7.3 import; content-store dedup |
 | §5.1 | the paged log | `APP-CONVENTION-FEED` §4.2–§4.3; `SYSTEM-DATA-EXCHANGE` §2.5 |
 | §6 | contributions | `SYSTEM-DATA-EXCHANGE` §1.1–§1.2, §2.3; `APP-CONVENTION-FEED` §5, §6 |
-| §2.2 | the versioned prefix holds a software tree | `PROPOSAL-EXTENSION-SOFTWARE-TREE` §2, §2.1, §3, §4; `EXTENSION-REVISION` §5.1–§5.3 |
-| §7 | the build input is a tree name | `PROPOSAL-EXTENSION-SOFTWARE-TREE` §2.2; `PROPOSAL-EXTENSION-PACKAGE` §3 |
+| §2.2 | the versioned prefix holds a software tree | `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2, §2.1, §3, §4; `EXTENSION-REVISION` §5.1–§5.3 |
+| §7 | the build input is a tree name | `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2; `PROPOSAL-EXTENSION-PACKAGE` §3 |
 
 **Nothing in this table is at rung 7 of `PROPOSAL-GUIDE-APPLICATION-COMPOSITION` §0.** §3.1 and
 §3.3 are **rung 4** — *a record two hosts must agree on* — and every other row is rung 1 or rung 2.
@@ -500,13 +517,17 @@ never the name.
 | C8 | a version **omitted from the log but reachable from a descendant** — **accepted** (§5.2) |
 | C9 | a bundle declaring `ancestry: full` **vs** a depth **vs** one declaring neither — the third is **not a repository bundle** (§4.2.1) |
 | C10 | ⭐ **two publishers bundling one fixture repository produce an identical root** — §6.1's reproducible-publish check, over a revision root |
+| C10a | a bundle of a version with deletions in its history: its `included` set holds `version.root`'s trie with the markers, and a consumer resolves the root from the bundle alone |
 | C11 | a patch series applied in its given order **vs** reordered — a carrier that reorders is **non-conformant** (§6.2) |
 | C12 | a re-gather of an unchanged patch queue **does not move the mirror head's hash** (§6.3) |
 | C13 | a version whose only change makes one file executable is a **new version with a new tree name** (§2.2) |
 | C14 | two versions of the same files with different deletion histories — one committed natively, one imported with its markers: **one tree name, two version hashes** (§2.2) |
 | C15 | an imported version: **no commit record** by the importer; the foreign author line is shown as the importer's claim (§3.3) |
 | C16 | a build input from a repository names the **tree name**; one carrying `version` and one not are one input (§7) |
-| C17 | a merge in which one side makes `a/` a file and the other adds `a/y`: the merging party reports a conflict and no build names that version (§2.2) |
+| C17 | a merge in which one side makes `a/` a file and the other adds `a/y`: the merging party refuses to name that version, its refusal naming both paths, and no build names it (§2.2) |
+
+*C14 and C15 need an import to drive them, so a check of this convention runs them with a bridge beside it. That is a
+fixture's need, not a rule's dependency.*
 
 ⛔ **Not ratifiable on prose.** Per the corpus's own rule, **a normative claim about what bytes a route
 returns or what a name resolves to is not validated until a cross-implementation run exercises it.**
@@ -546,6 +567,8 @@ not that specification** and does not settle it.
 | Q7 | **Where a bundle's `ancestry` declaration lives** (§4.2.1). A `system/envelope` has fixed fields and its `root` is the version entry, so the declaration needs a carrier: an entity in `included` the root does not reach, a wrapper, or the repo record | arch, before two implementations exchange a bundle |
 | Q8 | **Does a commit record carry what a git commit header needs** — a parent order (git's first parent) and the committer and time-zone fields DRAFT 2 cut — so a bridge can emit a commit from records alone (`PROPOSAL-EXTENSION-BRIDGE-GIT` Form C)? Without them Form C stays blocked on records, not on modes | arch, with the git bridge's egress |
 | Q5 | Where does a **signed substitute-entry** for a published repository come from? Mechanism A's trust contract requires the *source entry* be signed, and the one shipped publisher defers it | the publishing implementation · arch to confirm the shape |
+| Q9 | **A commit record across home formats.** A record is keyed by version hash, which is format-relative (REVISION §2.1), so a fork on another home format holds different version hashes and cannot find the upstream author's records, which name hashes it does not hold. Scope §2's *"applies to both"* to one format, or key the record by a name both formats derive? | the first fork across two home formats |
+| Q10 | **A subset bundle's root** — `tree:extract`'s keys, or the subset re-rooted, as a build input is named? `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` O12 | the same run as that question |
 
 ## §11 What this does not establish
 
@@ -561,28 +584,37 @@ not that specification** and does not settle it.
   it is cited to the source read and to the commit it was read at, in the packet that accompanies this
   draft — not here.
 
-## §12 What DRAFT 4 changed, and why
+## §12 What DRAFT 5 changed, and why
+
+| finding | DRAFT 5 |
+|---|---|
+| ⛔ **a bundle's closure was the marker-free tree's**, which cannot resolve `version.root` and drops every deletion | §4.2 item 2: `version.root`'s own trie, markers included. C10a |
+| "every version is well-formed" conflicted with a merge the tree model admits | a party names, builds from and publishes only well-formed versions |
+| no hash here stated its disposition | §2.2: all hold-and-fetch |
+| §7 cited "that proposal §3.2" with PACKAGE nearest; C14, C15 need a bridge to run | cited by name; said |
+
+## §12a What DRAFT 4 changed, and why
 
 | change | why |
 |---|---|
-| **the software tree is a system extension now** (`PROPOSAL-EXTENSION-SOFTWARE-TREE` DRAFT 6): entries are `system/software-tree/*`, and every version is well-formed | the git and Nix bridges and this convention all need it, and the stack builds neither on the other |
+| **the software tree is a system extension now** (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` DRAFT 6): entries are `system/software-tree/*`, and every version is well-formed | the git and Nix bridges and this convention all need it, and the stack builds neither on the other |
 | **§2.2: merging goes through the software-tree merge**, not REVISION's type-agnostic one; imported versions carry markers | a field merge joined a file and a link into one entry; an import without markers resurrected deleted files on merge. C17 |
 | **§3.3, §7: nothing here depends on a bridge's records** | a convention and a bridge sit side by side; the foreign metadata is a claim a reader shows, wherever the bridge keeps it |
 | **§7: `version` is a MAY**, and the key ignores it; recomputing a tree name from a git commit needs a lossless lowering | B11 and B8 of the attack. C16 restated |
 | **Q7** (where `ancestry` lives) and **Q8** (what a commit record needs for git's Form C) | both had no home |
 
-## §12a What DRAFT 3 changed, and why
+## §12b What DRAFT 3 changed, and why
 
 | change | why |
 |---|---|
-| **§2.2: the versioned prefix holds a software tree** (`PROPOSAL-EXTENSION-SOFTWARE-TREE`); a mode-only change is a version; a version has a tree name beside its hash | the domain's model carries the executable flag; a version hash depends on deletion history |
+| **§2.2: the versioned prefix holds a software tree** (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE`); a mode-only change is a version; a version has a tree name beside its hash | the domain's model carries the executable flag; a version hash depends on deletion history |
 | **§3.3: an importer writes no commit record** | `author` must equal the signer; the foreign metadata is the bridge's |
 | **§4.2: a bundle's closure is the software tree's** — blobs and chunks included; `tree:extract` supplies neither, and the holder adds them | DRAFT 2 asked for the chunk closure and then built from `extract`, which carries none |
 | **§7: a build input is the version's tree name, the version as provenance**; the foreign commit id moves to the bridge | a git import and a native commit of the same files must name one input |
 | **Q6: the exchange rules are marked as exchange**, carried until the exchange documents take them | data model first; how copies are kept current is a separate concern |
 | C13–C16 | each new rule has a check |
 
-## §12b What DRAFT 2 changed, and why
+## §12c What DRAFT 2 changed, and why
 
 | change | why |
 |---|---|

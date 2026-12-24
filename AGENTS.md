@@ -308,7 +308,7 @@ byte-identically to a clean run.**
 | fold any revision | `carried <proposal> --backlog <tracker> --home <EXT> --gate` |
 | touch a pseudocode refusal arm · a `check_*_path` call | `arms` — then **the prose enumeration of its class** · `frame` |
 | touch an `app/*` tag · move a proposal · add an exploration | `vocab` · `ledger` · `register` |
-| ask what installing a spec pulls in · touch a namespace | `deps` · `shape` (`--namespace-root`) |
+| what a spec pulls in · a namespace · `Depends` | `deps` (`--layers`) · `shape` (`--namespace-root`) |
 | ⭐ **open a spec section · rule on it · write or review a rule or proposal** | **BEFORE:** `glossary --doc <DOC> --section <N>` — *owed*: never invent its meaning; *also-in*: read this document's sense · **AFTER:** `coined`, **both corpora** — a new word is a new concept · **an entry found wrong is fixed that session; the home wins** · **a review answers the seven questions** of `docs/agents/DESIGN-PRINCIPLES-AND-THE-QUESTIONS-A-REVIEW-ASKS.md` |
 | push under `docs/proposals/` or `docs/research/explorations/` | `standards --scope published-narrative` — **they PUBLISH** |
 | cut a release · cite a commit in a canonical doc | `pins --root .` |

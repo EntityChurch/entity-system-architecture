@@ -9,7 +9,7 @@ capability, one new error-code *use* (an existing code on an existing op).
 **Source:** the 2026-08-14/15 cohort round, plus the v3.9/v3.10 back-fill. Every item below arrived from an
 implementation seat or the corpus coherence gate; none was
 invented here.
-**Cohort review:** NOT YET HELD for R4–R10. **Amendment 2026-12-04:** R16–R18 filed (§16), from designing a type family's merge; open. R1–R3 were folded without one — that is the deviation in §0.
+**Cohort review:** NOT YET HELD for R4–R10. **Amendment 2026-12-04:** R16–R18 filed (§16), from designing a type family's merge; R19, R20 and the widening of R16 and R18 (§17) from an adversarial review of the same drafts; open. R1–R3 were folded without one — that is the deviation in §0.
 **Diligence pass run 2026-08-15 — see §11.** Two items carried claims their filing seat had retracted or
 that were narrower than the defect; corrections are folded into the body.
 
@@ -78,6 +78,8 @@ Items outside this proposal's target are listed with their real owner rather tha
 | **R16** | §5.1 — `null` from `apply_strategy` means *conflict* at every arm, and *no opinion* to the cascade that calls it, so `manual`, `lww` and a declining handler fall through to the default three-way | arch, designing a type family's merge (§16) | **OPEN** |
 | **R17** | §5.2 — a field absent on one side is written into the merged entity as `null`; absent on both sides, as `null` with no conflict | arch, same (§16) | **OPEN** |
 | **R18** | §4.4.4/§6.1 — which parent a version with several parents computes its deletion markers against is unstated | arch, same (§16) | **OPEN** |
+| **R19** | §2.3/§4.4.4/§5.1 — `deletion_resolution` has no site in any merge pseudocode, so type dispatch sends a marker-vs-entity pair to a type's handler | review of the same drafts (§17) | **OPEN** |
+| **R20** | §5.5 — `trie_merge` walks a path-keyed radix trie (`binding`, `entries`, `decompose_entries`); `EXTENSION-TREE` §3.1 pins a hash-routed HAMT | same (§17) | **OPEN** |
 
 ### 1b. Returned this cycle, owned elsewhere — tracked, not folded here
 
@@ -533,7 +535,7 @@ under literal-count.
 
 ## 16. R16 / R17 / R18 — found designing a type family's merge `[2026-12-04, OPEN]`
 
-Found while giving the software-tree entry types (`PROPOSAL-EXTENSION-SOFTWARE-TREE` §4) a merge rule of their own.
+Found while giving the software-tree entry types (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §4) a merge rule of their own.
 Each is a defect in this document's target text, read at `EXTENSION-REVISION` 3.17; **how each implementation behaves is
 not read here.**
 
@@ -588,3 +590,64 @@ bind.
 **Fold:** with R4–R10, by the plan in §10; R16 and R17 each need a vector a seat can drive (a `manual` per-type
 config on two disjoint field edits; a one-sided field removal), R18 one fixture (a two-parent version written
 directly).
+
+## 17. R16 and R18 widened; R19, R20 — from a review of the drafts that rest on them `[2026-12-04, OPEN]`
+
+An adversarial review of `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` and its neighbours read §16 against `EXTENSION-REVISION`
+3.17 and confirmed R16–R18 as defects. It found each incomplete, and two more.
+
+### R16, widened — two dispatch paths, and a third answer
+
+- **§4.4.4's flat merge** calls `find_merge_strategy(prefix + path, …)` and `apply_merge_strategy(…)`, **defined nowhere**
+  (searched: `specs/`, `guides/`, the core's `specs/`), passes an **absolute** path where §5.1 says *"the `path` argument
+  throughout the merge cascade is trie-relative"*, and treats an unresolved result as terminal. So §4.4.4 and §5.1/§5.5
+  already read two ways, and R16's fix reconciles both.
+- **A terminal *conflict* alone would remove §5.1's design** that *"when types differ, both configs get a chance — either
+  side's handler may understand cross-type merge"*: the first type checked would veto the other. **Proposed:** three
+  results — *resolved*, *conflict* (terminal), *not applicable* (the cascade continues: the other side's type, then the
+  per-path configs, then the default). `merge-response` gains the way to say *not applicable*; §16's open question is
+  answered by needing both.
+
+### R18, widened — the direct writer is unrecognized, not only unruled
+
+§6.1: *"Multi-parent versions (merges) are produced **exclusively** by the `merge` operation."* §4.4.4's head-writer
+invariant enumerates the writers and requires *"any spec amendment introducing a new operation that writes to
+revision-tracked prefix state"* to extend it. An importer writes versions and refs directly. **Proposed, in addition to
+§16's rule:** §6.1's *exclusively* is amended to admit a direct writer of versions it did not merge, and §4.4.4 names
+*"a bridge writing imported versions and refs"* as an **explicit non-site** beside `revision:push`: it writes neither
+`head`, the active branch nor the live tree, and an imported version is integrated by `merge` or `checkout`. *An
+earlier form of this paragraph added the importer to the head-writer enumeration; a head advanced without transcription
+is reverted by the next auto-version (§6.1), so the importer must not write it.* The review checked §16's rule against what `merge`
+itself produces in five cases (a one-side delete; edit-vs-delete under `preserve-on-conflict` and `deletion-wins`; a
+re-add after an old delete; a marker carried on both sides) and found it agrees.
+
+### R19 — `deletion_resolution` has no pseudocode site
+
+`deletion_resolution` appears in this document's code blocks only as a `merge-config` field, an example and the
+write-time validation. **No merge pseudocode reads it**: not `resolve_leaf_conflict`, `apply_strategy`,
+`three_way_merge` (§5.1–§5.2), the flat merge (§4.4.4) nor `trie_merge` / `merge_leaf` (§5.5). Meanwhile a marker is a
+non-null hash (§4.4.4: *"treated as ordinary entity hashes in this classification"*), so `resolve_leaf_conflict` builds
+`types_to_check = ["system/deletion-marker", <the entity's type>]` and reaches **that type's handler**. A peer following
+§2.3's prose applies `preserve-on-conflict` and keeps the edit; a peer following the pseudocode dispatches by type, and
+the two commit different merge roots for the commonest merge there is, an edit against a delete. **Proposed:** a step
+before type dispatch — exactly one side a marker ⇒ `deletion_resolution` decides — read from the best-matching
+**per-path** config, else the default `preserve-on-conflict`. *A per-type config is keyed on a type, and a deletion
+carries none of the deleted entity's.* **[MUST]** So `merge-config` refuses, at write (§4.4.18), a per-type config
+carrying `deletion_resolution`, rather than accept a field no merge reads. **The step applies when one side is a marker
+and the other a binding.** A marker against a side that never bound the path is decided before it by §4.4.4's
+classification — *"absent has no opinion"* — and the marker stands. *(These two sentences close holes a review of
+R19 found: a per-type `deletion_resolution` silently ignored, and a marker-against-absent pair with no arm.)*
+
+### R20 — §5.5 merges a trie this corpus does not have
+
+§5.5's `trie_merge` reads `node.binding`, `node.entries`, `decompose_entries` and `recompress` — a path-segment radix trie
+with compressed keys, as does the closure walk in §4.4.9 (`push`). `EXTENSION-TREE` §3.1 pins a **hash-routed HAMT**: a
+bitmap, buckets of up to three `[key, value_hash]` tuples, links, routed by `SHA-256` of the relative key. Two adjacent
+paths share no subtree, so a structural three-way merge over it is a merge over **buckets**, not directories. §4.4.4 says
+implementations *"SHOULD use the trie-aware version merge algorithm (§5.5)"*. **Proposed:** §5.5 restated over the
+HAMT (bucket-wise, with the binding-level cascade unchanged), or demoted to an informative optimization behind the flat
+merge, which is shape-independent. *Which, is the review's question.*
+
+**Fold:** with the rest, by §10's plan. R19 needs a vector a seat can drive (an edit against a delete at a path with a
+per-type config and no per-path one); R20, a statement of which merge is normative.
+
