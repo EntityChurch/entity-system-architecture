@@ -1,5 +1,6 @@
 # Identity: User Guide
 
+**Version**: 1.0
 **Status**: Draft
 **Audience:** Application developers and operators implementing or integrating Entity Core identity management. Assumes familiarity with capabilities (GUIDE-CAPABILITIES.md) and basic V7 concepts (peers, signatures, the tree).
 **Spec reference:** `EXTENSION-IDENTITY.md` v3.3, `EXTENSION-ATTESTATION.md` v1.1, `EXTENSION-QUORUM.md` v1.1, `EXTENSION-ROLE.md` v1.5, `ENTITY-CORE-PROTOCOL.md` v7.37 §1.5a (Identity and Access Management) + §5 (capability system); orientation: `SYSTEM-IDENTITY-COMPOSITION.md`.

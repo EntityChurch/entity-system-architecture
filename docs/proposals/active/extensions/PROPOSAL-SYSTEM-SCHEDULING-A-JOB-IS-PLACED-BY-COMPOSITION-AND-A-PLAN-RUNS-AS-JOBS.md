@@ -50,7 +50,7 @@ writes the plan run
 | what scheduling needs | the operation it rests on | state |
 |---|---|---|
 | make another peer do work | an EXECUTE (core §3.2) of `host/workload` `apply` | drafted |
-| what the work is | a description by hash with a **job** lifecycle: runs to completion, inputs by tree name, a result | drafted |
+| what the work is | a description by hash with a **job** lifecycle: runs to completion, inputs by bundle name, a result | drafted |
 | hear back later | `deliver_to` + `deliver_token`; `system/inbox` `receive` (INBOX §2.3, §4.5) | landed |
 | which peers can run it | `offered` (DEVICE §7) naming the runner identity (VM §5; WORKLOAD §3.2) | drafted, for VMs |
 | is there room | the capacity triple, exact fidelity (DEVICE §4, §5); the host's admission (WORKLOAD §4.1) | drafted |
@@ -73,7 +73,7 @@ and nothing pushes.
 ```
 EXECUTE host/workload  operation: "apply"           ; at the chosen peer, under the requester's grant there
   params:        { name, description: <hash>, lifecycle: "job",
-                   bind: { inputs: { <input>: <tree name> } }, timeout_ms, idempotency_key }   ; WORKLOAD §4.1
+                   bind: { inputs: { <input>: <bundle name> } }, timeout_ms, idempotency_key }   ; WORKLOAD §4.1
   deliver_to:    { uri: <a result path the requester owns> }                              ; core §3.11
   deliver_token: <hash>                                                                    ; INBOX §2.3
 ```
@@ -82,7 +82,7 @@ EXECUTE host/workload  operation: "apply"           ; at the chosen peer, under 
   ends, naming every run of that apply (WORKLOAD §4.2; INBOX §4.5). Without `deliver_to` the requester reads the
   instance (`get`), and must stay to do so.
 - **Inputs travel by name, never by push.** The supervisor fetches each bound tree under the caller's authority
-  (WORKLOAD §4.2), from any source that holds it. Outputs come back as tree names, held by the host (WORKLOAD §3.3), and
+  (WORKLOAD §4.2), from any source that holds it. Outputs come back as bundle names, held by the host (WORKLOAD §3.3), and
   the requester fetches them the same way.
 - **The `deliver_token` bounds how late a result can be.** It grants delivery to the result path only (INBOX §5); a
   delivery still queued when it expires is discarded (INBOX §4.4). Its lifetime covers the job plus delivery retry, and
@@ -96,8 +96,8 @@ EXECUTE host/workload  operation: "apply"           ; at the chosen peer, under 
 |---|---|
 | `apply`'s `runner` | a VM runner by its record's hash (VM §5), or another runner `offered` names. Chosen per placement, so one step on N runners is one description and N runs (WORKLOAD §3.2) |
 | the payload and its kind | a `virtual-machine-stack` whose command runs the step's request; the request's bytes and format (PACKAGE §2.2; WORKLOAD §4.6) arrive on one of its `in` mounts (VM §4, §6) |
-| `bind.inputs` | every input the step names (PACKAGE §3), each by tree name |
-| the delivered result | the runs, each naming its outputs by tree name. The host, which ran it, mints the `build-provenance` records, found from the outputs (WORKLOAD §4.6) |
+| `bind.inputs` | every input the step names (PACKAGE §3), each by bundle name |
+| the delivered result | the runs, each naming its outputs by bundle name. The host, which ran it, mints the `build-provenance` records, found from the outputs (WORKLOAD §4.6) |
 
 **No operation is added to the build convention.** §11's second bullet (who signs a run inside a guest that holds no
 key) stays PACKAGE's; VM §9 item 2 leans that the host signs.
@@ -187,7 +187,7 @@ the tree, so the orchestration travels).
 ### 4.2 S5 — what the plan run records `[MUST]`
 
 For every run the executor caused: the step · the hosting peer · the runner identity · the job key · the input bindings
-by tree name · the outcome, and the output when there is one · and, per dependent step, **which run's output fed it**.
+by bundle name · the outcome, and the output when there is one · and, per dependent step, **which run's output fed it**.
 The format is the plan-run format's introducer's (§13-A3); these are the facts it must be able to hold.
 
 ### 4.3 S6 — recomputable orchestration

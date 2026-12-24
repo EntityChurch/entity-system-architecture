@@ -1,5 +1,6 @@
 # Transaction Extension: Developer Guide (Exploratory)
 
+**Version**: 1.0
 **Status**: Draft
 
 **Audience:** Application developers building on the entity system who need multi-path consistency. Not a spec. EXTENSION-TRANSACTION.md is normative; this guide is descriptive.

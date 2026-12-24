@@ -8,9 +8,9 @@ run one spec; the three nouns and where the line between them falls are not.
 **Target:** a new extension, `specs/extra-extensions/EXTENSION-HOST-VIRTUAL-MACHINE.md` v0.1.
 **Tier:** extra extensions, the host kind (`GUIDE-BRIDGE-EXTENSION-DEVELOPMENT` §6.2). Optional: a peer that offers no
 VM runner has no interface here.
-**Proposes:** the extension; three types, `host/virtual-machine/spec`, `host/virtual-machine/stack` and
-`host/virtual-machine/runner`; one path, `host/virtual-machine/runner/{runner_hex}`; the payload kind
-`virtual-machine-stack`; the runner kind `virtual-machine`, with its `offered` entry and three `environment.runner`
+**Proposes:** the extension; two types, `host/virtual-machine/spec` and `host/virtual-machine/runner`; one path,
+`host/virtual-machine/runner/{runner_hex}`; the payload kind `virtual-machine-stack`, the VM case of the runner draft's
+stack (§4); the runner kind `virtual-machine`, with its `offered` entry and three `environment.runner`
 keys. No change to any landed specification.
 **Configuration space:** adds three choices: the runners a peer offers; any spec or listed ones; the bounds it admits.
 **Rests on:** core §5–§6 grants · `EXTENSION-CONTENT` · `EXTENSION-SUBSTITUTE` · `EXTENSION-ATTESTATION` ·
@@ -20,10 +20,12 @@ keys. No change to any landed specification.
 (*WORKLOAD*) §3, §4 ·
 `PROPOSAL-SYSTEM-SCHEDULING-A-JOB-IS-PLACED-BY-COMPOSITION-AND-A-PLAN-RUNS-AS-JOBS` (*SCHEDULING*) §2.2, §3 ·
 `PROPOSAL-EXTENSION-PACKAGE` (*PACKAGE*) §2, §2.5, §8, §11, §13-A4 · `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2, §3,
-§5 · `PROPOSAL-APP-CONVENTION-APPLICATION` §5, §7 · `PROPOSAL-SYSTEM-DEVICE` §7, §7a.
+§5 · `PROPOSAL-APP-CONVENTION-APPLICATION` §5, §7 · `PROPOSAL-SYSTEM-DEVICE` §7, §7a ·
+`PROPOSAL-SYSTEM-RUNNER-ONE-INTERFACE-FOR-EVERY-RUNNER-A-STACK-IS-AN-ENVIRONMENT-PLUS-A-COMMAND-AND-A-RUNNER-MAY-BE-AN-APP`
+(*the runner draft*) §2–§4.
 **Terms:** VM spec — what guest: the minimum a runner needs to bring up an equivalent guest, by content
 **Terms:** VM runner — how: a host's adapter over one engine, translating a spec into a guest and running a command in it
-**Terms:** VM stack — what to run: a spec plus a command and its mounts, by content
+**Terms:** VM stack — what to run: a spec plus a command and its mounts, by content; the runner draft's stack whose environment is a VM spec
 **Terms:** guest — the software running inside a VM
 
 ---
@@ -50,8 +52,8 @@ stack are content**: a type tag names the extension that interprets it (§4.1 th
 ```cddl
 host-virtual-machine-spec = {         ; content: its hash is its name
   arch:      tstr,                    ; the guest's instruction set: "x86_64", "aarch64", "riscv64"
-  boot:      hash,                    ; the root disk, by tree name; what in it boots is the image's
-  ? disks:   { * tstr => hash },      ; further disks, each by tree name
+  boot:      hash,                    ; the root disk, by bundle name; what in it boots is the image's
+  ? disks:   { * tstr => hash },      ; further disks, each by bundle name
   ? shares:  { * io-name => tstr },   ; a share's name → the guest path it is mounted at (WORKLOAD §3.1)
   network:   "none" / reach,          ; PROPOSAL-APP-CONVENTION-APPLICATION §7
   resources: { vcpus: uint, memory_bytes: uint },
@@ -62,8 +64,8 @@ host-virtual-machine-spec = {         ; content: its hash is its name
 - **[MUST] Runner-agnostic.** A spec names nothing only one engine understands: no device model, processor flag,
   firmware, accelerator, option ROM or disk container format. Those are the runner's translation (§3), or a hint.
   A hint changes the hash, deliberately: honoured, it may change the guest.
-- **[MUST] Every byte by content.** `boot` and each disk are tree names (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2),
-  verified on arrival. A block disk is a one-file tree of the device's raw bytes.
+- **[MUST] Every byte by content.** `boot` and each disk are bundle names (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2),
+  verified on arrival. A block disk is a one-file bundle of the device's raw bytes.
 - **[MUST] A disk is never written.** Writes go to a difference the run owns: discarded when a job ends, kept as a
   service instance's state.
 - **[MUST]** Network is `none` unless declared, and declared reach is granted in full or the run is refused. The guest
@@ -78,7 +80,7 @@ emulator is one, and a peer inside a guest may offer its own.
 ```cddl
 host-virtual-machine-runner = {       ; at host/virtual-machine/runner/{runner_hex}
   name: tstr, version: tstr,
-  digest:        hash,                ; the files it runs from, as one software tree
+  digest:        hash,                ; the files it runs from, as one file bundle
   mode:          "emulated" / "virtualized",
   host_platform: tstr,                ; what it runs on: "x86_64-linux", "wasm32-browser"
   arch:          [+ tstr],            ; guest architectures it accepts
@@ -89,28 +91,21 @@ offered-virtual-machine = { kind: "virtual-machine", runner: hash, arch: [+ tstr
 - **The translation is the runner's**: device models, firmware, disk formats, how a share is presented, how the command
   enters the guest. **[MUST]** What it owes is observable: the guest sees the spec's architecture, resources, disks and
   shares, the network as declared, **and nothing else**: no other share, outward device, interface or host path.
-- **[MUST]** An input mount presents what a software tree carries and, for everything it does not, one
+- **[MUST]** An input mount presents what a file bundle carries and, for everything it does not, one
   constant under every runner (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §5); an output mount is lifted as §3 there says.
 - **[MUST] Admission.** A host admits a stack when an offered runner lists its spec's `arch` and the entry's `specs`
   names the spec or is `"any"`; otherwise it refuses, naming what is missing. **[MUST NOT]** A spec runs under another
   architecture. A runner is listed only while it can run now (`PROPOSAL-SYSTEM-DEVICE` §7).
 
-## 4. The VM stack — `host/virtual-machine/stack`, payload kind `virtual-machine-stack`
+## 4. The VM stack — the VM case of the runner draft's stack, payload kind `virtual-machine-stack`
 
-```cddl
-host-virtual-machine-stack = {        ; content: its hash is its name
-  vm:           hash,                 ; the spec
-  command:      [+ tstr],             ; argv, run in the guest
-  ? env:        { * tstr => tstr },   ; never a secret
-  ? workdir:    tstr,                 ; a guest path
-  mounts:       { * io-name => "in" / "out" },   ; each a share of the spec
-  ? timeout_ms: uint,
-}
-```
+**A VM stack is the runner draft's `host/workload/stack` (§3 there) whose `environment` is `{ virtual_machine: <the
+spec's hash> }`.** One stack shape serves every environment, so the shape lives there; what follows is what the VM case
+adds. `command` runs in the guest, `workdir` is a guest path, and each mount is a share of the spec.
 
 **A stack is a payload** (`PROPOSAL-APP-CONVENTION-APPLICATION` §5; this is its kind document), run by WORKLOAD as a
 job or a service. Its mounts are the workload's inputs and outputs and are not restated in the description (WORKLOAD
-§3.1): each `in` is bound at `apply` to a tree name, each `out` comes back as one (§3.3 there).
+§3.1): each `in` is bound at `apply` to a bundle name, each `out` comes back as one (§3.3 there).
 
 - **[MUST]** Each mount names a share of the spec; a share not mounted is not presented. An unbound `in` refuses the
   run; an `out` starts empty.
@@ -142,15 +137,15 @@ makes it evidence (PACKAGE §13-A4).
 
 **A build step is a stack whose command runs the step's recipe, with its request and inputs on `in` mounts and its
 outputs on `out` mounts**, requested as SCHEDULING §2.2 requests any step: a job `apply` at the chosen peer, the stack
-as payload, inputs bound by tree name, the runner chosen per placement. The host that ran it mints the
+as payload, inputs bound by bundle name, the runner chosen per placement. The host that ran it mints the
 `build-provenance` records (WORKLOAD §4.6). By PACKAGE §2.5's test, where every input arrives on a mount (a Nix request
 with its package set handed in) the spec's disks are runner; where the command uses what the guest's disks hold (their
-compiler), each such disk is in `build_inputs` by tree name, or the run is `hermetic: false`.
+compiler), each such disk is in `build_inputs` by bundle name, or the run is `hermetic: false`.
 
 | the run | PACKAGE |
 |---|---|
 | spec, stack, runner record | `environment.runner`, §5's three keys |
-| each `in`'s tree name, less the request · each `out`'s | `source_ref`, `build_inputs` (§3) · one record per output, `attested` its tree name (§2.1) |
+| each `in`'s bundle name, less the request · each `out`'s | `source_ref`, `build_inputs` (§3) · one record per output, `attested` its bundle name (§2.1) |
 | `sandbox` | `true` iff the spec's network is `none` and every mount was bound: **derived, so a reader recomputes it and treats a disagreeing record as false** (§8) |
 | `hermetic` | `false` when the spec declares reach, or by the test above |
 
@@ -171,23 +166,24 @@ compiler), each such disk is in `build_inputs` by tree name, or the run is `herm
 
 | # | check |
 |---|---|
-| V1 | one stack, a deterministic command, two runners over different engines: equal output tree names; the records differ in `virtual_machine_runner` only |
+| V1 | one stack, a deterministic command, two runners over different engines: equal output bundle names; the records differ in `virtual_machine_runner` only |
 | V2 | a guest probe under `network: "none"` sees no interface, no unmounted share, no host path; under reach, only what was granted |
 | V3 | every run records `virtual_machine_runner` with its record, and the guest's platform as `environment.system` |
 | V4 | a stack whose spec's `arch` no offered runner accepts, or whose spec a `specs` list omits: refused, naming what is missing |
 | V5 | commands exiting `0` and non-zero: each run's `exit_code` and log come back, and the second job fails |
-| V6 | an `out` holding an executable file, a link and an empty directory: one tree name under every runner, equal to the same files produced on a host directly |
+| V6 | an `out` holding an executable file, a link and an empty directory: one bundle name under every runner, equal to the same files produced on a host directly |
 
 ## 9. Open questions
 
-1. **A block image's name** depends on its chunking. Whether the software tree's dedups two versions of one image as
+1. **A block image's name** depends on its chunking. Whether the file bundle's dedups two versions of one image as
    well as a guest-block-sized one is unmeasured; chosen once, at the fold, from a measurement.
 2. **Who signs a run in a guest with no key** (PACKAGE §11). Lean: the host, whose claim is accurate: it fetched every
    byte by hash, its runner ran the stack, it lifted the outputs. PACKAGE owns the answer.
 3. **Time in the guest** differs by runner. Lean: a spec field fixing the start value;
    a dependence on elapsed time shows as disagreement across runners.
-4. **Nesting.** Lean: the innermost layer under §5's keys, the next out with a `_1` suffix; a runtime inside a guest
-   is offered by a peer there, or is no placement target.
+4. ~~**Nesting.**~~ **Answered by the runner draft §4:** a runner record names the level outside it in `within`, so the
+   innermost runner's hash commits to the chain and §5's keys need no suffix; a runtime inside a guest is a runner
+   with `within` naming this one, or it is inside a command (§1 there).
 5. **How a command enters a guest** is the runner's. If the first two runners need different things from an image, a
    spec is not runner-agnostic, and the smallest guest-side entry contract is named then.
 6. **An input mount's constants.** DRAFT 1's are the lean (every time one second after the epoch, owner and group 0,

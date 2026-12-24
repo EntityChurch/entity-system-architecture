@@ -1,5 +1,6 @@
 # Attestation: User Guide
 
+**Version**: 1.0
 **Status**: Draft
 **Audience:** Application developers and consumer-extension authors building on the substrate. Assumes familiarity with V7 (peers, signatures, the tree) and capabilities (GUIDE-CAPABILITIES.md).
 **Spec reference:** `EXTENSION-ATTESTATION.md` v1.6.

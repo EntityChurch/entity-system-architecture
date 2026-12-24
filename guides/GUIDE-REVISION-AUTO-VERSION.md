@@ -1,5 +1,6 @@
 # Revision Extension: Auto-Version User Guide (Exploratory)
 
+**Version**: 1.0
 **Status**: Draft
 
 **Audience:** Application developers integrating the revision extension. Not a spec. The spec (EXTENSION-REVISION.md + SYSTEM-COMPOSITION.md + EXTENSION-TREE.md) is normative; this guide is descriptive.

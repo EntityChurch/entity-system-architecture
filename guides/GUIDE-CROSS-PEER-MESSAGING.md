@@ -1,5 +1,6 @@
 # GUIDE: Cross-Peer Messaging (Delivery, Retention, Tracking)
 
+**Version**: 1.0
 **Status**: Active
 
 **Audience:** application developers and peer operators wiring cross-peer requests where the result may come back later, reliably, or through a peer too small to run extensions.

@@ -1,5 +1,6 @@
 # Roles: User Guide
 
+**Version**: 1.0
 **Status**: Active
 **Audience:** Application developers and operators provisioning role-based authority on Entity Core peers. Assumes familiarity with capabilities (GUIDE-CAPABILITIES.md). Familiarity with identity (GUIDE-IDENTITY.md) is helpful for the identity-coherence sections but not required.
 **Spec reference:** `EXTENSION-ROLE.md` (current draft), `ENTITY-CORE-PROTOCOL.md` §5 (capability system), §5.6 (the `is_attenuated` helper).

@@ -1,5 +1,6 @@
 # Peer Compositions and Topologies
 
+**Version**: 1.0
 **Status**: Draft
 **Audience:** Peer operators and developers wiring **more than one peer** together; reviewers comparing this system to actor frameworks, sidecar patterns and federation models.
 **Spec reference:** `SYSTEM-COMPOSITION.md` §3.2 (bounded cascade), §6.7.4 (restart equivalence) · `ENTITY-CORE-PROTOCOL.md` §3.13 (operational state), §5 (capabilities), §6.10 (per-binding atomicity).

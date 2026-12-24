@@ -1,6 +1,6 @@
 # PROPOSAL — `APP-CONVENTION-APPLICATION`: the app wrapper — release, catalog, datasets, requests, and the adoption record
 
-**Status:** DRAFT 7 — 2026-11-10, **amendment 1 2026-11-13** (`tags`, `derivation`, a file set dedups code), **amendment 2 2026-11-20** (*the same app* is the same code and the same ask; holding is not claiming; a release hash shown for comparison is 64 bits), **amendment 4 2026-11-27** (a release's closure is named, and *installed* means adopted and holding it), **amendment 5 2026-11-28** (the request key is `slots`, the term is *app slot*, and an app slot is not a mount), **amendment 6 2026-12-08** (a payload that is files is named by its software-tree name, so a release names the output its build attested; `app/application/file-set` is retired). **A prototype specification: build against it, and it is refined by
+**Status:** DRAFT 7 — 2026-11-10, **amendment 1 2026-11-13** (`tags`, `derivation`, a file set dedups code), **amendment 2 2026-11-20** (*the same app* is the same code and the same ask; holding is not claiming; a release hash shown for comparison is 64 bits), **amendment 4 2026-11-27** (a release's closure is named, and *installed* means adopted and holding it), **amendment 5 2026-11-28** (the request key is `slots`, the term is *app slot*, and an app slot is not a mount), **amendment 6 2026-12-08** (a payload that is files is named by its bundle name, so a release names the output its build attested; `app/application/file-set` is retired). **A prototype specification: build against it, and it is refined by
 amendment as hosts and app publishers build.** It folds once two independent hosts exchange apps
 through it. *DRAFT 4 is DRAFT 3 after both hosts built it and the deployed suite's publisher read it cold:
 a `web-document` payload may be more than one file, so code a release ships is never assembled at run
@@ -928,11 +928,11 @@ descriptions.
 
 ---
 
-## Amendment 6 to DRAFT 7 (2026-12-08): a payload that is files is a software tree, so a release names the output its build attested
+## Amendment 6 to DRAFT 7 (2026-12-08): a payload that is files is a file bundle, so a release names the output its build attested
 
 From the build record's reading of this convention (`PROPOSAL-EXTENSION-PACKAGE` §13-A3, A3-5). A build names its output by
-its **software-tree name** (that proposal's §2.1): a directory by its marker-free trie root, one file by its
-`app/software-tree/file` entry's hash, executable flag included (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2), and its
+its **bundle name** (that proposal's §2.1): a directory by its marker-free trie root, one file by its
+`app/file-bundle/file` entry's hash, executable flag included (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2), and its
 `build-provenance` record attests that name. This convention named the same bytes as a blob or an
 `app/application/file-set` entity. **Two names for one set of bytes**, so `find_attestations_targeting(payload)`
 (`EXTENSION-ATTESTATION` §5.4) found no build record, and the chain source → output stopped short of the release. The
@@ -946,16 +946,16 @@ files by that name, so the release, every build record and any later run meet on
 
 | change | why, and what it rests on |
 |---|---|
-| **[MUST] A payload that is files is named by its software-tree name**: one file by its `file` entry hash, a directory by its tree name (SOFTWARE-TREE §2.2). For `web-document` that is every payload. **A bare blob is no longer a payload** | a built payload's `payload` then equals its record's `attested`, and §5.4's lookup works with no new field (SOFTWARE-TREE §2, §2.2; PACKAGE §2.1) |
-| **`app/application/file-set` is retired**; §0's five entity types are four. A **file set** is now a `web-document` payload rooted at a directory. The release gains `? payload_entry: file-path` (**REQUIRED** for a directory payload, **ABSENT** for one file, which is its own entry), `? payload_media: { + file-path => tstr }` (the publisher's hints, as `file-entry.media` was) and `? payload_bytes: uint` (display only, the count a build record's `artifact_size` gives). §5.2's rules stand, read over the tree's paths | the file set's `files` was path → blob, which a tree already is, minus the flag. `entry` and `media` were the only facts it added, and they say how this release is run, not what the files are, so they move to the release. The software tree calls its bindings *entries*, hence `payload_entry` |
-| **§2.2: `payload` is derive-to-meet** when it is a software-tree name, computed in the floor format. Every other hash stays hold-and-fetch. **[MUST]** A publisher without floor support cannot name such a payload and says so (SOFTWARE-TREE §2.2) | a builder and a publisher compute it independently, and the lookup compares bytes |
-| **Where it is held** (§3): **[MUST]** the publisher holds the payload as SOFTWARE-TREE §2.3 says, at `app/software-tree/held/entry/{payload_hex}` or `…/held/tree/{payload_hex}/`, inside its published root, and on the live road grants read of **that** path to any caller, never of all of `held/`, which can hold private sources. Blobs are bound in the content namespace as before. Amendment 4's *"the `payload` and, for a file set, every file of it"* reads **the payload's closure** (SOFTWARE-TREE §6): trie nodes, entries, blobs, chunks | core tree `get`; `EXTENSION-CONTENT` §6.2, §6.4; `EXTENSION-TREE` §3.3a |
-| **APP-3's check** is: recompute the tree name over what was received and check W1–W5 (SOFTWARE-TREE §2.1, §2.3) | the name is a function of the files |
-| **The release-scoped address space answers `file` entries only.** A path bound to a `symlink` or a `directory` is answered as a path the release does not list, and a link is never followed. **[MUST]** `payload_entry` naming a path not bound to a `file` is a publisher error, and the release is refused | §5.2 already forbids a redirect; SOFTWARE-TREE §2 forbids following a link |
+| **[MUST] A payload that is files is named by its bundle name**: one file by its `file` entry hash, a directory by its bundle name (SOFTWARE-TREE §2.2). For `web-document` that is every payload. **A bare blob is no longer a payload** | a built payload's `payload` then equals its record's `attested`, and §5.4's lookup works with no new field (SOFTWARE-TREE §2, §2.2; PACKAGE §2.1) |
+| **`app/application/file-set` is retired**; §0's five entity types are four. A **file set** is now a `web-document` payload rooted at a directory. The release gains `? payload_entry: file-path` (**REQUIRED** for a directory payload, **ABSENT** for one file, which is its own entry), `? payload_media: { + file-path => tstr }` (the publisher's hints, as `file-entry.media` was) and `? payload_bytes: uint` (display only, the count a build record's `artifact_size` gives). §5.2's rules stand, read over the tree's paths | the file set's `files` was path → blob, which a tree already is, minus the flag. `entry` and `media` were the only facts it added, and they say how this release is run, not what the files are, so they move to the release. The file bundle calls its bindings *entries*, hence `payload_entry` |
+| **§2.2: `payload` is derive-to-meet** when it is a bundle name, computed in the floor format. Every other hash stays hold-and-fetch. **[MUST]** A publisher without floor support cannot name such a payload and says so (SOFTWARE-TREE §2.2) | a builder and a publisher compute it independently, and the lookup compares bytes |
+| **Where it is held** (§3): **[MUST]** the publisher holds the payload as SOFTWARE-TREE §2.3 says, at `app/file-bundle/held/entry/{payload_hex}` or `…/held/tree/{payload_hex}/`, inside its published root, and on the live road grants read of **that** path to any caller, never of all of `held/`, which can hold private sources. Blobs are bound in the content namespace as before. Amendment 4's *"the `payload` and, for a file set, every file of it"* reads **the payload's closure** (SOFTWARE-TREE §6): trie nodes, entries, blobs, chunks | core tree `get`; `EXTENSION-CONTENT` §6.2, §6.4; `EXTENSION-TREE` §3.3a |
+| **APP-3's check** is: recompute the bundle name over what was received and check W1–W5 (SOFTWARE-TREE §2.1, §2.3) | the name is a function of the files |
+| **The release-scoped address space answers `file` entries only.** A path bound to a `link` or a `directory` is answered as a path the release does not list, and a link is never followed. **[MUST]** `payload_entry` naming a path not bound to a `file` is a publisher error, and the release is refused | §5.2 already forbids a redirect; SOFTWARE-TREE §2 forbids following a link |
 | **The flag is carried and not used.** A `web-document` host ignores it. Two payloads that differ in one flag have two names and are two releases, so R18's *same code* is false for them | the blobs are the same, so the store holds them once. One name per tree is what makes `payload` equal `attested` |
 | **[MUST NOT]** A publisher re-ingests a built payload from a copy in a store that keeps no mode. Its name is the one the run produced, from the file system the run wrote (PACKAGE §2.1) | that store drops the flag (SOFTWARE-TREE §3, second row), and the copy names different bytes |
 
-⚠ **The seam where this collapses.** On a peer whose home format is the floor, the held trie root and the tree name
+⚠ **The seam where this collapses.** On a peer whose home format is the floor, the held trie root and the bundle name
 are one value. A publisher that writes its held root into `payload` passes every test it runs alone. On any other home
 format the two differ, and the release names nothing any builder attested. **`payload` is the floor name, never the
 holder's root.**
@@ -989,7 +989,7 @@ record at the publisher is not evidence that no run happened.
 - **`compute-program`'s payload stays its descriptor entity.** The files the descriptor names follow A6-1 in that kind's
   document. `native` (reserved) and the `virtual-machine-stack` kind
   (`PROPOSAL-HOST-VM-A-VM-SPEC-IS-RUNNER-AGNOSTIC-A-RUNNER-TRANSLATES-IT-AND-A-VM-STACK-IS-A-SPEC-PLUS-A-COMMAND`, a
-  draft) follow the same rule: whatever of theirs is files is named by its tree name.
+  draft) follow the same rule: whatever of theirs is files is named by its bundle name.
 
 ### The alternative, recorded: keep the file set and carry a correspondence
 
@@ -1008,10 +1008,10 @@ one more fetch, the `file` entry before its blob.
 
 | id | a check drives | and must tell apart | rule |
 |---|---|---|---|
-| **APP-3** *(changed)* | a fetched payload whose recomputed tree name differs from `payload`, or that fails W1–W5 | refused, from run | A6-1 |
+| **APP-3** *(changed)* | a fetched payload whose recomputed bundle name differs from `payload`, or that fails W1–W5 | refused, from run | A6-1 |
 | **APP-37** | a release whose payload one builder built, with the record bound at the publisher | `find_attestations_targeting(payload)` returns that record, from none | A6-1, A6-2 |
 | **APP-38** | two releases whose payloads differ only in one file's executable flag | two `payload` names, with the same bytes served at the same addresses, from one name | A6-1 |
-| **APP-39** | a directory payload: a request for a path bound to a `symlink`, and a `payload_entry` naming that path | the path unanswered and the link not followed; the release refused as a publisher error | A6-1 |
+| **APP-39** | a directory payload: a request for a path bound to a `link`, and a `payload_entry` naming that path | the path unanswered and the link not followed; the release refused as a publisher error | A6-1 |
 | **APP-40** | one payload named by a publisher whose home format is the floor and by one whose home format is not | one value, the floor name, from the holder's trie root | A6-1 ⚠ |
 
 ### A6-5 — open questions
@@ -1019,7 +1019,7 @@ one more fetch, the `file` entry before its blob.
 | # | question | lean |
 |---|---|---|
 | **Q18** | A dataset that was built: its index hash is not its output's name, so its build is not reachable by the lookup | a correspondence from index to tree, which can be recomputed because path → blob is lossless where the tree has no flag, link or empty directory. Written when a dataset is built |
-| **Q19** | `source_dataset` names the source as a dataset index, and a build record names it as a tree (`source_ref`): the same seam on the input side | the source is a software tree. It carries the flags a fork needs |
+| **Q19** | `source_dataset` names the source as a dataset index, and a build record names it as a tree (`source_ref`): the same seam on the input side | the source is a file bundle. It carries the flags a fork needs |
 | **Q20** | No index leads from an output to the plan runs that delivered it | the build record's question, not this convention's |
 
 **Rests on:** `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2, §2.1–§2.3, §3, §6 · `PROPOSAL-EXTENSION-PACKAGE` §2, §2.1, §2.3,

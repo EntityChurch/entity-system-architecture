@@ -1,6 +1,6 @@
 # PROPOSAL — `EXTENSION-NETWORK` §10: a dispatch marked `open_connection_only` takes rung 1 and never dials
 
-**Status:** DRAFT 1 — 2026-12-08. **For build, with the core proposal it follows.** Behaviour. It folds with
+**Status:** **IMPLEMENTED — folded at `EXTENSION-NETWORK` 1.25 (2026-12-08; §11), with Amendments 1 and 2.** Was: DRAFT 1 — 2026-12-08; **Amendment 2 (2026-12-08, §10): no redispatch — a failed send answers the transport's code; a marked `maintain-peer` with no open session changes nothing.** **Amendment 1 (2026-12-08, §9): N2's *open* is the dispatcher's own session, not the §3.13 record**, which a responder cannot write conformantly and which core populates at SHOULD. **For build, with the core proposal it follows.** Behaviour. It folds with
 `entity-core-protocol` `PROPOSAL-POST-0.8.4-I-A-DISPATCH-THAT-MAY-NOT-DIAL-PASSES-THE-MARK-TO-EVERY-SUB-DISPATCH-AND-NEVER-TO-THE-WIRE`,
 and not before it, when two implementations have built both and §6's rows are driven at them.
 **Kind**: proposal · **Authority**: non-binding · **Governed-by**: `SPECIFICATION-FORMAT.md`
@@ -28,7 +28,7 @@ below; it is this section's word, not a new type.
 | id | change | home | what moves at a peer | kind |
 |---|---|---|---|---|
 | **N1** | **A marked dispatch takes rung 1 only.** After step 1, a dispatch whose context carries `open_connection_only` sends over an accepted full-duplex session the target opened to us if one is open, and otherwise returns `503 no_open_connection`. It never reaches step 2, 3, 3b, 4 or 4t | §10 pseudocode, new step 1a; *Precedence* | one branch in `dispatch_remote` | **behaviour** |
-| **N2** | **What *open* means, stated once** — a session whose core §3.13 record is `active`, in either direction; the peer's status does not enter. A marked dispatch does not await an establishment another dispatch started | new §10.4 | the test step 1a uses | behaviour |
+| **N2** | **What *open* means, stated once** — a session established with the target in either direction, as this peer's dispatcher holds it, and neither draining, closed nor failed; the §3.13 record, where written, mirrors it and is not read; the peer's status does not enter. A marked dispatch does not await an establishment another dispatch started | new §10.4 | the test step 1a uses | behaviour |
 | **N3** | **The refusal is not a failure observation.** It writes no peer status, evicts nothing and opens no failure episode. A transport error on a rung-1 send under the mark is still the transport-error seam's demotion; the seam's redispatch carries the mark and ends at step 1a | §10.4; §5.4a *Scope pin* gains the site | no status write on the refusal | behaviour |
 | **N4** | **§8.2 queues nothing for a marked dispatch** | §8.2 pseudocode | one guard | behaviour |
 | **N5** | §12.1 gains the rule and its rows | §12.1 | — | conformance |
@@ -79,8 +79,8 @@ verify the mark anyway.
   step 1a returns first, not because it is forbidden.
 - **Open is a property of the session, not of the peer.** §5.4's grace period passes with the session still
   established and its record still `active`: a link within its keepalive grace is open. A peer that is reconnecting
-  (§4.1) has no session: core §3.13 removes the record when the session fails. So the test reads the session record,
-  never `system/peer/status`.
+  (§4.1) has no session. So the test reads the dispatcher's own session state (Amendment 1, §9), never
+  `system/peer/status`.
 - **The refusal says nothing about the peer.** No send was attempted, so nothing about the target was observed. A
   status write would assert a failure that did not happen, and a `suspect` write fires the disconnect subscription
   (§5.4a), so a refusal that demoted would start the very reconnect the mark exists to keep out of a timer's reach.
@@ -152,8 +152,9 @@ selected."* add:
 > mark exists so that a pass started without a person's action cannot cause either. Every sub-dispatch the dispatch
 > causes on this peer carries the mark (`ENTITY-CORE-PROTOCOL.md` §6.8); a remote peer serving it does not.
 >
-> **An open session** is one established with the target, in either direction, whose record
-> (`ENTITY-CORE-PROTOCOL.md` §3.13) is `active`. The peer's `system/peer/status` does not enter the test: a session
+> **An open session** is one established with the target, in either direction, that this peer's dispatcher holds and
+> that is neither draining, closed nor failed. Its record (`ENTITY-CORE-PROTOCOL.md` §3.13), where one is written,
+> mirrors it; the test does not read the record. The peer's `system/peer/status` does not enter the test either: a session
 > within §5.4's grace period is open, a peer that is reconnecting (§4.1) has none, and a `draining` session admits no
 > new request. **A full-duplex session the target opened to us MUST be used for a marked dispatch when no active
 > session this peer dialed exists** — §6.5.1b leaves reusing it to the implementation, but under the mark the only
@@ -189,8 +190,9 @@ After *"…so a teardown on those paths MUST NOT manufacture a demotion."* add:
 Signature `on_outbound_dispatch(ctx, peer_id, execute)`. Before the queue branch, insert:
 
 ```
-  if ctx.open_connection_only and (connection is null
-                                   or connection.data.status != "active"):
+  if ctx.open_connection_only and open_session(peer_id) is null:
+                                              ; the dispatcher's own session,
+                                              ; either direction (§10.4)
     return error(503, "no_open_connection")   ; never queued (§10.4)
 ```
 
@@ -243,7 +245,7 @@ full-duplex transport, an inbound transport connection accepted from A.
 
 | row | input | expected | control |
 |---|---|---|---|
-| **NET-OPEN-ONLY-1** a drop A has observed | A and B establish a session (no `maintain-peer`); B ends it; A has removed the record; A runs a marked dispatch to B | `503 no_open_connection`; **zero** dials at B within a window longer than A's dial would take; A's `system/peer/status/{B}` read immediately before and after the dispatch is the same entity; no `system/outbound/{B}/*` entry | the same dispatch unmarked: B counts a dial from A |
+| **NET-OPEN-ONLY-1** a drop A has observed | A and B establish a session (no `maintain-peer`); B ends it; A has observed the close; A runs a marked dispatch to B | `503 no_open_connection`; **zero** dials at B within a window longer than A's dial would take; A's `system/peer/status/{B}` read immediately before and after the dispatch is the same entity; no `system/outbound/{B}/*` entry | the same dispatch unmarked: B counts a dial from A |
 | **NET-OPEN-ONLY-2** a drop A has not observed | the session's stream is severed between A and B without a close reaching A, while B's listener stays reachable; A runs a marked dispatch to B | `503 no_open_connection`; **zero** dials at B; A writes `suspect` with `reason: transport-error`, **the same write the unmarked control makes** | unmarked: the same `suspect` write, and B counts a dial from A (the seam's redispatch) |
 | **NET-OPEN-ONLY-3** a child dispatch inherits the mark | at A, a marked dispatch to a **local** handler whose operation makes a remote sub-dispatch to B (an extension's remote leg — `revision:pull`'s, where installed — or a test handler); no session to B | the sub-dispatch fails `no_open_connection` and the handler's own answer reflects it; **zero** dials at B | the root dispatch unmarked: B counts a dial from A. **The falsifier for a host that checks before its own dispatch and nowhere else** |
 | **NET-OPEN-ONLY-4** an open session carries it | a session A–B open: (a) A dialed B; (b) B dialed A and A dialed nothing (full-duplex) | the marked dispatch is answered by B; **zero** new dials at B in (a); in (b), zero dials at B and the request arrives on B's own session | — (positive rows; (b) is the one an implementation that reuses no accepted session fails) |
@@ -310,5 +312,110 @@ inheritance, and the code. **No new operation; no wire form.**
 4. **Found while reading, not changed here.** §10 step 1 and §8.2 read `system/connection/{peer_id}`; core §3.13 keys
    the record `system/connection/{peer_id}/{session}`. And `peer_unreachable` is defined only in §10's pseudocode,
    while core §3.3's 502 row names no spec code set beyond §6.12's `protocol_error`. Neither is folded through this
-   proposal; each wants its own row. Step 1a's `accepted_session` and N4's guard read the record as §10 step 1 does
-   today, and move with step 1 when that drift is corrected.
+   proposal; each wants its own row. Step 1a's `accepted_session` and N4's `open_session` test the dispatcher's own
+   session (Amendment 1); §10 step 1's own record read is its existing spelling and moves when that drift is corrected.
+5. **Found by a host building against N2 (Amendment 1), filed, not changed here.** A responder cannot write a
+   conformant §3.13 record: `address` is required, and `EXTENSION-NETWORK` §6.7.1 MUST #2 forbids persisting the only
+   address a responder has for the remote (`observed_address`) to `system/connection.address`. One implementation writes
+   the record on the dialer side only, for that reason. Backlog `B-472`.
+
+---
+
+## §9 Amendment 1 (2026-12-08) — *open* is the dispatcher's session, not its record
+
+**N2 read the session's §3.13 record.** A host building against it found that a responder cannot write a conformant
+record (§8 item 5), so under N2 as written an inbound session is open only to a peer that does not read the record,
+and N2's own MUST, that a full-duplex session the target opened to us be used, could not be met at a responder that
+followed §3.13 and §6.7.1 together.
+
+**Ruled from what the test is for.** The mark is a decision the dispatcher makes, at the moment it sends; the
+dispatcher holds its own sessions, and a send goes over a session, not over a record of one. The record is a
+self-description core asks peers to populate at SHOULD (`ENTITY-CORE-PROTOCOL.md` §3.13, §9.2). A definition of *open*
+that read it would make a peer that does not populate it have no open sessions, and would make a host's tree reader a
+second definition of *open*. So N2 reads the dispatcher's own session state, and the record, where written, mirrors it.
+Nothing else in this proposal moves: rows 1 to 6 keep their expectations, and row 1's setup now says *A has observed the
+close* instead of *A has removed the record*.
+
+**What it does not settle:** what a responder's record holds. That is core §3.13's, and it is `B-472`.
+
+---
+
+## §10 Amendment 2 (2026-12-08) — no redispatch, and a kept link is not declared under the mark
+
+Both found by building it at three kernels (go `-08-c` §6 item 3 and `-08-f` §4; rust `-08-b` §2, §5; py `-08-b` §3,
+§4 item 2).
+
+### §10.1 There is no redispatch, and a failed send answers the transport's code
+
+**N3 and §1.1 rested on a redispatch that is not in the landed text.** §10 step 1 is a bare `send`. The
+`redispatch(peer_id, execute)` this proposal cited as *"Amendment 12 §A1"* is in
+`PROPOSAL-NETWORK-LIVENESS-REACTIVE-BUILDOUT`'s pseudocode only, and `EXTENSION-NETWORK`'s own history records that
+Amendment 12's remaining scope is not in the document. So no kernel was missing it: none of the three redispatches an
+unmarked send, each conformant to the landed text, and the unmarked control of row 2 (*"B counts a dial from A (the
+seam's redispatch)"*) asserted something the text never required.
+
+**It is declined, not owed.** A redispatch after a transport error resends a request whose outcome is unknown, and
+core forbids that resend to anyone but the caller: *"After `connection_broken` the outcome is unknown … a caller …
+resends only as a new request"* (`ENTITY-CORE-PROTOCOL.md` §6.11(c)). A dispatcher that resends on its own can execute
+one request twice.
+
+**Under the mark, the failed send answers the transport's code.** The three kernels answer `503 no_open_connection`
+after a failed marked send (go by a marked-only redispatch, py by one more pass through step 1a, rust directly). That
+code says *"No frame was sent"* (core §6.12, `-I` I2), which is false after a send that failed under a request: the
+frame may have been admitted. The answer is `connection_broken` or `recv_timeout`, as for an unmarked send. The seam's
+demotion is unchanged and the mark changes nothing about it. A caller's resend made under the mark is a new dispatch
+and reaches step 1a. Core `-I` Amendment 1 §9.2 states the same in I1.
+
+**Moves:** N3 loses *"the seam's redispatch carries the mark and ends at step 1a"*; §10.4's transport-error paragraph
+says the send answers the transport's code and nothing resends it; row 2 expects that code and its control asserts the
+same code and no dial. §8 item 1's lean (the seam still demotes under the mark) stands. **This moves code at three
+kernels.**
+
+### §10.2 A marked `maintain-peer` with no open session changes nothing (py `SA-PY-152`)
+
+§10.4 placed a kept link's later reconnects outside the mark and said nothing of declaring the link under it. Two
+readings fit: refused, because its step 1 begins a session; or declared without dialing. **The first holds, from what
+a kept link is:** `maintain-peer` with `reconnect` on and no session is a relationship its own retry starts dialing at
+once (§4.1, §4.1.1), so declaring it under the mark *is* beginning a session, one step removed. With an open session
+nothing is begun, and the later reconnects are the kept link's declared policy, withdrawn by `release-peer`: outside
+the mark, as §10.4 already says. An existing relationship keeps its own retry: the marked call changes nothing about
+it.
+
+py's proposed wording grounded the refusal in *"declaring a kept link is a person's act"*. That is wider than the rule:
+it would refuse a marked `maintain-peer` with an open session too, which begins nothing. The rule is stated on the act
+the mark forbids. **Built at three kernels:** py (`_handle_maintain_peer`, `entity_handlers/network.py`: `503`, installs
+nothing, arms nothing), rust (`PeerLink::open_session` guards `maintain-peer` and `reconnect`: `503`, no dial, no status),
+go (its `Connect` floor answers the same, go `-08-f` §4 item 1). New row `NET-OPEN-ONLY-7`.
+
+---
+
+## §11 Folded — 2026-12-08
+
+**N1–N5 with Amendments 1 and 2 fold at `EXTENSION-NETWORK` 1.25**, with `entity-core-protocol`'s
+`PROPOSAL-POST-0.8.4-I-A-DISPATCH-THAT-MAY-NOT-DIAL-PASSES-THE-MARK-TO-EVERY-SUB-DISPATCH-AND-NEVER-TO-THE-WIRE`
+(with its Amendment 1) at `ENTITY-CORE-PROTOCOL` 0.8.4.12. `Depends` moves to 0.8.4.12.
+
+| item | site |
+|---|---|
+| N1 | §10 `dispatch_remote(ctx, …)` and step 1a; the *Precedence* paragraph |
+| N2, N3, Am. 1, Am. 2 | new §10.4, with the row table (`NET-OPEN-ONLY-1` to `-7`) |
+| N3 | §5.4a *Scope pin*, one sentence |
+| N4 | §8.2 `on_outbound_dispatch(ctx, …)` and its guard |
+| N5 | §12.1, one bullet |
+
+**The fold condition, as met: built at three kernels** (rust `6122c006`, py `72fe0ca`, go `2c3fc472`). Rows 1, 3,
+4(a), 4(b) and 5 are driven at each, in process or live, as each reports (rust and py `-08-b`; go `-08-c`, `-08-f`);
+the oracle's two wire rows pass at all three. The `maintain-peer` refusal is a row at rust and py; at go it is the
+`Connect` floor's answer, stated, not driven by a row. Neither seam is installed in production at any of the three and none implements §8's queue, so N4 has no
+site at any kernel and row 6 is not exercised anywhere.
+
+**What the fold carries that no kernel has built:** Amendment 2 §10.1's code after a failed marked send. Authored; not
+yet exercised. Where a kernel drives row 2 in process (py's unit row does), it asserts `no_open_connection` today and moves with the code.
+
+## Cell disclosure
+
+**Read from:** `entity-core-keystone` `f3d3e2e1` `2026-12-08` — `tools/scope-cell-table.py` (last changed `c8a45b12`).
+
+**No cell:** the table's 138 cells are relations of `check_permission` (42), `check_path_permission` (32) and
+`scope_subset` (64). The rule decides whether an outbound dispatch may begin a session and what a refusal or a failed send
+answers. It calls none of the three and moves no code a cell names.

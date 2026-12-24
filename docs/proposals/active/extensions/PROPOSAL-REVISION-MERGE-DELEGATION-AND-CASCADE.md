@@ -535,7 +535,7 @@ under literal-count.
 
 ## 16. R16 / R17 / R18 — found designing a type family's merge `[2026-12-04, OPEN]`
 
-Found while giving the software-tree entry types (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §4) a merge rule of their own.
+Found while giving the file-bundle entry types (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §4) a merge rule of their own.
 Each is a defect in this document's target text, read at `EXTENSION-REVISION` 3.17; **how each implementation behaves is
 not read here.**
 

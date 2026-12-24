@@ -2,7 +2,10 @@
 
 **Status:** DRAFT 2 — 2026-11-03 (DRAFT 1 the same day; §6 lists what an independent review changed). **A prototype specification: build against it, and it is refined by
 amendment as implementations build.** It folds once two implementations exchange blobs in the new shape
-and one serves a ranged read the other selected.
+and one serves a ranged read the other selected. **Amended 2026-12-08: R1 travels with
+`PROPOSAL-ONE-CHUNKER-FOR-ALL-CONTENT-SO-THE-SAME-BYTES-ARE-ONE-BLOB-WHOEVER-WROTE-THEM` as one cutover**, so every blob
+hash changes once. File-bundle names are computed in the v3.9 shape from the start, which is why R1 is wanted now rather
+than later: it also gives a many-holder fetch its ranges, and a lazily read disk image its offsets.
 
 **Target:** `EXTENSION-CONTENT` v3.8 → **v3.9** — §2.1, §3.2, §3.3, §3.6.3, §3.6.5, §3.7, a new §3.8,
 §4.4, §11, Appendix A.

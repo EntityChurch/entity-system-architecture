@@ -1,5 +1,6 @@
 # Guide: SDK Patterns
 
+**Version**: 1.0
 **Status**: Active
 **Source:** SDK-OPERATIONS.md L2 advisory patterns, EXPLORATION-SDK-ACCESS-MODEL.md
 

@@ -1,5 +1,6 @@
 # Operational State: User Guide
 
+**Version**: 1.0
 **Status**: Active
 **Audience:** Peer implementers and SDK builders. Assumes you've read V7 §3 (entity types) and §6.3 (tree handler); does not assume you've worked out the operational-state model from §3.13 type definitions alone — that's what this guide is for.
 **Spec reference:** ENTITY-CORE-PROTOCOL.md §3.13 (operational state types), §6.3 (system data paths), §9.2 (SHOULD conformance). Builds on `proposals/PROPOSAL-OPERATIONAL-STATE-TYPES.md` (implemented v7.9; refreshed for v7.40 rename).

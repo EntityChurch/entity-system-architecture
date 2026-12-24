@@ -1,6 +1,6 @@
 # PROPOSAL — `APP-CONVENTION-FILES`: the person's files — a folder is an id with a label, a file is its bytes and nothing a disk observed, and every attachment hangs off the folder
 
-**Status:** DRAFT 6 — 2026-11-13, **amended 2026-11-19** (Amendment 1 to DRAFT 6: A-D6-5, A-D6-6, A-D6-7), **2026-12-07** (Amendment 13: A10-1's later run may be started by a timer only over a connection already open; a run that must dial waits for data exchange's triggers, and no host limit refuses one), **2026-11-28** (Amendment 12: `get-request`'s input is `app/files/get-request`; a follower's watch is on the head, inside the versions grant; a folder's members cost one grant per pull; a remove names the record it read), **2026-11-27** (Amendment 11: after the person's first Save, an app may save that file again without asking; Q7 does not gate it), **2026-11-21** (Amendment 4: a versions grant alone admits nothing; F-12's byte grant names a resource no grant can hold), **2026-11-23** (Amendment 5: a folder's bytes are read through the folder, at one named handler), **2026-11-26** (**Amendment 10, for build, revised the same day from two implementations' reviews: A10-1 states the outcome (a kept file it lacks is asked for again with no further write; one file's failure does not stop the rest), and A10-8 names what is open, each with its home. A folder is kept current by a pull and then the kept files it lacks, over `app/files`, wherever they run; a peer's own package may be the host; the handler's response is bounded; `app/files` joins the closed `app/` set. Amendments 8 and 9 are withdrawn.** Amendment 9, now withdrawn: a folder kept current by `system/replica`), **2026-11-25** (**Amendment 8, withdrawn by Amendment 10 except A8-5 and A8-6: a folder is kept current by DATA-EXCHANGE's follow, and FILES supplies the rule, the keep selector, the mount and the share grant; the one-handler ruling withdrawn in part; DRAFT for review.** Amendment 6: a folder on three or more of the person's peers is one folder with no origin; **Amendment 7: F-1's adoption rule and Amendment 6's means are withdrawn. The folder a `pull` writes is its caller's `prefix`, chosen under the caller's grant, with any remote**) **and 2026-11-20** (Amendment 2: A-D6-5 waits for L-1, the order is redrawn each round, the order field is not bounded by a clock. Amendment 3: F-1's means named, *My files* removed, content merge by file type is a named hole, a shared space is a folder). **and 2026-12-04** (§7: Q2 answered by `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §7, with the mode-keeping write it owes the disk bridge; Q10 received from it). **A prototype specification: build against it, and it is refined by amendment as
+**Status:** DRAFT 6 — 2026-11-13, **amended 2026-11-19** (Amendment 1 to DRAFT 6: A-D6-5, A-D6-6, A-D6-7), **2026-12-08** (**Amendment 14: a person's file is a file-bundle entry `{content, ? executable: true}`, links travel, `app/files/file` and `app/files/directory` retire, and `media_type` and `modified_at` move to a declaration beside the binding; a person's folder IS a file bundle; §7's Q2 and Q10 closed**), **2026-12-07** (Amendment 13: A10-1's later run may be started by a timer only over a connection already open; a run that must dial waits for data exchange's triggers, and no host limit refuses one), **2026-11-28** (Amendment 12: `get-request`'s input is `app/files/get-request`; a follower's watch is on the head, inside the versions grant; a folder's members cost one grant per pull; a remove names the record it read), **2026-11-27** (Amendment 11: after the person's first Save, an app may save that file again without asking; Q7 does not gate it), **2026-11-21** (Amendment 4: a versions grant alone admits nothing; F-12's byte grant names a resource no grant can hold), **2026-11-23** (Amendment 5: a folder's bytes are read through the folder, at one named handler), **2026-11-26** (**Amendment 10, for build, revised the same day from two implementations' reviews: A10-1 states the outcome (a kept file it lacks is asked for again with no further write; one file's failure does not stop the rest), and A10-8 names what is open, each with its home. A folder is kept current by a pull and then the kept files it lacks, over `app/files`, wherever they run; a peer's own package may be the host; the handler's response is bounded; `app/files` joins the closed `app/` set. Amendments 8 and 9 are withdrawn.** Amendment 9, now withdrawn: a folder kept current by `system/replica`), **2026-11-25** (**Amendment 8, withdrawn by Amendment 10 except A8-5 and A8-6: a folder is kept current by DATA-EXCHANGE's follow, and FILES supplies the rule, the keep selector, the mount and the share grant; the one-handler ruling withdrawn in part; DRAFT for review.** Amendment 6: a folder on three or more of the person's peers is one folder with no origin; **Amendment 7: F-1's adoption rule and Amendment 6's means are withdrawn. The folder a `pull` writes is its caller's `prefix`, chosen under the caller's grant, with any remote**) **and 2026-11-20** (Amendment 2: A-D6-5 waits for L-1, the order is redrawn each round, the order field is not bounded by a clock. Amendment 3: F-1's means named, *My files* removed, content merge by file type is a named hole, a shared space is a folder). **and 2026-12-04** (§7: Q2 answered by `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §7, with the mode-keeping write it owes the disk bridge; Q10 received from it). **A prototype specification: build against it, and it is refined by amendment as
 hosts build.** It folds once two independent hosts hold one folder between them through it. *DRAFT 6 makes* keep both
 *the default for a folder (F-13, closing Q6): when two devices each change one file while out of touch, both end with both files, and a
 default folder never holds an open conflict. DRAFT 5 corrects how
@@ -179,6 +179,9 @@ seam. A rename moves every path, and two same-named folders created apart merge 
 the name *is* the path (F-2), because nothing attaches to a sub-path by identity.
 
 ### F-2 — a file record is its bytes, and nothing a disk observed `[MUST]`
+
+> ⛔ **Amended by Amendment 14 (A14-1, A14-3).** The record below is replaced by the file-bundle entry; `size` leaves,
+> and `media_type` and `modified_at` move to a declaration beside the binding (A14-2).
 
 ```
 app/files/file := {
@@ -687,8 +690,8 @@ Three sentences:
 | | open | decided by |
 |---|---|---|
 | ~~**Q1**~~ | ~~A display name that is not a legal path segment~~ | **Answered by one host: none does**, once the floor is the core's path rules and not a stricter one borrowed from another domain. Worded in F-4. A second host's run makes it a fact of the tier |
-| ~~**Q2**~~ | ~~An executable bit for a source tree~~ | **Answered by `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §7 (2026-12-04): a person's file carries no executable bit.** A folder becomes a software tree only through that proposal's §3 — from a fresh stat where the folder is mounted and the file system probed, else from the parent tree. **Owed here, by the disk bridge: a write into a mounted file keeps its mode, including a write that replaces the file**; and links are found by walking the mount |
-| **Q10** | May a person's folder hold a software tree directly? *(Received from `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE`, its O4)* | a folder a person builds from in place |
+| ~~**Q2**~~ | ~~An executable bit for a source tree~~ | ⛔ **Re-answered by Amendment 14 (A14-4): a person's file carries the flag.** *Superseded:* answered by `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §7 (2026-12-04): a person's file carries no executable bit. A folder becomes a software tree only through that proposal's §3 — from a fresh stat where the folder is mounted and the file system probed, else from the parent tree. **Owed here, by the disk bridge: a write into a mounted file keeps its mode, including a write that replaces the file**; and links are found by walking the mount |
+| ~~**Q10**~~ | **Closed by Amendment 14 (A14-4): a person's folder IS a file bundle.** ~~May a person's folder hold a software tree directly?~~ *(Received from `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE`, its O4)* | a folder a person builds from in place |
 | **Q3** | Whether a directory record survives its last file being removed | do two hosts disagree observably about an empty directory after a share? That is check `FILES-RECORD-PORTABLE`'s shape, applied to directories |
 | **Q4** | The folder id's form beyond its floor | does anything parse it? F-1 says nothing may |
 | **Q5** | Whether a share's direction belongs in a record of this convention or only in the grants | can a person's second device show *this folder is shared with X* from the grants alone? |
@@ -719,6 +722,119 @@ Three sentences:
   the person's own records (A-143's `copy_of`).
 - **§6:** `FILES-KEEP-BOTH`, new. `FILES-RULE-OUTRANKS-CONFIG`'s second arm holds under either resolving rule.
 - **§7:** Q6 closed.
+
+## Amendment 14 to DRAFT 6 (2026-12-08): a person's file is a file-bundle entry, and the writer's declarations sit beside it
+
+**Why.** F-2 keeps `modified_at` and `media_type` as the writer's declarations and drops the executable bit as a disk's
+observation. The bit is the writer's declaration too, and the only one of the three that changes what a file does. The
+symptoms were here: Q2's answer owed the disk bridge a mode-keeping write for a bit the record could not carry, Q10 asked
+whether a folder may hold a software tree, and a developer's folder of code lost its flags and links. And `modified_at`
+inside the record makes the same bytes a different entity for every writer, which defeats F-2's own *identical files are
+one entity*. `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` DRAFT 9, the convention now `APP-CONVENTION-FILE-BUNDLE`, states
+the criterion: **an entry carries exactly what a materialized file system must reproduce for the files to behave the
+same**, and a writer's declarations that do not change behaviour sit beside the binding. This amendment applies it.
+
+### A14-1 — a file is a file-bundle entry `[MUST]`
+
+A file is bound as `app/file-bundle/file` `{content, ? executable: true}`, a link as `app/file-bundle/link` `{target}`,
+and an empty directory as `app/file-bundle/directory` `{}` (that convention's §2). **`app/files/file` and
+`app/files/directory` retire.** *File record* in this document reads *file entry*.
+
+- **Why the entries are bound directly, not given `app/files/` names.** A type tag is inside an entity's hash. An
+  `app/files/file` with the bundle entry's fields would be a second entity for one file, so a person's folder and the
+  repository it holds would never share a name: the split this amendment closes. Binding the bundle's entries adds no
+  type; this convention keeps only what is the person's — the folder, the declaration, the merge rule.
+- **`size` leaves.** A file's size is its blob's `total_size` (`EXTENSION-CONTENT` §2.1). The blob entity is fetched by
+  hash before any chunk (F-14's second leg); a host that does not hold it yet says the size is not known yet.
+- **The flag** is read as that convention's §3 says: a fresh stat on a probed mount; from the parent bundle when a write
+  comes from a source that keeps no mode (a browser's picker, an upload, a disk without modes). A host that cannot
+  materialize it keeps it, as it keeps a media type it cannot display. **A link** is stored as written, never followed;
+  a host that cannot materialize one lists it as a link, with its target.
+- **A person's folder IS a file bundle**: the bindings under `files/{id}/` outside `files/{id}/.folder` (A14-2). Its
+  name is that convention's §2.2 name.
+
+### A14-2 — the writer's declarations sit beside the binding `[MUST]`
+
+```
+app/files/declaration := {
+  fields: {
+    media_type:  {type_ref: "primitive/string", optional: true}
+    modified_at: {type_ref: "primitive/uint", optional: true}  ; ms since epoch: when the WRITER changed the content
+  }
+}
+```
+
+Bound at **`files/{id}/.folder/declared/{entry_hex}/{declaration_hex}`**: `{entry_hex}` is the hash of the file entry
+it describes, `{declaration_hex}` the hash of the declaration itself, each in the floor format (derive-to-meet, as the
+bundle convention's §2.3 `{name_hex}`), so the key is one on peers of different home formats.
+
+- **Inside the folder's prefix, under `.folder`.** It travels by every road the files do, is versioned with them, and
+  is read under the same grant; and it is never a file. **F-1's reservation widens: nothing at or below
+  `files/{id}/.folder` is a file**, and a host's listing excludes all of it.
+- **Keyed by the entry, not by the path or the version.** By path, a declaration would not follow a kept copy, whose
+  name the merge derives from the entity's hash (`EXTENSION-REVISION` §2.3) — the very case F-13 reads `modified_at`
+  for — and a rename would move two bindings. By version, a version cannot hold its own hash, and a share without the
+  versions grant (F-12) reads no versions. By entry, a rename, a copy and a kept copy each find it with no write.
+- **Keyed by its own hash, so it never collides.** Two writers of the same bytes apart bind two paths, so no merge, under
+  any rule, sees two changes at one path. **[MUST]** A reader shows the declaration with the lowest `{declaration_hex}`,
+  compared as bytes, so every host shows the same one. A host MAY remove the others.
+- **Who writes it: the writer of the entry** — an app's save through the host (an app slot's grant is the folder's
+  prefix, so it reaches `.folder/declared/`), a host's own surface, the bridge at first index with the disk's time, once,
+  as F-2 already allowed. F-2's rule against writing a guessed media type stands.
+- **It never changes the entry's hash, or the folder's bundle name.** It is read only for an entry bound in the folder;
+  a writer that unbinds an entry's last binding MAY remove its declarations, which the versions keep with it.
+- **What the versions already record.** The version DAG records in which version a path's entry changed, and
+  `EXTENSION-HISTORY` each write's local clock. Neither carries the writer's time across a share without the versions
+  grant, so `modified_at` stays a declaration, and only that.
+
+### A14-3 — what F-2, F-3, F-4, F-5, F-8 and F-13 become
+
+- **F-2:** *a file is its bytes and whether it runs — a file-bundle entry — and holds nothing else.* Its list of a
+  disk's observations stands for a time, a path, a name form and a guessed media type; **the permission bit leaves it**:
+  the owner-execute bit is the writer's statement, read from a probed mount by a fresh stat, and every other mode bit
+  stays the bridge's. Its declarations paragraph is A14-2.
+- **F-3:** *an unchanged entry is not a write.* The comparison is over the entry, content and flag. **A change to the
+  executable flag alone IS a write**; an edit to content keeps the flag. A re-save of the same bytes writes neither an
+  entry nor a declaration, and a writer whose entry already has a declaration adds none.
+- **F-4 stands.** A bundle placed into a folder whose names are not NFC, or with `.folder` at its top, is renamed on
+  placement and reported as lowered (the bundle convention's §2, §3.2): it is then a different bundle.
+- **F-5:** the record is `app/file-bundle/directory`, and one with paths below it is ignored by the bundle name. Q3 stands.
+- **F-8:** a file's types are the bundle's three; `app/files/declaration` is read only under `.folder/declared/`.
+- **F-13:** three-way collides on `content`; *when each copy was written* is each copy's entry's declaration.
+- §0, §2a (F-2's row gains core tree `put` at `.folder/declared/`), §3 and §8 read accordingly.
+
+### A14-4 — §7's Q2 and Q10 closed, Q13 opened
+
+- **Q2, closed: a person's file carries the executable flag** (A14-1). The disk bridge owes: the probe; a fresh stat,
+  never its stat-cache; links walked and bound as written; a reverse write that applies the flag and writes links; a
+  write that replaces a file keeps its mode.
+- **§7's Q10, closed: a person's folder IS a file bundle**, and its flags and links travel. A folder a person builds from in
+  place is handed by its bundle name (that convention's §5).
+- **Q13, open.** F-13 passes a strategy on every `pull`, which outranks the bundle's per-type handler
+  (`EXTENSION-REVISION` §4.4.8). Under `keep-both` a file against a link keeps both whole; under `three-way` it joins
+  them and the bundle's post-merge check refuses the version. Does a folder's `three-way` treat a cross-type pair as a
+  conflict? *Decided by:* R16's fold, and the first folder merge of a file against a link.
+
+### A14-5 — §6
+
+| id | requirement | mode |
+|---|---|---|
+| `FILES-RECORD-PORTABLE` | **widened**: two writers save the same bytes at different times; both folders bind one entity and have one bundle name | two peers |
+| `FILES-RULE-OUTRANKS-CONFIG` | its different-fields arm reads: one side sets `executable`, the other edits `content` | unchanged |
+| `FILES-FLAG-AND-LINK-TRAVEL` | an executable file and a link written on a mounted device arrive at a host with no disk with the flag and as a link, survive an edit there, and are materialized on a third device with the flag and as a link | three peers. **The falsifier for A14-1** |
+| `FILES-DECLARATION-BESIDE` | two devices save the same bytes apart with different `modified_at`; after both pull, no conflict under any rule, one entry, and every host shows the same time | two hosts. **The falsifier for A14-2** |
+| `FILES-FOLDER-IS-BUNDLE` | a folder's bundle name equals the name the bundle convention computes for the same files from a mount | two hosts |
+
+### A14-6 — what the hosts change
+
+| host | change |
+|---|---|
+| **every host** | decode and write the bundle's three types, retiring `app/files/file` and `app/files/directory`; read a size from the blob; exclude all of `.folder/` from a listing; write and read A14-2's declaration; keep the flag on a content edit; compare the whole entry for F-3 |
+| **a host with no disk** | carry the flag and links it cannot materialize, and show them; take the flag from the parent bundle on an upload; a download that cannot carry the flag says so |
+| **a host with a disk, and its bridge** | bind the flag by the probe and a fresh stat; bind links as written, never followed; apply the flag and write links on a reverse write; keep the mode across a replacing write; write a first-index time as a declaration, not into the entry |
+
+**Rests on:** the bundle convention's §2–§3, §2.2 · core tree `get` / `put` · `EXTENSION-CONTENT` §2.1 ·
+`EXTENSION-REVISION` §2.3, §4.4.8. **No new operation; no wire form.** One new type, `app/files/declaration`.
 
 ## Amendment 13 to DRAFT 6 (2026-12-07): A10-1's later run may wait on a timer over an open connection, and dials only on data exchange's triggers
 

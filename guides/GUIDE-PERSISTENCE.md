@@ -1,5 +1,6 @@
 # Guide: Persistence
 
+**Version**: 1.0
 **Status**: Active
 **Source:** A three-impl response surfaced the persistence-grounding gap; this guide is rewritten to defer to the existing specs rather than redefine.
 

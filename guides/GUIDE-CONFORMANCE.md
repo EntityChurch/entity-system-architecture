@@ -1,5 +1,6 @@
 # GUIDE-CONFORMANCE — How conformance is verified across implementations
 
+**Version**: 1.0
 **Status**: Draft
 
 > **If we ever split this:** the natural cut is `GUIDE-CORE-CONFORMANCE` (this file's job — core protocol: wire + connect/auth + security floor) vs a future `GUIDE-EXTENSIONS-CONFORMANCE` (per-extension behavioral suites). Single file for now; no rename needed yet.

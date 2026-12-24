@@ -1,5 +1,6 @@
 # Compute Extension: User Guide
 
+**Version**: 1.0
 **Audience:** Application developers who want to add computation to entity trees.
 **Spec reference:** EXTENSION-COMPUTE.md v3.19c
 

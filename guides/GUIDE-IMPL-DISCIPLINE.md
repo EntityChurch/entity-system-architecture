@@ -1,5 +1,6 @@
 # Guide: Implementation Discipline
 
+**Version**: 1.0
 **Status**: Draft
 
 **Source:** the Godot report-absorption proposal (Amendment D). Consolidates implementation-discipline patterns codified across the cross-impl ecosystem.

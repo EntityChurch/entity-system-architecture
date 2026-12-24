@@ -1,5 +1,6 @@
 # GUIDE — reference deployment: standing up efficient, scalable managed infrastructure
 
+**Version**: 1.0
 **Status:** Draft — 2026-07-22. Operator runbook (user-facing, per the `guides/` charter). Documents the **target
 reference deployment** for the managed-infrastructure pattern; per-role **maturity flags** mark what ships today
 vs. what rides the connectivity track. Consolidation of already-specced roles + the budget-tiered model — invents

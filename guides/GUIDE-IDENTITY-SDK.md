@@ -1,5 +1,6 @@
 # Guide: Identity SDK
 
+**Version**: 1.0
 **Status**: Draft
 **Source:** `SDK-IDENTITY-INFRASTRUCTURE.md` v0.1.
 

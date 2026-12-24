@@ -1,5 +1,6 @@
 # GUIDE-GC — Storage cleanup in entity-core
 
+**Version**: 1.0
 **Status**: Active
 **Companion proposals:** REVISION amendment defining `version_retention_window` (TBD); CONTENT §1.2 reframe replacing the EXTENSION-GC deferral with a pointer to this guide.
 

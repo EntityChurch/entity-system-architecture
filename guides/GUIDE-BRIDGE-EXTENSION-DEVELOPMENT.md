@@ -1,5 +1,6 @@
 # Guide: Bridge Extension Development
 
+**Version**: 1.0
 **Status**: Active
 **Audience:** Authors of an extension that connects the entity system to a technology outside it — a filesystem, a version-control system, a package store, a mail system, a web origin.
 **Scope:** The discipline every bridge shares. The mechanics of a specific bridge live in its own specification; this guide is what an author should understand before starting one. **It is non-normative.** Where it and a bridge specification disagree, the specification wins.

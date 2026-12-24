@@ -46,9 +46,9 @@ categories / fixture corpus / GUIDE-CONFORMANCE §9). These are the shippable v1
 
 | extension | ver | what it provides |
 |---|---|---|
-| `EXTENSION-TREE` | 4.17 | snapshot / diff / merge / extract, the HAMT trie, tracked roots, the published root. **Extends core's `system/tree` handler rather than registering its own** — see the note under Stage A |
+| `EXTENSION-TREE` | 4.18 | snapshot / diff / merge / extract, the HAMT trie, tracked roots, the published root. **Extends core's `system/tree` handler rather than registering its own** — see the note under Stage A |
 | `EXTENSION-CONTENT` | 3.8 | content-hash address space, closure materialization, partial-sync |
-| `EXTENSION-TYPE` | 1.4 | runtime type registration |
+| `EXTENSION-TYPE` | 1.5 | runtime type registration |
 | `EXTENSION-REVISION` | 3.17 | revision chains, diff/merge-config, deletion markers |
 | `EXTENSION-SUBSCRIPTION` | 3.24 | reactive subscriptions, cross-peer mirror |
 | `EXTENSION-CONTINUATION` | 1.34 | forward continuations, structural-transform chains |
@@ -87,7 +87,7 @@ Landed as specs; implementation converging. This is the **release-critical work-
 
 | extension | ver | maturity | phase / open work |
 |---|---|---|---|
-| `EXTENSION-NETWORK` | 1.24 | M4 | transport family; v1 publish/relay gate 3-way green. Base wire framing is core. Amdt 8 (session entity) / 11 (dispatch-fallback) / 13 (reachability facts) / 14 (`establish_live` seam) folded. |
+| `EXTENSION-NETWORK` | 1.25 | M4 | transport family; v1 publish/relay gate 3-way green. Base wire framing is core. Amdt 8 (session entity) / 11 (dispatch-fallback) / 13 (reachability facts) / 14 (`establish_live` seam) folded. |
 | `EXTENSION-RELAY` | 1.9 | M4 | dispatch-fallback seam folded; §8 store bounds (retention clamp + storage refusal) landed; R8 raw-frame gaps tracked. **2 of the 4 modes still carry no normative text** |
 | `EXTENSION-ROUTE` | 1.1 | M3 | source-routed multi-hop; Go build-tested, cohort catching up |
 | `EXTENSION-SIGNALING` | 1.5 | M3 | `system/signaling` rendezvous carrier + `system/nat/*`; built three ways, unwrapped surface + punch not yet built |

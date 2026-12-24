@@ -1,5 +1,6 @@
 # Guide: Peer Concerns and Namespace Conventions
 
+**Version**: 1.0
 **Status**: Active
 **Source:** Grounded in the web-team SDK namespace-and-peer model. The Rev 6 SDK-Identity-Infrastructure pass added §4.1 reserved-prefix entries for `system/attestation/`, `system/quorum/`, `system/identity/`, `system/role/`, `system/group/`, and the cross-impl UI conventions reconciliation (Godot third-impl contribution) added the §3 multi-peer-per-app variant + §4.3 app-id parameterization SHOULD.
 

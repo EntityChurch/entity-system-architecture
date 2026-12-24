@@ -1,5 +1,6 @@
 # Multi-Signature Capabilities: User Guide
 
+**Version**: 1.0
 **Status**: Active
 **Audience:** Application developers and operators using K-of-N multi-signature root capabilities. Assumes familiarity with capabilities (GUIDE-CAPABILITIES.md) and basic V7 concepts (peers, signatures, the chain root rule).
 **Spec reference:** PROPOSAL-MULTISIG-CORE-PRIMITIVE.md (M1–M12), ENTITY-CORE-PROTOCOL.md §3.6 (capability schema), §5.5 (chain verification), §5.6 (`is_attenuated`).

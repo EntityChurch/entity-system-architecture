@@ -1,6 +1,6 @@
 # Type Extension — Normative Specification
 
-**Version**: 1.4
+**Version**: 1.5
 **Status**: Active
 **Conformance grade:** Draft (per `GUIDE-EXTENSION-DEVELOPMENT.md` §9). No cross-impl validation pass yet. Reference impls pending.
 
@@ -203,7 +203,7 @@ The constraint type path (e.g., `system/type/constraint/min`) is used as the dis
 ```
 type_validate(ctx, params):
   entity = params.entity
-  type_def = resolve_type(params.type_path or entity.type)
+  type_def = resolve_type(params.type_name or entity.type)
 
   ; Phase 1: Structural validation (core, built-in, no dispatch)
   errors = validate_structural(entity, type_def)
@@ -1053,86 +1053,32 @@ The result is returned to the caller. The caller decides whether to `put` it int
 
 ### 8.3 system/type/validate-request
 
-```cbor
-{
-  "type": "system/type",
-  "data": {
-    "name": "system/type/validate-request",
-    "fields": {
-      "entity":    {"type_ref": "core/entity"},
-      "type_path": {"type_ref": "system/type/name", "optional": true}
-    }
-  }
-}
-```
-
-| Field | Description |
-|-------|-------------|
-| `entity` | The entity to validate |
-| `type_path` | Type to validate against. If absent, uses `entity.type`. |
+Defined by `ENTITY-CORE-PROTOCOL.md` §3.10, which is its home: `entity`, and `type_name`, optional (absent: the entity's
+own type).
 
 ### 8.4 system/type/validate-result
 
-```cbor
-{
-  "type": "system/type",
-  "data": {
-    "name": "system/type/validate-result",
-    "fields": {
-      "valid":                {"type_ref": "primitive/bool"},
-      "violations":           {"array_of": {"type_ref": "system/type/violation"}, "optional": true},
-      "unevaluated_fields":   {"array_of": {"type_ref": "primitive/string"}, "optional": true}
-    }
-  }
-}
-```
+Defined by `ENTITY-CORE-PROTOCOL.md` §3.10, which is its home: `valid`, `violations?`, `unevaluated_fields?`. What a
+validator with this extension reports in it:
 
-| Field | Description |
-|-------|-------------|
-| `valid` | Whether all evaluated checks passed. `true` = every check that ran succeeded. Does NOT mean every possible check was run — see `unevaluated_fields`. |
-| `violations` | List of checks that did not pass (absent when `valid: true` and no `unknown_constraint` violations). |
-| `unevaluated_fields` | Open-type extension fields on the type definition or field-specs that the validator detected but could not interpret. For example, a Level 2 peer sees `constraints` on a field-spec but has no type extension — it reports `"constraints"` here. A Level 2+ peer that encounters a future extension field (e.g., `"triggers"`) it doesn't understand reports it here. Absent when the validator interpreted all fields. |
-
-This gives the caller the complete picture:
-- `valid: true`, no `unevaluated_fields` — clean pass, everything checked
-- `valid: true`, `unevaluated_fields: ["constraints"]` — structural pass, but constraints were not evaluated (no type extension). Caller decides if that's acceptable.
-- `valid: false`, violations with `kind: "unknown_constraint"` — type extension ran but couldn't evaluate specific constraints. The constraints WERE detected and reported, just not validated.
-- `valid: false`, violations with `kind: "structural"` — shape mismatch, unambiguous failure
+- `unevaluated_fields` names the open-type fields on the type definition or its field-specs that the validator
+  detected and could not interpret. A Level 2 peer without this extension that sees `constraints` on a field-spec
+  reports `"constraints"`; a peer that meets a future extension field it does not understand reports it. Absent when
+  the validator interpreted every field.
+- `valid: true`, no `unevaluated_fields` — every check ran and passed.
+- `valid: true`, `unevaluated_fields: ["constraints"]` — a structural pass; constraints were not evaluated. The caller
+  decides whether that is acceptable.
+- `valid: false`, violations with `kind: "unknown_constraint"` — this extension ran and could not evaluate a
+  constraint it detected (fail closed).
+- `valid: false`, violations with `kind: "structural"` — a shape mismatch.
 
 ### 8.5 system/type/violation
 
-```cbor
-{
-  "type": "system/type",
-  "data": {
-    "name": "system/type/violation",
-    "fields": {
-      "field":      {"type_ref": "primitive/string"},
-      "kind":       {"type_ref": "primitive/string",
-                     "constraints": [
-                       {"type": "system/type/constraint/one-of",
-                        "data": {"values": ["structural", "constraint", "unknown_constraint"]}}
-                     ]},
-      "constraint": {"type_ref": "system/type/name", "optional": true},
-      "reason":     {"type_ref": "primitive/string"}
-    }
-  }
-}
-```
-
-| Field | Description |
-|-------|-------------|
-| `field` | Field name where the violation occurred |
-| `kind` | Violation category: `"structural"` (field missing, wrong type), `"constraint"` (value failed a constraint check), `"unknown_constraint"` (constraint dispatch could not evaluate — fail closed). The mapping rule from constraint dispatch outcome to kind is normatively pinned in §2.3 "Violation kind mapping." |
-| `constraint` | Constraint type path that failed (absent for structural violations) |
-| `reason` | Human-readable explanation. Implementations **SHOULD** populate `reason` with a concise explanation that names the constraint and (where applicable) the constraint's parameters (e.g., `"length must be >= 1"`, `"unknown constraint type: app/constraint/foo"`). Empty `reason` strings are conformant per the type definition above but are unhelpful for debugging and observability; consumers reading violation reports rely on `reason` to understand what failed. |
-
-The `kind` field tells the caller what happened, not what to do about it:
-- `structural` — the entity's shape doesn't match the type definition. Peers at any conformance level agree on this.
-- `constraint` — the entity's values don't satisfy a known constraint. The check ran and the value didn't pass.
-- `unknown_constraint` — the validator could not evaluate the check (no handler matches the constraint type, dispatch returned non-success, or the standard handler reached its `default` arm for an unrecognized constraint type or unknown format name). The validator is reporting what it couldn't evaluate — the caller decides whether unevaluated constraints are acceptable for their use case. See §2.3 "Violation kind mapping" for the normative mapping rule and §1.2 for the "valid: true means validated" posture this enables.
-
----
+Defined by `ENTITY-CORE-PROTOCOL.md` §3.10, which is its home: `field`, `kind`, `constraint?`, `reason`. This extension
+reports `kind: "constraint"` and `kind: "unknown_constraint"`, by §2.3's *Violation kind mapping*; the core's
+`validate` reports `structural` only. Implementations **SHOULD** populate `reason` with a concise explanation that names
+the constraint and, where applicable, its parameters (e.g., `"length must be >= 1"`, `"unknown constraint type:
+app/constraint/foo"`); `reason` is for a person and is never compared across peers.
 
 ## 9. Write Authorization
 
@@ -1264,7 +1210,7 @@ returns `400` for `valid: false` has made the operation useless to a caller doin
 | Failure | `code` | Status |
 |---|---|---|
 | Params not decodable as the declared request type, **or a required field absent** (`entity`; `type_a`/`type_b` for the §7 pairwise ops) | `invalid_request` | 400 |
-| `entity.type` absent **and** `type_path` absent — no type to validate against | `invalid_request` | 400 |
+| `entity.type` absent **and** `type_name` absent — no type to validate against | `invalid_request` | 400 |
 | A referenced type does not resolve — **on `compare`, `compatible`, `converge`, `adopt`, `reconcile`** | **`type_not_found`** | **404** |
 | A referenced type does not resolve — **on `validate`** | **none — `200`, `valid: false`, `structural` violation** | 200 |
 | The entity fails validation | **none — `200` with `valid: false`** | 200 |
@@ -1309,6 +1255,8 @@ defined code §3.3's 500/404 escape requires, and this table is where it is defi
 ---
 
 ## Document History
+
+**v1.5:** §8.3–§8.5 — `system/type/validate-request`, `validate-result` and `violation` are the core's types (`ENTITY-CORE-PROTOCOL.md` §3.10), and each section names that home; what this extension reports in them stays here. The request field is `type_name`, optional (§2.3's pseudocode, Appendix A).
 
 **v1.4:** Header — `validate` is named as the core's operation, which this extension re-registers and extends; the header listed it as this extension's own. A restatement corrected to its authority.
 

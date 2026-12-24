@@ -4,7 +4,7 @@
 `EXTENSION-DATA-EXCHANGE` (Tier 2b), `SYSTEM-DATA-EXCHANGE` (the composition half),
 `SDK-DATA-EXCHANGE` (the entry point an application actually touches) and a developer guide — plus
 corrections to `EXTENSION-SUBSCRIPTION`, `APP-CONVENTION-FEED` and `APP-CONVENTION-EMBED`.
-**Status:** DRAFT 2026-09-12 · **§19 (2026-12-08): the entry point is blind to the data model — each kind answers same / newer / older / diverged — and an absence the writer signed is a served answer; an *older* answer does not end the walk (19-1a), and the no-dial mode is the local mark `open_connection_only`, which `NETWORK` §10 honours at rung 1 (19-4a).** · **Revision 6 (2026-11-25, §18) is withdrawn (2026-11-26):** keeping a versioned prefix current across a few known peers is `EXTENSION-REPLICA` (`PROPOSAL-A-REPLICA-KEEPS-A-PREFIX-CURRENT-ACROSS-ITS-MEMBERS-UNDER-ITS-DECLARER-S-AUTHORITY`), not a slice of this mechanism. Previously revision 5. **PARTIALLY FOLDED and stays `active/`** (L3): the
+**Status:** DRAFT 2026-09-12 · **§20 (2026-12-08, b): a ninth outcome, `incomplete` (a source served a commitment and not what it names); the `unreadable`/`unheard` boundary; a leg never falls back to a weaker witness, and the floor is keyed by the writer and kept as long as the copies it protects; the timer rule is transport-blind and the legs are the writer live · its publication · a republisher; content under a verified hash is fetched below the model from an unordered holder set; keeping is the reader's declaration and serving is a grant.** · **§19 (2026-12-08): the entry point is blind to the data model — each kind answers same / newer / older / diverged — and an absence the writer signed is a served answer; an *older* answer does not end the walk (19-1a), and the no-dial mode is the local mark `open_connection_only`, which `NETWORK` §10 honours at rung 1 (19-4a).** · **Revision 6 (2026-11-25, §18) is withdrawn (2026-11-26):** keeping a versioned prefix current across a few known peers is `EXTENSION-REPLICA` (`PROPOSAL-A-REPLICA-KEEPS-A-PREFIX-CURRENT-ACROSS-ITS-MEMBERS-UNDER-ITS-DECLARER-S-AUTHORITY`), not a slice of this mechanism. Previously revision 5. **PARTIALLY FOLDED and stays `active/`** (L3): the
 closure chapter has landed as `specs/SYSTEM-DATA-EXCHANGE.md` v0.1 (`D20`, `D24`) and the gathered-view
 corrections into `APP-CONVENTION-FEED` (`D25`, `D26`); everything else is open. Revision 3 restored the
 closure property as the spine; **revision 4 is what happened when one seat BUILT it and the other read
@@ -2426,3 +2426,185 @@ demotes as Amendment 12 §A1 says; its redispatch carries the mark and ends in t
 
 **Rests on:** §6.0, §6.1, §6.2.1, §6.2.3, §6.3.1, §6.3.1a, §6.3.4a, §6.5, §6.5.2a. **No new operation; no wire form.**
 `SDK-DATA-EXCHANGE` is written from the hosts that build to this.
+
+## §20 Amendment (2026-12-08, b) — a commitment not honoured is its own outcome, a leg never falls back to a weaker witness, and the content under a verified hash is fetched below the model
+
+**Why.** A host that put its cache of other peers' published artifacts through the §6.0 entry point, and began a
+fetch from many holders beside it, found five places where this document answered only by inference or not at all.
+Each is stated below with what it rests on. 20-1 adds an outcome; nothing else here adds a rule a host did not already
+have to meet.
+
+### 20-1 — `incomplete`: the source served a commitment and not what it commits to `[MUST]`
+
+> A ninth outcome, **`incomplete`**: the source served a reference it commits to (a signed root, a pointer, a
+> manifest, a presence answer) and does not serve what that reference names. **Whose fact:** the source's commitment.
+> It sends a person to the source holding the reference, which is either withholding or holds an incomplete copy.
+> **Terminal** at that source (`EXTENSION-TREE` §3.8 R5: retrying grants a withholding origin unbounded attempts). **It
+> does not end the walk**: nothing was served (§6.2.3), and the next source may hold the whole closure. It carries the
+> cut point the walk reports (`missing_hash`, `declared_by`; §3.8 R3).
+
+- **Why none of the eight is it.** *absent* says the source holds nothing, which its own reference contradicts.
+  *refused* sends a person to the asker's authority, which the source already accepted when it served the reference.
+  *unreadable* sends a person to the publisher's encoder and is not terminal. *faulted* has the right party and the
+  wrong terminality. By the generative rule (§6.2.1) it merges with none of them.
+- **This is §1's founding collapse at the attempt.** `EXTENSION-TREE` §3.8 R1 already makes a walk tell a withheld node
+  from an absent key; the taxonomy had no row for what the walk reports, so a host had to pick a wrong one.
+- §6.2.2's *only an answer the source chooses is terminal* now names three: *absent*, *refused*, *incomplete*. The
+  source chose the reference.
+- §6.2.1a's coverage rule: the source now owns two rows, *faulted* (its operation) and *incomplete* (its commitment).
+- **With many holders (20-5) it is per holder.** A holder that said it holds a chunk and does not serve it is
+  `incomplete` at that holder. A holder asked without having claimed the chunk, which does not hold it, is `absent`.
+  Either way the chunk is asked of another holder.
+
+#### 20-1a — the cut point is the commitment and what it names, and a walk always has both `[MUST]` (2026-12-08, c)
+
+> `incomplete` carries **what the commitment named** and **the commitment that named it**. In a tree walk these are
+> `EXTENSION-TREE` §3.8 R3's `missing_hash` and `declared_by`, and R3 binds every walk that reports one: the walk
+> decoded the declaring node to learn the child, so the parent is known wherever the child is. A host whose fetch
+> layer sees only hashes passes the parent with the request. **Where the commitment is not a tree node** (a pointer, a
+> manifest, a presence answer), the commitment is the cut point, and what it names may be a path rather than a hash.
+> The names of the outcome's fields are the host's; the two facts are not.
+
+- **Rests on** R3's reason: a consumer holding only the child cannot locate the cut, so cannot say what it failed to
+  see. That reason does not depend on how a host layers its reads.
+- **Why it was asked.** An implementation whose fetcher is pumped by a synchronous walk learned the missing hash in
+  the fetcher, which is not told the parent, and read 20-1 as letting `declared_by` be optional there. It is not: the
+  parent is the walk's, and the walk has it.
+
+### 20-2 — where `unreadable` ends and `unheard` begins `[MUST]`
+
+> A body the transport **knows** is incomplete (shorter than it declared, or cut off before its end) **did not
+> arrive**: the attempt is `unheard`. **`unreadable` is bytes that arrived complete as far as the transport can tell
+> and that do not decode or do not verify, whichever layer finds it.** It is one outcome. The layer that detected it
+> MAY be recorded as diagnostic detail; an implementation MUST NOT branch on it.
+
+- **Why one outcome.** A decode failure at the transport and a failed proof in the kind's handler send a person to the
+  same place (what the publisher sent, or how it was damaged on the way, §6.2.2), and both can change on retry. By the
+  rule, they merge.
+- **Why a known-truncated body is not `unreadable`.** It says nothing about the publisher: no complete answer reached
+  the reader, and no durable conclusion may be drawn from it. §6.2.2 already calls it a transport fault wearing a
+  content fault's name. This names the outcome it is.
+- **What the boundary decides.** Under 20-3 a reader may fall back to a weaker witness only when the stronger one *did
+  not arrive*. Known-truncated did not arrive; complete-and-failing did. The distinction a reader needs is exactly the
+  one between these two outcomes, so no side channel is needed to recover it.
+
+### 20-3 — a leg never falls back to a weaker witness `[MUST]`
+
+> Where one leg offers a subject under two witness classes, an author-anchored one (a signed root) and a weaker one (a
+> plain pointer at the same endpoint): **a stronger witness that arrived is the attempt's answer**, whether it failed
+> (`unreadable`), its closure was not served (`incomplete`), the reader refused it under its own policy (`declined`), or
+> the kind ordered it older than the held copy (19-1: the source is *behind*). It is never a reason to read the weaker
+> witness. **Only a stronger witness that did not arrive may be followed by the weaker one, and only for a writer from
+> which this reader has not accepted the stronger witness for that subject.** After that, the stronger witness not
+> arriving is reported as what it is (`unheard`, `absent`, `faulted`), and the weaker witness is not read.
+
+- **Why.** Without this the floor is optional. A replayed older root is refused, the pointer at the same origin is read,
+  and the reader keeps the bytes the floor refused. That is a downgrade. §6.5.2a's *a floor is valid over a single
+  writer's leg* does not stop it, because nothing said a leg's witness class is fixed.
+- **Scope: the subjects the stronger witness covers.** A signed root covers the subjects under its `prefix`
+  (`EXTENSION-TREE` §3.3a). A pointer for a subject outside that prefix has no stronger witness to fall back from.
+- **The floor is keyed by the writer**, as `EXTENSION-TREE` §3.3a already says: a consumer rejects a `seq` lower than one
+  it has accepted *for that `peer_id`*. It is not keyed by the subject, because two subjects under one root share one
+  succession. It is never keyed by the source: an author-anchored witness is a fact about the writer (§6.3.1a), so a
+  mirror that started a fresh floor would reopen the replay through the mirror.
+- **The floor lasts as long as anything it protects.** §3.3a's *already accepted* has no expiry. A floor that resets
+  while the reader still holds a copy it accepted above that floor lets the next first contact replay an older root
+  over the copy. So the floor, and the fact that this writer offers the stronger witness for those subjects, persist
+  as long as the held copies they protect: a copy kept across restarts keeps its floor across restarts. **The
+  withdrawal is the reader forgetting every copy from that writer.** An origin's silence, a `404` or a timeout never
+  withdraws it.
+- **Where it is kept: the reader's own state, beside the held copies.** Never inside the reader's declaration of
+  intent (§6.4: advancing it MUST NOT change the declaration's bytes), and never only in a client's private memory that
+  the reader can neither read nor seed.
+- **What first contact gets.** Before a reader has accepted the stronger witness from a writer, the weaker one may be
+  read when the stronger does not arrive. That is the honest limit of any trust-on-first-use floor, and this rule does
+  not claim more.
+- **The floor is not position.** Position may be dropped (§6.4). A floor dropped while its copies are still held is a
+  security regression that nothing shows.
+
+### 20-4 — the timer rule is about connections, never about a transport; the legs are named by what they can be `[MUST]`
+
+> §6.0's *a pass that establishes outbound connections MUST NOT be timer-driven by default*, and 19-4, apply to every
+> endpoint alike: a peer reached by dispatch, a URL, any scheme. *Already open* is each transport's to say, and a
+> transport that cannot tell (a web fetch that cannot see whether a pooled connection exists) holds nothing open. **So by
+> default a timer pass does not fetch from a URL source.**
+
+- **Why.** The costs §6.0 names are the same whatever carries the request: a wake-up that dials, and a link the person
+  let drop being re-opened without their knowledge. So is the reader's default idle cost, which is zero. A subject
+  followed from its writer's static publication is followed exactly like a live one: at start-up, on a change of
+  declaration, on the person's act, and on need. Neither is followed on a timer by default.
+- **A cadence that dials** is a setting a reader opts into for a subject, and it applies to every transport alike.
+- **Not reached by this rule:** a transport that keeps a link by polling (a peer that only pulls, draining its inbox
+  through a relay) is the kept link's own declared policy (`EXTENSION-NETWORK` §4.1; `APP-CONVENTION-FILES` A13-1),
+  not an exchange pass.
+- **Open, not ruled here:** whether a URL transport has a connection event (§6.6). The nearest analogue is the network
+  coming back.
+
+> **§6.0.1's SOURCE row and §6.2.4's given source set read: the writer live · the writer's publication · a
+> republisher, each reachable at any endpoint.** *Static origin* named a transport inside a leg. **The writer's
+> publication is a place the writer names.** Another peer's copy of the same signed bytes is a republisher, whatever
+> serves it. The order rests on the data, never on the transport: a publication is a projection of the writer's tree
+> and is never newer than the writer, and a republisher holds only what it obtained from one of the two. The order is a
+> preference: by 19-1a an older answer never ends the walk, so the order affects cost, never correctness.
+
+### 20-5 — content under a verified hash is fetched below the model, from a set of holders
+
+> The model (§6.0–§6.5) applies to a **mutable** subject: what a name, a head, a binding or a release pointer currently
+> is. **Once a witness names content by hash, fetching that content is below the model.** The hash is the whole
+> authority, so any holder's verified bytes are equal (`GUIDE-RESOLUTION` §5: a self-verifying target needs no
+> consumer trust state). **A set of holders is therefore one source to the walker, unordered inside**, and its attempts
+> are reported through the same outcomes (20-1 for a holder that claimed a chunk and does not serve it).
+
+- §6.2's *sources are ordered* is unchanged. It orders the legs that can answer *what is current*, where order is about
+  freshness. For content named by a hash, freshness is not a question.
+- **A presence answer is given under the fetch's own gate, and that gate is the whole rule.** Under the namespace-scoped
+  topology, a hash is held for a caller exactly when it is bound under a namespace the caller's grant covers
+  (`EXTENSION-CONTENT` §6.4.2: `404` *even if the hash exists in the content store under a different namespace*). So a
+  presence answer is computed from the namespace binding and never from the content store, and a holder never answers
+  by bare hash. Because the gate is the fetch's own, a holder that says *held* can serve it: the cache-sibling false hit
+  (answer *held*, then decline) cannot arise by construction. A stale claim still can, and it is 20-1's `incomplete`.
+- **Asking which of a batch a holder has** is still a missing operation. A fetch can start without it, asking for each
+  chunk and treating *not served* as *not held*. The spike measures whether the batch operation pays for itself.
+- **Which holder to ask for which chunk is a guide, never a MUST**, because every conformant choice fetches the same
+  verified bytes. Its home is `GUIDE-RESOLUTION`, beside the content-hash row of its §4 ladder, written from the
+  spike's measurements.
+
+### 20-6 — keeping a subject is the reader's declaration, serving it is a grant, and neither is the subject `[MUST]`
+
+> The declaration that a reader keeps a subject current is **the reader's own record** (§6.6), with its own withdrawal.
+> It is never a field of the subject (§6.1: an observer's state is not part of the subject), and never another act's
+> record standing in for it.
+
+- **A conversation's genesis is the subject, not the declaration.** It is immutable, shared by every member, and
+  computed identically by each (`APP-CONVENTION-CHAT` §2). Storing it declares nothing, and a stored genesis has no
+  withdrawal.
+- **Leaving is not the same as stopping keeping.** *Leave* is a membership act the other members observe
+  (`APP-CONVENTION-CHAT` §6). Stopping keeping is the reader's own private act and leaves the roster unchanged. A host
+  may withdraw its keep when the person leaves; stopping keeping never makes them leave.
+- **A share is not a keep.** Using the reader's own share as the keep couples *stop letting them read me* with *stop
+  reading them*. Those are two acts with two withdrawals.
+- **Serving to an audience is a grant.** The holder binds the content under a namespace (`EXTENSION-CONTENT` §6.4.2)
+  and grants that namespace to the audience (§6.4.3); revoking the grant withdraws it. So seeding is two declarations,
+  a keep and a grant, and either can be withdrawn without the other. Whether an object may be served onward is that
+  object's disposition (§5.0.0a); the mechanism neither grants nor withholds it.
+- **One keep shape for every subject** is `PROPOSAL-A-PERSON-S-DEVICE-TELLS-ANOTHER-OF-THEIR-PEERS-WHAT-TO-KEEP-AND-READS-HOW-IT-IS-GOING`
+  K-6. Until that is designed, a host's own keep record under its own application id, with its own withdrawal act,
+  meets §6.6. A share standing in for it does not.
+
+### 20-7 — what the build taught, for `SDK-DATA-EXCHANGE` and its check set
+
+- **Who may judge, enforced by type.** A source returns an answer or *not served*. Only the kind's handler produces
+  *unusable* (`unreadable`, `declined`, `unsupported`). The two merge into the outcomes only in the report, so *sources
+  never verify* holds by construction rather than by review.
+- **An error type older than §6.2.1 is mapped variant by variant, and a variant that maps to two outcomes is a
+  defect.** The first build found one *decode* variant covering *nothing came back*, *it answered with a failure* and
+  *the bytes did not decode*.
+- **The walker holds the order of the legs**, read from each source's declared leg. A caller orders sources only within
+  a leg, so no caller can put a republisher ahead of its writer.
+- **A check set for §6.6 measures a connection-event pass within one timer period.** Otherwise a timer pass delivers
+  what the event pass should have, and a row whose event is switched off stays green. A row that makes several claims
+  has a falsifier for each.
+
+**Rests on:** §5.0.0a, §6.0, §6.0.1, §6.1, §6.2, §6.2.1–§6.2.3, §6.2.4, §6.3.1a, §6.4, §6.5.2a, §6.6, §19 ·
+`EXTENSION-TREE` §3.3a, §3.8 R1, R3, R5 · `EXTENSION-CONTENT` §6.4.2, §6.4.3 · `APP-CONVENTION-CHAT` §2, §6 ·
+`GUIDE-RESOLUTION` §4, §5. **No new operation; no wire form.** One outcome is added (20-1).

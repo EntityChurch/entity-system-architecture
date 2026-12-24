@@ -1,8 +1,8 @@
 # Network Extension — Normative Specification
 
-**Version**: 1.24
+**Version**: 1.25
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.4.10+), EXTENSION-INBOX.md (v5.0+), EXTENSION-CONTINUATION.md (v1.2+), EXTENSION-SUBSCRIPTION.md (v3.3+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.4.12+), EXTENSION-INBOX.md (v5.0+), EXTENSION-CONTINUATION.md (v1.2+), EXTENSION-SUBSCRIPTION.md (v3.3+)
 **Optional**: EXTENSION-REVISION.md (v2.0+) — reconnection catch-up via revision pull
 **Encoding**: ENTITY-CBOR-ENCODING.md (ECF)
 
@@ -996,7 +996,7 @@ implementation MUST demote within this bound; consumers MAY rely on it.
 
 **What it cost.** In the peer that found it, the demoted peer stayed `suspect` forever: the disconnect subscription never fired, so **§4.1 reconnect never triggered**, and the §A3 consumer latency contract — *"a consumer of any NETWORK-conformant peer MAY rely on an idle-dead connection demoting within the keepalive envelope"* — was silently unmet on **every transport-error-first path**. Since a transport error is how a dead peer is usually noticed first, that is the common case, not the exotic one. Left unpinned, the §A3 contract holds or fails **by race**, which is worse than either answer. *(Observed: `entity-core-go`, source-read at `b55101f`, 2026-08-12; deterministic in-process reproduction, fixed there in the same commit.)*
 
-**Scope pin (the guard is load-bearing).** The escalation is owed only where a **failure episode** is open — i.e. the peer's status is still `suspect`. The §10.2 dispatch-fallback path and the RELAY terminal-hop forward **evict without demoting** per §A1's seam scope; those bindings are still `connected`, so a teardown on those paths MUST NOT manufacture a demotion. An implementation that escalates on any unbound peer rather than on any `suspect` peer converts this rule into a new defect.
+**Scope pin (the guard is load-bearing).** The escalation is owed only where a **failure episode** is open — i.e. the peer's status is still `suspect`. The §10.2 dispatch-fallback path and the RELAY terminal-hop forward **evict without demoting** per §A1's seam scope; those bindings are still `connected`, so a teardown on those paths MUST NOT manufacture a demotion. A `no_open_connection` refusal (§10.4) is not a teardown and not an observation: it writes no status at all. An implementation that escalates on any unbound peer rather than on any `suspect` peer converts this rule into a new defect.
 
 **Ordering (the second race, worth naming).** The grace `sleep` MUST precede the status read. Eviction and the `suspect` write are not necessarily one atomic event — an implementation that reads status at eviction time can observe `connected` and wrongly conclude nothing is owed.
 
@@ -1912,7 +1912,12 @@ The sequence number is monotonically increasing per peer, providing delivery ord
 ### 8.2 Queueing
 
 ```
-on_outbound_dispatch(peer_id, execute):
+on_outbound_dispatch(ctx, peer_id, execute):
+  if ctx.open_connection_only and open_session(peer_id) is null:
+                                              ; the dispatcher's own session,
+                                              ; either direction (§10.4)
+    return error(503, "no_open_connection")   ; never queued (§10.4)
+
   connection = entity_tree.get("system/connection/" + peer_id)
 
   if connection is null or connection.data.status != "active":
@@ -2006,7 +2011,7 @@ The close operation is best-effort — if the connection is already broken, the 
 When a handler constructs an EXECUTE targeting a remote peer, the dispatch layer routes it by the target's **reachability class** (Amendment 8, R5). The dispatcher composes the four per-peer entities (§6.6 session, ENTITY-CORE-PROTOCOL.md §3.13 connection, §6.5 transport profiles, §6.2 status): it reuses a live connection if one exists, else authenticates with the held capability and resolves the target's profiles, else queues.
 
 ```
-dispatch_remote(peer_id, execute):
+dispatch_remote(ctx, peer_id, execute):
   ; 0. Local short-circuit — never route self through the table.
   if peer_id == local_peer_id:
     return dispatch_local(execute)
@@ -2016,6 +2021,19 @@ dispatch_remote(peer_id, execute):
   connection = entity_tree.get("system/connection/" + peer_id)
   if connection is not null and connection.data.status == "active":
     return send(connection, execute)
+
+  ; 1a. A dispatch whose local context carries open_connection_only
+  ;     (ENTITY-CORE-PROTOCOL.md §6.8) is carried by an open session
+  ;     (§10.4) or not at all. It never reaches steps 2-4t: no profile
+  ;     dial, no establish_live, no dispatch_fallback, no §8 queue.
+  if ctx.open_connection_only:
+    inbound = accepted_session(peer_id)   ; a full-duplex session the target
+                                          ; opened to us, open (§10.4)
+    if inbound is not null:
+      return send(inbound, execute)       ; MUST, not §6.5.1b's MAY (§10.4)
+    return error(503, "no_open_connection")
+                                          ; writes no peer status, evicts
+                                          ; nothing, opens no episode (§10.4)
 
   ; 2. Held capability → present it without waiting for a fresh grant (§6.3, §6.6).
   session = entity_tree.get("system/peer/session/" + peer_id)
@@ -2080,7 +2098,7 @@ dispatch_remote(peer_id, execute):
 | pollable client (non-listening, no held socket) | poll-fallback — source-hosted queue the target drains (R4 / `delivery_mode: poll`; **Phase-2**, not in v1; until then → queue, §8) |
 | static publisher (`http-poll`) | n/a — a consumer-fetch target, not a dispatch target |
 
-**Precedence — most-live wins.** When a peer matches multiple classes (e.g. it is both a full-duplex listener and pollable), the order is: active connection > listener-dial > held-socket > **store-and-forward fallback (§10.2)** > outbox-queue. The pseudocode encodes this; the table is the per-class action once a class is selected.
+**Precedence — most-live wins.** When a peer matches multiple classes (e.g. it is both a full-duplex listener and pollable), the order is: active connection > listener-dial > held-socket > **store-and-forward fallback (§10.2)** > outbox-queue. The pseudocode encodes this; the table is the per-class action once a class is selected. A dispatch whose context carries `open_connection_only` stops after the first two: an active session, or a full-duplex session the target opened to us. Otherwise it fails `503 no_open_connection` (§10.4).
 
 **Held-capability authentication (§6.6, §6.3).** Step 2 reads `system/peer/session/{peer_id}.held_capability` and signs the outbound EXECUTE with it, so the dispatcher need not wait for a fresh grant when it already holds a valid cap; a new connection still runs the session exchange and both proofs (`ENTITY-CORE-PROTOCOL.md` §4.0). If the receiver refuses the cap as expired or not yet valid (403), the sender renews on the live session or uses the grant `authenticate` returned (§6.3). The cap lives in the tree (§6.6), so this works across reconnects and restart.
 
@@ -2169,6 +2187,36 @@ establish_live(ctx, peer_id) → connection | null
 
 **The registered policy for v1 is `EXTENSION-SIGNALING.md`** (§6), which registers the rendezvous-coordinated hole punch behind this seam.
 
+### 10.4 A dispatch that may not dial
+
+**A dispatch whose local execution context carries `open_connection_only` (`ENTITY-CORE-PROTOCOL.md` §6.8) is carried by an open session, or it fails `503 no_open_connection` (`ENTITY-CORE-PROTOCOL.md` §6.12) `[MUST]`.** It MUST NOT dial a profile (step 3), consult `establish_live` (§10.3) or `dispatch_fallback` (§10.2), or queue (§8), because each of those either opens a connection or delivers later over one the dispatch did not find open, and the mark exists so that a pass started without a person's action cannot cause either. Every sub-dispatch the dispatch causes on this peer carries the mark (`ENTITY-CORE-PROTOCOL.md` §6.8); a remote peer serving it does not.
+
+**An open session** is one established with the target, in either direction, that this peer's dispatcher holds and that is neither draining, closed nor failed. Its record (`ENTITY-CORE-PROTOCOL.md` §3.13), where one is written, mirrors it; the test does not read the record. The peer's `system/peer/status` does not enter the test either: a session within §5.4's grace period is open, a peer that is reconnecting (§4.1) has none, and a `draining` session admits no new request. **A full-duplex session the target opened to us MUST be used for a marked dispatch when no active session this peer dialed exists**: §6.5.1b leaves reusing it to the implementation, but under the mark the only alternative is a refusal, and two peers that chose differently would answer the same marked dispatch differently.
+
+**A marked dispatch does not await an establishment another dispatch has started** (§10.3 obligation 5), and is not charged as a consultation (§10.3 obligation 6). A session that completes later is a connection event, and the caller that set the mark is the one that decides to run again on it.
+
+**The refusal is not a failure observation `[MUST]`.** `no_open_connection` writes no `system/peer/status` transition, evicts no session and opens no failure episode (§5.4a), because no send was attempted and nothing about the target was observed. A refusal that demoted would fire the disconnect subscription and start the reconnect the mark keeps out of the pass's reach.
+
+**A send that fails is an observation, and answers as any send does `[MUST]`.** A transport error on a send over an open session is the transport-error seam's (§2.11, §5.4a): the session was believed active and it failed, so the seam demotes it and closes the session exactly as it does for an unmarked dispatch, and a peer's status never depends on which dispatch touched a dead session. The dispatch answers the transport's code, `connection_broken` or `recv_timeout` (`ENTITY-CORE-PROTOCOL.md` §6.12), its outcome unknown, and never `no_open_connection`, which says no frame was sent. **Nothing resends it** (`ENTITY-CORE-PROTOCOL.md` §6.11(c)): a resend after an unknown outcome is the caller's, as a new request, and one made under the mark reaches step 1a. Where the link is kept by `maintain-peer`, the reconnect the demotion leads to is §4.1's, the kept link's own policy, and not a sub-dispatch of the marked one.
+
+**A kept link is not declared under the mark without a session `[MUST]`.** A `maintain-peer` (§4.1) made under the mark with no open session to its peer is refused `503 no_open_connection` and changes nothing: it installs no relationship, and an existing relationship keeps its own retry (§4.1.1). A kept link with no session begins one at once, so declaring it is beginning a session. With an open session it is the ordinary `maintain-peer`, and its later reconnects are the kept link's own policy, withdrawn by `release-peer` (§4.2).
+
+**The mark constrains only this peer's dispatcher.** It is never placed on the wire, so the connections a remote peer opens while serving a marked request are its own.
+
+**Conformance.** The mark is local, so a conformance client cannot set it on a request it sends. Each row is driven at the marking peer A by a local entry point the harness controls (an SDK call, a host-local driver, or an in-process test) and observed at the target B. *Zero dials* is evidence only where a dial from A would have been accepted and counted at B: the setup keeps B reachable from A, and row 1's control shows B counting a dial from A in that setup. A dial is a `system/protocol/connect` handshake begun at B by A, plus, on a full-duplex transport, an inbound transport connection accepted from A.
+
+| row | input | expected | control |
+|---|---|---|---|
+| `NET-OPEN-ONLY-1` | a session A–B (no `maintain-peer`) ends and A has observed the close; A runs a marked dispatch to B | `503 no_open_connection`; zero dials at B within a window longer than A's dial would take; A's `system/peer/status/{B}` unchanged across the dispatch; no `system/outbound/{B}/*` entry | unmarked: B counts a dial from A |
+| `NET-OPEN-ONLY-2` | the session's stream is severed without a close reaching A, B still reachable; A runs a marked dispatch to B | `connection_broken` or `recv_timeout`, never `no_open_connection`; zero dials at B; A writes `suspect` with `reason: transport-error`, the write the unmarked control makes | unmarked: the same code and the same `suspect` write |
+| `NET-OPEN-ONLY-3` | a marked dispatch to a local handler whose operation makes a remote sub-dispatch to B; no session to B | the sub-dispatch fails `no_open_connection` and the handler's answer reflects it; zero dials at B | the root unmarked: B counts a dial from A |
+| `NET-OPEN-ONLY-4` | a session A–B open: (a) A dialed B; (b) B dialed A and A dialed nothing (full-duplex) | answered by B; no new dial at B; in (b) the request arrives on B's own session | — |
+| `NET-OPEN-ONLY-5` | A's marked dispatch reaches B; B's operation makes a remote sub-dispatch to C, no B–C session, C reachable from B | C counts a dial from B; B answers A as the operation answers | — (a B that refuses has received the mark) |
+| `NET-OPEN-ONLY-6` | as row 1, at a peer where §10.2 or §10.3 is registered | no deposit at a relay; no traversal exchange; no `system/outbound/{B}/*` entry | unmarked: the seam is consulted |
+| `NET-OPEN-ONLY-7` | a marked `maintain-peer` for B with no open session to B | `503 no_open_connection`; zero dials at B; no relationship, subscription or continuation installed; no status written | unmarked: B counts a dial from A |
+
+Where a peer registers neither seam, row 6's seam half is not applicable, recorded as such and not as a skip; its queue half applies to any peer that implements §8.
+
 ---
 
 ## 11. Write Authorization
@@ -2200,6 +2248,7 @@ See ENTITY-CORE-PROTOCOL.md §6.8 for the general write authorization model.
 - Pending delivery drain on reconnection (§8.3)
 - Session state entity at `system/peer/session/{peer_id}` carrying `held_capability`, persisted across `disconnected` (MUST NOT delete on disconnect) (§6.6, R6)
 - Reachability-class outbound dispatch: resolve the target's profiles by `(priority asc, profile-id lex)` and dispatch by class; authenticate via `system/peer/session/{peer}.held_capability` when held (§10, R5)
+- **A dispatch marked `open_connection_only` never dials (§10.4)**: it is carried by an open session, including a full-duplex session the target opened to us, or fails `503 no_open_connection`; it dials no profile, consults neither seam and queues nothing; the refusal writes no peer status; a send that fails is the transport-error seam's demotion and answers the transport's code, and nothing resends it; a marked `maintain-peer` with no open session changes nothing. The mark reaches every sub-dispatch on this peer and no remote peer. Rows `NET-OPEN-ONLY-1` to `-7`
 - **Reachability facts, when §6.7 is implemented at all (Amendment 13)** — the section is OPTIONAL as a whole (§12.3), but every rule inside it is a MUST for a peer that offers it, because each is a cross-peer seam:
   - `observe-address` returns the **transport-layer source** of the request connection, never a body-supplied value (§6.7.1)
   - `observed_address` is **never persisted** to `system/connection.address`, a `system/peer/transport/*` profile, or any durable per-peer address field (§6.7.1)
@@ -2355,6 +2404,8 @@ Browser peers (running in WASM environments) differ from native peers in several
 
 ## Document History
 
+> **1.25 — a dispatch marked `open_connection_only` takes rung 1 and never dials (§10 step 1a, *Precedence*, new §10.4, §5.4a *Scope pin*, §8.2, §12.1; `ENTITY-CORE-PROTOCOL.md` §6.8, §6.12, 0.8.4.12).** A dispatch whose context carries the core's mark is carried by an open session, a full-duplex session the target opened to us included, or fails `503 no_open_connection`; it dials no profile, consults neither seam and queues nothing. *Open* is the dispatcher's own session, never its record or the peer's status. The refusal writes no status. A send that fails is demoted as any is and answers `connection_broken` or `recv_timeout`; nothing resends it. A marked `maintain-peer` with no open session changes nothing. Rows `NET-OPEN-ONLY-1` to `-7`. Core floor 0.8.4.12.
+>
 > **1.24 — `minted_capability` names the latest handshake token, not every live one (§6.6; `ENTITY-CORE-PROTOCOL.md` §4.2, §6.2).** A mint revokes nothing, so overwriting the field ends nothing, and a withdrawal does not read this field. Core floor 0.8.4.10.
 >
 > **1.23 — before establishment, the core's §4.2 governs pings (§5.0; `ENTITY-CORE-PROTOCOL.md` §4.2, 0.8.4).** *Pings are bounded* restated the core's pre-establishment admission in its `0.8.3.26` wording, under which a frame pipelined behind an `authenticate` is admitted before establishment; it now refers to the core's one statement of that rule. No obligation of this extension moves. Core floor 0.8.4.

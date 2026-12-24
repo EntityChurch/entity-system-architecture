@@ -78,11 +78,11 @@ The fifth gap the register names, *no scheduler*, is the scheduling draft's.
 ```cddl
 workload-description = {             ; content-addressed: its hash is its name
   payload_kind: payload-kind,        ; APPLICATION §5: what runs the payload
-  payload:      content-hash,        ; what the driver starts, by content: a tree name where it is files
+  payload:      content-hash,        ; what the driver starts, by content: a bundle name where it is files
   ? requires:   [* requirement],     ; APPLICATION §5.1: capabilities of the runner, never the person's
   ? requests:   requests,            ; APPLICATION §6: the supervisor provides `slots` and `reach`
-  ? inputs:     [+ io-name],         ; a job's inputs, each bound to a tree name at apply (§3.3)
-  ? outputs:    [+ io-name],         ; a job's outputs, each handed back as a tree name (§3.3)
+  ? inputs:     [+ io-name],         ; a job's inputs, each bound to a bundle name at apply (§3.3)
+  ? outputs:    [+ io-name],         ; a job's outputs, each handed back as a bundle name (§3.3)
   ? ports:      [+ port],            ; §3.4
   ? resources:  { ? reserve: any, ? limit: any },
   ? settings:   any,                 ; never a secret (§6)
@@ -125,10 +125,10 @@ different identity is a refusal: that is the identity §7a says `offered` lacks.
 
 ### 3.3 A job's inputs and outputs are content
 
-- **[MUST]** Each name in `inputs` is bound at `apply` to a **software tree name** (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE`
+- **[MUST]** Each name in `inputs` is bound at `apply` to a **bundle name** (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE`
   §2.2), and a run reads exactly that tree (§5 there). **A job takes no slot**: a folder changes under a run, so the
-  run could not say what it read. A requester wanting a folder's contents binds its tree name.
-- **[MUST]** Each name in `outputs` comes back as a tree name, produced from the file system the run wrote, flags and
+  run could not say what it read. A requester wanting a folder's contents binds its bundle name.
+- **[MUST]** Each name in `outputs` comes back as a bundle name, produced from the file system the run wrote, flags and
   links as written (§3 there), and **held** by the supervisor's peer while a run record names it (§2.3 there). A
   declared output the run did not produce is absent from the run record, and the job fails.
 - **How an input reaches the payload and where an output is collected from** is the runner kind's: a VM stack's
@@ -173,14 +173,14 @@ workload-run = {                     ; at host/workload/{name}/runs/{id}
   system:      tstr,                 ; PACKAGE §2's `environment.system`: the platform the payload ran on
   sandbox:     bool,                 ; PACKAGE §2's: the run was isolated
   hermetic:    bool,                 ; PACKAGE §2's: every input the run used is named
-  ? inputs:    { * io-name => hash },  ; input → the tree name read
+  ? inputs:    { * io-name => hash },  ; input → the bundle name read
   ? secrets:   [* tstr],             ; names of secrets bound, never values (§6)
   started_at:  uint,
   state:       "starting" / "running" / "ended" / "failed-to-start" / "lost",
   ? ended_at:  uint,
   ? exit_code: int,                  ; where the runner reports one
   ? ended_by:  "payload" / "timeout" / "caller" / "supervisor",
-  ? outputs:   { * io-name => hash },  ; output → its tree name (§3.3)
+  ? outputs:   { * io-name => hash },  ; output → its bundle name (§3.3)
   ? log:       hash,                 ; the retained console and driver output, one blob, at the end
   ? reason:    tstr,
 }
@@ -206,7 +206,7 @@ workload-run = {                     ; at host/workload/{name}/runs/{id}
 
 | operation | params | does |
 |---|---|---|
-| `apply` | `name`, `description`, `lifecycle`, `bind` (`slots`: slot → folder · `inputs`: input → tree name · `secrets`: §6), `restart`? (`never` · `on-failure` · `always`; `max_attempts`?), `update`? (`beside` · `replace`), `timeout_ms` (a job's), `runner`? (§3.2), `idempotency_key` | create or replace an instance, and start its first run |
+| `apply` | `name`, `description`, `lifecycle`, `bind` (`slots`: slot → folder · `inputs`: input → bundle name · `secrets`: §6), `restart`? (`never` · `on-failure` · `always`; `max_attempts`?), `update`? (`beside` · `replace`), `timeout_ms` (a job's), `runner`? (§3.2), `idempotency_key` | create or replace an instance, and start its first run |
 | `start` / `stop` | — | move an instance to running or stopped; `stop` ends the current run with `ended_by: "caller"` |
 | `get` / `list` | — | instance and run records under `host/workload/` the caller may read |
 | `rollback` | `idempotency_key` | apply the newest hash in a service's `previous` |
@@ -285,7 +285,7 @@ Nothing here defines a build record; a run carries every value PACKAGE's are mad
 | the run | PACKAGE |
 |---|---|
 | the ended run record, with its log | the plan run's step result and log (§13-A3, A3-3), at `app/builds/runs/` |
-| each `outputs` entry | one `build-provenance` record per output (§2.1): `attested` is the tree name, `output` the output's name |
+| each `outputs` entry | one `build-provenance` record per output (§2.1): `attested` is the bundle name, `output` the output's name |
 | `inputs`, less the request | `source_ref` and `build_inputs` (§3); the convergence key compares them as one set (§2.5) |
 | `runner` | `environment.runner`, verbatim (for a VM, `virtual_machine`, `virtual_machine_stack` and `virtual_machine_runner`: the VM draft §5) |
 | `system`, `sandbox`, `hermetic` | `environment.system`, `.sandbox`, `.hermetic`, verbatim |
@@ -339,7 +339,7 @@ twice under two `idempotency_key`s with one description and one input set yields
 leaves the previous description running and records `failed` · `WL-6` `rollback` applies the newest hash in `previous`
 · `WL-7` a slot beyond the caller's access, and an input tree the caller cannot read but the host holds, are refused ·
 `WL-8` a run record exists before the attempt starts; a retry is a second record; a supervisor that cannot write one
-starts nothing · `WL-9` an output is its tree name: two runs writing identical bytes name one hash, and a one-file
+starts nothing · `WL-9` an output is its bundle name: two runs writing identical bytes name one hash, and a one-file
 output differing only in its executable flag names another · `WL-10` a job applied with `deliver_to` answers `202` and
 delivers once, naming every run · `WL-11` a run with `reach`, a slot or a secret records `hermetic: false` · `WL-12` a
 bound secret's value appears in no record and no log the supervisor writes.

@@ -1,5 +1,6 @@
 # Groups: User Guide
 
+**Version**: 1.0
 **Status**: Draft
 **Audience:** Application developers and operators provisioning collective identities (organizations, families, communities, federations) on Entity Core peers. Assumes familiarity with identity (GUIDE-IDENTITY.md) — group reuses identity's four-layer model directly. Familiarity with roles (GUIDE-ROLE.md) is helpful for the in-group authority sections.
 **Spec reference:** `EXTENSION-GROUP.md` (current draft), `EXTENSION-IDENTITY.md` (current draft), `EXTENSION-ROLE.md` (current draft), `ENTITY-CORE-PROTOCOL.md` §5 (capability system).

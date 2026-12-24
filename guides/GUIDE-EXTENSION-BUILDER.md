@@ -1,5 +1,6 @@
 # Guide: Building an Extension — When, Why, and How
 
+**Version**: 1.0
 **Status**: Active
 
 **Audience**: Anyone proposing or authoring a new extension in this codebase — architecture team, implementation teams, third-party extension authors.

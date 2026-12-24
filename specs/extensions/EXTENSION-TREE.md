@@ -1,6 +1,6 @@
 # System Tree Extension
 
-**Version**: 4.17
+**Version**: 4.18
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (0.8.4.10+)
 **Encoding**: ENTITY-CBOR-ENCODING.md (ECF)
@@ -1705,6 +1705,10 @@ Merge requires `put` authorization on every path it writes. The handler **MUST**
 - **Reconstruction round-trip (§3.3)** — `absolute_prefix + relative_key` MUST reproduce the absolute path the publisher bound.
 - **The walk contract (§3.8)** — R1 a declared node that does not resolve is `incomplete_walk`, never a shorter answer; R2 children are derived by decoding declared entries, never by byte-scanning and never conditionally on the child already being present; R3 the error carries `missing_hash` **and** `declared_by`; R4 a partial walk is opt-in and MUST NOT be presented as complete; R5 `incomplete_walk` is terminal.
 - **Extract completeness (§6.2)** — an extract envelope is complete against its own root, filtered or not; walking the returned root MUST NOT reach an entity outside `included`.
+- **A malformed path carried in `params` (§6, `ENTITY-CORE-PROTOCOL.md` §5.4)** — `TREE-PARAMS-PATH-TOTAL-1`: `extract`
+  with a **valid** resource target and `paths: ["\x01x"]` **MUST** answer `400 invalid_path` and **MUST NOT** end the
+  connection. It cannot be a false pass: a peer that pre-validates only the resource target answers `200` or dies. The
+  same shape applies to `merge`'s `target_prefix`.
 - **Walk-contract vectors (§3.8)** — an implementation MUST exercise all six. **The assertion is the error, not the count**: asserting `len(keys) == N` also passes on an implementation that returns N by luck of which branch was cut.
   - `TREE-WALK-WITHHELD-1` — a root committing to N keys, every node served but one **interior** node; the walk MUST fail with `incomplete_walk`.
   - `TREE-WALK-CONTROL-1` — the same trie **fully** served MUST return exactly N keys and no error. **Without this a walk that always fails scores green on the vector above.**
@@ -1798,6 +1802,8 @@ The location index remains a flat path → hash map. The trie is a content-addre
 ---
 
 ## Document History
+
+**v4.18:** §12.1 gains `TREE-PARAMS-PATH-TOTAL-1`, a malformed path in `extract`'s `paths` or `merge`'s `target_prefix`. It was the core suite's `CORE-PARAMS-PATH-TOTAL-1`, which had no subject at a core peer; `ENTITY-CORE-CONFORMANCE-SUITE` 1.3 removes it there.
 
 **v4.17:** §8.5 item 3 — a precompiled view matches `peers` against the local peer, in the same grant entry as the other dimensions, as `check_path_permission` does (`ENTITY-CORE-PROTOCOL.md` §6.3). A form built from the item's list alone omitted it, though its verdict already had to equal `check_caller_path`'s. Core floor 0.8.4.10.
 

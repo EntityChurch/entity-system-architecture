@@ -1,5 +1,6 @@
 # Quorum: User Guide
 
+**Version**: 1.0
 **Status**: Draft
 **Audience:** Application developers and consumer-extension authors who need K-of-N entity authorization. Assumes familiarity with V7 (peers, signatures, the tree), GUIDE-ATTESTATION (the attestation substrate), and GUIDE-CAPABILITIES.
 **Spec reference:** `EXTENSION-QUORUM.md` v1.3.

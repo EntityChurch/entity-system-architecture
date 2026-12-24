@@ -441,7 +441,7 @@ Irreducible add-ons — a peer fundamentally needs these to run. Together with T
 
 | Member | Status | Role |
 |---|---|---|
-| `EXTENSION-TREE` | Draft v4.17 | Snapshots / diffs / merges / view-trees over the core-protocol tree. (Top-level in `specs/`, not nested under `extensions/` — a placement choice reflecting its tight coupling to V7's tree handler.) |
+| `EXTENSION-TREE` | Draft v4.18 | Snapshots / diffs / merges / view-trees over the core-protocol tree. (Top-level in `specs/`, not nested under `extensions/` — a placement choice reflecting its tight coupling to V7's tree handler.) |
 | `EXTENSION-CONTENT` | Draft v3.8 | Content store ingestion. |
 | `EXTENSION-INBOX` | Draft v5.17 | Async delivery handler. |
 | `EXTENSION-SUBSCRIPTION` | Draft v3.24 | Publish-subscribe / cross-peer reactivity. |
@@ -450,7 +450,7 @@ Irreducible add-ons — a peer fundamentally needs these to run. Together with T
 | `EXTENSION-QUERY` | Draft v1.12 | Query operations over the tree. |
 | `EXTENSION-REVISION` | Draft v3.17 | Versioning + three-way merge / cross-peer merge convergence. |
 | `EXTENSION-HISTORY` | Draft v1.13 | Path-level transition recording. |
-| `EXTENSION-TYPE` | Draft v1.4 | Value-level constraints layered above the Tier 0 type system. Currently deferred in implementation because the team is close enough to the ground to enforce manually; the proper-form-of-types in the system needs it. |
+| `EXTENSION-TYPE` | Draft v1.5 | Value-level constraints layered above the Tier 0 type system. Currently deferred in implementation because the team is close enough to the ground to enforce manually; the proper-form-of-types in the system needs it. |
 | `EXTENSION-CLOCK` | Draft v1.3 | System time — wall-clock primarily; logical / vector / HLC sub-pieces are reference research, kept in the spec. |
 
 These freeze in the first wave alongside V7 and Tier 0 (§13.4).
@@ -477,7 +477,7 @@ Cross-peer connection, sync, discovery, relay. Architecturally established for s
 
 | Member | Status | Role |
 |---|---|---|
-| `EXTENSION-NETWORK` | Draft v1.24 | Sync, peer connection, bootstrap conventions. |
+| `EXTENSION-NETWORK` | Draft v1.25 | Sync, peer connection, bootstrap conventions. |
 | `EXTENSION-DISCOVERY` | Active v1.2 | Peer discovery beyond ad-hoc connection (mDNS / local + registry-assisted resolution). Authored as a normative extension. |
 | `EXTENSION-RELAY` | Active v1.9 | Peer-to-peer message relay through intermediaries — four canonical modes (Forward / Store-and-poll ship in v1; Aggregate / Circuit named-but-deferred). Reauthored against the v7-substrate model. |
 | `EXTENSION-REGISTRY` | Active v1.29 | Name → target bindings, the peer-local resolver chain and its backend vocabulary, supersession and revocation. **Placement is the spec's own declaration.** |

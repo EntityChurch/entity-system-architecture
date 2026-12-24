@@ -29,7 +29,7 @@ the entity system did not evaluate itself (Lane B, §6), which today is every bu
 ## 1. The one-paragraph design (why this is tiny)
 
 A content-addressed software supply chain decomposes into three planes, and **two of the three already ship**:
-**integrity** (`tree = path→hash` + `EXTENSION-CONTENT` blobs, and software trees for what a build reads and writes),
+**integrity** (`tree = path→hash` + `EXTENSION-CONTENT` blobs, and file bundles for what a build reads and writes),
 **distribution** (`EXTENSION-SUBSTITUTE` 1.4 — the ratified Nix-substituter model — + the `EXTENSION-REGISTRY` §6a.7
 signed release manifest), and **provenance** (`EXTENSION-ATTESTATION` 1.10, Draft — a general in-toto-style signed
 claim whose `attested` subject may be *any* hash, incl. "content … software binary"). The **only missing surface** is
@@ -49,14 +49,14 @@ per output**:
 ```cddl
 system/attestation = {
   attesting:  peer-hash / quorum-hash,          ; the builder that ran the build
-  attested:   content-hash,                     ; THE OUTPUT, by its tree name (§2.1)
+  attested:   content-hash,                     ; THE OUTPUT, by its bundle name (§2.1)
   properties: {
     kind:          "build-provenance",
     schema:        "3",
     output:        tstr,                         ; the request's name for this output ("out", "dev", "lib" …);
                                                  ; "" where the request format names none (§2.1)
-    source_ref:    entity-ref,                   ; the source tree, by tree name (§3)
-    build_inputs:  [* entity-ref],               ; every other tree the runner was handed, by tree name (§3)
+    source_ref:    entity-ref,                   ; the source tree, by bundle name (§3)
+    build_inputs:  [* entity-ref],               ; every other tree the runner was handed, by bundle name (§3)
     request:       { format: tstr, hash: content-hash },
                                                  ; the build request as the builder received it: the format it is
                                                  ; written in, and the hash of its canonical form (§2.2)
@@ -79,7 +79,7 @@ system/attestation = {
   ? not_before, ? expires_at, ? supersedes,
 }
 entity-ref = { subgraph_type: "content", hash: content-hash, ? version: content-hash }
-                                                 ; hash: a tree name (SOFTWARE-TREE §2.2); version: the
+                                                 ; hash: a bundle name (SOFTWARE-TREE §2.2); version: the
                                                  ; repository version it was taken from, provenance only (§3)
 ```
 
@@ -92,7 +92,7 @@ record can be fetched by someone who holds only the output's name.*
 
 | hash | disposition | why |
 |---|---|---|
-| `attested`, `source_ref.hash`, every `build_inputs[].hash`, `{attested_hex}` | **derive-to-meet** — the floor tree name (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2) | two builders compute them independently and must match |
+| `attested`, `source_ref.hash`, every `build_inputs[].hash`, `{attested_hex}` | **derive-to-meet** — the floor bundle name (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2) | two builders compute them independently and must match |
 | `request.hash` | **derive-to-meet** — the floor hash of the request's bytes **as one `system/content/blob`**, chunked as `EXTENSION-CONTENT` §2.1 says | two builders handed one request must show one hash (§2.5); a request is content, not a file in a tree |
 | `environment.engine.digest`, every `environment.runner` value | **derive-to-meet** — floor | a consumer compares them across builders to see independence (§2.4) |
 | `entity-ref.version`, `supersedes`, `{attestation_hex}` | **hold-and-fetch** | each names a stored entity, as its holder holds it |
@@ -104,9 +104,9 @@ record can be fetched by someone who holds only the output's name.*
   a bridge makes **about** one of these names, kept by the bridge and found from our name. The record points at
   nothing a bridge defines.
 
-### 2.1 **[MUST]** The output is named by its tree name
+### 2.1 **[MUST]** The output is named by its bundle name
 
-**[MUST]** `attested` is the output's **tree name** (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2): for a directory, the
+**[MUST]** `attested` is the output's **bundle name** (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2): for a directory, the
 marker-free trie root over its entries; for **one file, its `file` entry's hash**, so two binaries that differ only in
 the executable flag have two names. A bare blob is `attested` only for an output that is not a file. The output is
 produced from the file system the run wrote (that proposal's §3, first row), flags and links as written. **[MUST NOT]**
@@ -215,22 +215,22 @@ fields maps, so that its builds can be attested without changing what it measure
 
 | `used` v1 field | here |
 |---|---|
-| `outputs` (`path`, `sha256`, `size` per file) | `attested` = the output's tree name (§2.1), whose trie commits to every file; `artifact_size` is the sum. **The separate executable list (`exec`) becomes the tree's own flags.** The per-file sha256 list is not carried |
-| `inputs` (a tar's `path`, `sha256`, `size`) | `source_ref` / `build_inputs` = **the tree's name** (§3). The tar's sha256 and any git commit it names are foreign names, kept by whoever lowered the tar, as a bridge does. ⚠ The record has no tree name for an input today: that is the field to add |
+| `outputs` (`path`, `sha256`, `size` per file) | `attested` = the output's bundle name (§2.1), whose trie commits to every file; `artifact_size` is the sum. **The separate executable list (`exec`) becomes the tree's own flags.** The per-file sha256 list is not carried |
+| `inputs` (a tar's `path`, `sha256`, `size`) | `source_ref` / `build_inputs` = **the bundle name** (§3). The tar's sha256 and any git commit it names are foreign names, kept by whoever lowered the tar, as a bridge does. ⚠ The record has no bundle name for an input today: that is the field to add |
 | `key.recipe` | `request.hash`; `request.format` = the recipe vocabulary and its version |
 | `key`, `action` | the builder's own cache key. Not carried: everything it covers is carried by name above |
 | `system` | `environment.system` (the platform it ran on); `target` (the platform the output is for) |
 | `engine` (`name`, `digest`, `files`) | `environment.engine` |
 | `runner` (`job`, `cmd`, `shell`, `nix`) | `environment.runner` |
-| `packages` (store paths, NAR hashes), `closure` | `build_inputs`, **the full closure**, each by its tree name — computed from the NAR the builder holds (`PROPOSAL-EXTENSION-BRIDGE-NIX`). Store paths and NAR hashes are the Nix bridge's |
+| `packages` (store paths, NAR hashes), `closure` | `build_inputs`, **the full closure**, each by its bundle name — computed from the NAR the builder holds (`PROPOSAL-EXTENSION-BRIDGE-NIX`). Store paths and NAR hashes are the Nix bridge's |
 | *(absent)* | `output` — the request's name for each output; `environment.sandbox` — **REQUIRED**. That builder measured that an unsandboxed build produced different bytes, so a record without it cannot be read as evidence |
 | `cached` | `true` ⇒ no attestation (§2.3) |
 | `started`, `ended`, `clock` | not carried: a time orders nothing here. `not_before` **[MAY]** carry the build's end |
 | `stdout`, `stderr` | not carried; **[MAY]** be kept by the builder |
 
-## 3. `source_ref` and `build_inputs` — tree names of bytes the builder held
+## 3. `source_ref` and `build_inputs` — bundle names of bytes the builder held
 
-`entity-ref` names an input by its tree name: **[MUST]** a tree by its **tree name**
+`entity-ref` names an input by its bundle name: **[MUST]** a tree by its **bundle name**
 (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2), one file by its `file` entry, and a bare blob only for content that is not a
 file. A repository version is never the name — a version root depends on deletion history, so two versions of the
 same files can disagree (that proposal §2.2) — and **[MAY]** ride as `version`, provenance only, ignored by the key. A
@@ -247,7 +247,7 @@ request itself is not an input: `request.hash` names it.
 the tree rooted there — its paths relative to it, as a git subtree object or a store path names the same files — never
 as a subset keeping its original paths.
 
-**[MUST]** An input is named by **computing its tree name from bytes the builder held** before the build ran.
+**[MUST]** An input is named by **computing its bundle name from bytes the builder held** before the build ran.
 **[MUST NOT]** A foreign identifier (a git commit, a tarball's hash, a store path, a registry `name@version`) be an
 input. A build that used something it did not hold as bytes and name — a network fetch during the build, a tag
 resolved inside it, a base image it could not name — **records `hermetic: false`**, whatever its sandbox, and is outside
@@ -257,9 +257,9 @@ the key.
 **Obtaining an input by its name.** A builder obtains a tree from a party that holds it
 (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.3), as a read of the held prefix under a grant the builder holds, or through
 that party's substitute sources (`EXTENSION-SUBSTITUTE` §1, §4: consulted on a content miss for a **claimed source
-peer**, from endpoints that peer signed, the bytes verified against the hash asked for — **which reaches a tree name only
+peer**, from endpoints that peer signed, the bytes verified against the hash asked for — **which reaches a bundle name only
 from a holder whose home format is the floor**, that proposal §2.3). **[MUST]** Either way the
-builder **recomputes the tree name** over what arrived and refuses a mismatch: a holder of another home format serves
+builder **recomputes the bundle name** over what arrived and refuses a mismatch: a holder of another home format serves
 hashes that are not the floor name (that proposal §2.3). *Knowing a name grants no bytes.*
 
 **§3.2 Controlled impurity (the fixed-output lesson).** A hermetic build (§8) has no network. An input that must be
@@ -280,7 +280,7 @@ same identity; it is written once, where `offered` gains it.
 
 ## 5. Distribution — reconciled, not invented `[no new distribution surface]`
 
-A package artifact is an ordinary software tree — trie nodes, entries, blobs, chunks — so distribution is **already
+A package artifact is an ordinary file bundle — trie nodes, entries, blobs, chunks — so distribution is **already
 shipped**:
 
 - **Fetch by hash** — the artifact's blobs and trie ride `EXTENSION-SUBSTITUTE` 1.4 (ordered priority sources, **signature-MUST on
@@ -378,7 +378,7 @@ For Lane-B builds (the field's hard-won lessons → MUSTs):
 | P11 | one request with three outputs: three records, each with its `output`; no disagreement is reported among them (§2.1) |
 | P12 | two records whose `build_inputs` list one set in two orders, with different `version`s: one key (§2.5) |
 | P13 | a record with `sandbox: false` and a different `attested` under an otherwise equal key: neither counted nor reported as a disagreement (§2.5) |
-| P14 | an input obtained from a holder whose home format is not the floor: the builder recomputes the floor tree name and refuses a mismatch (§3) |
+| P14 | an input obtained from a holder whose home format is not the floor: the builder recomputes the floor bundle name and refuses a mismatch (§3) |
 | P15 | two records equal but for `target`: two artifacts, no disagreement; equal but for `environment.system`: one key (§2.5) |
 | P16 | two builders partitioning one input set differently between `source_ref` and `build_inputs`: one key (§2.5) |
 | P17 | builders A and B agree on X under one key, C produces Y: X counts 2, Y counts 1, the key is reported disputed (§2.4) |
@@ -400,7 +400,7 @@ For Lane-B builds (the field's hard-won lessons → MUSTs):
   If the party hosting the run signs, it attests to a run it hosted but did not perform. *Moved here from
   `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` DRAFT 5's O9.*
 - **How a base image is named as an input.** An image whose files the output is built on is an input (§2.5), and a
-  container image's root file system carries owners and modes a software tree does not
+  container image's root file system carries owners and modes a file bundle does not
   (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §1). Its name is a container bridge's to define; until one exists, such a build
   cannot name that input and is outside the key (§3).
 - **Who counts as a party, and which records count** (§2.4). A holder of another builder's record is not its
@@ -563,7 +563,7 @@ own choice. Neither moves the tree model.
 
 **A3-5 — named, not ruled: an app release does not reach its build.** `PROPOSAL-APP-CONVENTION-APPLICATION` names a
 release's `payload` by `content-hash`: a blob for one file, or an `app/application/file-set` entity (§5.2) whose entries
-carry no executable flag and no symlink. This convention names an output by its software tree (§2.1). **For the same
+carry no executable flag and no symlink. This convention names an output by its file bundle (§2.1). **For the same
 bytes the two names differ**, so `find_attestations_targeting(payload)` finds no build record, and the release's
 `derivation` is non-authoritative data provenance. The chain is walkable from source to output and stops there. This is
 the seam between the two conventions. Its shape is the bridge model's: a correspondence between two names for one set of
@@ -603,7 +603,7 @@ first bullet's "an observation made from inside the run". The rest of A1-1 stand
 measured is different: **an output passes a check set**. It is about the output, not about a run, and the party that
 ran the suite need not be the party that built the output. So it is not a field of `build-provenance`. It is a second
 kind:
-- **[MUST]** Its `attested` is the output's tree name, as in `build-provenance` (§2.1). Its properties name the check
+- **[MUST]** Its `attested` is the output's bundle name, as in `build-provenance` (§2.1). Its properties name the check
   set by **`check_set_digest`**, name every input of the harness (the suite and anything linked with the output to run
   it) by content, as §3 names build inputs, and carry the result as **`pass`, `warn`, `fail`, `skip`** counts.
 - **[MUST]** Two outputs are **conformance-equivalent under `d`** only when each has a verified `build-conformance`
@@ -672,7 +672,7 @@ key read correctly. The one hole is in how `sandbox` is filled, and it is closed
   its digest alone.* No regime field is added.
 
 **A1-2 `[MUST]` Agreement is equality of `attested`, and nothing weaker.** (BH-7, BH-10)
-The relation is the output's tree name (§2.1): its bytes, flags and links. **[MUST NOT]** Equality modulo a
+The relation is the output's bundle name (§2.1): its bytes, flags and links. **[MUST NOT]** Equality modulo a
 normalization, or behavioural equivalence (a conformance result), be counted as agreement under this convention. A
 party claiming either makes a different statement, deferred with §11's cross-format claim. A record names no
 relation, because there is only one. **For a Nix output, `attested` equality is NAR-hash equality** whenever the

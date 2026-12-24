@@ -1,5 +1,6 @@
 # RUNBOOK — CDN Browser Deployment (CORS / CSP / HTTPS / cache)
 
+**Version**: 1.0
 **Status:** v1 deliverable (promoted from "deferred to guide" per entity-browser-rust review cgid-10-218, absorption §2.1). The browser is the headline consumer of the static-HTTP CDN path; its deployment headers cannot be a forward-reference.
 **Date:** cgid-10-218
 **Author:** entity-system-architecture

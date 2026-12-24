@@ -1,5 +1,6 @@
 # Core Computational Architecture
 
+**Version**: 1.0
 **Tier:** Foundation. The "why and how" of computation in the entity system — the umbrella over `GUIDE-COMPUTE.md` (the expression-language reference) and `GUIDE-COMPUTE-PROGRAMMING.md` (the SDK authoring surface). Read this first for the model; read those two for the language and the API.
 
 **Status**: Active

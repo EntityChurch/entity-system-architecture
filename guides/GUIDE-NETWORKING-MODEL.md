@@ -1,5 +1,6 @@
 # GUIDE: The networking model — how information travels & how to deploy
 
+**Version**: 1.0
 > **Status: forward-looking plan / proposal-for-feedback.** This guide describes how
 > we see networking working across scales — *not* a claim that every piece is implemented. It
 > exists so deployers have a reference architecture (you're not inventing this) and reviewers

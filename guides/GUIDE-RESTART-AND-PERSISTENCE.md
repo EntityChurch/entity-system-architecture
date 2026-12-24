@@ -1,5 +1,6 @@
 # Guide: Restart and Persistence
 
+**Version**: 1.0
 **Status**: Active
 **Audience:** Implementers building peers with durable storage; extension authors whose handlers maintain in-memory state.
 **Related spec material:**

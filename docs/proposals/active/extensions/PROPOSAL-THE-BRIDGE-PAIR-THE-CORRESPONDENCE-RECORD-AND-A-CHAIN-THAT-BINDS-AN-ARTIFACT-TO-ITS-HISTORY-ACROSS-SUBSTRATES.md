@@ -50,7 +50,7 @@ hazards) · `review REVIEW-2026-11-28-A-GIT-CLONE-OFF-A-CDN-IS-TWO-STATIC-MECHAN
 
 **Depends on (each authoritative for its own rules):** `PROPOSAL-EXTENSION-PACKAGE` §2–§3 (the
 `build-provenance` record, one per output; §2.4 the witness count; §2.5 the convergence key; §3 inputs) ·
-`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2, §2.3, §3.2 (tree names, held trees, a lossless production) · `EXTENSION-ATTESTATION` (the signed-claim primitive) ·
+`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2, §2.3, §3.2 (bundle names, held bundles, a lossless production) · `EXTENSION-ATTESTATION` (the signed-claim primitive) ·
 `EXTENSION-SUBSTITUTE` §6 (convention dispatch, and the MUST-NOT-tighten ruling §3 mirrors) · §7.1
 (Mechanism A) · `EXTENSION-CONTENT` (chunking and dedup) · `EXTENSION-REVISION` §2.1 (what a version entry
 is) · `GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.1 (the `bridge/` prefix, decided in §1.3).
@@ -117,7 +117,7 @@ correspondence = {
     foreign:     tstr,            ; the foreign identity, in the substrate's OWN spelling, verbatim
     foreign_kind: tstr,           ; what KIND of foreign thing (a tree, a commit, a store path, a layer)
     entity:      hash,            ; the entity name for the same bytes
-    entity_kind: tstr,            ; "software-tree" | "version" | "content" | "attestation" (below)
+    entity_kind: tstr,            ; "file-bundle" | "version" | "content" | "attestation" (below)
     recomputable: bool,           ; REQUIRED — whether `foreign` can be recomputed from `entity` (below)
     ? lowering:  hash,            ; the lowering object this was produced by, when there is one (§1.1)
     ? observed:  uint,            ; when the foreign side was read
@@ -134,12 +134,12 @@ them and they must not collapse:
 
 | `entity_kind` | `entity` is | disposition (`SPECIFICATION-FORMAT` §8.4.6) |
 |---|---|---|
-| `software-tree` | a tree name (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2), one entry's hash for a one-file tree | derive-to-meet: floor |
+| `file-bundle` | a bundle name (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2), one entry's hash for a one-file bundle | derive-to-meet: floor |
 | `version` | a `system/revision/entry` — the history's name, which depends on deletion history | hold-and-fetch |
-| `content` | a bare blob: bytes that are never a file's — a git blob, a retained request. *An image archive is a file, so it is a one-file `software-tree`* | hold-and-fetch; **a retained request's `entity` is its `request.hash`** (`PROPOSAL-EXTENSION-PACKAGE` §2.2): derive-to-meet, floor, so a reader holding a build record finds it |
+| `content` | a bare blob: bytes that are never a file's — a git blob, a retained request. *An image archive is a file, so it is a one-file `file-bundle`* | hold-and-fetch; **a retained request's `entity` is its `request.hash`** (`PROPOSAL-EXTENSION-PACKAGE` §2.2): derive-to-meet, floor, so a reader holding a build record finds it |
 | `attestation` | a build record (`PROPOSAL-EXTENSION-PACKAGE` §2) | hold-and-fetch |
 
-*A git commit corresponds to a `version`; its tree to a `software-tree`. DRAFT 1's `tree-root` could not tell the two
+*A git commit corresponds to a `version`; its tree to a `file-bundle`. DRAFT 1's `tree-root` could not tell the two
 apart, and they differ for any version with deletions in its history.*
 
 **[MUST] `recomputable` is true only when a party holding the entity side can compute `foreign` from it alone**: a tree
@@ -212,7 +212,7 @@ name is a *lookup*, and a lookup recorded as an identity is the wrong-success th
 ## §2 ⭐ The two-digest rule — and the container world already agrees
 
 **[MUST]** A bridge that serializes an entity subgraph for a foreign consumer records **two** names: the
-**entity name** (a tree name, or a content hash for bytes that are not a tree — what this system keys on) and the **serialization digest**
+**entity name** (a bundle name, or a content hash for bytes that are not a tree — what this system keys on) and the **serialization digest**
 (what the foreign system pins). **[MUST NOT]** Either stand in for the other.
 
 **Why it is not bookkeeping.** An archive's hash names **one serialization**, not a tree: change one file
@@ -326,7 +326,7 @@ middle — and the gap is invisible in the record.
 
 ### 4.2 **[MUST]** A stage names its inputs by THEIR entity names
 
-**[MUST]** Every `build_inputs` entry is a **tree name** (`PROPOSAL-EXTENSION-PACKAGE` §3), never a version entry,
+**[MUST]** Every `build_inputs` entry is a **bundle name** (`PROPOSAL-EXTENSION-PACKAGE` §3), never a version entry,
 whose hash depends on deletion history; the version **[MAY]** ride as provenance. **[MUST NOT]** A foreign identifier
 appear in an input position.
 
@@ -348,7 +348,7 @@ Stated once, here, generally — not patched per bridge.
 > `mutable: true` (§1.4) and **[MUST NOT]** be stage inputs.
 > ⇒ **The content-derived evidence is already in the file:** the per-entry **integrity digests**
 > (`sha512-…`, cargo's `checksum`, a go `h1:` sum). Each is a digest over a package archive, **not a
-> tree name**, so it is not cited as an input either. **[MUST]** The stage cites the **tree name of the
+> bundle name**, so it is not cited as an input either. **[MUST]** The stage cites the **bundle name of the
 > unpacked entry**; the integrity digest is the **independent digest** the entry's bytes were verified
 > against on arrival, which makes it a **source** (§4.3), as the Nix bridge's fixed-output case is (§3.1a
 > there). It rides beside the entry as a correspondence, never in the record; the version strings and
@@ -372,7 +372,7 @@ cites it as an input.
 
 | end | what it is |
 |---|---|
-| a **source** | a record's `source_ref`, a tree name held where the reader can fetch it (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.3), its version, where given, provenance; **or** a foreign object whose bytes were verified on arrival against a digest obtained independently of whoever served them (a fixed-output source, the Nix bridge §3.1a) |
+| a **source** | a record's `source_ref`, a bundle name held where the reader can fetch it (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.3), its version, where given, provenance; **or** a foreign object whose bytes were verified on arrival against a digest obtained independently of whoever served them (a fixed-output source, the Nix bridge §3.1a) |
 | a **declared external root** | an input with no build record and no independent digest — **including one admitted on a foreign cache's signature**: that signature is evidence about the cache, kept on the bridge's observation, and **never a witness** (`PROPOSAL-EXTENSION-PACKAGE` §2.4 counts build records only, and §2.3 forbids minting one for a substitute) |
 | an **undeclared external root** | the same, not reported as such — non-conformant | **[MUST NOT]** An unattested input be
 silently indistinguishable from an attested one: **a chain with an undeclared external root is a chain
@@ -440,12 +440,12 @@ Every row's mechanism was read first-hand; nothing here is built.
 
 | # | hop | what names the output | binding point | state |
 |---|---|---|---|---|
-| 1 | our source | its **tree name**, held (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.3); the version entry as provenance | the revision DAG for history; the tree name for the files. **This is the chain's root** | **drafted** |
+| 1 | our source | its **bundle name**, held (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.3); the version entry as provenance | the revision DAG for history; the bundle name for the files. **This is the chain's root** | **drafted** |
 | 2 | source → foreign-fetchable form | **two names** (§2): the tree root, **and** the serialization digest the package manager pins | a correspondence (§1.2) + the canonical-lowering MUST | ⛔ **the canonical lowering is OPEN** — the one blocker |
 | 3 | a package build | its **store path**, plus the output's own content digest | ⛔ **weak: store paths are input-addressed by default** — the producing request, builder and platform are in the name, so **swapping a builder moves the name even when the bytes are identical** | foreign, understood |
 | 4 | store objects → image layers | **one layer per store object**, each a **DiffID** = digest over the layer's **uncompressed tar** | ⭐ **1:1 and explicit** — the cleanest hop in the chain | foreign, shipping |
 | 5 | layers → image | the **manifest digest**; config referenced **by digest**; `ChainID` is a recursive digest over the ordered layer stack | ⭐ **content-addressed sha256 throughout** | foreign, shipping |
-| 6 | image → artifact | the image archive's **tree name**: it is one file, so its `file` entry's hash (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2), as the build record attests it. *What the archive holds — a root file system — is not what is named* | the stage record (§4.1) + correspondence to the manifest digest | **ours, expressible today** |
+| 6 | image → artifact | the image archive's **bundle name**: it is one file, so its `file` entry's hash (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2), as the build record attests it. *What the archive holds — a root file system — is not what is named* | the stage record (§4.1) + correspondence to the manifest digest | **ours, expressible today** |
 
 ⭐ **The finding that matters for planning: the container half is already sha256 content-addressed end to
 end.** The OCI manifest spec's first stated goal is *"content-addressable images, by supporting an image
@@ -491,7 +491,7 @@ confirm an entry is the bytes the build consumed — **a label is a lookup whose
 | rung | the substrate can state | **[MUST]** treat it as |
 |---|---|---|
 | **full closure** | every input of a result, by content, completely | **a hop** — the walk continues through it |
-| **per-entry closure** | a content digest per **named** input, while the **resolution** from name to entry is not itself closed | **a hop only for entries verified against their digest**, each cited by its tree name (§4.2); the names ride as correspondence and **the resolution step is a declared external root** (§4.3) |
+| **per-entry closure** | a content digest per **named** input, while the **resolution** from name to entry is not itself closed | **a hop only for entries verified against their digest**, each cited by its bundle name (§4.2); the names ride as correspondence and **the resolution step is a declared external root** (§4.3) |
 | **no closure** | inputs by label, path or version only | ⛔ **never a hop — always a declared external root** |
 
 ⇒ **This is what §4.2's lockfile instance is an instance OF** `[Am. 1]`: a language ecosystem is the
@@ -578,12 +578,12 @@ gap that makes a chain unwalkable. **That is a claim we can be held to, and §8 
 | C9 | an implementation that tightens the emit descriptor to one target type — **non-conformant** (§3) |
 | C10 | an image hop whose request, holding the fields that decide reproducibility, the builder cannot produce — cannot explain a mismatch, and is non-conformant (§5) |
 | C11 | ⭐ **one** builder's attestation over an output **vs three** independent agreeing ones — **two distinct witness counts, never one Lane B verdict**; and a chain reporting a count above its weakest edge's is non-conformant (§4.4a) `[Am. 1]` |
-| C12 | a lockfile entry **with** an integrity digest, cited by the tree name of its unpacked entry and verified against that digest — **accepted, a source**; the same entry cited by the digest itself or by `name@version`, or an entry with no integrity digest cited as a pin — **refused** (§4.2) `[Am. 1]` |
+| C12 | a lockfile entry **with** an integrity digest, cited by the bundle name of its unpacked entry and verified against that digest — **accepted, a source**; the same entry cited by the digest itself or by `name@version`, or an entry with no integrity digest cited as a pin — **refused** (§4.2) `[Am. 1]` |
 | C13 | ⭐⭐ a substrate at each of the **three closure rungs** — full, per-entry, none — yields **three distinct treatments**: a hop · a hop only for digest-verified entries with the resolution as a root · never a hop. **Collapsing any two is non-conformant** (§5b.1) `[Am. 2]` |
 | C14 | a closure raised into a foreign store and claimed **re-derivable there** — non-conformant; claimed **checkable** — conformant (§3.2); a raise asked for an object with references — **refused** (§3.2); and a round trip reporting its two reference directions as **equivalent** — non-conformant (§3.2a) `[Am. 2]` |
 | C15 | ⭐ a correspondence over a lossless tree lowering says `recomputable: true` and a consumer recomputes the foreign id from the entries; one over a lowering that reported a drop, or over a commit, says `false` (§1.2) |
 | C16 | a correspondence found from the entity name alone, at `bridge/<substrate>/correspondence/{entity_hex}/…` (§1.2) |
-| C17 | one git commit with deletions in its history: a `version` correspondence and a `software-tree` correspondence, with two different `entity` hashes, never one (§1.2) |
+| C17 | one git commit with deletions in its history: a `version` correspondence and a `file-bundle` correspondence, with two different `entity` hashes, never one (§1.2) |
 | C18 | a walker's report gives each edge's lane computed from the input's records; a record carrying a lane field is non-conformant (§4.4) |
 | C19 | a git blob's correspondence is `content`, `recomputable: true`; a link-target blob has none (§1.2) |
 
@@ -617,7 +617,7 @@ not yet exercised.**
 - **The source/input partition in the walk.** The convergence key ignores which input is the source
   (`PROPOSAL-EXTENSION-PACKAGE` §2.5, P16), but §4.3 ends a walk at a *source* only through `source_ref`, so two records
   under one key can give two verdicts for one artifact. Make the walk partition-free (an input with no build record is a
-  source if it is a held tree name the reader can fetch or was verified against an independent digest, whichever field
+  source if it is a held bundle name the reader can fetch or was verified against an independent digest, whichever field
   names it), or keep one input set and drop `source_ref`. Open until two builders partition one set differently.
 - **How the walker computes a lane** (§4.4). No rule maps the records an input has to a lane; an entity-native input
   has no build record and so ends as a declared external root, which leaves Lane A unreachable while §4.5's request form

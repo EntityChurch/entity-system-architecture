@@ -125,3 +125,69 @@ hash would break this**, which is why the content-lookup study requires a derive
 - No figure in §2 is measured here; the spike produces the first.
 - Whether batch presence is an extension operation or a convention-level query is open. It is cross-peer, so
   it is not a guide.
+
+---
+
+## §5 Revisited 2026-12-08: the file bundle and the swarm are one object graph
+
+**The question asked:** with the file bundle as the one file model, can the same files be deduplicated and shared by
+many holders on top of `EXTENSION-CONTENT` without an adapter? **Yes, inside this system, and the binding is
+structural rather than a layer**: a bundle's closure *is* what a swarm moves. An adapter is needed only to reach
+BitTorrent itself (§5.4).
+
+### 5.1 The mapping, now that a folder is a bundle
+
+| BitTorrent v2 (BEP 52) | here | what is stronger here |
+|---|---|---|
+| piece | chunk, content-defined | **an edit moves only the chunks it touches**, so two versions of a file share most chunks; pieces cannot |
+| a file's `pieces root` (per-file Merkle root) | the file's blob hash | the same idea: per-file identity, so two torrents holding one file share it. **Here any two bundles holding one file share it**, and any two files sharing a run of bytes share those chunks |
+| info-hash v2 | the bundle name (`APP-CONVENTION-FILE-BUNDLE` §2.2): a trie root over entries, floor hashes all the way down | it carries the executable flag, links and empty directories (BEP 52's file tree carries none of them) |
+| multi-file torrent | a file bundle: a person's folder, a repository version, a build output, an app payload | one model for all four, so a build output kept in a folder and the same output in a release are one closure |
+
+**This holds only if every producer chunks identically.** That is now proposed for all content, not only bundles
+(`PROPOSAL-ONE-CHUNKER-FOR-ALL-CONTENT-SO-THE-SAME-BYTES-ARE-ONE-BLOB-WHOEVER-WROTE-THEM`), and a bundle naming a blob
+made otherwise is refused where it is named (file bundle W6). Without both, a video kept in a folder and the same video
+served by a media handler are two chunk sets, and no holder of one can serve the other.
+
+### 5.2 The four conditions, and where each stands
+
+| # | condition | where it stands |
+|---|---|---|
+| 1 | **one chunker** for all content | proposed (above); every reference implementation already produces it; **no check compares two implementations' boundaries** — the one-chunker proposal §4 names the rows |
+| 2 | **the blob carries its chunk sizes**, so a fetcher assigns byte ranges to holders, a player seeks, and a virtual machine's disk image is read lazily | `PROPOSAL-THE-BLOB-CARRIES-ITS-CHUNK-SIZES-…` R1, one cutover with condition 1. *A swarm can fetch whole chunks without it; ranges, seeking and progress need it* |
+| 3 | **one hash format per swarm** | a chunk is fetched by its hash in the holder's home format. The bundle name is computed in the floor format by everyone, so it identifies a bundle across formats, **but its bytes are fetched among holders of one format** (`APP-CONVENTION-FILE-BUNDLE` §2.3). A peer at another home format is in another swarm for the same files |
+| 4 | **one name for one set of files** | the file bundle's W1–W6 and T1/T19/T20; the trie key routed by its own bytes (`PROPOSAL-A-TRIE-KEY-IS-ROUTED-BY-ITS-OWN-BYTES-AND-NO-PEER-NORMALIZES-IT`), without which one tree has two roots |
+
+### 5.3 What crosses between peers, and what does not
+
+- **Give me these chunks** — landed (`system/content:get`, a handler's `get-request`).
+- **Do you hold this chunk** — one read under Hash Tree Presence (`EXTENSION-CONTENT` §6.4.2). **Which of these do you
+  hold** — a snapshot of the presence prefix (`EXTENSION-TREE` §3.2 takes a prefix). Whether that is cheap enough for a
+  scheduler is what spike §2.2 measures.
+- **Who holds it** — for a person's folder, a share or a group, **the holders are already known: the members**, so no
+  tracker is needed. For a release, the publisher's declared sources (`EXTENSION-SUBSTITUTE`) and whoever chose to
+  republish. **A lookup by bare hash for a stranger stays out** (§2: a confirmation oracle); the locator's derived key is
+  still unspecified.
+- **Seeding** — a decision, as §2 says: *what a device keeps current* plus *the audience it serves it to*. These are
+  **two declarations, not one record** (data exchange §20-6, ruled the same day): the keep record holds the first,
+  and a grant on the namespace the copy is bound in holds the second, each withdrawn without the other.
+- **Which holder to ask for which chunk** — local policy, a guide, never a MUST (§2.1).
+
+**So the swarm needs no new extension.** It needs conditions 1–4, the measurement in spike §2.2, and a guide.
+
+### 5.4 BitTorrent itself: an adapter, and a clean one
+
+Joining real BitTorrent swarms needs a bridge, as git and Nix do. The pieces are fixed-size powers of two aligned to
+each file, and a chunk's hash is its entity hash, not a hash of its bytes, so no chunk is a piece. **But BEP 52's
+per-file `pieces root` is a SHA-256 Merkle tree over 16 KiB blocks of the file's bytes alone, independent of the piece
+length**, so a correspondence between a blob and a `pieces root` is recomputable by anyone holding the bytes. Raising a
+bundle to a v2 torrent is lossless only for a bundle with no executable flag, no link and no empty directory: BEP 52's
+file tree carries none of them, and BEP 47's link targets are relative to the torrent root, where a bundle's are bytes
+as written. **Nothing in this system needs the bridge; it is a candidate in the bridge family**, to be written when a
+use names it.
+
+### 5.5 The order
+
+1. the chunker check set (the one-chunker proposal §4) — the base of all dedup, and unmeasured;
+2. the bundle-name fixtures (the file bundle §9), in the v3.9 blob shape;
+3. spike §2.2, one file and three holders, with a holder removed mid-transfer.

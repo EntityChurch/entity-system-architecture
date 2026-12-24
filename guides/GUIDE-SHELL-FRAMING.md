@@ -1,5 +1,6 @@
 # Guide: Shell Framing
 
+**Version**: 1.0
 **Status**: Active
 **Source:** `EXPLORATION-SHELL-FRAMING.md` (reasoning record); `PROPOSAL-CLI-ENTITY-TREE-TOOLS.md` v5.0 (foundational verb vocabulary); `GUIDE-ENTITY-WORKBENCH-APP.md` §5.12 (CLI as render context); `EXPLORATION-PROGRAMMING-ERGONOMICS-COMPARATIVE.md` L7 (named behaviours).
 

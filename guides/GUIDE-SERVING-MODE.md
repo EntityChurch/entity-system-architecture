@@ -1,5 +1,6 @@
 # GUIDE — Serving mode (a live peer as its own CDN origin)
 
+**Version**: 1.0
 **Status**: Active
 **Grounding:** the serving-mode content-scope and content-body-shape rulings. Validated three-way (Go/Rust/Py).
 

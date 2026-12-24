@@ -1,5 +1,6 @@
 # Revision Extension: User Guide
 
+**Version**: 1.0
 **Status**: Draft
 **Audience:** Application developers who know git and want version control over entity tree subtrees. No assumption that they've read the spec.
 **Prerequisite for:** GUIDE-REVISION-AUTO-VERSION (auto-versioning, cross-peer sync composition)

@@ -1,5 +1,6 @@
 # Guide: Entity Workbench App
 
+**Version**: 1.0
 **Status**: Active
 **Source:** A workbench-go four-pass UI-conventions reconciliation review; a three-pass workbench-go response (with §13 synthesis); an entity-browser-rust-side UI-alignment review; the Godot app architecture doc; and workbench-go Stage 5 implementation feedback (three findings — §5.3 reframed, §5.4 schema refocused, new §10.1).
 

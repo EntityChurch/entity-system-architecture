@@ -1,5 +1,6 @@
 # GUIDE-INSPECTABILITY — Observing what flows through an entity-core peer
 
+**Version**: 1.0
 **Status**: Active
 
 **Audience:** implementers of the entity-core protocol; extension authors auditing their own observable surface per §9; deployment operators designing observability policy.

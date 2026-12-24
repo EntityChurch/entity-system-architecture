@@ -1,5 +1,6 @@
 # Capabilities: User Guide
 
+**Version**: 1.0
 **Status**: Active
 **Audience:** Application developers and operators configuring grants on Entity Core peers. Assumes you know what an EXECUTE request looks like and that handlers are dispatched by URI prefix; does not assume you've read all of V7 §5.
 **Spec reference:** ENTITY-CORE-PROTOCOL.md §5 (Capability System), §6.3 (System Tree Handler), §6.8 (Handler Authority Model). Builds on PROPOSAL-COHERENT-CAPABILITY-AUTHORITY (implemented).

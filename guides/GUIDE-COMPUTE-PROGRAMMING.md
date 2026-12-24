@@ -1,5 +1,6 @@
 # Compute: Programming Guide
 
+**Version**: 1.0
 **Status**: Active
 **Audience:** Application developers building with the compute extension from the SDK side. Assumes you have read GUIDE-COMPUTE.md (the language reference) and want to know how to actually construct, install, and run compute expressions from program code.
 **Spec reference:** EXTENSION-COMPUTE.md v3.19c; ENTITY-CORE-PROTOCOL.md §3.2 (path-as-resource convention, empty-params wire shape); SDK-OPERATIONS.md §11.3 (Handler Execution Models), §11.6 (Dynamic Handler Registration), Addendum A (notation conventions); SDK-EXTENSION-OPERATIONS.md §8 (Compute).

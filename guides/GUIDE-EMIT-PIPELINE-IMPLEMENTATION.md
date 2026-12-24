@@ -1,5 +1,6 @@
 # Emit Pipeline Implementation Guide
 
+**Version**: 1.0
 **Status**: Active
 **Audience:** Peer implementers (Go, Rust, Python, Godot) — anyone wiring up Phase 1 and Phase 2 plumbing inside a peer. Assumes you've read V7 §6.10 and SYSTEM-COMPOSITION §1–§3.
 **Spec reference:** `ENTITY-CORE-PROTOCOL.md` §6.10, §2870 (binding-level atomicity), §2688 (transient I/O failures), `SYSTEM-COMPOSITION.md` §1.3 (Phase 1 / Phase 2), §2.7 (cascade-halt), §3.2 (cascade-depth thresholds), `EXTENSION-SUBSCRIPTION.md` §5.5–§5.6.

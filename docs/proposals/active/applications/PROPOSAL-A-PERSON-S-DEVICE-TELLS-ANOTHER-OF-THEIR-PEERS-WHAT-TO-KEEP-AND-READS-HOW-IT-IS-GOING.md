@@ -1,6 +1,6 @@
 # PROPOSAL — a person's device tells another of their peers what to keep, and reads how it is going
 
-**Status:** DRAFT 0 — 2026-11-26; §4 gains K-6 and K-7, 2026-12-07; K-3 gains how each field is known, 2026-12-08. **The question, stated and walked down the ladder. Not designed, and not for build.**
+**Status:** DRAFT 0 — 2026-11-26; §4 gains K-6 and K-7, 2026-12-07; K-3 gains how each field is known, 2026-12-08; K-6 gains its third subject and K-8 (serving is a grant), 2026-12-08. **The question, stated and walked down the ladder. Not designed, and not for build.**
 It is designed when file sync's second increment starts, from the shapes the hosts already run. Until then a peer
 with no application is configured locally, which is a first step and not the answer.
 
@@ -63,8 +63,9 @@ read or write it. **That is the defect in kind:** the record is correct for one 
 | K-3 | the status record: per folder, and per file only where a file is unavailable, with F-14's reasons and `too_large`. `[12-08]` **Each field says how it is known: declared (this peer wrote it), observed (it happened), or unknowable (it lives in another peer's tree).** Whether another peer still authorizes this one is always unknowable, and no field states it as a fact | F-14 · the deferred proposal's D-5 |
 | K-4 | the grant set: `put` on one keep record, `get` on its status, and nothing on the folder itself, which a share's own grants already govern | F-12 · A5-1 |
 | K-5 | whether the keeping peer must accept a keep it cannot serve (no grant at the named peer) or refuses it, and how that shows in status | — |
-| K-6 `[12-07]` | **a folder's keep record, or any subject's.** One shape (a subject, the sources it is kept from, and the act that withdraws it) would serve a followed feed, an installed app's catalog and a folder alike. A peer reconciling every one of a person's declarations would then read one record type, not one per convention | data exchange §6.6: intent is a durable declaration with a withdrawal act |
+| K-6 `[12-07]` | **a folder's keep record, or any subject's.** One shape (a subject, the sources it is kept from, and the act that withdraws it) would serve a followed feed, an installed app's catalog and a folder alike. A peer reconciling every one of a person's declarations would then read one record type, not one per convention | data exchange §6.6: intent is a durable declaration with a withdrawal act. `[12-08]` **Three subjects already want it: a folder, an installed app's catalog, and a conversation.** A conversation's genesis is the subject and a member's own share is another act, so neither can be the keep (data exchange §20-6) |
 | K-7 `[12-07]` | **how a device chooses which peer to tell.** Where a peer can be reached is its signed transport set. What its host is (storage free, idiom) is `host/platform/`, read under a grant. Neither holds **that a peer will carry background work for the person**. That is a declaration with an undo, not a platform fact, so it belongs beside the keep record, readable only under the person's grant. It never restates the transport set or the host facts | `EXTENSION-NETWORK` §6.5.1c · `PROPOSAL-SYSTEM-DEVICE` Am. 2 and §5 (coarse by default, gated by path) · `PROPOSAL-APP-CONVENTION-CHAT` §7a (why an activity fact is not published) |
+| K-8 `[12-08]` | **serving is not a field of the keep.** *I serve this to this audience* is a grant on the namespace the copy is bound in, withdrawn by revoking it; a keep with no grant is a private copy. So a seed is a keep plus a grant, each withdrawn without the other | data exchange §20-6 · `EXTENSION-CONTENT` §6.4.2–§6.4.3 |
 
 ## §5 What a check set will drive (requirements, sketched)
 

@@ -1,5 +1,6 @@
 # Guide: Extension Development
 
+**Version**: 1.0
 **Status**: Active
 **Audience:** Extension authors (architecture team, contributors), implementation teams reading specs, future external contributors writing proposals.
 **Scope:** How to design, write, and stabilize a new extension to the entity system. The mechanics of any specific extension live in its own spec; this guide is meta — what every extension author should understand before starting.

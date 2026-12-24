@@ -1,5 +1,6 @@
 # GUIDE-RESOLUTION — how a name becomes bytes
 
+**Version**: 1.0
 **Status**: Active
 **The meta-rule:** a resolution claim is **not validated until a cross-impl conformance test exercises the composed chain.** Prose — including this guide — does not catch resolution bugs. The `RESOLVE-CHAIN-*` vectors (§11) are the validation.
 
