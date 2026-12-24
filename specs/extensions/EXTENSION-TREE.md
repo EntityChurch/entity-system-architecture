@@ -1,6 +1,6 @@
 # System Tree Extension
 
-**Version**: 4.19
+**Version**: 4.20
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (0.8.4.10+)
 **Encoding**: ENTITY-CBOR-ENCODING.md (ECF)
@@ -471,9 +471,9 @@ Implementations that track trie roots SHOULD store the current root hash at a we
 
 **Tree path.** Store the root hash as an entity at `system/tree/root/{prefix}`. This makes the root discoverable, subscribable, and syncable.
 
-**Path substitution.** The stored path for the tracked root is derived from the config's `prefix` field as follows:
+**Path substitution.** The stored path for the tracked root is derived from the config's `prefix` field as follows `[MUST]`:
 
-1. Strip any leading `/` and any trailing `/` from `prefix`. Call the result the "canonical prefix form" `P`.
+1. Resolve `prefix` to absolute (`ENTITY-CORE-PROTOCOL` §5.4), then strip the leading and trailing `/`. Call the result the "canonical prefix form" `P`. **`normalize_prefix_key(prefix)` is this `P`**, and every document that calls it cites this definition.
 2. If `P` is empty (the config's `prefix` was `"/"`, representing the universal tree root — a valid prefix since it ends with `/` per §3.4.1a), the stored path is `system/tree/root`.
 3. Otherwise, the stored path is `system/tree/root/` + `P`.
 
@@ -482,11 +482,11 @@ Examples:
 | Config `prefix` | Canonical `P` | Storage path | Notes |
 |---|---|---|---|
 | `"/"` | `""` | `system/tree/root` | Universal tree (all paths in peer's tree). |
-| `"project/"` | `"project"` | `system/tree/root/project` | Peer-relative subtree. |
-| `"project/src/"` | `"project/src"` | `system/tree/root/project/src` | Peer-relative subtree (nested). |
+| `"project/"` | `"{self}/project"` | `system/tree/root/{self}/project` | Peer-relative subtree, resolved to this peer's namespace. |
+| `"project/src/"` | `"{self}/project/src"` | `system/tree/root/{self}/project/src` | Peer-relative subtree (nested). |
 | `"/alice/data/"` | `"alice/data"` | `system/tree/root/alice/data` | Peer-qualified (alice's namespace, distinct from universal `/`). |
 
-Note the distinction between `"/"` (universal tree — the empty canonical form) and `"/alice/data/"` (a peer-qualified path under alice's namespace — the leading `/` here scopes to a peer ID, not to the universal root). Strip-leading-and-trailing-slash canonicalization handles both correctly: the universal case collapses to the empty string; peer-qualified cases retain the peer ID segment.
+Note the distinction between `"/"` (universal tree — the empty canonical form) and `"/alice/data/"` (a peer-qualified path under alice's namespace — the leading `/` here scopes to a peer ID, not to the universal root). Because the prefix is resolved before it is stripped, a peer-relative `"alice/data/"` (which means `/{self}/alice/data/`) and an absolute `"/alice/data/"` key two different roots. A path is absolute at every layer.
 
 Stripping leading and trailing slashes matches the leaf-binding convention (the binding value is a content_hash pointing at an entity, not a directory marker), aligns with standard path normalization, and produces a canonical binding path that subscribers across peers can predict.
 
@@ -534,7 +534,7 @@ Tracking configs are stored at `system/tree/tracking-config/{name}`. The name is
 
 **Initial build is async.** When a tracking-config with `enabled: true` is written, the initial O(N) trie build SHOULD NOT block the config put. The config write MUST succeed even if the initial build has not yet completed; failures during the initial build are logged and retried asynchronously. Implementations MAY expose build progress via an operational-state field (e.g., `build_status: pending | complete | failed`) at the tracking-config path, so that consumers can distinguish a not-yet-built root from a stale one.
 
-**Self-guard.** The structural summary consumer MUST skip events at paths matching `system/tree/root/*` to prevent recursive trie updates when the root hash itself is written to the tree.
+**Self-guard.** The structural summary consumer MUST skip events at `system/tree/root` and every path under it, to prevent recursive trie updates when a root hash itself is written to the tree (the universal tree's own root is bound at `system/tree/root`). **A prefix that does not end with `/` is refused where it is configured** (`400 invalid_params`), so `/{p}` and `/{p}/` never both name a tracked root.
 
 Tracking configs can be written via standard tree `put` — no dedicated operation required. This is consistent with history configs, which are also managed via tree puts.
 
@@ -1802,6 +1802,8 @@ The location index remains a flat path → hash map. The trie is a content-addre
 ---
 
 ## Document History
+
+**v4.20:** **A tracked root is keyed by its absolute prefix** (§3.4.1): the prefix is resolved before its slashes are stripped, so a peer-relative `project/` is stored at `system/tree/root/{self}/project`, and `normalize_prefix_key` is that canonical form. A prefix not ending in `/` is refused where it is configured, and the self-guard covers `system/tree/root` itself (§3.4.1a). A peer-relative tracked root moves once.
 
 **v4.19:** **A trie key is routed, sorted and compared by its own bytes, exactly as bound** (§3.1, §3.4.2, §3.7.1, §12.1). The undefined `canonical-normalize` leaves: it cited two sections that define no normalization, and one reading applied NFC, which gave a key holding a decomposed character a different root. Within a bucket, tuples sort bytewise over the bound key. A convention that wants one spelling per name rewrites the name before it binds, at its own prefix. Roots over keys already in NFC, every ASCII key among them, are unchanged.
 

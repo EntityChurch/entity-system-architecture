@@ -5,7 +5,7 @@ implementation:** the pre-split design shipped a handler that ran programs, an i
 full-screen remote terminal over them, and its source was read against this design (§9). Every rule DRAFT 1 adds
 answers a defect that implementation had.
 A host may build against this draft; operation names and fields are settled by the first build of it.
-**Amendment 5 — 2026-12-13 (§16):** the grant is read as the core reads it: §4.1's wildcard rule, §14, §15.1 and §15.3 are withdrawn; `run` and `spawn` name `host/process/` as their resource; a process is reached by the grant that covers its path; `allowances.programs` takes `"*"`; `owner` is `author`; worked grants. **Amendment 4 — 2026-12-13 (§15):** ⛔ **consent is checked at every link of a chain**, not at the presented leaf; a caller other than the owner needs a grant naming that process's own path; input is sequenced per caller; this extension's output never pauses; how a process ends, and how one that never started is recorded; and §5.1's names, settled by two builds.
+**Amendment 9 — 2026-12-14 (§20):** a record's `id` is the segment the bridge minted, never the prefix with it; a record's path is where it is listed. **Amendment 8 — 2026-12-14 (§19):** a process's output log moves to `host/process-output/{prefix}{id}/output`, so `get` over `host/process/*` lists processes and reads no terminal; no path is both a record and a prefix; a workload's terminals sit at `host/process/workload/{name}/`. 18.5 closed. **Amendment 7 — 2026-12-14 (§18):** `run` and `spawn` name a prefix under `host/process/` that the caller's grant covers, and the process is created beneath it, so a grant over `host/process/bob/*` is exactly Bob's terminals; 17.1 is replaced by what a request asks of an entry under core `-P` DRAFT 2, and its hold is lifted; open: whether a grant can list processes without reading their output. **Amendment 6 — 2026-12-14 (§17):** 16.2's authorizing entry follows core `-P`: an entry whose `allowances` start nothing never hides a later entry that names the program; 13.2's *terminal pane* is restated as any client attaching to the process record; what a peer may collect (`GUIDE-GC` §9). **Amendment 5 — 2026-12-13 (§16):** the grant is read as the core reads it: §4.1's wildcard rule, §14, §15.1 and §15.3 are withdrawn; `run` and `spawn` name `host/process/` as their resource; a process is reached by the grant that covers its path; `allowances.programs` takes `"*"`; `owner` is `author`; worked grants. **Amendment 4 — 2026-12-13 (§15):** ⛔ **consent is checked at every link of a chain**, not at the presented leaf; a caller other than the owner needs a grant naming that process's own path; input is sequenced per caller; this extension's output never pauses; how a process ends, and how one that never started is recorded; and §5.1's names, settled by two builds.
 **Amendment 3 — 2026-12-13 (§14):** where the host account can read the peer's own state, a grant that admits a shell is shown as acting as this peer.
 **Amendment 2 — 2026-12-13 (§13):** `run` and `spawn` are keyed on the caller's `idempotency_key`, never the envelope's `request_id` (B-463); **one terminal surface wherever the program runs**: a terminal a workload run binds, on any runner, is a process record with `within`, admitted by the workload grant and never by this extension's own; a grant names the programs it admits literally; a browser peer serves no `host/process/`; who builds it.
 **Amendment 1 — 2026-12-05 — name, home, and who may be granted:**
@@ -708,3 +708,240 @@ the output needs a grant on `system/subscription` over the same paths.
 
 **Realization.** 16.6 rests on §5.1, §7, 15.5 and 15.7 here and core §1.4. 16.1–16.3 rest on core §5.2 (`check_permission`; the authorizing entry), §5.4, §3.6, §4.2a, §5.10,
 and `GUIDE-EXTENSION-DEVELOPMENT` §2 and §6.3. 16.4 rests on core §3.6 and §5.6 `allowances`. No core change.
+
+## 17. Amendment 6 — 2026-12-14: an entry that starts nothing never hides one that does, and a terminal is a record any client attaches to
+
+### 17.1 The authorizing entry is the first that admits the access `[MUST]`
+
+**Replaced by 18.1 (Amendment 7); the hold is lifted.** 17.2 and 17.3 stand.
+
+16.2 applies the terms of the entry that authorized the request. Under core
+`PROPOSAL-POST-0.8.4-P-AN-ENTRY-THAT-GRANTS-NOTHING-FOR-AN-ACCESS-NEVER-HIDES-ONE-THAT-DOES` that entry is the first one
+that passes the check **and whose `allowances` admit the access**. For `run` and `spawn`: the first passing entry whose
+`programs` name the program (and, for a terminal, whose `terminal` is `true`). An entry with no `allowances` that covers
+`run` does not refuse it while a later entry names the program.
+
+So a capability holding `{*, /*/*, *}` with no `allowances` and, after it, an entry naming `programs: ["X"]` starts `X`.
+This is what a peer delivers at the handshake under open access with a policy entry for this extension. 16.2's
+*"only the first covering entry's `allowances` apply"*, as both builds read it on 12-13, is withdrawn.
+
+### 17.2 A terminal is the process record; any client attaches to it
+
+13.2's *"So a host builds one terminal pane"* is restated: **a terminal is the process record — its output log,
+`input`, `resize` and `signal`. Any client attaches to it the same way, whatever started the program:** a window in a
+graphical host, a command-line client putting its own terminal in raw mode, an agent reading the log. How a client
+draws it is that client's own choice (§2's last row). Nothing in this extension assumes a graphical host.
+
+### 17.3 What a peer may collect (`GUIDE-GC` §9)
+
+§4.5 stands: retention of records is the peer's policy. This is what it implies.
+
+- **Entities:** the process record at `host/process/{id}`, and its output log under it (15.7), which follows the append
+  log's own posture (its Amendment 2, §10.2).
+- **Functional state:** a record `starting` or `running`, and its log. A peer does not collect them.
+- **Historical:** a record that has ended or is `lost`, and its log. A peer may remove one **whole, the log's head
+  first, then the record**.
+- **The one coupling:** the record is what answers a repeated `idempotency_key` (13.1). Once a peer removes it, a
+  repeat starts a new process. How long a peer keeps ended records is how long a repeat is recognized, and that choice
+  is the peer's.
+- **Cross-peer:** none beyond the append log's. **Signatures kept after the request:** none.
+
+### 17.4 Checks
+
+- **`PROC-2c`, new:** a capability `[{*, /*/*, *}, {host/process, host/process/*, run, programs: ["X"]}]` admits `run`
+  of `X`; the same two entries in the other order admit it; `run` of `Y` is refused.
+
+**Realization.** 17.1 rests on core §5.2 as `-P` amends it and §3.6. 17.2 rests on §5.2–§5.3 and 15.7 here. 17.3 rests on §4.5, 13.1, 15.6 and `GUIDE-GC` §9. No other
+core change.
+
+## 18. Amendment 7 — 2026-12-14: a process is started under a prefix the caller's grant names, so a grant can be one peer's own terminals
+
+*Two findings. 17.1 was held because core `-P` DRAFT 1 decided by `allowances` only; DRAFT 2 states the rule for every
+term, and this extension's terms are restated against it (18.1). And a grant could say "list processes", "share this
+one process" or "every process", but not **"start and drive your own terminals, and nothing else"**: `run` and `spawn`
+named `host/process/` exactly and the bridge chose `{id}`, so typing into your own shell needed a grant over
+`host/process/*`, which reaches every process (`BR-13m-2`).*
+
+### 18.1 What a request asks of an entry `[MUST]` — replaces 17.1
+
+17.1's hold is lifted; this replaces its text. Core `PROPOSAL-POST-0.8.4-P-AN-ENTRY-THAT-GRANTS-NOTHING-FOR-AN-ACCESS-NEVER-HIDES-ONE-THAT-DOES`
+DRAFT 2 makes the authorizing entry the first that admits everything the request asks for. For this extension:
+
+| term | the request asks for | the entry admits it when | kind |
+|---|---|---|---|
+| `allowances.programs` | `run` and `spawn`: the `program` the request names | the list holds that exact string, or `"*"` | refuses |
+| `allowances.terminal` | `spawn` carrying `terminal` | `terminal` is `true` | refuses |
+
+No term narrows. `input`, `resize` and `signal` ask for no term, so the first passing entry authorizes them, as 16.4's
+third bullet says. When no passing entry admits a `run` or `spawn`, the answer is the first passing entry's: `403
+capability_denied`. `PROC-2c` (17.4) stands as written and is no longer held.
+
+### 18.2 `run` and `spawn` name the prefix the process is started under `[MUST]` — replaces 16.2's first row
+
+| operation | resource target |
+|---|---|
+| `run`, `spawn` | **a prefix**: `host/process/`, or a path under it ending in `/` (`host/process/{prefix}`, `{prefix}` one or more path segments each followed by `/`). A grant over `{that path}*` covers it (core §5.4). Absent, not ending in `/`, or not at or under `host/process/`: `400 invalid_request` |
+
+- **The process is created at `host/process/{prefix}{id}`**, `{id}` chosen by the bridge as §5.1 says. `host/process/`
+  itself is the empty prefix, so today's paths are unchanged.
+- **A prefix that is, or lies under, a process record's path is refused `400 invalid_request`.** A record's subtree is
+  its output, and a grant shared over it (16.5's third example) must not reach another process.
+- **The prefix is one of the parameters 13.1 compares.** A repeated `idempotency_key` naming another prefix is `400
+  invalid_params`.
+- **§3's layout** reads `host/process/{prefix}{id}`, `…{id}/output`, `…{id}/output/N`. 15.7's *where `{id}` travels*
+  reads *the record's path, `/{peer}/host/process/{prefix}{id}`*, and 16.6's `log` is that path followed by `/output`.
+- **What the prefix means is the grant writer's.** The bridge reads nothing into a segment. A host that hands each peer
+  its own terminals may use the peer's id as the segment; that is its choice, and nothing checks it.
+- **13.2's terminal records** (bound by a workload run, written by the supervisor) stay at `host/process/{id}`.
+
+### 18.3 The grants this makes expressible (informative)
+
+```
+; Bob's own terminals: start bash under host/process/bob/, type into it, resize it, signal it, read it, watch it
+{handlers: {include: ["host/process"]}, resources: {include: ["host/process/bob/*"]},
+ operations: {include: ["spawn", "input", "resize", "signal"]},
+ allowances: {programs: ["/bin/bash"], terminal: true}}
+{handlers: {include: ["system/tree", "system/subscription"]}, resources: {include: ["host/process/bob/*"]},
+ operations: {include: ["get", "subscribe"]}}
+
+; list every process and read it; start nothing, type into nothing
+{handlers: {include: ["system/tree"]}, resources: {include: ["host/process/*"]}, operations: {include: ["get"]}}
+
+; every process (16.5's first example, unchanged)
+```
+
+Bob's grant reaches no process outside `host/process/bob/`, Bob's own included only when started there. A grant over
+`host/process/*` still reaches every process, which is that grant working.
+
+### 18.4 Checks
+
+- **`PROC-21`, replaced:** `run` with no resource, with a resource not ending in `/`, or not at or under
+  `host/process/`, is `400 invalid_request`; `run` naming `host/process/a/` creates its record under
+  `host/process/a/`.
+- **`PROC-22`, new:** a grant over `host/process/a/*` with `spawn` and `input`: `spawn` naming `host/process/a/` is
+  admitted, and `input` to the record it creates is admitted; `spawn` naming `host/process/` or `host/process/b/` is
+  refused `403 capability_denied`; `input` to a record under `host/process/b/` is refused.
+- **`PROC-23`, new:** `spawn` naming a prefix under an existing record's path is `400 invalid_request`.
+- **`PROC-24`, new:** a repeated `idempotency_key` naming another prefix is `400 invalid_params`.
+
+### 18.5 Open — for the reviewing implementations
+
+**Can a grant list processes without reading their terminals?** Not today, and not under 18.2. Output lives under its
+record (§3), core §5.4 patterns match only a trailing `/*`, and a listing reads each child through `get` (core §6.3).
+So `get` over `host/process/*` reads every record **and** every output. Separating them means moving the output log
+to its own subtree (`host/process-output/{prefix}{id}/…` or similar). A grant for one's own terminals then names two
+subtrees, and 15.7's `log` moves. **Asked:** what moving the log costs in your build, and whether any client you know
+needs records without output.
+
+**Realization.** 18.1 rests on core §5.2 as `-P` DRAFT 2 amends it, core §3.6, and 13.3 and 16.4 here. 18.2 rests on
+core §5.4 (a trailing `/*` covers the prefix path), §5.2 `check_permission` over the resource target, and §3, §5.1, 13.1,
+15.7 and 16.6 here. 18.3 rests on 16.3 and 16.5. No new mechanism and no core change beyond `-P`.
+
+## 19. Amendment 8 — 2026-12-14: a process's output is its own subtree, so listing processes reads no terminal
+
+*18.5 asked whether a grant can list processes without reading their terminals. It cannot while the output log lives
+under its record: `get` over `host/process/*` reads both. A review by an implementation answered it: move the log, at
+the cost of one path, the record's `log`, the collection declaration and the rows. The precedent is Kubernetes RBAC,
+which grants `pods`, `pods/log` and `pods/exec` separately, inside a namespace the creator names. 18.2's prefix is
+that namespace. This amendment adds the separation.*
+
+### 19.1 The output log moves to `host/process-output/` `[MUST]` — replaces §3's output rows and 18.2's layout bullet
+
+| path | holds | reached by |
+|---|---|---|
+| `host/process/{prefix}{id}` | the record, with nothing beneath it | `system/tree` `get`: listing and inspecting |
+| `host/process-output/{prefix}{id}/output` | the output log's head (§5.2) | `system/tree` `get`, `system/subscription`: reading and watching |
+| `host/process-output/{prefix}{id}/output/N` | output page N | the same |
+| `host/process/{prefix}{id}`, as resource | `input`, `resize`, `signal` | `host/process`: driving |
+| `host/process/{prefix}`, as resource | `run`, `spawn` | `host/process`: starting (18.2) |
+
+- **The log's shape is unchanged** (§5.2, the append log). Only where it sits moves.
+- **15.7's `log`** is `/{peer}/host/process-output/{prefix}{id}/output`, absolute as 16.6 says. **Watching** (§5.2) is
+  a subscription on `host/process-output/{prefix}{id}/output/`. **§5.4's idle hangup** counts a live subscription
+  whose pattern covers that path.
+- **17.3's collection posture is unchanged in substance:** the entities are the record and its log at the two paths
+  above, and a peer removes an ended one whole, the log's head first, then the record.
+- **A record lists its command line.** Records carry `args`, so a grant that lists processes shows what each runs,
+  as `ps` does. Noted; nothing proposed.
+
+### 19.2 No path is both a record and a prefix `[MUST]` — 18.2's second bullet, on new grounds
+
+A record no longer has a subtree, and a grant over `host/process/a/*` does not cover the record `host/process/a`
+(core §5.4: a subtree pattern matches paths that begin with `host/process/a/`). **The output tree still collides:**
+the output of record `a` is under `host/process-output/a/`, and so is the output of every process started under the
+prefix `a/`. A grant to watch record `a`, `host/process-output/a/*`, would read theirs. So:
+
+- **A prefix that is, or lies under, a record's path is refused `400 invalid_request`** (`PROC-23`, kept).
+- **The bridge never mints an `{id}` equal to a segment in use as a prefix at that level**, where a segment is in use
+  while any record is kept under it.
+
+### 19.3 A workload's terminals sit under its name `[MUST]` — replaces 18.2's last bullet
+
+13.2's terminal records are written at `host/process/workload/{name}/{id}`, `{name}` the instance's
+(`host/workload/{name}`, WORKLOAD §3.5), with their output at `host/process-output/workload/{name}/{id}/output`. A grant
+over `host/process/workload/{name}/*` and `host/process-output/workload/{name}/*` reaches that instance's terminals and
+no other process. At the bare namespace the only grant reaching a workload's terminal reached every process. The
+segment `workload` is a prefix like any other: a caller whose grant covers it may start a process there, and its
+record's `within` (13.2) says which ones the supervisor wrote.
+
+### 19.4 The grants this makes expressible (informative) — replaces 18.3
+
+```
+; Bob's own terminals: start bash under host/process/bob/, drive it, read and watch its output
+{handlers: {include: ["host/process"]}, resources: {include: ["host/process/bob/*"]},
+ operations: {include: ["spawn", "input", "resize", "signal"]},
+ allowances: {programs: ["/bin/bash"], terminal: true}}
+{handlers: {include: ["system/tree", "system/subscription"]},
+ resources: {include: ["host/process/bob/*", "host/process-output/bob/*"]},
+ operations: {include: ["get", "subscribe"]}}
+
+; list every process; read no output, start nothing, type into nothing
+{handlers: {include: ["system/tree"]}, resources: {include: ["host/process/*"]}, operations: {include: ["get"]}}
+
+; watch one process, and nothing else
+{handlers: {include: ["system/tree", "system/subscription"]},
+ resources: {include: ["host/process-output/{prefix}{id}/*"]}, operations: {include: ["get", "subscribe"]}}
+
+; drive one process without reading it
+{handlers: {include: ["host/process"]}, resources: {include: ["host/process/{prefix}{id}"]},
+ operations: {include: ["input", "resize"]}}
+```
+
+### 19.5 Checks
+
+- **`PROC-25`:** a grant of `get` over `host/process/*` lists every record; a `get` of any path under
+  `host/process-output/` is refused `403 capability_denied`.
+- **`PROC-26`:** a grant over `host/process-output/a/x/*` reads process `a/x`'s output; reading the output of a process
+  under `a/y` is refused.
+- **`PROC-27`:** a workload run with `terminal` bound writes its record under `host/process/workload/{name}/`; a grant
+  over that prefix and its output prefix attaches to it, and `get` of a process at `host/process/` under the same grant
+  is refused.
+- **`PROC-23`** stands. The bridge side of 19.2 is the bridge's own choice and is not driven from outside; `PROC-23`
+  drives the caller side.
+
+**18.5 is closed** by this amendment.
+
+**Realization.** 19.1 rests on §3, §5.2, §5.4, 15.7, 16.6 and 17.3 here, the append log's shape, and core §5.4 and
+§6.3 (a listing reads each child through `get`). 19.2 rests on core §5.4's subtree pattern. 19.3 rests on 13.2 here and
+WORKLOAD §3.5. No new operation, mechanism or grant field; one namespace, this extension's own.
+
+## 20. Amendment 9 — 2026-12-14: a record's `id` is the segment the bridge minted
+
+*18.2 puts a record at `host/process/{prefix}{id}` and says the bridge chooses `{id}`. The record carries `id` (§3), and
+nothing said whether that is `{id}` or `{prefix}{id}`. Asked by an implementation's build.*
+
+### 20.1 `id` is the minted segment `[MUST]`
+
+- **A record's `id` is the one segment the bridge minted** (§5.1), never the prefix with it. Its **path** is
+  `host/process/{prefix}{id}`, the path it is listed at and the one 15.7's *where `{id}` travels* names.
+- **The `run` and `spawn` answer adds nothing.** The caller named the prefix; 15.7's `log` is absolute and names it.
+- **A client that reads a record by hash** and needs its path reaches it through the path it found the hash at (a
+  listing, a subscription event). The record does not carry its prefix: a prefix is where the grant writer put the
+  process, and a record that restated it would be a second home for a fact its path already holds.
+
+### 20.2 Check
+
+- **`PROC-28`:** `spawn` under `host/process/bob/` answers a record whose `id` has no `/` and whose listed path is
+  `host/process/bob/{id}`; `log` is `/{peer}/host/process-output/bob/{id}/output`.
+
+**Realization.** 20.1 rests on §3, §5.1, 15.7 and 18.2 here. No new field, operation or mechanism.

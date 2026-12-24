@@ -11,8 +11,16 @@ Development lands on `dev`; `master` carries the last release.
 
 ### Added
 
-- **`specs/extra-extensions/EXTENSION-HOST-FILESYSTEM.md` v0.3 — the host filesystem at `host/filesystem/{root}/`.**
-  It carries `DOMAIN-LOCAL-FILES`' surface under the new prefix, reviewed. **Since v0.2:** a refusal by the operating
+- **`specs/extra-extensions/EXTENSION-HOST-FILESYSTEM.md` v0.4 — the host filesystem at `host/filesystem/{root}/`.**
+  It carries `DOMAIN-LOCAL-FILES`' surface under the new prefix, reviewed. **Since v0.3, so that a root that comes up
+  empty deletes nothing:** writing a root's configuration records the root's identity, and an enumeration of a directory
+  of another identity (a mount point with nothing mounted, a directory recreated at the old path) unbinds nothing and
+  reports `root_identity_changed`; `watch` on such a root answers `409 conflict` (§2.5, §4.5, §6.4). A completed rescan
+  unbinds what is gone, and a walk that fails anywhere unbinds nothing (§6.4, §10.2). An enumeration that would unbind
+  every file of a root, or more than `max_unbind_fraction` of them, is held until the owner writes `confirm_hold`
+  naming the handler's `hold`; a re-hold of the same set keeps its `hold` (§2.6, §6.4). A deletion that arrives from
+  another peer moves the file to a trash this peer keeps, and only when the disk holds what the tree deleted; a file
+  that differs, or that cannot be compared, stays and is reported as a conflict (§5.4). **Since v0.2:** a refusal by the operating
   system is `403 filesystem_refused`, never `404` and never silent (§4.0); `list` pages in a normative order (§3.4, §4.2);
   a write is atomic (§4.3); a reverse write waiting for bytes runs when they arrive (§5.3); a disk-state record that
   never travels holds pending writes, refusals and name collisions (§5.6); unchanged bytes are not a write, and nothing
@@ -30,6 +38,41 @@ Development lands on `dev`; `master` carries the last release.
   addresses `host/filesystem/{root}/`; a root's configuration moves from `system/config/local/files/{name}` (with a
   `prefix` field) to `system/config/host/filesystem/root/{root}` (none), and its watcher's to
   `system/config/host/filesystem/watch/{root}`. `watch` takes its root from its resource, not a `root_name` field.
+- **`EXTENSION-REVISION` 3.18 — following is `fetch`, going in is `merge`, and two peers merging one pair of heads make
+  one version.**
+  - **Following binds nothing** (§6.3, now normative): `fetch` with `remote` is client mode, authorized as `pull`, and
+    writes only the content store and the remote pointer `system/revision/{H}/remotes/{peer_id}`, keyed by the
+    responder's peer id and written only on evidence the remote holds the version. `push` writes it only after the
+    remote confirms, and a `push` that cannot send answers `501`. Going in is the follower's `merge`, never the
+    remote's choice.
+  - **One merge base** (§3.3): the smallest-hash maximal common ancestor. A merge, `pull`'s merge or `find-ancestor`
+    that meets a deciding shallow boundary answers `409 shallow_history`; `pull` deepens. `find-ancestor` takes `prefix`.
+    `check_relationship` answers `diverged` only from a complete walk, and `status` walks nothing.
+  - **A prefix carries its merge rule** in `system/revision/merge-rule` at `.merge-rule` (§2.3a), read from the merge
+    base, deciding every path where it exists (no peer-local fallback), and never naming a handler.
+  - **A transcription is one act and records one version** (§4.4.4): `merge`, `pull`, `cherry-pick` and `revert` bind
+    conditionally with auto-version suppressed for their prefix and advance head last; a stale head is `200
+    stale_local_head_retry` with no `version` (`cherry-pick-result.version` and `revert-result.version` become
+    optional); an unfinished apply is completed from `system/revision/applying` only under the capability it ran with,
+    only for a record the apply wrote, and the proof ends with the record.
+  - **`pull` declares `system/revision/pull-params`** (§4.4.8): per-call `strategy`, `deletion_resolution` and the
+    three `keep_both_*` fields, also on `merge-params`, validated at call time. It reads every page through
+    `fetch-params.frontier`, starts from its remote pointer, and answers a remote-leg failure by party:
+    `502 remote_refused` (with `remote_status`, `remote_code`), `502 incomplete_walk`, `503 no_open_connection`, or the
+    transport's own code. `remote_fetch_failed` is gone.
+  - **`keep-both`** merges field by field first, ranks by `keep_both_order` (optionally read beside the entry), and names
+    its copy `{stem}.keep-both-{hex8}{ext}` with `hex8` from the digest (§2.3). The field merge compares a key's
+    presence with its value and runs only within one type (§5.2). The conflict entity gains `caller_side` (§2.2), and a
+    fast-forward over a merge of one's own head records one's own conflict (§4.4.4).
+  - **A config `delete` names its `prefix`** (§4.4.17). The required auto-version excludes are local subtrees, checked
+    in the prefix's frame (§6.1): `exclude: ["system/*"]` under `/` is refused. A prefix in another namespace versions.
+  - **A retained version is retained whole** (§8.6); `version_retention_window` is gone.
+- **`EXTENSION-TREE` 4.20 — a tracked root is keyed by its absolute prefix** (§3.4.1): a peer-relative `project/` is
+  stored at `system/tree/root/{self}/project`, and `normalize_prefix_key` is defined there. A prefix not ending in `/` is
+  refused where it is configured.
+- **`EXTENSION-CONTENT` 3.10** cites a retained REVISION version's closure as live in §6.6, replacing
+  `version_retention_window`. `GUIDE-GC` 1.1, `GUIDE-REVISION` 1.1 and `GUIDE-REVISION-AUTO-VERSION` 1.1 follow, and the
+  guides' example configs drop the `system/*` exclude that excluded nothing on an application prefix.
 
 ### Changed
 

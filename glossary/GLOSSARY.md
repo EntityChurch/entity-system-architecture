@@ -4823,15 +4823,15 @@ This glossary is its own document, and no specification carries a copy of it. Th
 
 *See also:* [conformance](#conformance), [conformance profile](#conformance-profile)
 
-<a id="follow-chain"></a>
-### follow chain
+<a id="following"></a>
+### following
 
-*Also:* revision-follow, local follow chain
+*Also:* follower, revision-follow, going in
 
-*(EXTENSION-REVISION)* Keeping a follower peer's copy of a prefix current with a leader's versions by composing existing operations: subscribe to the leader's head, call `revision:fetch-diff` with the last version seen as base, and apply the returned envelope with `tree:merge`. This mirrors content only; the follower's own version DAG moves only if it also merges. — **Home:** REVISION §4.4.19.
-*Not to be confused with:* Not replication of the version DAG: content arrives, versions do not.
+*(EXTENSION-REVISION)* Fetching another peer's versions of a prefix into this peer's content store and its remote pointer for that peer, by `fetch` in client mode and then `fetch-entities`, binding nothing in the live tree and leaving `head` where it is. **Going in** is a later `merge` of the remote pointer's version, at a time the follower chooses, and whether to go in is never the remote's choice; `pull` is both in one operation. — **Home:** REVISION §6.3.
+*Not to be confused with:* Not `fetch-diff` applied with `tree:merge`, which mirrors content, carries no delete and moves no version (REVISION §4.4.19). The term *follow chain* for that composition is retired.
 
-*See also:* [fetch-diff](#fetch-diff), [merge](#merge), [standing capability](#standing-capability), [continuation](#continuation)
+*See also:* [fetch-diff](#fetch-diff), [merge](#merge)
 
 <a id="foreign-auth"></a>
 ### foreign auth
@@ -4990,7 +4990,7 @@ This glossary is its own document, and no specification carries a copy of it. Th
 *Also:* fresh, async, static-immutable+signed-pointer
 
 1. *(core)* Whether data still reflects its author's current state. A signature proves who authored data, not that it is current; freshness needs a re-fetch from the authoritative peer or a subscription. — **Home:** core §1.4.
-   *Not to be confused with:* Not request replay protection: whether a request is a replay is a separate question (core §1.4 non-interactive replay window, §4.2b).
+   *Not to be confused with:* Not request replay protection: whether a request is a replay is a separate question (core §1.4 non-interactive replay window, §4.2a; at-most-once is `EXTENSION-ONCE`).
 
 2. *(EXTENSION-NETWORK)* The field of a transport profile naming its delivery model: live (a session carrying requests as they are made), async (store-and-forward), or static-immutable+signed-pointer (static files whose current root is found through a signed pointer). — **Home:** NETWORK §6.5.
 
@@ -7590,10 +7590,10 @@ This glossary is its own document, and no specification carries a copy of it. Th
 <a id="once"></a>
 ### `once`
 
-*Also:* once: true, at-most-once, once record, once_max_ms
+*Also:* system/once, at-most-once, once record, once offer
 
-*(core)* A request flag asking for at-most-once execution: a request with `once: true` executes at most once at its audience before its `expires_at`, or is refused. A peer offering it records `(author, request_id)` and declares the longest lifetime it accepts in `once_max_ms`. — **Home:** core §4.2b.
-*Not to be confused with:* Not exactly-once delivery: a request may be refused, and a lost answer is learned by resending.
+*(EXTENSION-ONCE)* At-most-once execution as an extension: a request handed to `system/once:execute` runs at most once at this peer before its `expires_at` plus the extension's margin, or is refused. A peer offering it binds `system/once/offer`, declaring the longest lifetime it accepts (`max_ms`). It is not a flag on the request: a peer without the extension refuses `404 handler_not_found` before the request runs. — **Home:** ONCE §1.1.
+*Not to be confused with:* Not exactly-once delivery: a request may be refused, and a lost answer is learned by resending. Not a core feature: the core keeps no record of requests (core §4.2a).
 
 *See also:* [expires_at](#expiresat), [non-interactive replay window](#non-interactive-replay-window), [outcome](#outcome)
 

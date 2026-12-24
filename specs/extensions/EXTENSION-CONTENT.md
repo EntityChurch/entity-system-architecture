@@ -1,6 +1,6 @@
 # Content Extension — Normative Specification
 
-**Version**: 3.9
+**Version**: 3.10
 **Status**: Active
 **Conformance grade:** Draft (per `GUIDE-EXTENSION-DEVELOPMENT.md` §9). No cross-impl validation pass yet. Reference impls pending.
 
@@ -1194,8 +1194,8 @@ The system content handler has a fundamentally different security model from han
 Blob and chunk entities live in the content store. Their lifecycle on revision (the referencing entity changes) and deletion (the referencing entity is removed) is governed by the content store's garbage-collection policy. **GC is not a normative protocol extension** — by resolution, GC is locally-implemented operational hygiene rather than a dedicated extension, with cross-extension obligations consolidated in `GUIDE-GC.md`. This spec pins the following retention contract for blob/chunk entities:
 
 1. **Persistence by default.** Implementations SHOULD treat blob and chunk entities as content-store-persistent across referencing-entity revisions. A `local/files/file` entity that is revised to point at a new blob ref MUST NOT cause the old blob's entity to be removed from the content store as a side effect of the revision.
-2. **No protocol-level deletion op for content entities.** This spec does not define a `system/content:delete`. Removal of blob or chunk entities is a content-store operation performed by the implementation's local GC mechanism (per `GUIDE-GC.md`) or by an out-of-band administrative tool. Deployments may either (a) accept storage cost (infinite-storage assumption is a valid peer posture per `GUIDE-GC.md §1`), (b) deploy a local cleanup mechanism aligned with the live-set definition in `GUIDE-GC.md §2`, or (c) configure per-extension retention windows (REVISION's `version_retention_window`, HISTORY's `max_depth`, etc.) to bound what stays live.
-3. **Reachability roots (informative).** A blob is reachable from this spec's contribution to the live set when: it is referenced by an entity at any path under the peer's tree; it is referenced from any revision-history entry per EXTENSION-REVISION within the configured `version_retention_window`; it is referenced from any in-flight continuation per EXTENSION-CONTINUATION; it is referenced from any in-flight subscription notification payload (§8.1). The full reachability contract (seven live-root categories + transitive ref closure) is in `GUIDE-GC.md §2`; this list is the CONTENT-specific contribution.
+2. **No protocol-level deletion op for content entities.** This spec does not define a `system/content:delete`. Removal of blob or chunk entities is a content-store operation performed by the implementation's local GC mechanism (per `GUIDE-GC.md`) or by an out-of-band administrative tool. Deployments may either (a) accept storage cost (infinite-storage assumption is a valid peer posture per `GUIDE-GC.md §1`), (b) deploy a local cleanup mechanism aligned with the live-set definition in `GUIDE-GC.md §2`, or (c) bound per-extension retention where the extension provides one (a REVISION history bound, `EXTENSION-REVISION` §8.6; HISTORY's `max_depth`) to bound what stays live.
+3. **Reachability roots (informative).** A blob is reachable from this spec's contribution to the live set when: it is referenced by an entity at any path under the peer's tree; it is a member of the closure of a version `EXTENSION-REVISION` §8.6 retains; it is referenced from any in-flight continuation per EXTENSION-CONTINUATION; it is referenced from any in-flight subscription notification payload (§8.1). The full reachability contract (seven live-root categories + transitive ref closure) is in `GUIDE-GC.md §2`; this list is the CONTENT-specific contribution.
 
 Implementations MAY layer their own deletion mechanism for content-store-internal purposes (cache eviction, capacity bounds), provided the mechanism does not surface as a protocol op and does not violate the persistence-by-default rule from (1) above without explicit deployment opt-in.
 
@@ -1502,6 +1502,8 @@ conditions and cite this section as their authority.
 ---
 
 ## Document History
+
+**v3.10:** a blob a retained revision version names is live as a member of that version's closure (`EXTENSION-REVISION` §8.6); the undeclared `version_retention_window` is gone from §6.6, and a REVISION history bound takes its place.
 
 **v3.9: one cutover — one chunker, and the blob carries its chunk sizes.** **Every blob hash changes once.** Every producer chunks with FastCDC at a 1 MiB target (§1.3); fixed-size production, §3.5's size table and every chunk-size choice retire, and `DEFAULT_CHUNK_SIZE`, `MIN_CHUNK_SIZE` and `MAX_CHUNK_SIZE` leave §10.1 for `CHUNK_SIZE` and `INLINE_THRESHOLD`. Empty content is a blob with no chunks. `system/content/blob` gains the required `sizes` and a well-formedness rule (§2.1), so a reader selects the chunks for a range without fetching the ones before it (new §3.8). A handler's get-request check is scoped to the request's resource and made against a record the handler authored (§4.4; §3.7's step-1 row is replaced, not supplemented). A blob's `chunking` and `chunk_size` are its author's claim: each chunker refuses outside its stated domain, and a comparison that cannot chunk again answers *differs* (§3.2, §3.3, §3.6.2). A reader accepts any declared pair; what it does not do with a non-canonical blob is deduplicate. **Major for a producer; for a reader, the new field and its checks.** Every vector pinning a blob hash, and every hash built over one, regenerates.
 

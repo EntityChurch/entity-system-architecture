@@ -1,6 +1,6 @@
 # PROPOSAL — following is fetch, going in is merge, and two peers merging one pair of heads make one version
 
-**Status:** DRAFT 2 — 2026-12-10. **For build.** **Amendment 7 (2026-12-13, §17): REVISION's outbound `fetch` entry declares `peers: ["*"]` in §9.4, and the two own-gate rows state their posture; for build.** **Amendment 6 (2026-12-12, §16): `status` returns no relationship and walks nothing; a boundary both walks reach hides neither head; for build.** **Amendment 1 (§11, same day): R-7, §5.2's field merge at its two
+**Status:** ⭐ **FOLDED 2026-12-14 as `EXTENSION-REVISION` 3.18** · **Amendment 8 (2026-12-14, §18): seven corrections to the folded text from three kernels' per-row runs; for build, folds as 3.19**, with `PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX` and the REVISION rows of `PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ`: R-1 to R-8 and Amendments 1–7, every row in 3.18 §11.2a. The glossary's *follow chain* is retired for *following*. **Still open here:** Q4 (a recursive merge base, when a real criss-cross shows the smallest-hash base is not enough) and Q9 (what `push` is under R-1; until a build needs it, R-8 holds and 3.18 §4.4.9 says so). DRAFT 2 — 2026-12-10. **For build.** **Amendment 7 (2026-12-13, §17): REVISION's outbound `fetch` entry declares `peers: ["*"]` in §9.4, and the two own-gate rows state their posture; for build.** **Amendment 6 (2026-12-12, §16): `status` returns no relationship and walks nothing; a boundary both walks reach hides neither head; for build.** **Amendment 1 (§11, same day): R-7, §5.2's field merge at its two
 undefined edges, and the edges of R-1, R-3 and R-4 that a kernel planning the build found; for build.** **Amendment 2 (§12, same day): R-3's establishment cannot be fooled by a common shallow boundary; R-8, the remote pointer names only a version the remote holds; for build. `push` under R-1 is open (Q9).** **Amendment 5 (2026-12-11, §15): the rule record carries `keep_both_order` and `keep_both_order_beside`; for build.** **Amendment 4 (2026-12-11, §14): `check_relationship` answers `diverged` only from a complete walk, and otherwise `409 shallow_history`; `diverged` includes independent histories; for build.** **Amendment 3 (2026-12-11, §13): R-4's edges (an entry with no `deletion_resolution`; a deletion marker at `.merge-rule`), R-3's deepen, `fetch` at a prefix with no head, `fetch`'s frame budget, and a convention's default bound in the prefix's first version; for build.** DRAFT 1 (same day) went to implementers as questions; two application
 hosts answered it from their folder code, and §10 says what each answer changed. Q4 stays open until a real criss-cross
 is built. It folds with
@@ -872,3 +872,109 @@ remote, under the declared grant.
 **At the fold.** Both sentences enter `EXTENSION-REVISION` §9.4 and the conformance rows with the rest of DRAFT 2.
 **Realization:** core §6.2 (a handler's declared grant), §6.8 (a sub-dispatch decided on the executing handler's grant);
 §4.4.8 and §9.5 here.
+
+## §18 Amendment 8 (2026-12-14): seven corrections to the folded 3.18, from three kernels' per-row runs
+
+Three kernels ran every row of 3.18 §11.2a against the folded text and each read the fresh pseudocode. They found the
+items below. R18-1, R18-2, R18-3, R18-4 and R18-5 are built at two kernels as stated here. Each item names the section of 3.18 it
+corrects. Where an item reverses `PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX`,
+that proposal points here.
+
+### R18-1 `fetch` returns versions in topological order `[MUST]` (§4.4.6, §3.2)
+
+§3.2 lets any traversal that visits each version once order the walk. With §4.4.6's frame budget, a breadth-first cut
+can return a version and leave one of its descendants unreturned. That descendant is then in the next page's
+`frontier`, and the walk from it returns the version again. `H → {A, B}`, `A → C`, `B → D → C`, cut after `C`: the
+frontier is `{D}`, and `D`'s page returns `C`. One kernel measured 301 repeats over 300 random merge histories with
+plain breadth-first; another, 20 of 40.
+
+§4.4.6's walk gains: **the responder returns versions so that each comes after every walked version that names it as a
+parent.** Then no returned version is an ancestor of an unreturned one, and no `frontier` page repeats a version.
+Breadth-first in Kahn's order over the walked set is the reference. §3.2's freedom stands for `log`. `REV-FETCH-BUDGET-1`
+runs over a history with merges, and its *"nothing twice"* holds across every page.
+
+### R18-2 A stale transcription applies nothing `[MUST]` (§4.4.4 invariant (2), `transcribe`)
+
+**This reverses kept-version §3n.3.** As folded, `transcribe` landed its bindings, then swapped head. A head that moved
+first left every binding the newer head did not touch in the live tree, under no version, and answered
+`stale_local_head_retry`. The next unrelated write's auto-version captured them, so the merge's content entered history
+under someone else's version. That is the outcome *one act, one version* forbids. The caller was also told nothing
+happened when part of it had. §3n.3 held that the conditional bind made this safe. It keeps another writer's live
+edits from being overwritten, but it does not keep the act's bindings out of a version that is not the act's.
+
+- **`transcribe` checks that head is still `from` before its first binding, and no writer of that prefix's head
+  advances it between the check and the transcription's own advance.** A head that moved answers `200
+  stale_local_head_retry`, names no version, and applies nothing.
+- **Invariant (2) reads:** every writer of a prefix's head (the enumeration stands) is serialized against every other
+  writer of that head, from its read of head to its advance. *"Compare-and-swap OR a mutex"* is removed. A swap alone
+  cannot stop a writer advancing head between a transcription's check and its advance.
+- The paragraph *"A transcription advances head last … its compare-and-swap on head can fail only after its bindings
+  are applied"* is replaced by the first bullet. The conditional bind stays. Live writes are not head writers, and a
+  user's edit made during the transcription is still left alone.
+
+Two kernels build it this way. One holds a lock all head writers share; the other runs on a single-threaded loop with
+no suspension point between the check and the advance. The third built §3n.3 and moves.
+
+### R18-3 A deletion marker is a delete, and `deletion_resolution` decides every delete against an edit (§5.1, §4.4.4)
+
+Three places disagreed:
+- §5.1's `resolve_leaf_conflict` detected a delete by a `null` hash, but a trie carries deletion markers (§6.1).
+- When the base binds a rule record and no entry matches, it sent a delete to `default_three_way`, which is defined for
+  two entities.
+- With no record, no step read a config's `deletion_resolution`.
+- §4.4.4's comment *"Built-in strategies: delete-vs-edit always produces a conflict"* contradicts §2.3 Amendment 4,
+  whose default is `preserve-on-conflict`, with no conflict entity.
+
+**§2.3 is the rule, and §5.1 reads:**
+- A side is deleted when its hash is `null` or a deletion marker (ENTITY-NATIVE-TYPE-SYSTEM §4.9).
+- A delete against an edit is decided by the first `deletion_resolution` found: the per-call value, then, where the
+  base binds a rule record, the matched entry's, or `preserve-on-conflict` when the entry names none or no entry
+  matches; where it binds none, the per-type config's, then the per-path config's, then `preserve-on-conflict`.
+- It never reaches `default_three_way`.
+- §4.4.4's comment reads *"a delete against an edit is decided by `deletion_resolution` (§2.3, §5.1)"*.
+
+**Row `REV-DELETE-VS-EDIT-DEFAULT`:** no per-call value, no record, no config; local deleted `p`, remote edited it:
+the edit is bound and no conflict entity is written. The same with a record whose entries match nothing else.
+
+### R18-4 The frontier row covers only frontiers a served version declared (§4.4.8's table; §4.4.6 client mode)
+
+Kept-version §3u ruled that a `404` to any frontier a `pull` sends is `incomplete_walk`, because every one is a parent
+the remote's own versions declared. That holds for `pull`, which drives its own cursor. Client-mode `fetch` (§4.4.6)
+takes `frontier` from its caller, and a caller's frontier was declared by no version: there is no `declared_by`.
+**The row reads *"any `frontier` that a version the remote served declared"*.** A `404` to a caller's own frontier is
+the remote answering with an error: `502 remote_refused`, `remote_status` 404, `remote_code` `version_not_found`.
+
+### R18-5 `conditional_bind` compares live values (§4.4.4)
+
+`from_trie.get(path)` is a deletion marker's hash where `from` deleted the path, while the live path is unbound. A
+literal read skips the bind as *"a live write"*, so a revert of a deletion never binds the path again. **The live value
+of a deletion marker is unbound.** `conditional_bind` compares the live path against the live value of the value it
+read and of the target. **Row `REV-REVERT-REBINDS-DELETED`:** commit `p`, delete `p`, commit, revert the deletion: `p`
+is bound again.
+
+### R18-6 The oscillation branch is retired (§2.4, §4.4.4, §4.5)
+
+Invariant (3) compares a merge candidate's `{root, sorted_parents}` with recent ancestors. A candidate names
+`local_head` as a parent, and a version is named by the hash of content that includes its parents, so no ancestor of
+`local_head` can do that without a hash cycle. No depth changes it. The detection `[MUST]`, the conflicts it writes and
+`oscillation_depth` govern a branch no peer reaches. All three kernels follow invariant (3), and each holds the branch
+as dead code. The reference block compared roots only, which is the reachable form and the one invariant (3) forbids.
+
+**Removed:** the detection and its pseudocode, `status: "oscillation_detected"` and the conflict `strategy` of that
+name, `oscillation_depth` with validation row V5, and the recovery paragraphs. **Kept:** invariant (3)'s second
+paragraph, restated as a merge rule. A merge whose result has an existing version's root and different parents is a
+cross-link and is committed. What stops two peers that keep merging each other's merges is the `deterministic` order:
+two peers merging one pair of heads make one version (R-4), and the next pull is a fast-forward. Under
+`caller-perspective` they can make a new version each round. Detection never stopped that, because it could not fire.
+
+### R18-7 `version_local` names the `local` side's version (§2.2)
+
+The text and two kernels record the merge's ordered versions; one writes the caller's head beside `caller_side`.
+`caller_side` already says which side is the caller's. §2.2's comment *"Local version hash"* reads *"the version on the
+`local` side (§2.4's order)"*. No rule changes; the kernel that differs moves.
+
+**Realization.** Each item rests on `EXTENSION-REVISION` 3.18's own operations: the walk (§3.2, §4.4.6), the head
+writers (§4.4.4 invariant (2)), the cascade (§2.3, §5.1), the pull table (§4.4.8), and the conflict record (§2.2). No
+new operation, field or code. R18-6 removes one status, one field and one validation row.
+**Folds as** `EXTENSION-REVISION` 3.19 once the kernel that moves under R18-2 has built it and the rows above run at
+two kernels.

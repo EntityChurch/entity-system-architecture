@@ -1,7 +1,7 @@
 # PROPOSAL — `host/workload`: what a peer runs — a description by hash, an instance under a supervisor, a job that hands back its outputs, and deploying is replacing it
 
 **Status:** DRAFT 1 — 2026-12-08. **A prototype specification: build against it; operation names and fields are
-settled by the first two builds of it.** What changed from DRAFT 0: §9. **Amendment 6 — 2026-12-13 (§14):** an allowance is the grant writer's to fill (`"*"` admits every kind and device; the consent reason is withdrawn); a run's outputs are read under the grants over their paths; `owner` is `author`. **Amendment 2 — 2026-12-10 (§10):** a third lifecycle, `attended`; a grant names the lifecycles it admits; a caller's withdrawal of an attended run ends its request, not the run. **Amendment 3 — 2026-12-11 (§11):** an attended run is seen and heard through the runner that attaches the person, so no port; a port is a binding through the tree; the run record's limit, `given` and `ended_by: "limit"`; Q8's units. **Amendment 4 — 2026-12-11 (§12):** `attended` is retired; two lifecycles; a person reaches a run through a device bound at `apply` (`terminal`, `display`, `input`, `audio`, `picker`); a grant names the devices; detaching is not ending; a native terminal is a spawned process. **Amendment 5 — 2026-12-13 (§13), from the first build (the `job` lifecycle on rootless podman):** payload kinds and devices are `allowances`; the runner half of `offered` lives at `host/workload/offered/{kind}`; a build step names its request and source at `apply`; two refusals get their own code; a terminal on any runner is a process record. PLACEHOLDER (DRAFT 0) 2026-11-20.
+settled by the first two builds of it.** What changed from DRAFT 0: §9. **Amendment 7 — 2026-12-14 (§15):** what `apply` asks of a grant entry under core `-P` DRAFT 2: the description's payload kind and devices; an entry that admits neither never hides one that does. **Amendment 6 — 2026-12-13 (§14):** an allowance is the grant writer's to fill (`"*"` admits every kind and device; the consent reason is withdrawn); a run's outputs are read under the grants over their paths; `owner` is `author`. **Amendment 2 — 2026-12-10 (§10):** a third lifecycle, `attended`; a grant names the lifecycles it admits; a caller's withdrawal of an attended run ends its request, not the run. **Amendment 3 — 2026-12-11 (§11):** an attended run is seen and heard through the runner that attaches the person, so no port; a port is a binding through the tree; the run record's limit, `given` and `ended_by: "limit"`; Q8's units. **Amendment 4 — 2026-12-11 (§12):** `attended` is retired; two lifecycles; a person reaches a run through a device bound at `apply` (`terminal`, `display`, `input`, `audio`, `picker`); a grant names the devices; detaching is not ending; a native terminal is a spawned process. **Amendment 5 — 2026-12-13 (§13), from the first build (the `job` lifecycle on rootless podman):** payload kinds and devices are `allowances`; the runner half of `offered` lives at `host/workload/offered/{kind}`; a build step names its request and source at `apply`; two refusals get their own code; a terminal on any runner is a process record. PLACEHOLDER (DRAFT 0) 2026-11-20.
 **Amendment 1 — 2026-12-05 — placement:** the namespace is **`host/workload/`**, not `system/workload/`
 (`GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.1a; register `NS-8`). A workload is a foreign program that acts with the host
 account's authority; it fails every one of the guide's §4.0 questions for `system/`, and placing it there would hide
@@ -695,3 +695,22 @@ a held output is read by whoever's grant covers its path.
   written. A grant whose `allowances.payload_kinds` holds `"*"` admits the kind.
 
 **Realization.** 14.1 rests on core §3.6 and §5.6 `allowances`. 14.2 rests on core §4.2a and §5.2. No core change.
+
+## 15. Amendment 7 — 2026-12-14: what `apply` asks of a grant entry
+
+Core `PROPOSAL-POST-0.8.4-P-AN-ENTRY-THAT-GRANTS-NOTHING-FOR-AN-ACCESS-NEVER-HIDES-ONE-THAT-DOES` DRAFT 2 makes the
+authorizing entry the first that admits everything the request asks for, and has each handler say what that is.
+For `apply` `[MUST]`:
+
+| term | `apply` asks for | the entry admits it when | kind |
+|---|---|---|---|
+| `allowances.payload_kinds` | the payload kind the applied description names | the list holds that kind, or `"*"` | refuses |
+| `allowances.devices` | each device kind the description binds | the list holds every one, or `"*"` | refuses |
+
+No term narrows. When no passing entry admits an `apply`, the answer is the first passing entry's (`403`, no run
+written). So `[{*, /*/*, *}` with no `allowances`, `{host/workload, …, apply, payload_kinds: ["entity-peer"]}]` applies an `entity-peer`
+description in either order.
+
+- **`WL-1`:** its wildcard arm gains a control: the same grant followed by an entry naming the kind admits `apply`.
+
+**Realization.** Rests on core §5.2 as `-P` DRAFT 2 amends it, core §3.6, and 14.1 here. No other change.

@@ -6,7 +6,7 @@ that moves a part. *Amendment 1 (2026-11-11) follows `PROPOSAL-APP-CONVENTION-FI
 folder's records and its bytes are a second leg; `pull` is one operation a host reaches, not three it assembles; the
 attachment is* versions*, which is `EXTENSION-REVISION`; and a folder's merge rule is the folder's. §12 lists the
 changes. Amendment 2 (2026-11-11) follows FILES DRAFT 5: a folder's rule is passed on the `pull`, never written as a
-peer-wide merge config; every version binds a delete. §12a. Amendment 3 (2026-11-20): §2's parts are named, not numbered as layers, and placed in `SYSTEM-ARCHITECTURE` §2's stack. §12b.*
+peer-wide merge config; every version binds a delete. §12a. Amendment 3 (2026-11-20): §2's parts are named, not numbered as layers, and placed in `SYSTEM-ARCHITECTURE` §2's stack. §12b. Amendment 4 (2026-12-14): the shell is a part, and every operation a person reaches is a shell verb first; a window is a render context of it. §12c. Amendment 5 (2026-12-14): Amendment 4 sent a window through the verb. The shared thing is one typed operation below every face; the verb is its name and its headless proof, and a window calls the operation, never the verb's text. §12d.*
 
 **Proposes:** a new guide, `guides/GUIDE-APPLICATION-COMPOSITION.md` (`Kind`: `subject-guide`). The tier has a guide
 for authoring a convention (`GUIDE-APPLICATION-DEVELOPMENT`) and one for building an extension
@@ -15,7 +15,7 @@ is made of**, and without that a host builds beside the substrate instead of on 
 
 **Rests on:** `SYSTEM-ARCHITECTURE` §2 (the layers, which §2 here places its parts in), §13.5a (constraint regimes; design divergence by band), §13.5b
 (the ladder must be walkable) · `GUIDE-APPLICATION-DEVELOPMENT` §2 (a convention defines format), §4 (composition
-recipes are guides) · `SDK-EXTENSION-OPERATIONS` §14 (the operation surface) ·
+recipes are guides) · `SDK-EXTENSION-OPERATIONS` §14 (the operation surface) · `GUIDE-SHELL-FRAMING` §1–§4 (the shell: the verbs every render context shares), **§8.1 (the verb-op seam: one typed op every face drives; normative, and the section Amendment 4 restated the rule without)** and §12 ·
 `EXPLORATION-THE-PERSON-S-FILES-AND-APPS-AS-ONE-SYSTEM-ONE-SYNC-ROAD-THREE-APP-KINDS-AND-THE-SEAMS-TO-GET-RIGHT` §1
 (the scenarios), which this document supersedes as the tier's map.
 **DX** below is `PROPOSAL-KEEPING-A-COPY-CURRENT-IS-ONE-MECHANISM-AND-THE-ABSENCE-IT-MUST-EXPLAIN-IS-WHAT-SHAPES-IT`; §6.5 is its
@@ -60,6 +60,20 @@ designs at steps 1–6 builds a second answer to a question the substrate has an
 neutral: two hosts that each built their own admits, syncs or grants do not interoperate, and **the point of the tier
 is that they do.**
 
+**Every operation is one typed function below every face, and its shell verb comes first** (`GUIDE-SHELL-FRAMING`
+§3.6, §8.1). Whatever step a part lands on, an extension's operation (1), a composition (2), a binding (3) or a
+convention's record (4), the person reaches it through **one typed operation** that runs with no window: the verb-op of
+`GUIDE-SHELL-FRAMING` §8.1, held by the extension's or the convention's SDK once it is stable (its §12). **The shell
+verb is that operation's name and its proof**: Tier E for an extension's operation, Tier A for a convention's (§4.2–§4.3
+there), and a line of text against a real host is how anyone, a second host included, shows the operation works
+without a window. A window, a palette, a command line and a program driving the host are **faces over the same typed
+operation**: the command line reaches it through the verb's parser, and a window or a palette calls it directly with
+typed arguments. **The order of work is the operation and its verb first, with a check that runs it headless, and a
+window after.** **Step 6 is the face only: what a window draws, never what it does.** A window that composes substrate
+calls itself has built a second surface beside the operation. So has a window that reaches the operation through a
+line of text, or through a port that hands back formatted text. A feature reached only through such a window cannot be
+run from a command line, driven by a program, or run by a second host against the first.
+
 ## §1 Why the tier is built this way
 
 **The substrate is the product.** The core protocol is small, isolated and derived from first principles — content
@@ -94,8 +108,10 @@ boundary, and a reading that holds locally can collapse distinctions that spring
 | **the substrate** — core and extensions | bytes and their addresses (core tree, `EXTENSION-CONTENT`); versions (`EXTENSION-REVISION`, `EXTENSION-HISTORY`); who may do what (core capabilities, `EXTENSION-ROLE`, `EXTENSION-GROUP`); who is who (`EXTENSION-IDENTITY`, `EXTENSION-ATTESTATION`); reactions (`EXTENSION-SUBSCRIPTION`, `EXTENSION-INBOX`, `EXTENSION-CONTINUATION`); finding (`EXTENSION-QUERY`); reaching other peers (`EXTENSION-DISCOVERY`, `EXTENSION-SIGNALING`, `EXTENSION-NETWORK`, `EXTENSION-RELAY`, `EXTENSION-REGISTRY`); running programs (`EXTENSION-COMPUTE`) | files as a person thinks of them; apps | L0–L2.5 |
 | **the disk bridge** — `DOMAIN-LOCAL-FILES` | mapping a disk directory onto a folder; watching; writing back; the edge of the person's files | apps; which peers a folder is kept current with | L5, bridge extensions |
 | **the substrate SDK** | calling the substrate from a host or peer: the bindings, parameter builders, the peer builder (`SDK-*`) | any convention's records | L3–L4 |
+| **the operations** | each operation a person reaches, as one typed function over the substrate SDK with typed arguments, a typed answer and typed refusals (`status`, `code`): an extension's operation or a convention's (`GUIDE-SHELL-FRAMING` §8.1's verb-op; SDK Layer 3 once promoted, its §12) | any face: the shell, windows, palettes | L5, on the substrate SDK |
+| **the shell** | the named verbs over the operations: parsing a line into a typed call, projecting the typed answer to text, Tier C (tree, handlers, connections), Tier E (each extension's operations), Tier A (each convention's); a session's state (`GUIDE-SHELL-FRAMING` §1, §4, §8.1) | any render context: windows, terminals, palettes. **It holds no logic an operation lacks** | L5, on the operations (`GUIDE-SHELL-FRAMING` §3.1) |
 | **conventions** — files, application, share, feed, site, chat | the records two independent hosts must agree on, and **which substrate operations each rule rests on** | any one host's interface | L5 |
-| **host** | enforcement, consent, the picker, the person's windows, which app kinds it can run | an app's formats | L5 |
+| **host** | enforcement, consent, the picker, its faces over the operations (windows, and a command line through the shell), which app kinds it can run | an app's formats | L5 |
 | **the host↔app contract** | the messages a running app and its host exchange: offer, pick, list, read, write, watch, versions, refusals | tree paths, peers, hashes | L5 |
 | **app kinds** | how one kind of payload is run and wired to the contract: a web document, an entity-native program, a peer image, a native or WASI binary, a machine | what the person's files are made of | L5 |
 | **the app SDK** | helping an app speak the host↔app contract well | the substrate | L5 |
@@ -103,7 +119,10 @@ boundary, and a reading that holds locally can collapse distinctions that spring
 
 **There are two SDKs, and they face opposite ways.** The substrate SDK faces the substrate: a host is built on it, and
 a host that does not inventory it rebuilds it. The app SDK faces the contract: an app is built on it and never sees the
-substrate. Calling both "the SDK" is how a host comes to believe the substrate's operation surface is not its concern.
+substrate. Calling both "the SDK" is how a host comes to believe the substrate's operation surface is not its concern. **The
+operations sit on the substrate SDK, and the shell and a host's windows are both faces over them.** A window calls the
+operation its verb calls. It never sends a line of text through the shell, and it never composes substrate calls of its
+own.
 
 **What the substrate gives an app, the app receives as ordinary file behaviour.** Sync, history, dedup and capability
 checks reach it as handles, relative paths, versions and refusals (§5).
@@ -231,7 +250,8 @@ decision the person makes, not a side effect of holding.
 
 ## §7 The map — each scenario and the parts it rests on
 
-The scenarios are the tier's acceptance test. Each one is done when two independent hosts run it against each other.
+The scenarios are the tier's acceptance test. Each one is done when two independent hosts run it against each other,
+**through their shells' verbs** (§0): a step a host offers only in a window is not done.
 
 | # | the person | rests on | not yet specified |
 |---|---|---|---|
@@ -332,3 +352,42 @@ Follows `PROPOSAL-APP-CONVENTION-FILES` DRAFT 5.
   and packages.
 - **The disk bridge is placed with the bridge extensions** (`SYSTEM-ARCHITECTURE` §2's L5 bearing *out*), not between
   the substrate and its SDK as *1a* placed it.
+
+## §12c Amendment 4 — 2026-12-14
+
+- **The shell is a part (§2), and every operation is a shell verb first (§0).** `GUIDE-SHELL-FRAMING` has placed the
+  shell between the substrate SDK and every render context since its 1.0: every extension operation is a verb (Tier
+  E), each application registers its own (Tier A), and a window, a palette and a command line render the same verbs
+  (its §2, §3.6). This draft's map had no part for it and its ladder no rule, so a host reading the map alone built each
+  feature as a window calling the substrate SDK directly, and reached parity with another host by copying its windows
+  rather than by answering the same verbs (`GUIDE-SHELL-FRAMING` §3.9).
+- **§7: a scenario is done through the shells' verbs.** Two hosts running a scenario against each other through
+  windows show that two windows agree. Through verbs, any host, a command line or a program can check it.
+- **Nothing in §3–§6 moves.** Each operation those sections name is a verb's realization, unchanged.
+
+## §12d Amendment 5 — 2026-12-14
+
+*Amendment 4 wrote the rule as **"a host's windows call the shell's verbs, never the SDK around them"**, and the packet
+that carried it asked a host that **"its window calls the verb"**. Read as written, that sends a window through the
+shell, one line of text at a time, or through a port that mirrors each typed operation as a function returning
+formatted text and a string error. That is what an implementation has: a 20-method port with one production
+implementation, four edits per feature where two would do, and a refusal's `status` and `code` flattened into prose
+before any face sees them. `GUIDE-SHELL-FRAMING` §8.1 already said the opposite, normatively: verb-ops are typed and take
+no `Shell`, and a panel or palette **drives the verb-op directly**. This draft restated the guide's §1 picture, where
+every render context sits over the shell, and missed §8.1, the section that says where the seam is.*
+
+- **§0's rule is restated:** every operation is one typed function below every face. The shell verb is its name and
+  its proof that it runs with no window. A window calls the operation directly, and *shell first* is the **order of
+  work**, not the call path.
+- **§2 gains *the operations* as a part**, between the substrate SDK and the shell. The shell's row says it holds no
+  logic an operation lacks, and the host's row says it has faces over the operations.
+- **The check that makes it real is a headless one**: each verb a shell lists runs, as a line of text, against a real
+  host with no window and no stub. §7's *done through the shells' verbs* is that check, applied to a scenario. A host
+  that builds a verb with no such check has a rule with no enforcement point.
+- **For the fold, `GUIDE-SHELL-FRAMING`**: after §1's table, add *"Each render context reaches an operation through its
+  verb-op (§8.1): a command line through the verb's parser, a window, palette or panel directly, with typed
+  arguments. The verb vocabulary is what keeps the faces meaning one thing. It is not a path every face must call
+  through."* §2's table row for a window reads *a window adapter over the verb-ops*. This is no change to what the guide
+  requires: §8.1 required it. It is a change to the picture a reader of §1 alone takes away, which is the picture that
+  misled this draft.
+- **Nothing in §3–§7 moves.**

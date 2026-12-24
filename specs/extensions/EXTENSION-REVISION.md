@@ -1,6 +1,6 @@
 # System Revision Extension
 
-**Version**: 3.17
+**Version**: 3.18
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.35+), EXTENSION-TREE.md (v3.3+), SYSTEM-COMPOSITION.md (v1.5+)
 **Optional**: EXTENSION-HISTORY.md (v1.0+) — enriches versioning with per-path detail
@@ -54,12 +54,10 @@ kind-ownership table (`EXTENSION-ATTESTATION.md` §3.2).
   reversed**, and the originating `tree:put` returns **207** with a `system/tree/partial-result`
   naming the halting consumer. That is a deliberate consistency-over-availability trade.
 
-> **What an observer sees during a merge, stated because it is observable and expected (§3).**
-> Subscription fires at position 8, after auto-version has produced each intermediate version, so a
-> subscriber on `system/revision/{H}/head` watches head advance V_merge → V_1 → … → V_N. **In that
-> window `head.root` diverges from the tracked root** — `V_merge.root` equals `R_new` as a *claim*,
-> but the tree only reaches `R_new` after the final binding lands. External RPC callers never see
-> this; they observe settled state only.
+> **What an observer sees during a merge (§4.4.4, §6.1).** A merge, a `pull`, a `cherry-pick`, a
+> `revert` and a push integration are each one act and record one version: their bindings land with
+> auto-version suppressed for their own prefix, and head advances once, after the last binding. A
+> subscriber on `system/revision/{H}/head` sees one advance per act.
 **Encoding**: ENTITY-CBOR-ENCODING.md (ECF)
 
 ---
@@ -174,13 +172,16 @@ system/revision/conflict := {
     base:     {type_ref: "system/hash", optional: true}
                ; Common ancestor entity hash (absent for create/create conflicts)
     local:    {type_ref: "system/hash", optional: true}
-               ; Local entity hash (what's currently visible at the path).
-               ; Absent when local deleted the path.
+               ; The side bound at the path, as the merge ordered the two
+               ; sides (§2.4). Absent when that side deleted the path.
     remote:   {type_ref: "system/hash", optional: true}
                ; Remote entity hash (what the remote peer has).
                ; Absent when remote deleted the path.
     strategy: {type_ref: "primitive/string"}
                ; The merge strategy that was attempted
+    caller_side: {type_ref: "primitive/string"}
+               ; "local" or "remote": which of the two ordered sides is the
+               ; head of the peer that ran the merge
     version_local:  {type_ref: "system/hash"}
                      ; Local version hash
     version_remote: {type_ref: "system/hash"}
@@ -194,7 +195,7 @@ system/revision/conflict := {
 }
 ```
 
-**Side-channel storage.** Conflict entities are stored at `system/revision/{H}/conflicts/{relative_path}` (where `{H}` is the prefix hash per §3.1), NOT at the conflicting path itself. The entity at the original path remains the local version — the document never disappears.
+**Side-channel storage.** Conflict entities are stored at `system/revision/{H}/conflicts/{relative_path}` (where `{H}` is the prefix hash per §3.1), NOT at the conflicting path itself. **The entity at the path is the `local` side, which is the caller's side only when `caller_side` is `local`. Both sides stay reachable: the other through `remote` and through history.** The two sides are ordered so that every peer merging one pair of heads computes one result (§2.4), so the side at the path is not chosen by which peer ran the merge; `caller_side` tells the reader which side is theirs `[MUST]`. The conflict entity is peer-local, so naming the caller's side changes no version hash.
 
 ```
 ; Before merge:
@@ -209,7 +210,7 @@ Handlers reading `project/config.toml` get the config entity — they work norma
 
 **Resolution.** Put the resolved entity at the path (`project/config.toml`), then remove the conflict entry from `system/revision/{H}/conflicts/`. The resolve operation (§4.4.5) handles both steps atomically.
 
-**Conflicts are peer-local.** Conflict entities at `system/revision/conflicts/` are stored under the `system/` prefix, outside the version's prefix scope. They are NOT included in version snapshots and are NOT synced to other peers. Conflicts are local working state — the version DAG records the merge (with both parents), but the conflict metadata is for local resolution only. If a peer receives a merge version, it gets the merged snapshot (with local versions at conflicted paths) but not the conflict entities.
+**Conflicts are peer-local.** Conflict entities at `system/revision/conflicts/` are stored under the `system/` prefix, outside the version's prefix scope. They are NOT included in version snapshots and are NOT synced to other peers. Conflicts are local working state — the version DAG records the merge (with both parents), but the conflict metadata is for local resolution only. If a peer receives a merge version, it gets the merged snapshot (with the `local` side at conflicted paths) but not the conflict entities, and records its own, per §4.4.4's fast-forward rule.
 
 **Stacking conflicts.** When a merge produces a conflict at a path that already has an unresolved conflict (from a prior merge), the new conflict supersedes the old one. The `supersedes` field links the new conflict to the old conflict entity (which remains in the content store). The conflict at the system path always reflects the most recent merge's divergence. Prior conflict entities are reachable via the `supersedes` chain.
 
@@ -249,7 +250,7 @@ Stored at `system/revision/config/merge/path/{name}` (per-path) or `system/revis
 | `source-wins` | Always take the incoming (remote) version for conflicting paths |
 | `target-wins` | Always keep the local version for conflicting paths |
 | `lww` | Last-write-wins — compare version timestamps, take the newer one |
-| `keep-both` | Store both versions (local at path, remote at `{path}.keep-both-{hash_prefix}`) |
+| `keep-both` | Merge the two entities field by field as `three-way` does. Where that leaves a conflict on a field named in `keep_both_fields` (default: every field), bind one side at the path and the other beside it. Which side keeps the path is decided by `keep_both_order` when given, and otherwise by the deterministic order (§2.4) |
 | `manual` | Always create a conflict entity, even for auto-resolvable changes |
 
 **`lww` is accepted and MUST NOT resolve `[ruled 2026-08-14, v3.10]`.** Routed by `entity-core-go` while
@@ -271,9 +272,15 @@ and dispatched by no implementation. Splitting their pair, because the two are n
   `entity-core-go` and adopted; the `lww`/`handler` split above is arch's, and it means their `handler`
   arm can dispatch rather than degrade whenever they build §5.3.)*
 
-**KeepBoth path naming.** The `keep-both` strategy creates a second binding at `{path}.keep-both-{hash_prefix}` where `hash_prefix` is the first 8 hex characters of the second entity's content hash. The hash prefix provides a deterministic, unique suffix independent of peer identity. Under deterministic merge ordering, "local" and "remote" are assigned by hash comparison, not by peer — using peer IDs in the path name would be misleading. The `.keep-both-` infix distinguishes these entries from conflict entities (which use `system/revision/conflicts/`). KeepBoth only applies to edit-vs-edit conflicts (both sides non-null). Delete-vs-edit conflicts fall through to conflict entities — "keeping both" when one side is a deletion is not meaningful.
+**KeepBoth path naming.** The `keep-both` strategy creates a second binding beside the path. Its last segment is `{stem}.keep-both-{hex8}{ext}`, where `{ext}` is the segment's final `.`-suffix, if it has one, and `{stem}` is the rest of the segment; a segment with no `.`, or whose only `.` is its first character, is followed by `.keep-both-{hex8}` (`notes.txt` → `notes.keep-both-{hex8}.txt`; `.profile` → `.profile.keep-both-{hex8}`; `Makefile` → `Makefile.keep-both-{hex8}`). **`hex8` is the first 8 lowercase hex characters of the content hash digest (the bytes after its format code) of the entity that does not keep the path `[MUST]`.** It provides a deterministic, unique suffix independent of peer identity and of hash format. Under deterministic merge ordering, "local" and "remote" are assigned by hash comparison, not by peer — using peer IDs in the path name would be misleading. The `.keep-both-` infix distinguishes these entries from conflict entities (which use `system/revision/conflicts/`). KeepBoth only applies to edit-vs-edit conflicts (both sides non-null). Delete-vs-edit conflicts fall through to conflict entities — "keeping both" when one side is a deletion is not meaningful.
 
 **KeepBoth bindings are versioned.** The additional binding at the `.keep-both-` path falls under the prefix and is included in the version snapshot. Subsequent merges see it as a normal binding. If a future merge also produces keep-both at the same original path, a new `.keep-both-{different_hash_prefix}` binding is created — keep-both paths accumulate until manually cleaned up or until a different strategy resolves the divergence.
+
+**KeepBoth's field merge and order `[MUST]`.** Two fields decide `keep-both`, each given per call (`merge-params`, `pull-params`) or by the merge base's rule record (§2.3a), in §5.1's precedence:
+
+- **`keep_both_fields`** (`array_of: primitive/string`) names the fields whose conflict keeps both. An empty list, or one holding an entry that is not a `primitive/string`, is read as absent: every field. Where the field merge leaves conflicts and none is on a named field, **one entity is bound at the path**: each conflicting field from the side that would keep the path, every other field as the field merge decided. Nothing is kept beside it.
+- **`keep_both_order`** (`primitive/string`, a field name). The entity whose rank carries the greater unsigned value in that field keeps the path. When either side lacks the field, the values are equal, or a value is not a `primitive/uint`, the deterministic order decides: **the smaller version hash, whatever a peer's own `merge_order` setting says.**
+- **`keep_both_order_beside`** (`primitive/string`). When given, the rank of the entity a side binds at the path is read from that side's head: the entity bound at the smallest key, compared as bytes, under `{prefix}{keep_both_order_beside}{entity_hex}/`, where `{entity_hex}` is the colliding entity's content hash in the floor format, as a derive-to-meet segment (`SPECIFICATION-FORMAT` §8.4.6). Its `data`'s `keep_both_order` field is the rank. When it is not given, the field is read from the colliding entity's own `data`. The value is a path relative to the prefix, ending in `/`, with no empty, `.` or `..` segment and no leading `/`; any other value is read as absent, so the read never leaves the prefix. Nothing under the beside path is merged differently: it is ordinary tree content, merged by the same call's rules, and the read happens against each side's head before that content is bound.
 
 **Custom strategies `[corrected v3.9]`.** `strategy: "handler"` — the sentinel — with the handler path in the companion **`handler`** field (e.g. `{strategy: "handler", handler: "app/merge/text-handler"}`). The revision handler delegates content-level merge to that handler, which receives base, local, and remote entities and returns a merged entity or conflict.
 
@@ -302,6 +309,30 @@ and dispatched by no implementation. Splitting their pair, because the two are n
 **Deletion-vs-deletion at the same path is not a divergent case** — both sides produce the same canonical hash (the marker is canonical); the three-way classification is "same on both sides," not "both changed differently."
 
 **Handler-owned namespace (v3.3, D1).** `system/revision/config/merge/{path,type}/*` is a **handler-owned namespace**. The canonical write path is the `merge-config` handler operation (§4.4.18) — that's where the strategy-rejection contract above (`lww` / `keep-both` rejected at config-write time with `400 invalid_strategy`) is enforced, where field-shape validation runs, and where audit / future-evolution hooks live. Operator capabilities granting `system/tree:put` on this namespace are a **deployment misconfiguration** rather than a protocol-supported write path — they bypass the handler op and therefore bypass the strategy-rejection contract, allowing invalid persisted values that read-time defensive validation can only collapse (silently dropping the operator's intent) rather than reject (returning a clear error). Default operator-capability scopes SHOULD NOT include `system/tree:put` on this namespace; see `GUIDE-CAPABILITIES.md` §8.1 ("Broad `tree:put` on a system handler namespace") and §5 ("Per-extension coherent capability checklist") for the deployment posture. This declaration anchors the existing guide guidance to a specific spec namespace.
+
+### 2.3a The Rule Record `[MUST]`
+
+A prefix that more than one peer merges needs one rule for its conflicting paths, and peer-local configuration (§2.3's per-path and per-type entries, §2.4) is never synced, so two peers configured differently would merge one pair of heads two ways. **A prefix carries its rule inside itself**, in a record every peer holding its history holds:
+
+```
+system/revision/merge-rule := {
+  fields: {
+    rules:                  {array_of: "system/revision/merge-config"}
+                             ; each entry as §2.3: pattern (trie-relative), strategy,
+                             ; handler, deletion_resolution. First match wins
+    keep_both_fields:       {array_of: "primitive/string", optional: true}   ; §2.3
+    keep_both_order:        {type_ref: "primitive/string", optional: true}   ; §2.3
+    keep_both_order_beside: {type_ref: "primitive/string", optional: true}   ; §2.3
+  }
+}
+```
+
+- **Where it binds.** A prefix carries one by binding it at the **trie-relative path `.merge-rule`, at the prefix's top level only**. A `.merge-rule` in a directory inside the prefix (`notes/.merge-rule`) is an ordinary path and is never read as a rule. The name is reserved by this extension; a convention that projects the prefix as files lists no binding at that path and refuses a file of that name there.
+- **Which version supplies it.** A merge reads the record **from the merge base (§3.3), never from either head** (§5.1 step 0). Both peers compute the same merge base, so both read one rule with no coordination. A change to the record takes effect at the first merge whose base contains it.
+- **What counts.** The record is written by an ordinary tree `put` and arrives inside another peer's versions, so no write-time check can be relied on: **the merge validates it when it reads it.** An entity at `.merge-rule` whose type is not `system/revision/merge-rule` is no rule record. A deletion marker bound there is no rule record. An entry that §2.3's rejection contract would refuse is skipped, and so is an entry whose `strategy` is absent or not one §2.3 names. A record whose `rules` is malformed is still a record, and every path takes the default three-way. A `keep_both_*` value of the wrong type, or a `keep_both_order_beside` that §2.3 would read as absent, is read as absent. A skipped entry decides nothing, and the path goes on to the next entry. Every peer skips the same entries, so skipping does not split a merge.
+- **An entry that matches the path and names no `deletion_resolution`** decides the path, and a delete-against-edit takes §2.3's default. A later entry is never consulted for a missing field.
+- ⛔ **A rule record never names a handler.** An entry with `strategy: "handler"`, an entry carrying a `handler` member whatever its `strategy`, or a `deletion_resolution` that is a handler path, is skipped. The record is data another party wrote into a shared history; a handler path in it would be resolved at the follower and dispatched under the follower's authority, with entity hashes the remote chose. Which handler code runs on a peer is that peer's own configuration (§5.1 steps 1 and 2).
+- **Who may write it: whoever may write the prefix.** That is no new power: such a party can already rewrite every path in the prefix. The rule chooses only among deterministic built-in strategies and deletion resolutions, for paths both sides changed, in a merge the follower chose to make (§6.3).
 
 ### 2.4 Version Configuration
 
@@ -557,13 +588,15 @@ system/revision/{H}/active-branch       →  branch name (e.g., "main")
 system/revision/{H}/branches/{name}     →  hash of branch version entity
 system/revision/{H}/tags/{name}         →  hash of tag version entity
 system/revision/{H}/conflicts/{path}    →  conflict entity hash
-system/revision/{H}/remotes/{peer_id}   →  hash of their last known version
+system/revision/{H}/remotes/{peer_id}   →  the remote pointer: the last version taken from that peer
 system/revision/{H}/config              →  revision config entity
 ```
 
 Where `{H}` is `prefix_hash(prefix)` throughout.
 
 All version entities referenced by the DAG must be in the content store for traversal.
+
+**The remote pointer `[MUST]`.** `system/revision/{H}/remotes/{peer_id}` is written by `fetch` in client mode (§4.4.6) and by the `pull` that wraps it, from the answer this peer admitted, and by `push` only after the remote has answered that it holds the pushed head (§4.4.9). **It is written only on evidence that the remote holds the version it names**, and only after the trie of every version it makes reachable is admitted. `{H}` is the **follower's** prefix hash. The `{peer_id}` segment is **the responder's peer id, verbatim, as it appears as a namespace root** (`/{peer_id}/…`): the identity the connection authenticated, never a string from `params`. Remote pointers are references of the history: every version they reach is retained (§8.6) and readable as the history is (§9.2).
 
 **Branches.** A branch is a named version pointer. The working head (`system/revision/{H}/head`) tracks whatever branch is currently active. Branch pointers track the tip of each branch's version history.
 
@@ -591,7 +624,8 @@ All `system/revision/` tree paths used by this extension. `{H}` denotes `prefix_
 | `system/revision/{H}/branches/{name}` | version hash | §3.1, §4.4.13 |
 | `system/revision/{H}/tags/{name}` | version hash | §4.4.14 |
 | `system/revision/{H}/conflicts/{path}` | conflict entity hash | §2.2, §4.4.4 |
-| `system/revision/{H}/remotes/{peer_id}` | version hash | §3.1, §4.4.8 |
+| `system/revision/{H}/remotes/{peer_id}` | version hash; written only on evidence the remote holds it | §3.1, §4.4.6, §4.4.8, §4.4.9 |
+| `system/revision/{H}/applying` | `system/revision/applying` entity while a transcription applies (§4.4.4) | §4.4.4 |
 | `system/revision/{H}/config` | revision config entity (§2.4) | §2.4, §4.4.17 |
 
 **Global configuration** (not prefix-scoped):
@@ -633,49 +667,30 @@ walk_history(version_hash, limit):
 
 ### 3.3 Common Ancestor Finding
 
-Finding the lowest common ancestor (LCA) of two versions — essential for merge:
+**The merge base is one version `[MUST]`.** Let *C* be the set of versions that are ancestors of both heads (a head counts as its own ancestor), and *M* the members of *C* that are not an ancestor of another member of *C*: the **maximal common ancestors**. **The merge base is the member of *M* whose hash is smallest, compared as unsigned bytes.** Any walk may be used to find *M*; the answer does not depend on it. Two peers that merge one pair of heads therefore use one base and compute one result (§7.2), including on a criss-cross, where *M* has more than one member.
+
+**A shallow boundary is never guessed across `[MUST]`.** A **boundary** is a version a walk reached whose parents are not all held (after a `fetch` with `depth`, §4.4.6, or under a history bound, §8.6). An ancestor relation between two held versions can run through versions not held, so a held *M* can be wrong. A boundary **decides** when it lies outside *C*, or when it is in *C* and some member of the held *M* is neither the boundary nor a held descendant of it. A boundary below every member of the held *M* decides nothing. **When any boundary decides, there is no merge base:** `merge`, `pull`'s merge and `find-ancestor` answer `409 shallow_history`, whose `version` is the smallest deciding boundary, compared as unsigned bytes. `pull` deepens instead (§4.4.8).
 
 ```
-find_common_ancestor(version_a, version_b):
-  ancestors_a = {}     ; hash → depth
-  ancestors_b = {}
-
-  queue_a = [(version_a, 0)]
-  queue_b = [(version_b, 0)]
-
-  while queue_a or queue_b:
-    ; Expand A
-    if queue_a:
-      (current, depth) = queue_a.pop_front()
-      if current in ancestors_b:
-        return current    ; found LCA
-      if current not in ancestors_a:
-        ancestors_a[current] = depth
-        version = content_store.get(current)
-        if version is not null:
-          for parent in version.data.parents:
-            queue_a.append((parent, depth + 1))
-
-    ; Expand B
-    if queue_b:
-      (current, depth) = queue_b.pop_front()
-      if current in ancestors_a:
-        return current    ; found LCA
-      if current not in ancestors_b:
-        ancestors_b[current] = depth
-        version = content_store.get(current)
-        if version is not null:
-          for parent in version.data.parents:
-            queue_b.append((parent, depth + 1))
-
-  return null    ; no common ancestor (independent histories)
+find_merge_base(head_a, head_b):
+  ; Returns a version hash, null (independent histories), or
+  ; SHALLOW(version) when a boundary decides.
+  A = held_ancestors(head_a)          ; every held version reachable from head_a, itself included
+  B = held_ancestors(head_b)
+  C = A ∩ B
+  M = { c in C : no c2 in C, c2 != c, has c as an ancestor }
+  boundaries = { v in A ∪ B : some parent of v is not held }
+  deciding = { x in boundaries :
+                 x not in C
+                 or (exists m in M : m != x and m is not a held descendant of x) }
+  if deciding is not empty:
+    return SHALLOW(min_bytes(deciding))
+  if M is empty:
+    return null                        ; independent histories: no common ancestor
+  return min_bytes(M)
 ```
 
-**Non-uniqueness.** The bilateral BFS finds *a* lowest common ancestor, not necessarily *the* LCA. When the version DAG contains multiple common ancestors at equal depth, different implementations (or different execution orderings of the bilateral expansion) may find different ones. This does not affect correctness:
-
-- Any common ancestor produces a valid three-way merge. The merge result may differ with different ancestors, but the resulting version entry records the specific merge (trie root + parents), and the DAG converges on subsequent merges.
-- Deterministic ancestor selection is not required for convergence. The version DAG records outcomes (trie roots), not intermediate choices (which ancestor was used).
-- Implementations that require deterministic ancestor selection for testing or reproducibility MAY break BFS ties by preferring the ancestor with the smaller hash value.
+`held_ancestors` follows `parents` through held versions only. *Considered and not adopted:* merging the members of *M* recursively into a virtual base, as git's recursive strategy does. It gives fewer conflicts on a criss-cross, and it is deterministic only if the virtual base's merge is. The smallest-hash rule is replaceable in a later revision without changing any stored version.
 
 ### 3.4 Divergence Detection
 
@@ -717,6 +732,8 @@ is_ancestor(potential_ancestor, descendant):
   return false
 ```
 
+**At a shallow boundary the relationship may have no answer `[MUST]`.** `in_sync`, `behind` and `ahead` are found: the walk reaches the other head, and nothing it did not reach can undo that. `diverged` is an absence, and an absence is an answer only when the walk was complete. So `check_relationship` answers `diverged` only when every version either walk reached whose parents are not all held was reached by both walks: a boundary both walks reached is an ancestor of both heads, and neither head can lie behind it. **Otherwise it has no answer, and an operation that acts on it** (`merge`, and `pull`'s choice of act) **answers `409 shallow_history`**, with `version` the smallest boundary reached by exactly one walk, compared as unsigned bytes. `pull` deepens and asks again (§4.4.8). An answer of `diverged` is true of the whole DAG, so a peer holding more history gives the same answer, or gives one where this peer has none; never a different one. **Two heads with no common ancestor are `diverged`.** `status` walks nothing and does not answer a relationship (§4.4.3).
+
 ---
 
 ## 4. Handler
@@ -739,7 +756,7 @@ system/handler := {
       fetch:           {input_type: "system/revision/fetch-params",           output_type: "system/revision/fetch-result"}
       fetch-entities:  {input_type: "system/revision/fetch-entities-params",  output_type: "system/revision/fetch-entities-result"}
       push:            {input_type: "system/revision/push-params",            output_type: "system/revision/push-result"}
-      pull:            {input_type: "system/revision/fetch-params",           output_type: "system/revision/merge-result"}
+      pull:            {input_type: "system/revision/pull-params",            output_type: "system/revision/merge-result"}
       find-ancestor:   {input_type: "system/revision/ancestor-params",        output_type: "system/revision/ancestor-result"}
       branch:          {input_type: "system/revision/branch-params",          output_type: "system/revision/branch-result"}
       checkout:        {input_type: "system/revision/checkout-params",        output_type: "system/revision/checkout-result"}
@@ -768,7 +785,7 @@ Operations are classified as **core** (structural mechanism, MUST implement) or 
 | `commit` | Build trie from current tree state, create version entry, update HEAD |
 | `merge` | Three-way merge with type-aware conflict dispatch |
 | `resolve` | Put resolved entity at path, remove conflict entry |
-| `fetch` | Get version DAG (entries + root trie nodes) from remote |
+| `fetch` | Get version DAG (entries + root trie nodes); with `remote`, follow another peer's history (client mode, §4.4.6) |
 | `fetch-entities` | Get entities by hash, validated against version DAG |
 | `log` | Walk DAG from HEAD (read-only) |
 | `status` | Current HEAD, conflict count, pending changes (read-only) |
@@ -787,9 +804,9 @@ Operations are classified as **core** (structural mechanism, MUST implement) or 
 | `cherry-pick` | Diff version against parent + apply delta + commit |
 | `revert` | Inverse diff + apply + commit |
 | `pull` | `fetch` + incremental `fetch-entities` (trie walk, multiple rounds) + `merge` |
-| `find-ancestor` | Bilateral BFS on DAG (pure algorithm, no tree modification) |
+| `find-ancestor` | The merge-base walk on the DAG (§3.3; pure algorithm, no tree modification) |
 
-**Note on `find-ancestor`:** The `merge` core operation MUST determine the common ancestor version entry to identify the base trie root for three-way merge. The ancestor-finding algorithm (bilateral BFS on the version DAG) is therefore required internally by any implementation that supports `merge`. Classifying `find-ancestor` as convenience means the *handler operation* (exposing it to external callers) is optional — the algorithm itself is not. Implementations that support `merge` inherently implement the ancestor-finding algorithm; the convenience operation simply exposes it.
+**Note on `find-ancestor`:** The `merge` core operation MUST determine the common ancestor version entry to identify the base trie root for three-way merge. The merge-base algorithm (§3.3) is therefore required internally by any implementation that supports `merge`. Classifying `find-ancestor` as convenience means the *handler operation* (exposing it to external callers) is optional — the algorithm itself is not. Implementations that support `merge` inherently implement the ancestor-finding algorithm; the convenience operation simply exposes it.
 
 **Implementation sequencing.** Implementations MAY implement core operations first and add convenience operations later. The recommended sequence:
 
@@ -952,7 +969,7 @@ system/revision/status-params := {
 }
 ```
 
-Returns `system/revision/status` with head, remote heads, conflict count, and pending change count.
+Returns `system/revision/status` with head, remote heads, conflict count, and pending change count. **`status` walks nothing and answers no relationship** `[MUST]`: a read of state does not fail on a walk it does not need. The relationship is observable where something acts on it (`merge`, `pull`, §3.4).
 
 #### 4.4.4 merge
 
@@ -968,7 +985,7 @@ Because deletion markers are canonical (same hash on every peer), **deletion-vs-
 
 *Deletion-marker translation at apply.* Version-transcription operations apply merged bindings to the live tree. When the bound entity at a path is `system/deletion-marker`, the operation MUST translate the binding to a live-tree unbind (`tree:put(path, null)`), not a live-tree set. **This preserves the invariant that deletion markers never appear in the live location index.**
 
-*Version-transcription operations in scope (the enumeration is normative; implementations adding new operations MUST extend it when amending the spec):* `merge` (three-way and fast-forward — this operation), `checkout` (§4.4.12), `revision:cherry-pick` (§4.4.15), `revision:revert` (§4.4.16). Implementations that fold push semantics into `merge` (e.g., via a `SourceEnvelope` parameter rather than a standalone `push` handler) satisfy this requirement transitively — the apply-translation invariant applies wherever a version's bindings get transcribed to the live tree, regardless of which operation initiates it.
+*Version-transcription operations in scope (the enumeration is normative; implementations adding new operations MUST extend it when amending the spec):* `merge` (three-way and fast-forward — this operation), the `pull` that wraps it (§4.4.8), `checkout` (§4.4.12), `revision:cherry-pick` (§4.4.15), `revision:revert` (§4.4.16). The apply-translation invariant applies wherever a version's bindings get transcribed to the live tree, regardless of which operation initiates it.
 
 **Explicit non-site (v3.3, P1):** `revision:push` (§4.4.9) is **not** a version-transcription site. Push transfers version metadata + content-store entries and updates the remote-head pointer on the recipient; it does NOT transcribe a version's bindings into the recipient's live tree. Recipient-side transcription happens later when the recipient calls `merge` / fast-forward / `checkout` to integrate the pushed version (one of the enumerated sites above, which then carries this deletion-marker apply-translation requirement). This non-site declaration was originally implied by listing "`revision:push` recipient-side apply" in this enumeration; cross-impl absorption (Go's `handlePush` only binds `remotePath = localHead`) confirmed push has no transcription step. Pattern parallels ENTITY-CORE-PROTOCOL.md §5.8 v7.46's explicit non-site treatment of EXTENSION-COMPUTE reactive re-eval in the cross-peer chain-construction registry.
 
@@ -992,7 +1009,7 @@ Live-tree paths not present in **either** version (in-flight writes pending auto
 
 *(2) Head-write atomicity.* All writers to the head pointer `system/revision/{prefix-hash}/head` MUST coordinate via either compare-and-swap against the prior head value, OR a mutex shared by ALL writers. **Writers in scope (normative enumeration):** auto-version emits (§6.1); `merge` three-way and fast-forward (this operation); `checkout` (§4.4.12); `commit` (§4.4.1); `cherry-pick` (§4.4.15); `revert` (§4.4.16); `revision:push` recipient-side integrate (§4.4.9); future version-transcription operations.
 
-Implementations using CAS MUST handle the conflict case by returning a **retry status** BEFORE applying any binding changes to the local tree. Applying bindings under a stale head produces orphaned writes (the bindings land in the live tree but no version captures them descending from the head the operation thought it advanced); the orphan then looks like an in-flight write to the next transcription operation, which under invariant (1) is now preserved — but only if invariant (1) is honored. Stale-head application is the failure mode invariant (2) exists to prevent.
+A transcription advances head last (*One act, one version* below), so its compare-and-swap on head can fail only after its bindings are applied. **When it fails, the operation answers `200` with `status: "stale_local_head_retry"` `[MUST]`**, for every writer listed above, and names no version. What keeps that safe is the conditional bind: every binding the transcription applied was applied only where the path still held the value it read from the head it replaces, so the bindings that landed are live writes the next auto-version emit captures, and nothing another writer made was overwritten.
 
 *(3) Oscillation detection.* When evaluating whether a proposed merge result would re-create an existing version (the standard "did this merge converge to a prior state?" check), implementations MUST compare the candidate's **full identity** — `{root, sorted_parents}` — against recent ancestors, **not just the root hash**.
 
@@ -1007,7 +1024,7 @@ EXECUTE system/revision  operation: "merge"
     data: {
       prefix:         "project/"
       remote_version: <hash of remote version to merge>
-      strategy:       "three-way"     ; optional override
+      strategy:       "three-way"     ; optional per-call override (§5.1)
       dry_run:        false           ; optional: preview without applying
     }
   }
@@ -1016,13 +1033,20 @@ EXECUTE system/revision  operation: "merge"
 ```
 system/revision/merge-params := {
   fields: {
-    prefix:         {type_ref: "system/tree/path"}
-    remote_version: {type_ref: "system/hash"}
-    strategy:       {type_ref: "primitive/string", optional: true}
-    dry_run:        {type_ref: "primitive/bool", optional: true}
+    prefix:                 {type_ref: "system/tree/path"}
+    remote_version:         {type_ref: "system/hash"}
+                             ; a version head, a branch, a tag or a remote pointer names
+    strategy:               {type_ref: "primitive/string", optional: true}
+    deletion_resolution:    {type_ref: "primitive/string", optional: true}
+    keep_both_fields:       {array_of: "primitive/string", optional: true}
+    keep_both_order:        {type_ref: "primitive/string", optional: true}
+    keep_both_order_beside: {type_ref: "primitive/string", optional: true}
+    dry_run:                {type_ref: "primitive/bool", optional: true}
   }
 }
 ```
+
+**Per-call values `[MUST]`.** `strategy`, `deletion_resolution` and the three `keep_both_*` fields decide this one merge only, above every other source of rule (§5.1), and are never written. A per-call `strategy` decides every edit-against-edit path, a per-call `deletion_resolution` every delete-against-edit path; a half absent on the call is resolved by §5.1 as if the call named none. **They are validated at call time** by §2.3's rejection contract: a `strategy` outside §2.3's table, or a `deletion_resolution` of `keep-both`, `lww` or any value outside §2.3's table, answers `400 invalid_strategy` before anything is fetched or merged. A per-call value on a prefix other peers also merge voids §7.2's guarantee for that merge.
 
 **Algorithm:**
 
@@ -1032,10 +1056,13 @@ handle_merge(ctx, params):
   prefix_hash = prefix_hash(prefix)
   remote_version_hash = params.data.remote_version
 
+  validate_per_call_values(params.data)                 ; §2.3's rejection contract: 400 invalid_strategy
   local_head = tree.get("system/revision/" + prefix_hash + "/head")
 
-  ; Check relationship
+  ; Check relationship (§3.4). At a shallow boundary it may have no answer.
   relationship = check_relationship(local_head, remote_version_hash)
+  if relationship is NO_ANSWER(boundary):
+    return error(409, "shallow_history", {version: boundary})
 
   if relationship == "in_sync":
     return {status: "already_in_sync"}
@@ -1065,8 +1092,10 @@ handle_merge(ctx, params):
       ;             §4.4.4 Amendment 3 apply translation)
       ; Paths present in the live tree but absent from BOTH local and remote
       ; tries are in-flight writes / untracked paths and MUST be preserved.
-      apply_version_transcription(local_trie_root, remote_version.data.root, prefix)
-      tree.put("system/revision/" + prefix_hash + "/head", remote_version_hash)
+      (sets, unbinds) = version_transcription_diff(local_trie_root, remote_version.data.root)
+      if transcribe(prefix, local_head, remote_version_hash, sets, unbinds) == STALE:
+        return {status: "stale_local_head_retry"}
+      record_fast_forward_conflicts(prefix, local_head, remote_version_hash)   ; below
     return {status: "fast_forward", version: remote_version_hash}
 
   if relationship == "ahead":
@@ -1091,12 +1120,24 @@ handle_merge(ctx, params):
   merge_order = "deterministic"
   if version_config is not null and version_config.data.merge_order is not null:
     merge_order = version_config.data.merge_order
+  caller_head = local_head
   (local_head, remote_version_hash) = normalize_merge_sides(local_head, remote_version_hash, merge_order)
+  caller_side = "local" if local_head == caller_head else "remote"
   local_version = content_store.get(local_head)
   remote_version = content_store.get(remote_version_hash)
 
-  ancestor_hash = find_common_ancestor(local_head, remote_version_hash)
+  ; The merge base (§3.3): one version, never guessed across a shallow boundary.
+  base = find_merge_base(local_head, remote_version_hash)
+  if base is SHALLOW(boundary):
+    return error(409, "shallow_history", {version: boundary})
+  ancestor_hash = base                                   ; null: independent histories
   ancestor_version = content_store.get(ancestor_hash) if ancestor_hash else null
+
+  ; The merge base's rule record (§2.3a, §5.1 step 0). A record the base binds
+  ; and this peer does not hold is never skipped: 409, naming the base.
+  rule_record = read_rule_record(ancestor_version)      ; null when none, or no base
+  if rule_record is NOT_HELD:
+    return error(409, "shallow_history", {version: ancestor_hash})
 
   ; Get trie root nodes
   local_root = content_store.get(local_version.data.root)
@@ -1167,8 +1208,9 @@ handle_merge(ctx, params):
       ; Built-in strategies: delete-vs-edit always produces a conflict.
       ; Custom merge handlers decide based on domain semantics.
 
-      strategy = find_merge_strategy(prefix + path, params.data.strategy)
-      result = apply_merge_strategy(strategy, ancestor_hash, local_hash, remote_hash, path)
+      strategy = effective_strategy(path, params.data, rule_record)    ; §5.1, for the record
+      result = resolve_leaf_conflict(ancestor_hash, local_hash, remote_hash, path,
+                                     params.data, rule_record)          ; §5.1
 
       if result is not null and result.resolved:
         if result.hash is not null:
@@ -1196,7 +1238,7 @@ handle_merge(ctx, params):
           data: {
             path: path, base: ancestor_hash,
             local: local_hash, remote: remote_hash,
-            strategy: strategy.name,
+            strategy: strategy.name, caller_side: caller_side,
             version_local: local_head, version_remote: remote_version_hash,
             supersedes: existing_conflict   ; null if no prior conflict
           }
@@ -1233,7 +1275,7 @@ handle_merge(ctx, params):
           data: {
             path: path, base: ancestor_bindings.get(path),
             local: local_hash, remote: remote_hash,
-            strategy: "oscillation_detected",
+            strategy: "oscillation_detected", caller_side: caller_side,
             version_local: local_head, version_remote: remote_version_hash
           }
         }
@@ -1254,38 +1296,38 @@ handle_merge(ctx, params):
   }
   merge_version_hash = content_store.put(merge_version)
 
-  ; IMPORTANT: Advance head to merge_version BEFORE applying bindings.
-  ; Under auto-version (§6.1), per-write consumers fire on each binding application
-  ; and create version entries chained from the current head. If bindings are
-  ; applied first and head advanced last, the auto-version intermediates become
-  ; orphans (no head points to them). Advancing head first ensures the intermediate
-  ; chain descends from merge_version: merge_version → V_1 → ... → V_N.
-  ; See §6.1 "Multi-parent versions" for the walk-through.
-  tree.put("system/revision/" + prefix_hash + "/head", merge_version_hash)
-
-  ; Advance active branch pointer. This was a gap in the pre-amendment merge op —
-  ; cherry-pick and revert advance branches, merge didn't. Under auto-version OFF,
-  ; this matters for correctness (branches/main was lagging head). Under auto-version
-  ; ON, auto-version will further advance the branch through intermediates, but the
-  ; initial advance to merge_version is still needed so the branch doesn't appear to
-  ; skip the merge commit.
-  active_branch = tree.get("system/revision/" + prefix_hash + "/active-branch")
-  if active_branch is not null:
-    tree.put("system/revision/" + prefix_hash + "/branches/" + active_branch, merge_version_hash)
-
-  ; Apply merged state to tree. Under auto-version, each write creates an
-  ; intermediate version chained from the current head (which is merge_version
-  ; at the start of this loop, then the most recent intermediate).
-  for (path, hash) in merged_bindings:
-    tree.put(prefix + path, hash)
-  for path in deletions:
-    tree.put(prefix + path, null)
+  ; One act, one version: the bindings land conditionally with auto-version
+  ; suppressed for this prefix; head and the active branch advance once, last.
+  if transcribe(prefix, caller_head, merge_version_hash, merged_bindings, deletions) == STALE:
+    return {status: "stale_local_head_retry", conflicts: conflicts}
 
   return {
     status: "merged" if len(conflicts) == 0 else "merged_with_conflicts",
     version: merge_version_hash,
     conflicts: conflicts
   }
+
+transcribe(prefix, from_head, to_version, sets, unbinds):
+  ; Shared by merge (both arms), the pull that wraps it, cherry-pick and revert.
+  H = prefix_hash(prefix)
+  from_trie = trie_bindings(from_head)            ; empty when from_head is null
+  if not store_offers_atomic_batch():
+    tree.put("system/revision/" + H + "/applying", applying_record(
+        prefix: prefix, version: to_version, from: from_head,
+        capability: apply_capability(ctx, prefix)))     ; below: the record the apply writes
+  with auto_version_suppressed(prefix):           ; §6.1's carve-out
+    for (path, hash) in sets:  conditional_bind(prefix + path, from_trie.get(path), hash)
+    for path in unbinds:       conditional_bind(prefix + path, from_trie.get(path), null)
+  advanced = cas(H + "/head", expected: from_head, new: to_version)
+  if advanced: advance_active_branch(H, to_version)
+  tree.put("system/revision/" + H + "/applying", null)
+  return DONE if advanced else STALE
+
+conditional_bind(path, read_value, target_value):
+  current = tree.get_hash(path)
+  if current == target_value: return              ; already the target's value
+  if current != read_value: return                ; a live write: left alone
+  tree.put(path, target_value)                    ; a deletion marker translates to an unbind
 
 normalize_merge_sides(head_a, head_b, mode):
   if mode == "caller-perspective":
@@ -1350,45 +1392,36 @@ The recommended recovery is to switch to `deterministic` merge ordering — this
 
 Implementations MAY provide a convenience operation that detects oscillation-state conflicts (conflicts where `strategy` is `"oscillation_detected"`), resolves them using a specified fallback strategy (e.g., `"target-wins"` to stabilize on the local state), and commits. This is a compositional convenience, not a new primitive — it sequences resolve + commit.
 
-**Transient head-vs-tree inconsistency during merge.** `merge_version.root` claims `trie_root_hash` (the target state) before the bindings have been applied. During the binding application loop, the tree is in intermediate partial-merge states.
+**One act, one version `[MUST]`.** A version is a claim about the tree that a writer made, and a transcription moves the tree from one version to another, so the only version it records is the one it names. `merge`, the `pull` that wraps it, `cherry-pick` and `revert` (each a *transcription*) apply their bindings with auto-version suppressed for their own prefix, inside the per-prefix serialization §6.1 requires. **Head, and the active branch, advance once, after the last binding lands.** Intermediate versions would each bind the paths not yet applied to the deletion marker, which a later merge reads as deletions somebody made, and they cost Θ(N²) for N paths.
 
-Observers fall into two categories:
+- **Each binding is conditional, on first apply and on completion `[MUST]`.** Path *p* is bound only if it still holds the value the transcription read from the head it replaces (`from`'s trie). It is skipped if it already holds the target's value. Otherwise the live write is left alone. Other writers during the apply are serialized behind it (§6.1), and their writes are captured by the next auto-version emit.
+- **Where the store offers an atomic batch, the apply SHOULD be one batch**, and no record is written. Otherwise the transcription records what it is applying before its first binding, at `system/revision/{H}/applying`, and removes it after head advances:
 
-- **External RPC callers** observe only settled state (SYSTEM-COMPOSITION.md §1.3). They never see the partial merge states — by the time the merge op returns, all bindings have been applied. Cascade consumers may or may not have all completed: if any binding's cascade halted (207), the binding is committed but some consumers were skipped. The caller sees the merge result (including `cascade_warnings` if any halts occurred), not the intermediate partial states.
-- **Emit-pipeline consumers firing within the cascade** — including auto-version itself — observe each intermediate state. Auto-version is designed to handle this (the intermediate states are what it captures as V_1..V_N). Subscription (at position 8 per SYSTEM-COMPOSITION.md §2.2) fires on each binding write after auto-version has produced the corresponding intermediate version. Subscribers on `system/revision/{H}/head` observe head advancing through V_merge → V_1 → … → V_N during the merge. Subscribers on `system/tree/root/{prefix}` observe the tracked root advancing through R_old → R_1 → … → R_N (where R_N = R_new). V_merge.root equals R_new as a claim, but the actual tracked root never equals V_merge.root until the final binding write lands — the tree state only reaches R_new after all N bindings have been applied. During the window between the head advance to V_merge (which claims root = R_new) and the final binding write, `head.root` diverges from `tracked_root`; after write N completes, they realign. This is observable and expected under per-write auto-version semantics.
+  ```
+  system/revision/applying := {
+    fields: {
+      prefix:     {type_ref: "system/tree/path"}   ; absolute: {H} is a hash
+      version:    {type_ref: "system/hash"}        ; the version being applied
+      from:       {type_ref: "system/hash", optional: true}   ; the head it replaces
+      capability: {type_ref: "system/hash", optional: true}   ; the capability the apply ran under
+    }
+  }
+  ```
 
-Implementations with subscribers that require strict head-matches-tree consistency must either disable auto-version for the prefix during the merge (and re-enable after) or filter out the intermediate notifications at the subscriber layer.
+- **An unfinished transcription is completed or rolled back before the peer serves the prefix** (`SYSTEM-COMPOSITION` §6.7.4.1), and is never captured as a version: **while a record that would arm its completion (below) is bound for a prefix, auto-version records no version under it.** A record that would not arm suppresses nothing.
 
-**Partial application under mid-op failure.** When a binding write during merge returns a non-success status, merge distinguishes two cases:
+**Completing an unfinished transcription `[MUST]`.** Completion re-applies the record's version with conditional binds; rollback binds `from`'s values the same way. Either is an access under a capability, never the peer's own act:
 
-- **Pre-write rejection** (4xx/5xx from tree.put): the binding did NOT land. The path was not applied. Merge terminates with `partial_applied` status and a list of unapplied paths (this path and all subsequent).
-- **Cascade halt** (207 from tree.put): the binding DID land, but some cascade consumer (e.g., auto-version at position 7) returned non-200, halting the cascade. The path IS applied — the location index reflects the new binding. Merge continues applying remaining paths. The 207 detail is collected in `cascade_warnings`.
+- **The record carries `capability`**, the hash of the capability the apply's binding writes were checked against: the caller's verified capability (`ENTITY-CORE-PROTOCOL` §6.8 row 1). The handler keeps its chain as a handler that stores authority keeps one (core §6.5). **An apply the peer made as its own act (a peer-root dispatch) arms a standing capability for it**: granter and grantee the local peer, scope `put` on the bindings of the prefix being applied, no expiry, recorded at issuance (core §5.1, *Issuance records*); the record names it. The handler drops a retained chain when it removes the record.
+- **Completion arms only a record the apply itself wrote**, told apart by something a tree `put` cannot produce: the handler kept the record's content hash beside the retained chain when the apply wrote it, where that retention survives a restart, or the record carries the peer's signature. Any other record completes nothing, binds nothing, and is removed under the handler's own grant; head stays where it is. A record with no `capability` completes nothing. A record is never read as the peer's own act because a field is absent. **The proof ends with the record:** every committed write or removal at the record's path, whoever makes it (the transcription's own removal, the handler's replacing write, a start-up sweep, another writer's `put`), withdraws it, so the same bytes bound again arm nothing. A write that binds the hash already bound there changes no binding and ends nothing.
+- **Completion is a row-1 access under the standing capability** (core §6.8 row 1): the chain is verified from what was kept, held, unrevoked and valid now, and each binding is checked with `check_caller_path` against it, with the handler's serve bound as the ceiling. **When the capability no longer holds, or does not cover a binding, completion binds nothing more:** the record is removed, head stays at `from`, and the bindings that already landed stay, captured by the next auto-version emit. A completion that has neither the handler's grant nor its serve bound decides nothing and leaves the record.
+- **When head is neither the record's version nor `from`**, another act moved the prefix after the apply stopped: the record is removed, nothing more is bound, and head stays where it is.
 
-**`partial_applied` vs `cascade_warnings`.** These are orthogonal. `partial_applied` means some tree bindings were not written (4xx/5xx). `cascade_warnings` means some tree bindings were written but their cascade consumers halted (207). A merge result may have neither, either, or both.
+**Partial application under mid-op failure.** A binding write that returns a non-success status (4xx/5xx) leaves the transcription unfinished: head stays at `from`, and the record is completed or rolled back as above. A cascade halt (207 from `tree.put`) is not a failure of the binding: the binding landed, the transcription continues, and the 207 detail is collected in `cascade_warnings`. `partial_applied` reports that bindings were not written; `cascade_warnings` that some were written and a consumer halted. A result may carry neither, either or both.
 
-The head pointer is NOT rolled back in either case. State after partial application:
+**Independent merges across peers.** Two peers that independently merge one pair of heads produce the same version (§7.2), and no other.
 
-- `system/revision/{H}/head` points at V_k (the last auto-version intermediate, or V_merge if no intermediates were created).
-- The location index has bindings for writes 1..k but not k+1..N.
-- `current_tracked_root(prefix)` computes to some R_k (partial merge state).
-- Auto-version intermediates V_1..V_k are in the DAG, reachable via V_merge → V_1 → … → V_k.
-- V_{k+1}..V_N were never created.
-
-Recovery is application-level: the caller re-issues the remaining writes (auto-version continues the chain from V_k), or performs a revert/checkout to a known-good ancestor. The DAG remains internally consistent; no orphans are produced (V_1..V_k are reachable from head). The tree is simply at R_k rather than R_new.
-
-Implementations MAY expose the `partial_applied` status in the operation result so callers can distinguish full success from partial application. The `conflicts` field in the merge result captures merge-strategy conflicts; `partial_applied` status is orthogonal and reflects infrastructure-level write failures.
-
-**DAG size under independent merges across peers.** Content addressing makes V_merge reproducible: same parents (`[A_head, B_head]`) and same root (`R_new`) produce the same hash regardless of which peer performs the merge. V_1..V_N, however, are produced by the local merge handler's binding-application order. Implementations MAY order binding application deterministically (e.g., sorted by path) or non-deterministically; the former produces reproducible V_1..V_N hashes across peers, the latter does not.
-
-When peer A and peer B each independently perform the same merge (e.g., both peers observed the same diverged state and both ran `revision/merge`), their V_1..V_N chains may differ. After sync, each peer holds:
-
-- V_merge (shared — same hash on both peers).
-- V_1_A..V_N_A (A's local intermediates).
-- V_1_B..V_N_B (B's intermediates, fetched from A).
-
-Both chains descend from V_merge. The peer's head remains on its own chain; the other peer's chain is visible via DAG traversal but not the active head lineage.
-
-DAG size roughly doubles for any merge performed independently on multiple peers. This is not a correctness issue (convergence holds, no orphans), but implementations should size storage accordingly. Implementations that want deterministic DAG convergence across independent merges SHOULD sort binding application by path hash before applying — this produces matching V_1..V_N chains and avoids the size-asymmetry problem for merges that are otherwise independent.
+**A fast-forward records the follower's own conflicts `[MUST]`.** A peer that fast-forwards over a merge version naming the peer's own previous head as a parent classifies that merge's paths three-way under its own merge configuration, and records a conflict (§2.2) at each path it classifies as conflicted, with `caller_side` naming its own previous head's side. It changes no binding and mints no version. The trigger is the fast-forward's tip. **When a later fast-forward rebinds a path holding a conflict**, by a version that is not a merge leaving that path conflicted, the conflict is settled by that version and removed, whoever recorded it. A settlement that keeps the value the path already binds rebinds nothing, and settles no other peer's conflict by this rule; that peer settles it by its own `resolve`. *(Informative.)* An application that carries a member's settlement may resolve this peer's conflict to the value the path already binds, when this peer is at that member's head and the member's own record says it settled at that head; a member that never wrote a settlement settles nobody.
 
 #### 4.4.5 resolve
 
@@ -1470,7 +1503,7 @@ The resolve operation:
 
 #### 4.4.6 fetch
 
-Get version DAG metadata from a remote peer without applying them. The revision handler mediates its own transfer — no content handler dependency.
+Get version DAG metadata without applying it. The revision handler mediates its own transfer — no content handler dependency. **Served** (no `remote`), `fetch` answers from this peer's history. **In client mode** (`remote` given), this peer runs the transfer against the named remote, as `pull` does, and binds nothing in the live tree: that is **following** (§6.3).
 
 ```
 EXECUTE system/revision  operation: "fetch"
@@ -1495,9 +1528,14 @@ system/revision/fetch-params := {
                     ; Default: same as `prefix` (both peers use the same prefix).
                     ; When set, the handler uses this prefix when querying
                     ; the remote peer's revision handler (status, fetch-entities).
+    remote:        {type_ref: "primitive/string", optional: true}
+                    ; Client mode: the remote peer to fetch from, as push-params.remote.
     since:         {type_ref: "system/hash", optional: true}
-             ; Latest known version hash. DAG walk stops here.
+             ; Stop watermark: the walk returns no version at or behind it.
              ; Null for full DAG from HEAD.
+    frontier:      {array_of: {type_ref: "system/hash"}, optional: true}
+             ; The walk begins AT each listed version, inclusive, instead
+             ; of the head, and still stops at `since`.
     depth:  {type_ref: "primitive/uint", optional: true}
              ; Maximum number of versions to fetch from the remote head.
              ; Default: unlimited (fetch entire history). When set, the
@@ -1513,7 +1551,7 @@ system/revision/fetch-params := {
 
 The remote revision handler:
 1. Checks capability (does requester have version access for this prefix?).
-2. Walks DAG from HEAD back to `since` (or root if null).
+2. Walks DAG from HEAD (or from each `frontier` version) back to `since` (or root if null).
 3. Collects version entries + the root trie node entity for each version (the node itself, not its children — child node hashes are visible in the root's entries but not resolved).
 4. Returns a `system/envelope` result: root is a `system/revision/fetch-result`, included contains the version entries and root trie node entities.
 
@@ -1547,6 +1585,20 @@ After fetch, the client has:
 - Root trie nodes (depth 1 only) — enough to see which top-level subtrees changed between versions.
 
 The client does NOT yet have the full trie or the data entities. It can see which subtrees changed by comparing root trie node child hashes across versions. The client controls transfer granularity by walking deeper via `fetch-entities` — the server never preemptively sends deeper trie levels.
+
+**The walk `[MUST]`.**
+- **Behind `since`** is `since` and every version reachable from it through any parent. The returned set is the versions reachable from the walk's start and not reachable from `since`.
+- **A `since` that is not a version of the prefix's history** is a watermark the responder cannot place: the walk runs as if no `since` were given, and `has_more` stays exact. It is not a fault.
+- **`frontier`:** each listed version must be a version of the prefix's history, or the answer is `404 version_not_found`.
+- **`has_more` is true exactly when** a version reachable from the walk's start, and not at or behind `since`, was not returned.
+- **The frame budget.** The responder returns versions in walk order while they fit in one frame, and at least one. A cut sets `has_more`.
+- **A prefix that has a history and no head** (a follower that fetched and never went in) is served: `frontier` is checked against the history, the walk runs, and the answer's `head` is absent.
+
+**Client mode `[MUST]`.** With `remote`, this peer fetches from that remote, then `fetch-entities` until every entity the fetched versions' tries name is held, as `pull`'s fetch half does (§4.4.8: every page, the same answers on failure).
+- **It is authorized as `pull` is:** a caller holding only `fetch` is refused `403 capability_denied` before any outbound act. A grant of `fetch` is for reading this peer's history, and must not make this peer dial a third peer and write its references.
+- **It binds nothing in the live tree and does not move `head`.** It writes only the content store and the remote pointer `system/revision/{H}/remotes/{peer_id}` (§3.1), to the head the remote answered, **after the trie of every version the operation makes reachable is admitted**, ancestors included.
+- **The answer** is the `system/revision/fetch-result` the remote answered and this peer admitted.
+- **A transfer that does not complete keeps nothing it received** and writes no pointer. What a transfer receives is supplied to that operation, as `included` is to a request.
 
 #### 4.4.7 fetch-entities
 
@@ -1619,7 +1671,43 @@ Steps 3-5 repeat until the client has everything it needs.
 
 #### 4.4.8 pull
 
-Fetch + incremental fetch-entities (trie walk, multiple rounds) + merge in one operation.
+Fetch + incremental fetch-entities (trie walk, multiple rounds) + merge in one operation: following and going in, in one operation (§6.3).
+
+```
+system/revision/pull-params := {
+  fields: {
+    ; every field of system/revision/fetch-params (§4.4.6) except `frontier`,
+    ; with the same meaning; `remote` is required
+    strategy:               {type_ref: "primitive/string", optional: true}
+    deletion_resolution:    {type_ref: "primitive/string", optional: true}
+    keep_both_fields:       {array_of: "primitive/string", optional: true}
+    keep_both_order:        {type_ref: "primitive/string", optional: true}
+    keep_both_order_beside: {type_ref: "primitive/string", optional: true}
+  }
+}
+```
+
+The per-call fields are `merge`'s (§4.4.4) and are passed to its `merge` unchanged; a value absent on `pull` is absent on the `merge`. `frontier` is the cursor `pull` drives itself. An interrupted `pull` does not resume from a caller's cursor: it starts again, keeping nothing it received.
+
+**The fetch half `[MUST]`.**
+- **Where to start.** A `pull` whose caller passes no `since` passes, as `fetch`'s `since`, its remote pointer for `remote` in this prefix's history, where it holds one. A caller that passes a `since` gets that `since`.
+- **Every page.** `pull` repeats `fetch` with `frontier` set to the parents named by received versions that are neither received nor in the local history, while `has_more` holds, and merges only after the last page. How many pages a puller asks for is its own resource policy; a `pull` that stops has refused nothing and writes no reference.
+- **Deepening.** At `409 shallow_history` from its merge (§3.3, §3.4), `pull` asks the remote's `fetch` for a `frontier` page of the boundary's unheld parents, with no `since`, reads every page, and merges again. The remote pointer stays at the head the first page named. **One deepen per boundary:** if after every page the same boundary still decides, the answer is `502 incomplete_walk`, `missing_hash` the smallest unheld parent and `declared_by` the boundary.
+- **The remote pointer** is written as client-mode `fetch` writes it (§4.4.6), before the merge. **A `pull` whose merge half is refused leaves it standing**: following and going in are two acts.
+
+**A failed `pull` says which party failed `[MUST]`.** The remote leg's failures are answered so a caller can tell *try later* from *ask for a grant* from *the remote cannot produce its own history*:
+
+| what happened in the remote leg | the answer `pull` gives |
+|---|---|
+| **No answer:** the request got no valid response, or a responder refused the connection | that code, as itself: `ENTITY-CORE-PROTOCOL` §6.12's per-request transport codes (`recv_timeout`, `connection_broken`) or §4.7's connection codes |
+| **The dial reached no responder:** no transport profile is usable, or none establishes a session | `503 service_unavailable`, with a message that says which |
+| **An answer arrived that is not the declared envelope** (not a `system/revision/fetch-result` or the `fetch-entities` result), or an error answer with no `code` | `502 protocol_error` (§6.12) |
+| **Not attempted:** the caller dispatched under the open-only option and no session was open with the remote, whatever this peer's own outbound gate would say | `503 no_open_connection`, as itself. The gate is not consulted for a send that cannot be made |
+| **This peer refused its own outbound act** before anything was sent (its handler grant does not reach the remote) | that refusal, as itself (`403 capability_denied`), never `remote_refused`. A kernel that cannot yet tell its own refusal from the remote's reports `REV-PULL-OWN-GATE` as a row it does not meet |
+| **The remote answered with an error** to `fetch` or `fetch-entities` | `502 remote_refused`, whose error entity carries `remote_status` (`primitive/uint`) and `remote_code` (`primitive/string`), copied from the remote's error; never the remote's message |
+| **The remote did not serve what its own history declares:** a trie node or entity a fetched version declares comes back `missing`, a `fetch` result omits the entry of the head it names, or the remote answers any `frontier` this peer sent with `404 version_not_found` (each is a parent the remote's own versions declared) | `502 incomplete_walk`, carrying `missing_hash` and `declared_by` (`EXTENSION-TREE` §3.8 R1, R3). Terminal, never retried (R5) |
+
+A failure of the local `merge` keeps the codes §4.4.4 and §9.5 give it. No binding is written by a `pull` whose remote leg failed.
 
 **An empty remote is a result, not an error `[MUST]` (v3.13).** When the remote has no versions at the
 requested prefix — the fetched head is the zero hash — `pull` returns **`200`** with
@@ -1640,11 +1728,17 @@ handle_pull(ctx, params):
   ; (implementation walks trie nodes, identifies missing data entities,
   ;  issues fetch-entities requests until all needed entities are local)
 
+  ; fetch_result: every page read; the remote pointer written (§4.4.6)
   merge_result = handle_merge(ctx, {
     prefix: params.data.prefix,
     remote_version: fetch_result.remote_head,
-    strategy: params.data.strategy
+    strategy: params.data.strategy,
+    deletion_resolution: params.data.deletion_resolution,
+    keep_both_fields: params.data.keep_both_fields,
+    keep_both_order: params.data.keep_both_order,
+    keep_both_order_beside: params.data.keep_both_order_beside
   })
+  ; At 409 shallow_history: deepen once per boundary, merge again (above)
 
   return {status: merge_result.status, version: merge_result.version, conflicts: merge_result.conflicts}
 ```
@@ -1731,7 +1825,7 @@ handle_push(ctx, params):
   collect_missing_entities(local_root, remote_root, included)
 
   ; Step 4: Send envelope to remote
-  execute_remote(remote_uri, "system/revision", "integrate", {
+  send_result = execute_remote(remote_uri, "system/revision", "integrate", {
     type: "system/revision/push-params"
     data: {
       prefix: prefix,
@@ -1741,7 +1835,10 @@ handle_push(ctx, params):
     included: included
   })
 
-  ; Update remote tracking pointer
+  ; Update the remote pointer: only the remote's answer that it holds
+  ; local_head writes it (§3.1)
+  if send_result.status != 200 or send_result.head != local_head:
+    return error_of(send_result)               ; never "pushed"
   tree.put("system/revision/" + prefix_hash + "/remotes/" + remote_peer_id, local_head)
 
   return {status: "pushed", versions: len(missing_versions)}
@@ -1800,6 +1897,8 @@ collect_missing_entities(local_node, remote_node, included):
 
 The remote does not need a separate `integrate` operation — the existing `merge` operation handles both fast-forward and three-way merge. The push envelope provides the entities; the merge operation provides the integration logic.
 
+**The remote pointer after a push `[MUST]`.** `push` writes `remotes/{peer_id}` only after the remote has answered that it holds the pushed head (§3.1). A `push` that has not had that answer writes nothing at the pointer and does not answer `pushed`. **A peer whose `push` cannot send** answers `501 unsupported_operation` (`ENTITY-CORE-PROTOCOL` §3.3) until it can; it never answers `pushed` for a version only it holds.
+
 **Diverged state handling.** When the relationship between the local head and the remote head is `"diverged"` (neither is an ancestor of the other), the push operation MUST NOT send entities to the remote. It MUST return `{status: "diverged"}` and the caller MUST resolve the divergence locally (via pull/fetch + merge) before pushing. Implementations that silently proceed with a diverged push create DAG inconsistency at the remote — the remote may fast-forward to the pushed head, losing its own divergent work.
 
 #### 4.4.10 find-ancestor
@@ -1811,6 +1910,7 @@ EXECUTE system/revision  operation: "find-ancestor"
   params: {
     type: "system/revision/ancestor-params"
     data: {
+      prefix:    "project/",
       version_a: <hash>,
       version_b: <hash>
     }
@@ -1820,13 +1920,15 @@ EXECUTE system/revision  operation: "find-ancestor"
 ```
 system/revision/ancestor-params := {
   fields: {
+    prefix:    {type_ref: "system/tree/path"}
+                ; the history both versions are read in (§9.2)
     version_a: {type_ref: "system/hash"}
     version_b: {type_ref: "system/hash"}
   }
 }
 ```
 
-Returns the common ancestor version hash, or null if the versions have no common ancestor.
+Returns the merge base (§3.3): one version, the same at every peer. `null` only for two admitted versions with no common ancestor; a version that is not admitted answers `404 version_not_found`. At a shallow boundary that decides, `409 shallow_history` with `version` the smallest deciding boundary.
 
 #### 4.4.11 branch
 
@@ -2256,7 +2358,7 @@ handle_cherry_pick(ctx, params):
     parent_hash = target.data.parents[0]
 
   parent = content_store.get(parent_hash)
-  if parent is null: return error(404, "parent_not_found", "Parent version not available locally")
+  if parent is null: return error(404, "version_not_found", "Parent version not available locally")
 
   local_head = tree.get("system/revision/" + prefix_hash + "/head")
   if local_head is null: return error(400, "no_head", "No versions exist for this prefix")
@@ -2287,18 +2389,9 @@ handle_cherry_pick(ctx, params):
   }
   version_hash = content_store.put(version)
 
-  ; Advance head BEFORE applying bindings (§6.1 structural rule).
-  tree.put("system/revision/" + prefix_hash + "/head", version_hash)
-
-  active_branch = tree.get("system/revision/" + prefix_hash + "/active-branch")
-  if active_branch is not null:
-    tree.put("system/revision/" + prefix_hash + "/branches/" + active_branch, version_hash)
-
-  ; Apply merged state to tree
-  for (path, hash) in merged_bindings:
-    tree.put(prefix + path, hash)
-  for path in deletions:
-    tree.put(prefix + path, null)
+  ; One act, one version (§4.4.4): conditional binds, head last.
+  if transcribe(prefix, local_head, version_hash, merged_bindings, deletions) == STALE:
+    return {status: "stale_local_head_retry", source: params.data.version}
 
   return {
     status: "cherry_picked" if len(conflicts) == 0 else "cherry_picked_with_conflicts",
@@ -2306,7 +2399,7 @@ handle_cherry_pick(ctx, params):
   }
 ```
 
-**Partial application.** Partial-application semantics identical to merge (see §4.4.4). Pre-write rejection (4xx/5xx) triggers `partial_applied` with unapplied paths listed. Cascade halt (207) is treated as success — the binding landed; the operation continues. Cascade-halt details are surfaced via `cascade_warnings` in the result. Head is not rolled back in either case.
+**Partial application.** As for merge (§4.4.4): one act, one version, completed or rolled back from its record. A stale head answers `200` with `status: "stale_local_head_retry"` and no `version`.
 
 **Merge versions.** When cherry-picking a merge version (2+ parents), the caller MUST specify which parent to use as the ancestor via the `parent` parameter. Unlike Git's `-m 1` default, the entity system does not assign semantic ordering to hash-sorted parents. Requiring explicit selection avoids silent semantic confusion.
 
@@ -2374,7 +2467,7 @@ handle_revert(ctx, params):
     parent_hash = target.data.parents[0]
 
   parent = content_store.get(parent_hash)
-  if parent is null: return error(404, "parent_not_found", "Parent version not available locally")
+  if parent is null: return error(404, "version_not_found", "Parent version not available locally")
 
   local_head = tree.get("system/revision/" + prefix_hash + "/head")
   if local_head is null: return error(400, "no_head")
@@ -2403,18 +2496,9 @@ handle_revert(ctx, params):
   }
   version_hash = content_store.put(version)
 
-  ; Advance head BEFORE applying bindings (§6.1 structural rule).
-  tree.put("system/revision/" + prefix_hash + "/head", version_hash)
-
-  active_branch = tree.get("system/revision/" + prefix_hash + "/active-branch")
-  if active_branch is not null:
-    tree.put("system/revision/" + prefix_hash + "/branches/" + active_branch, version_hash)
-
-  ; Apply merged state to tree
-  for (path, hash) in merged_bindings:
-    tree.put(prefix + path, hash)
-  for path in deletions:
-    tree.put(prefix + path, null)
+  ; One act, one version (§4.4.4): conditional binds, head last.
+  if transcribe(prefix, local_head, version_hash, merged_bindings, deletions) == STALE:
+    return {status: "stale_local_head_retry", reverted: params.data.version}
 
   return {
     status: "reverted" if len(conflicts) == 0 else "reverted_with_conflicts",
@@ -2422,7 +2506,7 @@ handle_revert(ctx, params):
   }
 ```
 
-**Partial application.** Partial-application semantics identical to merge (see §4.4.4). Pre-write rejection (4xx/5xx) triggers `partial_applied` with unapplied paths listed. Cascade halt (207) is treated as success — the binding landed; the operation continues. Cascade-halt details are surfaced via `cascade_warnings` in the result. Head is not rolled back in either case.
+**Partial application.** As for merge (§4.4.4): one act, one version, completed or rolled back from its record. A stale head answers `200` with `status: "stale_local_head_retry"` and no `version`.
 
 **Merge versions.** When reverting a merge version (2+ parents), the caller MUST specify which parent to use as the ancestor via the `parent` parameter. Unlike Git's default of reversing against the first parent, the entity system does not assign semantic ordering to hash-sorted parents. Requiring explicit selection avoids silent semantic confusion. This mirrors the cherry-pick requirement (§4.4.15).
 
@@ -2443,7 +2527,6 @@ EXECUTE system/revision  operation: "config"
         type: "system/revision/config"
         data: {
           prefix:       "project/"
-          exclude:      ["system/*"]
           auto_version: true
           merge_order:  "deterministic"
         }
@@ -2452,13 +2535,26 @@ EXECUTE system/revision  operation: "config"
   }
 ```
 
+An application prefix such as `project/` encompasses none of §6.1's required subtrees, so it needs no exclude. Deleting the same config names its prefix:
+
+```
+EXECUTE system/revision  operation: "config"
+  params: {type: "system/revision/config-params",
+           data: {name: "my-project", action: "delete", prefix: "project/"}}
+```
+
 **Input/output types:**
 
 ```
 system/revision/config-params := {
   fields: {
     name:           {type_ref: "primitive/string"}
-                     ; Config name — used as a human-readable identifier for this config
+                     ; A label for this config. It addresses nothing; the address is the prefix.
+    prefix:         {type_ref: "system/tree/path", optional: true}
+                     ; The prefix whose config this addresses, resolved to absolute
+                     ; per the Prefix convention. Required when action is "delete".
+                     ; On "set", optional; if present it MUST resolve to the same
+                     ; absolute path as config.data.prefix.
     action:         {type_ref: "primitive/string"}
                      ; "set" | "delete"
     config:         {type_ref: "system/revision/config", optional: true}
@@ -2484,18 +2580,27 @@ system/revision/config-result := {
 
 | ID | Rule | Error code | Status |
 |----|------|------------|--------|
-| V1 | `prefix` is a valid absolute path | `config/invalid-prefix` | 400 |
+| V1 | `prefix` is a valid path ending in `/`; it is resolved to absolute before hashing | `config/invalid-prefix` | 400 |
 | V2 | Auto-version excludes include all §6.1 required patterns | `config/missing-required-exclude` | 400 |
 | V3 | Auto-version excludes include `system/tree/root/*` when prefix encompasses it | `config/missing-trie-root-exclude` | 400 |
 | V4 | `merge_order` is `"deterministic"` or `"caller-perspective"` | `config/invalid-merge-order` | 400 |
 | V5 | `oscillation_depth` >= 2 | `config/oscillation-depth-below-minimum` | 400 |
 | V6 | Every `exclude` / `exclude_types` pattern is one of §2.4's four forms — at most one `*`, positioned as the whole pattern, the final character after `/`, or the first character | `config/invalid-exclude-pattern` | 400 |
+| V7 | `prefix`, if present, resolves to the same absolute path as `config.data.prefix` | `config/invalid-prefix` | 400 |
+| CAS | `expected_hash` matches current binding | `config/concurrent-modification` | 409 |
+
+**Validation rules (delete action):**
+
+| ID | Rule | Error code | Status |
+|----|------|------------|--------|
+| D1 | `prefix` is present and is a valid path | `config/invalid-prefix` | 400 |
+| D2 | a config exists at `system/revision/{prefix_hash(prefix)}/config` | `config/not-found` | 404 |
 | CAS | `expected_hash` matches current binding | `config/concurrent-modification` | 409 |
 
 **Tracking-config coordination (set action):**
 
 When enabling auto-version (`auto_version: true` and not previously enabled):
-1. Write tracking-config FIRST — `ctx.entity_tree.put("system/tree/tracking-config/" + normalize_prefix_key(prefix), tracking_entity)`.
+1. Write tracking-config FIRST — `ctx.entity_tree.put("system/tree/tracking-config/" + normalize_prefix_key(prefix), tracking_entity)`, where `normalize_prefix_key` is `EXTENSION-TREE` §3.4.1's canonical form.
 2. Write revision config — `ctx.entity_tree.put("system/revision/" + prefix_hash + "/config", config)`.
 
 When disabling auto-version (`auto_version` false/absent and previously enabled):
@@ -2504,7 +2609,7 @@ When disabling auto-version (`auto_version` false/absent and previously enabled)
 
 Write ordering minimizes the inconsistent window: enable tracking FIRST so reads during the window find a populated tracked root; disable revision config FIRST so auto-version stops reading before tracking is removed.
 
-**Delete action:** deletes the config at `system/revision/{H}/config`. If auto-version was enabled, cleans up the tracking-config.
+**Delete action:** deletes the config at `system/revision/{H}/config`, where `{H}` is `prefix_hash` of the request's `prefix` after resolution to absolute. If auto-version was enabled, cleans up the tracking-config.
 
 **Nested cascade handling:** the operation issues up to three tree.put calls. Status 200 and 207 from sub-writes are treated as success (the binding landed). Status 4xx/5xx returns 500 with `config/tracking-config-write-failed` or `config/config-write-failed`.
 
@@ -2670,7 +2775,7 @@ a location rule and a file-kind rule.
 
 #### 4.4.19 fetch-diff
 
-Incremental content transport: bundle the **content closure** of what changed between a caller-supplied base version and the handler peer's **current head**, in one round trip. This is the bandwidth-efficient core of cross-peer revision-follow — the canonical 2-step follow chain is `subscribe head → revision:fetch-diff(prefix, base) → tree:merge`.
+Incremental content transport: bundle the **content closure** of what changed between a caller-supplied base version and the handler peer's **current head**, in one round trip. **It is not a follow (§6.3): it moves no version, and applying its envelope with `tree:merge` adds and replaces bindings but removes none.** A caller that must see deletions reads the remote's version itself (§6.3) or uses `EXTENSION-SUBSCRIPTION` §2.2's mirror recipe, which carries a removal.
 
 `fetch-diff` is the content-returning sibling of `diff` (§4.4.14): where `diff` returns `system/tree/diff` *metadata* between two explicit versions, `fetch-diff` returns the `system/envelope` *closure* between the caller's base and the handler's current head. The target is **implicit** (the handler peer's current head) — this is what keeps the operation chain-expressible: a standing continuation chain threads a single dynamic field (`base`, from the subscription notification's `previous_hash`) into otherwise-static params. (A two-explicit-version shape would require multi-field injection that the continuation `transform_ops` vocab cannot assemble today.)
 
@@ -2742,15 +2847,15 @@ handle_fetch_diff(ctx, params):
 
 **Cross-peer dispatch semantics.** `revision:fetch-diff` is **unambiguously executor-local**: under any dispatch shape (in-process L0, local dispatch, or cross-peer wire dispatch), the implicit `target` is the executor peer's current head and the base lookup occurs in the executor peer's content store. This contract is single-valued, so cross-peer invocation is well-defined. Two canonical call patterns:
 
-1. **Local follow chain (push-shaped).** Runs on the follower peer; cross-peer subscribes to leader's head, then cross-peer dispatches `revision:fetch-diff` to the leader, then local `tree:merge`. Recipe: `subscribe head@leader → revision:fetch-diff@leader(prefix, base=$notification.previous_hash) → tree:merge@follower`.
+1. **Local content mirror (push-shaped).** Runs on the mirroring peer; cross-peer subscribes to leader's head, then cross-peer dispatches `revision:fetch-diff` to the leader, then local `tree:merge`. Recipe: `subscribe head@leader → revision:fetch-diff@leader(prefix, base=$notification.previous_hash) → tree:merge@follower`.
 
-2. **Cross-peer pull reconcile.** Caller (A) directly asks the remote executor (B) for B's diff: `peer_at(B).revision_fetch_diff(prefix, base=A.last_seen_head_for(B))`. A then applies the returned envelope locally. Used by `ReconcileSinceLastSeen`-style SDK helpers (e.g., `entity-workbench-go/entitysdk/reconcile.go`).
+2. **Cross-peer pull reconcile.** Caller (A) directly asks the remote executor (B) for B's diff: `peer_at(B).revision_fetch_diff(prefix, base=A.last_seen_head_for(B))`. A then applies the returned envelope locally.
 
 Implementations **MUST NOT** reject cross-peer dispatch of `fetch-diff` (no `400 invalid_dispatch` or analog). Only the error codes in the table below apply. The target-implicit shape is what makes this well-defined: under every dispatch shape the executor's own head and content store are the single-valued referents, so there is no ambiguous-local reading for an implementation to refuse. A hypothetical op that *did* read local state ambiguously under cross-peer dispatch would warrant such a refusal — `fetch-diff` is not one.
 
 Capability requirement under cross-peer dispatch: as with all read ops, caller MUST hold `revision:fetch-diff` (or sufficient revision-read) on the executor's prefix (the `capability_denied/403` row below applies identically under local and cross-peer dispatch). Capability is not affected by call pattern.
 
-**Apply step is content-only.** `fetch-diff` + `tree:merge` mirrors *content* into the follower's namespace (`/{follower}/{prefix}/...`). It does **not** advance the follower's local version DAG. A follower that also wants its DAG to converge calls `revision:merge` (or uses the `RevisionConverge` composition) — a deliberately separate concern. Keeping the canonical follow recipe at `tree:merge` is what keeps content-mirroring and DAG-mirroring from re-entangling.
+**Apply step is content-only.** `fetch-diff` + `tree:merge` mirrors *content* into the follower's namespace (`/{follower}/{prefix}/...`). It does **not** advance the follower's local version DAG. A follower that also wants its DAG to converge calls `revision:merge` (or uses the `RevisionConverge` composition) — a deliberately separate concern.
 
 **Classification:** convenience (composes from a head read + version-entry deref + tree's `compute_trie_diff` + closure bundle). Implementations SHOULD support it; cross-peer revision-follow at scale depends on it (the alternative, full `tree:extract` per commit, is O(workspace) bandwidth).
 
@@ -2804,10 +2909,12 @@ system/revision/merge-result := {
                 ; "already_in_sync", "fast_forward", "already_ahead",
                 ; "merged", "merged_with_conflicts", "would_merge", "would_conflict",
                 ; "converged_identical", "oscillation_detected",
+                ; "stale_local_head_retry",
                 ; "remote_empty"  (v3.13 — pull only; the remote has no versions
                 ;                  at the requested prefix. `version` absent.)
     version:   {type_ref: "system/hash", optional: true}
-                ; Content hash of the merge version (absent for already_in_sync/already_ahead)
+                ; Content hash of the merge version (absent for already_in_sync,
+                ; already_ahead and stale_local_head_retry)
     conflicts: {array_of: {type_ref: "system/tree/path"}, optional: true}
                 ; Trie-relative paths with unresolved conflicts
     merged_count:  {type_ref: "primitive/uint", optional: true}
@@ -2942,9 +3049,11 @@ system/revision/tag-result := {
 system/revision/cherry-pick-result := {
   fields: {
     status:    {type_ref: "primitive/string"}
-                ; "cherry_picked", "cherry_picked_with_conflicts"
-    version:   {type_ref: "system/hash"}
-                ; Content hash of the new version created
+                ; "cherry_picked", "cherry_picked_with_conflicts",
+                ; "stale_local_head_retry"
+    version:   {type_ref: "system/hash", optional: true}
+                ; Content hash of the new version created.
+                ; Absent for stale_local_head_retry
     source:    {type_ref: "system/hash"}
                 ; Content hash of the cherry-picked source version
     conflicts: {array_of: {type_ref: "system/tree/path"}, optional: true}
@@ -2955,9 +3064,11 @@ system/revision/cherry-pick-result := {
 system/revision/revert-result := {
   fields: {
     status:    {type_ref: "primitive/string"}
-                ; "reverted", "reverted_with_conflicts"
-    version:   {type_ref: "system/hash"}
-                ; Content hash of the new version created
+                ; "reverted", "reverted_with_conflicts",
+                ; "stale_local_head_retry"
+    version:   {type_ref: "system/hash", optional: true}
+                ; Content hash of the new version created.
+                ; Absent for stale_local_head_retry
     reverted:  {type_ref: "system/hash"}
                 ; Content hash of the reverted version
     conflicts: {array_of: {type_ref: "system/tree/path"}, optional: true}
@@ -2974,6 +3085,8 @@ system/revision/revert-result := {
 
 When the version merge encounters a leaf conflict (same path, both sides changed, different hashes), resolution follows this cascade:
 
+0. **The merge base's rule record `[MUST]`.** If the merge base binds `.merge-rule` (§2.3a), the first valid entry whose `pattern` matches the path decides it. The record is read **from the merge base, never from either head**. **Where the base binds a rule record, a path that no entry matches takes the default three-way (step 3), never steps 1 and 2.** Peer-local config is never synced: a path the record does not match falling to it would let two peers configured differently merge that path two ways. Where the base binds no rule record, or there is no merge base (independent histories, a first sync into an empty prefix), step 0 is skipped. A fast-forward reads no rule. **Step 0 runs on `merge` and on the `pull` that wraps it only**: a `cherry-pick` or `revert` ancestor is a picked version's parent, which no other peer merges against.
+
 1. **Per-type merge config.** Check `system/revision/config/merge/type/{type_name}` for a type-based strategy. The config can specify a built-in strategy or dispatch to a custom merge handler.
 
 2. **Per-path merge config.** Check `system/revision/config/merge/path/{name}` for a path-pattern-based strategy. Same strategy options.
@@ -2981,6 +3094,8 @@ When the version merge encounters a leaf conflict (same path, both sides changed
 3. **Default strategy.** Three-way diff3 on entity data (§5.2).
 
 4. **Conflict entity.** If nothing resolves it, create a `system/revision/conflict` entity.
+
+**Precedence, stated once `[MUST]`.** (1) A per-call value (`merge-params`, `pull-params`): `strategy` for every edit-against-edit path, `deletion_resolution` for every delete-against-edit path, and the `keep_both_*` fields; a half absent on the call is decided below. (2) Where the merge base binds a rule record: that record, then the default three-way. (3) Where it binds none: the per-type config, then the per-path config, then the default three-way. (4) A conflict entity. A per-call value, or a peer-local config deciding a path of a prefix that binds no rule record and that other peers merge, voids §7.2's guarantee for that merge.
 
 Merge behavior is configured, not auto-discovered. There is no implicit type → handler lookup. To enable custom merge for a type, an explicit merge config entry must exist. This keeps the merge framework extensible without requiring infrastructure for type-handler discovery.
 
@@ -2992,14 +3107,32 @@ When the config specifies `strategy: "handler"`, the revision handler dispatches
 
 **Type matching.** The per-type config lookup checks both sides when types differ — local type first (existing entity), then remote type (incoming). Either config's handler may understand cross-type merge. The handler receives both entity hashes and can inspect types directly. When both entities have the same type, only one lookup occurs. If neither type has a config, per-path config (step 2) handles it — per-path config is type-agnostic and covers cases where type-based dispatch is insufficient.
 
-**Default three-way is also type-agnostic.** The field-level merge (§5.2) compares entity data fields regardless of type name. Two entities with different types but overlapping fields can still merge — fields present in both are compared, fields unique to one side are kept. This handles structural typing and type evolution without requiring explicit cross-type configuration.
+**The default three-way merges within one type `[MUST]`.** The field-level merge (§5.2) runs only when the ancestor, local and remote entities have the same type; otherwise the path is not resolved, and a cross-type merge is a custom handler's to configure. A field means what its type says it means, and under `deterministic` order `local.type` names whichever side sorts first, not a side anyone chose.
 
 **Strategy lookup algorithm:**
 
 ```
-resolve_leaf_conflict(base_hash, local_hash, remote_hash, path):
+resolve_leaf_conflict(base_hash, local_hash, remote_hash, path, per_call, rule_record):
   local = content_store.get(local_hash) if local_hash else null
   remote = content_store.get(remote_hash) if remote_hash else null
+  delete_vs_edit = (local_hash is null) != (remote_hash is null)
+
+  ; Per-call values decide first (§4.4.4 merge-params)
+  if delete_vs_edit and per_call.deletion_resolution is not null:
+    return apply_deletion_resolution(per_call.deletion_resolution, local_hash, remote_hash)
+  if not delete_vs_edit and per_call.strategy is not null:
+    return apply_strategy(per_call.strategy, base_hash, local_hash, remote_hash, path, null, per_call)
+
+  ; Step 0: the merge base's rule record (§2.3a). A handler entry was skipped when read.
+  if rule_record is not null:
+    entry = first e in valid_entries(rule_record) where glob_match(e.pattern, path)
+    if entry is null:
+      return default_three_way(base_hash, local_hash, remote_hash, path)  ; never steps 1, 2
+    if delete_vs_edit:
+      return apply_deletion_resolution(entry.deletion_resolution or "preserve-on-conflict",
+                                       local_hash, remote_hash)
+    return apply_strategy(entry.strategy, base_hash, local_hash, remote_hash, path, null,
+                          merged_keep_both_fields(per_call, rule_record))
 
   ; Step 1: Per-type merge config
   ; Check local type first (existing entity), then remote type (incoming entity).
@@ -3015,7 +3148,7 @@ resolve_leaf_conflict(base_hash, local_hash, remote_hash, path):
     type_config = tree.get("system/revision/config/merge/type/" + type_name)
     if type_config is not null:
       result = apply_strategy(type_config.data.strategy, base_hash, local_hash, remote_hash, path,
-                              type_config.data.handler)
+                              type_config.data.handler, keep_both_of(per_call))
       if result is not null:
         return result
 
@@ -3033,19 +3166,20 @@ resolve_leaf_conflict(base_hash, local_hash, remote_hash, path):
 
   if best_match is not null:
     result = apply_strategy(best_match.data.strategy, base_hash, local_hash, remote_hash, path,
-                            best_match.data.handler)
+                            best_match.data.handler, keep_both_of(per_call))
     if result is not null:
       return result
 
   ; Step 3: Default three-way
+  return default_three_way(base_hash, local_hash, remote_hash, path)
+
+default_three_way(base_hash, local_hash, remote_hash, path):
   result = three_way_merge(base_hash, local_hash, remote_hash, path)
   if result.resolved:
     return {resolved: true, hash: result.hash}
+  return null    ; Step 4: caller creates conflict entity
 
-  ; Step 4: Conflict entity
-  return null    ; caller creates conflict entity
-
-apply_strategy(strategy, base_hash, local_hash, remote_hash, path, handler_path):
+apply_strategy(strategy, base_hash, local_hash, remote_hash, path, handler_path, keep_both):
   if strategy == "source-wins":
     return {resolved: true, hash: remote_hash}
   elif strategy == "target-wins":
@@ -3077,11 +3211,16 @@ apply_strategy(strategy, base_hash, local_hash, remote_hash, path, handler_path)
     ; "keeping both" when one side is a deletion is not meaningful.
     if local_hash is null or remote_hash is null:
       return null    ; fall through to conflict entity
-    hash_prefix = hex(remote_hash)[0:8]
+    ; §2.3: field by field first; both kept only on a named field's conflict
+    fm = field_merge(base_hash, local_hash, remote_hash)          ; §5.2
+    if fm.resolved: return {resolved: true, hash: fm.hash}
+    (keeper, other) = rank_sides(local_hash, remote_hash, keep_both) ; keep_both_order, then smaller version hash
+    if not fm.conflicting_fields ∩ keep_both.fields:               ; fields absent/malformed: every field
+      return {resolved: true, hash: put(take_conflicting_fields_from(keeper, fm))}
     return {
       resolved: true,
-      hash: local_hash,
-      additional_bindings: [(path + ".keep-both-" + hash_prefix, remote_hash)]
+      hash: keeper,
+      additional_bindings: [(kept_copy_name(path, digest_hex8(other)), other)]
     }
   elif strategy == "handler":
     handler_result = dispatch_merge_handler(handler_path, base_hash, local_hash, remote_hash)
@@ -3161,7 +3300,7 @@ This complements the per-path merge config. Type-based config takes priority ove
 
 **Commutativity requirement for custom handlers.** Custom merge handlers registered via `system/revision/config/merge/type/*` or `system/revision/config/merge/path/*` MUST satisfy one of: (a) commutativity — `merge(A, B, ancestor) == merge(B, A, ancestor)` for all valid inputs; OR (b) be used only on prefixes configured with `merge_order: "deterministic"`. Non-commutative handlers under `caller-perspective` ordering produce cross-peer divergence and are non-conformant. Implementations SHOULD detect and reject configurations that pair a known non-commutative handler type with `caller-perspective` ordering; operators are responsible for declaring commutativity of their custom handlers.
 
-Built-in merge strategies (three-way, last-write-wins, concat, etc.) are commutative by construction; the requirement applies only to user-registered handlers.
+The built-in strategies of §2.3 are deterministic under `merge_order: deterministic`; the requirement applies only to user-registered handlers.
 
 ### 5.2 Built-in Strategy: Three-Way Merge
 
@@ -3186,32 +3325,42 @@ three_way_merge(ancestor_hash, local_hash, remote_hash, path):
     ; Create/create conflict — no common ancestor for these entities
     return {resolved: false}
 
-  ; Compare field by field
+  ; A field merge exists only within one type, and only over map data
+  if not (ancestor.type == local.type == remote.type):
+    return {resolved: false}
+  if not (is_map(ancestor.data) and is_map(local.data) and is_map(remote.data)):
+    return {resolved: false}
+
+  ; Compare field by field. A key's state is (present, value): absent is a
+  ; state of a key, not a value, and null is a value. Values are equal when
+  ; their ECF encodings are byte-equal.
   merged_data = {}
   conflicts = []
 
   all_keys = union(keys(local.data), keys(remote.data), keys(ancestor.data))
   for key in all_keys:
-    ancestor_val = ancestor.data.get(key)
-    local_val = local.data.get(key)
-    remote_val = remote.data.get(key)
+    a = state(ancestor.data, key)        ; (present, value)
+    l = state(local.data, key)
+    r = state(remote.data, key)
 
-    if local_val == remote_val:
-      merged_data[key] = local_val
-    elif local_val == ancestor_val:
-      merged_data[key] = remote_val      ; only remote changed
-    elif remote_val == ancestor_val:
-      merged_data[key] = local_val       ; only local changed
+    if l == r:            chosen = l
+    elif l == a:          chosen = r      ; only remote changed
+    elif r == a:          chosen = l      ; only local changed
     else:
-      conflicts.append(key)              ; both changed differently
+      conflicts.append(key)               ; both changed differently
+      continue
+    if chosen.present:
+      merged_data[key] = chosen.value     ; a removed key stays absent
 
   if len(conflicts) > 0:
     return {resolved: false}
 
   merged_entity = {type: local.type, data: merged_data}
-  merged_hash = content_store.put(merged_entity)
-  return {resolved: true, hash: merged_hash}
+  merged_hash = hash_of(merged_entity)    ; stored only by a merge that applies:
+  return {resolved: true, hash: merged_hash, entity: merged_entity}   ; a dry run stores nothing
 ```
+
+**The field merge `[MUST]`.** Each key is compared as `(present, value)`; the merged entity binds a key exactly when the chosen side binds it, with that side's value, so a key one side removed and the other left unchanged is absent from the merged data. A side that bound a key to null and a side that removed it wrote two different entities (ECF encodes a null-valued field), and that is a conflict. The field merge runs only when the three entities have one type, and only over map `data`; otherwise the path is not resolved. A dry run stores no merged entity.
 
 ### 5.3 Custom Merge Handlers
 
@@ -3406,8 +3555,10 @@ merge_leaf(base_hash, local_hash, remote_hash, path):
   if local_hash == base_hash:   return remote_hash
   if remote_hash == base_hash:  return local_hash
 
-  ; Both changed — apply type-aware merge cascade (§5.1)
-  return resolve_leaf_conflict(base_hash, local_hash, remote_hash, path)
+  ; Both changed — apply the merge cascade (§5.1), with the merge's per-call
+  ; values and the merge base's rule record (both fixed for the whole merge)
+  return resolve_leaf_conflict(base_hash, local_hash, remote_hash, path,
+                               merge.per_call, merge.rule_record)
 
 store_child(node, parent_prefix, child_prefix):
   ; Store a resolved child node and return (key, hash) for parent's entries map
@@ -3524,7 +3675,9 @@ The three `nodes_equal` comparisons at the top of `trie_merge` skip entire subtr
 
 Auto-version's contract is CRDT-style collaborative editing. When `auto_version` is enabled for a prefix, every tree write to a matching path produces a version entry. The version DAG converges naturally across peers under entity exchange.
 
-**Per-write creation.** For each tree write event that matches a tracked prefix (and does not match the `exclude` patterns in the prefix's `system/revision/config`), auto-version produces one `system/revision/entry` capturing the tree state after the write.
+**Per-write creation.** For each tree write event that matches a tracked prefix (and does not match the `exclude` patterns in the prefix's `system/revision/config`), auto-version produces one `system/revision/entry` capturing the tree state after the write, **except a write made by a transcription of this prefix, which the transcription's own version records** (§4.4.4, *One act, one version*). While a transcription record that would arm its completion is bound for the prefix, auto-version records no version under it.
+
+**A configured prefix matches writes to its absolute paths, in whatever namespace it names, by any road `[MUST]`**: a local write and a sync-delivered write alike. A replica's versions are its own view: its head is in its own namespace (§8.7.2), so it never writes the owner's head, and equal version hashes still mean the same state and lineage. An implementation that accepts a prefix in another namespace and never versions under it is non-conformant; one that will not version such a prefix refuses the config. A tracked root is keyed by its absolute prefix (`EXTENSION-TREE` §3.4.1, `normalize_prefix_key`).
 
 **Deletion-marker emission at commit (v3.1, Amendment 2).** When auto-version (or explicit `commit`) emits a new version, the new version's trie MUST include explicit entries for every path that was bound in the parent version's trie. For paths bound in parent and bound in current live state, the entry carries the live binding (or the parent binding if unchanged). For paths bound in parent but unbound in current live state — the path was deleted between the parent and this commit — the entry binds the path to `CANONICAL_DELETION_MARKER_HASH` (ENTITY-NATIVE-TYPE-SYSTEM.md §4.9). This ensures version tries are explicit about every in-scope path; there is no ambiguous absence.
 
@@ -3618,13 +3771,24 @@ Version entries carry only structural identity: `root` and `parents`. Per-versio
 
 **Reentrancy (structural).** Auto-version's own writes target `system/revision/entry/...` (via content_store) and `system/revision/head/*`, `system/revision/branches/*`, `system/revision/active-branch/*` (via tree.put). Configurations MUST include these paths in `exclude` when they would otherwise fall under a tracked prefix, OR auto-version MUST be scoped to prefixes that do not encompass `system/revision/*`. The most common case — auto-version enabled on application prefixes distinct from `system/*` — is self-excluding by construction.
 
-When auto-version is configured for a prefix that encompasses system-owned engine paths (e.g., `"/"` for universal-tree versioning, per EXTENSION-TREE.md §3.4.1a), `exclude` MUST include the following patterns to prevent reentrancy cascades and meaningless versioning of engine state:
+**The required excludes are five subtrees of the local namespace `[MUST]`**, the paths the auto-versioning peer's own engine writes. When auto-version is configured for a prefix that encompasses any of them (e.g., `"/"` for universal-tree versioning, per EXTENSION-TREE.md §3.4.1a), the config MUST exclude each one it encompasses, to prevent reentrancy cascades and meaningless versioning of engine state:
 
-- `system/revision/*` — auto-version's own entries, head, branches, active-branch, tags, remotes, conflicts, and config paths.
-- `system/tree/root/*` — structural-summary consumer's tracked-root outputs (written on every tree write to a tracked prefix; versioning these creates a self-feeding loop).
-- `system/tree/tracking-config/*` — tracking config entities (meta-config; should not be versioned as data).
-- `system/history/*` — history transition entities (versioning every transition is wasteful and creates compounding growth).
-- `system/clock/*` — clock state advances (high-frequency, meaningless to version).
+- `/{local}/system/revision/` — auto-version's own entries, head, branches, active-branch, tags, remotes, conflicts, and config paths.
+- `/{local}/system/tree/root/` — structural-summary consumer's tracked-root outputs (written on every tree write to a tracked prefix; versioning these creates a self-feeding loop).
+- `/{local}/system/tree/tracking-config/` — tracking config entities (meta-config; should not be versioned as data).
+- `/{local}/system/history/` — history transition entities (versioning every transition is wasteful and creates compounding growth).
+- `/{local}/system/clock/` — clock state advances (high-frequency, meaningless to version).
+
+A prefix in another namespace encompasses none of them and needs no required exclude.
+
+**A config covers a required subtree `r` when every path under both `r` and the prefix is excluded, by §2.4's `glob_match` on the prefix-relative subject `[MUST]`**: the matcher and subject the runtime uses, never a comparison of strings with a list. Under the closed pattern grammar this reduces to: **the prefix is at or above `r`** — let `rel` be `r` relative to the prefix; `r` is covered by `*`, or by `<literal>/*` where `rel` starts with `<literal>/` (when the prefix *is* `r`, only `*` covers it); **the prefix is inside `r`** — only `*` covers it. The trailing-literal and exact forms never cover a subtree. **One reading, every engine `[MUST]`:** the config validator, `compute_versioned_bindings` and the auto-version dispatch apply `exclude` with the same subject, so a config the validator accepted is the config the runtime runs.
+
+| prefix | a covering exclude for `/{local}/system/history/` |
+|---|---|
+| `/` | `{local}/system/history/*`, `{local}/system/*` or `{local}/*` |
+| `/{local}/` | `system/history/*` or `system/*` |
+| `/{local}/system/` | `history/*` |
+| `/{local}/system/history/sub/` | `*` |
 
 **SHOULD excludes (in addition to MUST).** When the corresponding extension is active on the peer, these paths SHOULD be added to the exclude list:
 
@@ -3633,11 +3797,11 @@ When auto-version is configured for a prefix that encompasses system-owned engin
 - `system/continuation/*` — continuation entities, join state, advance-request entities.
 - `system/compute/*` — compute process state and reactive result paths.
 
-These are engine-owned state paths written at high frequency during normal operation. Versioning them produces DAG growth without user-meaningful content. They don't create auto-version feedback loops (inbox writes don't trigger auto-version's own work), but they do produce tens or hundreds of entries per minute on an active peer. The `system/*` shorthand already covers these; the explicit SHOULD list helps operators who use finer-grained exclude configurations.
+These are engine-owned state paths written at high frequency during normal operation. Versioning them produces DAG growth without user-meaningful content. They don't create auto-version feedback loops (inbox writes don't trigger auto-version's own work), but they do produce tens or hundreds of entries per minute on an active peer. The shorthand below already covers these; the explicit SHOULD list helps operators who use finer-grained exclude configurations. The grammar has no segment wildcard, so the engine state of *other* namespaces under `/` is not one pattern; excluding it stays a SHOULD, written as one pattern per namespace: that namespace's peer id, then `/system/*`, in the frame of `/`.
 
 The rule of thumb: exclude any path written by a system extension's engine as part of its normal operation. User-application data under `system/` (rare by convention) may be kept included if the operator explicitly wants it versioned.
 
-A shorthand RECOMMENDED exclude for universal-tree auto-version: `system/*`. This over-excludes slightly (versioning opportunities in custom application paths under `system/` are lost) but is safe by construction. Implementations **MUST reject at config-write time** any `system/revision/config` with `auto_version: true` whose `prefix` encompasses the required-exclude paths (enumerated above) when those paths are NOT covered by the config's `exclude` list. Rejection is a fail-closed validator, not a runtime check — config writes that would cause cascades are denied at the handler boundary. Implementations MAY offer an explicit operator override flag (warning-with-acceptance) but the default MUST be rejection. This replaces the runtime reentrancy guard from prior drafts — structural exclusion is strictly simpler and has no failure modes.
+A shorthand RECOMMENDED exclude is **the local `system/` subtree, in the prefix's frame**: `system/*` for a prefix of `/{local}/`, and `{local}/system/*` for `/`. An application prefix such as `project/` is self-excluding by construction and needs no exclude. The shorthand over-excludes slightly (versioning opportunities in custom application paths under `system/` are lost) but is safe by construction. Implementations **MUST reject at config-write time** any `system/revision/config` with `auto_version: true` whose `prefix` encompasses a required subtree (enumerated above) that the config does not cover, `400 config/missing-required-exclude` (§4.4.17 V2). Rejection is a fail-closed validator, not a runtime check — config writes that would cause cascades are denied at the handler boundary. Implementations MAY offer an explicit operator override flag (warning-with-acceptance) but the default MUST be rejection. This replaces the runtime reentrancy guard from prior drafts — structural exclusion is strictly simpler and has no failure modes.
 
 **Contention handling.** Auto-version's head advance (`tree.put("system/revision/" + prefix_hash + "/head", ...)`) may contend under concurrent writes. The data model stores a single head hash per prefix at `system/revision/{H}/head`, so two unmitigated concurrent advances would overwrite each other — producing an orphan (a version entry in the content store that no head references). Under the no-orphan invariant this is a conformance failure.
 
@@ -3669,20 +3833,7 @@ Implementations MUST:
 
 **Multi-parent versions.** Auto-version creates single-parent version entries only. Multi-parent versions (merges) are produced exclusively by the `merge` operation (§4.4.4).
 
-A merge of N non-no-op paths, under per-write auto-version, produces **one multi-parent commit (V_merge) plus N single-parent intermediate commits** capturing partial-merge states. Trace:
-
-1. Merge op creates V_merge with `parents=[A_head, B_head]` and `root=R_new`, advances head to V_merge.
-2. Merge op applies N path writes to realize R_new in the location index. Each write fires the auto-version consumer.
-3. At each write i (including the final one): the tracked root reflects partial state R_i. Dedup check compares `current_head.data.root` against the new tracked root. At write 1, `current_head = V_merge`, `V_merge.root = R_new`, new tracked root = R_1 (partial). `R_new == R_1`? No → create V_1 with `parents=[V_merge]`, advance head. At write i>1, `current_head = V_{i-1}` with `root = R_{i-1}` (not R_new), new tracked root = R_i. `R_{i-1} == R_i`? No → create V_i. This continues through write N.
-4. After write N completes, `tracked_root = R_new` and `current_head = V_N` with `V_N.root = R_new`.
-
-Result: head-reachable chain is V_merge → V_1 → V_2 → ... → V_N. V_N has the same root as V_merge (both = R_new) but a different hash (different parents — V_N has one parent V_{N-1}, V_merge has two parents). This is a cosmetic duplicate at the tail of the chain representing the final settled state, and is intentional under the CRDT contract — intermediate states are real states the tree passed through and are preserved in the DAG. Peers converge correctly under exchange; the parent chains are all valid.
-
-**Dedup does not eliminate the final intermediate.** The dedup check suppresses a version entry only when the tree write produced no change to the tracked root (i.e., a no-op write that tree-level no-op suppression in SYSTEM-COMPOSITION.md §1.3 would typically catch before the emit event fires). It does NOT fire on the last write of a merge, because the current head at that moment (V_{N-1}) has root = R_{N-1}, not R_new — so the check sees a real state change.
-
-Presentation layers that want to collapse merge-intermediate chains for display MAY do so by walking the parent chain from V_N back to a multi-parent ancestor V_merge; the structural filter is "linear single-parent descendants of a multi-parent version produced during one merge operation, terminating in a descendant whose root matches the multi-parent ancestor's root." This is a display concern, not a DAG-structure concern.
-
-Implementations concerned about DAG growth from large merges may (a) use the `merge` operation only when not under auto-version for that prefix, or (b) disable auto-version for prefixes with frequent large-scale merges and rely on manual commits.
+A merge of N paths under auto-version produces **one version, the multi-parent `V_merge`**: the merge applies its bindings with auto-version suppressed for its own prefix and advances head once, after the last binding (§4.4.4, *One act, one version*). No intermediate version is recorded. An intermediate would bind the paths not yet applied to the deletion marker, which a later three-way merge reads as deletions somebody made, and two-way sync would carry them to the other peer. Writes other writers make during the merge are serialized behind it and captured by the next auto-version emit, descending from `V_merge`.
 
 **Emit ordering.** The auto-version consumer reads `system/tree/root/{prefix}`, which is maintained by the structural-summaries consumer at SYSTEM-COMPOSITION.md §2.2 position 6. Auto-version MUST fire after position 6; reading the tracked root before position 6 runs yields the pre-write root paired with a post-write head pointer, producing inconsistent version entries.
 
@@ -3714,27 +3865,41 @@ Auto-version fires per tree-write event. It does not itself debounce. Controllin
 
 Implementations MUST apply a dedup check in `revision/commit`: if `current_head.data.root == freshly_computed_trie_root`, return `current_head` without creating a new entry. This mirrors the dedup in auto-version's algorithm (§6.1) and prevents trivial no-op commits under auto-version. Callers wanting a "mark this moment" entry distinct from the latest auto-version entry should add metadata via a higher layer (e.g., emit a named-checkpoint entity at a separate path) — modifying commit's entry shape to distinguish user-vs-auto commits is not part of this amendment.
 
-### 6.3 Following another peer's versions (informative)
+### 6.3 Following another peer's versions
 
-The revision extension does not manage cross-peer synchronization. Peers that want to follow another peer's version DAG use the subscription + continuation composition described here. This section is informative; implementations are free to compose differently.
+The revision extension does not manage cross-peer synchronization: which loop keeps a prefix current belongs to whatever keeps data current on this peer. What following and going in **are** is this extension's.
 
-**Recommended pattern.** Peer B wants to follow Peer A's `/project/` versions:
+**Following `[MUST]`.** Following a prefix of another peer is `fetch` with `remote` (§4.4.6, client mode), then `fetch-entities` until every entity the fetched versions' tries name is held. **Following binds nothing in the live tree and does not move `head`.** It writes only the content store and `system/revision/{H}/remotes/{peer_id}`, where `H` is the **follower's** prefix hash and `peer_id` is the responder's (§3.1). The pointer is written after the trie it names is admitted. A version carries no location (§2.1), so a followed version is usable by any prefix of the follower.
+
+**Going in `[MUST]`.** Going in is `merge` of the remote pointer's version into a prefix of the follower's, at a time the follower chooses (§4.4.4). `merge` admits a version that a remote pointer names, as it admits one that `head`, a branch or a tag names. **`pull` is following and going in, in one operation** (§4.4.8). **Whether a follower goes in automatically is the follower's choice:** no field of the remote's history, grant or notification may cause a merge on the follower.
+
+**The four answers.** A follower decides its next act from `check_relationship(head, remote pointer)` (§3.4):
+
+| `check_relationship` | what the follower has | its next act |
+|---|---|---|
+| `in_sync` | the same version | none |
+| `behind` | the remote is newer | go in by fast-forward, when it chooses |
+| `ahead` | the follower is newer | none; the remote follows the follower if it wishes |
+| `diverged` | both changed | go in by three-way merge under the effective rule (§5.1), when it chooses |
+
+At a shallow boundary the relationship may have no answer (§3.4), and the follower deepens first. A general keep-current loop cites this table and never restates it.
+
+**The standing part (informative).** Following is triggered, not ruled. The usual trigger: B wants to follow A's `/project/` versions.
 
 1. B creates a subscription on A at `system/revision/{H}/head` (where `{H}` is the prefix hash for A's project prefix) with delivery to B's inbox at `system/inbox/follow-a-project`.
 2. A's subscription consumer fires on every head advance (emit position 8 per SYSTEM-COMPOSITION.md §2.2). Notifications land in B's inbox.
-3. A standing continuation on B's inbox dispatches `revision/fetch` against A to pull the new version entry and trie nodes into B's content store.
-4. After fetch, the continuation dispatches `revision/merge` (or equivalent) against B's local DAG to integrate the new version. B's head advances per its own `merge_order` setting.
+3. A standing continuation on B's inbox dispatches a `fetch` naming A (following), or a `pull` against A (`fetch`, then `fetch-entities`, then `merge`, §4.4.8), on B.
 
 Under this composition:
 
-- B decides what it tracks (the subscription's `pattern`) and at what granularity.
+- B decides what it tracks (the subscription's `pattern`) and at what granularity, and whether it goes in.
 - B absorbs its own backpressure — if B is overwhelmed, it can unsubscribe, rate-limit the continuation, or drop to periodic manual fetch.
 - A doesn't know or care who's watching. Subscription's bounded-fanout dissemination trees (EXTENSION-SUBSCRIPTION v3.5) handle any number of followers.
 - No revision-extension knob controls the propagation rate — the subscription and continuation configs do.
 
-**Bidirectional sync.** If A and B both want to follow each other, each peer sets up its own subscription. The content-addressed DAG ensures convergence: each peer fetches what it doesn't have, merges per its local strategy, and advances head. Loops terminate because re-fetching a version already in the content store is a no-op (content-addressed dedup). See the user guide for worked examples.
+**Bidirectional sync.** If A and B both want to follow each other, each peer sets up its own subscription. Each peer fetches what it doesn't have, goes in per its local choice, and advances head; two peers that merge the same pair of heads compute the same version (§7.2). Loops terminate because re-fetching a version already in the content store is a no-op (content-addressed dedup).
 
-**One-shot sync.** For CI pipelines, manual catchup, or scheduled sync, operators call `revision/push` or `revision/fetch` directly. No standing subscription needed.
+**One-shot sync.** For CI pipelines, manual catchup, or scheduled sync, operators call `revision/pull` or a client-mode `revision/fetch` directly. No standing subscription needed.
 
 ### 6.4 Interaction with History Extension
 
@@ -3757,7 +3922,7 @@ This pattern is NOT normative. Implementations MAY adopt a different convention 
 
 ### 6.6 Deletion-marker retention (v3.1, Amendment 5)
 
-Deletion markers in version tries are pruned when their containing versions fall out of standard revision retention (per `system/revision/config` and EXTENSION-HISTORY's `max_depth`). **No separate deletion-marker compaction operation is required or specified — retention at the version level handles deletion-marker storage growth uniformly.**
+Deletion markers in version tries are pruned when their containing versions fall out of retention under §8.6: a version beyond the peer's history bound. **No separate deletion-marker compaction operation is required or specified — retention at the version level handles deletion-marker storage growth uniformly.**
 
 Implementations MUST NOT attempt to compact or rewrite deletion-marker entries within a retained version's trie. Tries are content-addressed; rewriting trie nodes changes the version's root hash and breaks DAG ancestry. **The only valid mechanism for removing deletion markers from storage is pruning the containing version.**
 
@@ -3811,7 +3976,17 @@ The version DAG provides convergence guarantees that subscriptions alone cannot:
 
 This works because the version entry contains only deterministic content: the trie root hash (deterministic merge of the same inputs) and sorted parent hashes. No author, timestamp, or message fields differ between peers.
 
-**Convergence is guaranteed** because:
+**Conditions `[MUST]`.** Two peers that merge the same pair of heads compute the same version when:
+- **(a)** both hold the two heads and their ancestry down to the merge base (§3.3);
+- **(b)** the merge base is chosen as §3.3 says;
+- **(c)** the effective rule for every path is the same at both. A rule record in the merge base makes it so by construction (§5.1 step 0, which leaves no path to peer-local config); a per-call value does not, and neither does a peer-local config deciding a path of a prefix that binds no rule record and that other peers merge;
+- **(d)** `merge_order` is `deterministic` (§2.4, the default);
+- **(e)** every strategy that decides a path is a deterministic function of `(base, local, remote)` under that order. `three-way`, `keep-both`, `manual`, `source-wins` and `target-wins` under `deterministic`, and every `deletion_resolution` value, are. A handler is only if it is written so;
+- **(f)** the merge is one act and records one version (§4.4.4).
+
+Where one of these fails, two peers may compute two versions. The next exchange then sees them diverged, and the guarantee below does not hold for that pair.
+
+**Convergence is guaranteed**, under those conditions, because:
 1. Structural entries eliminate second-order divergence — same merge inputs produce the same version hash
 2. Each merge round produces a version that is a descendant of all input versions
 3. The number of distinct heads across the cluster is monotonically non-increasing
@@ -3864,15 +4039,18 @@ The `lww` (last-write-wins) merge strategy compares timestamps from metadata ent
 
 ### 8.6 Version Retention
 
-Version entities are stored in the content store and subject to normal GC policies. Version entities reachable from any head, branch, tag, or remote head pointer MUST NOT be garbage collected. Version entities not reachable from any pointer MAY be collected.
+**A retained version is retained whole `[MUST]`.** The *closure* of a version is the version entry, the trie root it names, every trie node reachable from that root, every entity a trie bucket names, and every entity reached from any of those through a value its type declares as `system/hash`, at any depth of the type: a field, an element of an `array_of`, a value of a `map_of`, or a field of a nested structure. This applies recursively. It includes a file's blob and a blob's chunks. **The version entry's own `parents` are not followed**: ancestry decides which versions are retained, and closure decides what retaining one means. A peer MUST NOT collect any member of the closure of a version it retains. A member it does not hold is not recoverable, and a host reports a version naming one as **not recoverable**, never as kept.
 
-Long-running auto-versioned prefixes accumulate version entities over time. The content-addressed DAG model means that versions cannot be "compacted" (changing parents would change the hash, invalidating all descendants). Storage pressure is addressed by:
+**A member whose type the peer cannot resolve is not a member that names nothing.** A peer that cannot read a closure member's type cannot compute what it references, and MUST NOT collect on that basis what the member might name. In practice this suspends collection under that version until the type resolves; a host that collects says so when it is suspended.
 
-- Shallow sync (§4.4.6 `depth` parameter) — new peers fetch only recent history
-- GC of unreachable versions (from deleted branches or superseded merges)
-- Implementation-specific retention policies
+**Which versions are retained.** Every version named by a head, branch, tag or remote pointer (§3.1) is retained. Its ancestors, reached through `parents`, are retained unless the peer **bounds its history**. A peer MAY cease retaining ancestors beyond a bound it chooses. The oldest version it keeps is then a **shallow boundary**, exactly as after a `fetch` with `depth` (§4.4.6), and the merge base (§3.3) is never guessed across it. A bound:
 
-Detailed GC policies are implementation-specific and outside the scope of this extension.
+- **cuts by ancestry only.** It never removes a member of a retained version's closure, and a member shared with a retained version is retained however old the version that introduced it;
+- **never rewrites a version and never moves a pointer.** Changing an entry's `parents` changes its hash and every descendant's (§2.1). A bound is a retention floor, not a truncation instruction (cf. `EXTENSION-HISTORY` §3.3);
+- **never cuts a merge base.** For every remote pointer this prefix holds, the merge base of the head with that pointer, and every version from it to the head, is retained, so a counterpart this peer merges with finds the same base and computes the same merge. §4.4.4's deletion-marker test reads the target version's own trie, where markers carry forward (§6.1), so it needs nothing older than the merge base;
+- **defaults to none.** With no bound, every ancestor of every pointer is retained.
+
+Versions reachable from no pointer, such as a deleted branch's tip or a superseded merge attempt, MAY be collected together with every closure member no retained version shares. Storage pressure is otherwise addressed by shallow sync (§4.4.6) and by the bound above. How a peer chooses and configures a bound is outside this extension.
 
 ### 8.7 Versioning Scope in Multi-Peer Environments
 
@@ -3949,6 +4127,8 @@ Fetch, pull, and push operations require:
 2. Remote connection capability (from the connection/capability exchange)
 3. Remote tree read/write capability (validated by the remote peer)
 
+**The handler's outbound reach `[MUST]`.** The revision handler's own grant declares an outbound entry for `system/revision` `fetch` and `fetch-entities` with `peers: ["*"]`. A pull's remote is its caller's argument and cannot be named when the handler is registered. This widens nothing: the caller's `pull` (or client-mode `fetch`) is checked here before any outbound act (§4.4.6); the remote judges the fetch under what **it** granted this peer, through the session credential, never the local caller's capability, which authorizes nothing there; and what lands is admitted under the caller's capability (§9.5). A peer's owner who wants a narrower reach narrows the stored grant.
+
 ### 9.5 Write Authorization
 
 Revision operations produce tree writes in two authorization modes. Writes to the caller's data namespace use the caller's capability. Writes to revision metadata paths use the handler's own grant.
@@ -3964,14 +4144,20 @@ Revision operations produce tree writes in two authorization modes. Writes to th
 | checkout (head pointer) | `system/revision/{H}/head` | Handler grant | Handler grant |
 | branch | `system/revision/{H}/branches/{name}` | Handler grant | Handler grant |
 | tag | `system/revision/{H}/tags/{name}` | Handler grant | Handler grant |
-| push (remote-tracking pointer) | `system/revision/{H}/remotes/{peer_id}` | Handler grant | Handler grant |
+| fetch, client mode, and pull (remote pointer) | `system/revision/{H}/remotes/{peer_id}` | Handler grant, after the caller's `pull` authority is checked | Handler grant |
+| push (remote pointer) | `system/revision/{H}/remotes/{peer_id}` | Handler grant | Handler grant |
+| merge, pull, cherry-pick, revert (`applying` record) | `system/revision/{H}/applying` | Handler grant | Handler grant |
+| config (prefix config) | `system/revision/{H}/config` | Handler grant | Handler grant |
+| config (tracking config) | `system/tree/tracking-config/{name}` | Handler grant | Handler grant |
 | resolve | `system/revision/{H}/conflicts/{path}` | Handler grant | Handler grant |
 | cherry-pick (bindings) | `{prefix}/{path}` per applied binding | Caller capability | Caller capability |
 | revert (bindings) | `{prefix}/{path}` per reverted binding | Caller capability | Caller capability |
 
 **Caller-authorized writes** (binding writes to data namespace): The handler MUST verify the caller's capability covers each write path, with the handler's serve bound as the ceiling, using `check_caller_path("put", path, capability, ctx.serve_bound, "system/tree", local_peer_id)` (ENTITY-CORE-PROTOCOL.md §6.3). If any path is denied, the entire operation MUST fail — no partial writes (§4.4).
 
-**Handler-authorized writes** (revision metadata at `system/revision/*`): The handler's own grant covers its managed namespace. These writes cannot fail authorization — the handler grant is issued at registration with scope covering `system/revision/*`.
+**Handler-authorized writes** (revision metadata at `system/revision/*`): The handler's own grant covers its managed namespace. These writes cannot fail authorization — the handler grant is issued at registration with scope covering `system/revision/*` and `system/tree/tracking-config/*`. **The handler's own grant never authorizes a binding write.**
+
+**An operation that serves nobody binds nothing `[MUST]`.** A revision operation that serves no principal and is not the peer's own act has no authority for its binding writes: it refuses `403 capability_denied` before its first write, and binds nothing. A trigger that lost its principal (a timer, a notification, a continuation) is not a writer. A sub-dispatch carries its operation's principal: a `pull` made for a caller dispatches its `fetch` as that caller, and the peer's own `pull` as the peer's own act. Completing an unfinished transcription is an access under the capability its record keeps (§4.4.4), never an operation that serves nobody.
 
 **Serve bound (`max_scope`).** Caller-authorized binding reads and writes reach wherever the caller directs, beyond the handler's own grant, so the revision handler's manifest MUST declare `max_scope` (ENTITY-CORE-PROTOCOL.md §3.7): `[{handlers: {include: ["system/tree"]}, resources: {include: ["/*/*"]}, operations: {include: ["get", "put"]}}]`. The own grant stays narrow. The bound only narrows and never authorizes: the caller's capability must also cover each path (ENTITY-CORE-PROTOCOL.md §6.8 row 1).
 
@@ -4063,27 +4249,101 @@ The revision handler interface MUST declare which conformance level is implement
 | Resolve prefix to absolute via standard path resolution (ENTITY-CORE-PROTOCOL.md §5.4) in all operations | MUST |
 | Content-identity check in merge (defense-in-depth) | SHOULD |
 | Store conflicts at `system/revision/{H}/conflicts/` (side-channel, not at original path) | MUST |
-| Original entity MUST remain at its path during conflict | MUST |
+| The `local` side remains at the path during conflict, and the conflict names `caller_side` (§2.2) | MUST |
 | Support `exclude` patterns in version configuration | SHOULD |
 | Structural reentrancy exclusion via `exclude` config when auto_version enabled | MUST |
-| Required-exclude patterns present (`system/revision/*`, `system/tree/root/*`, `system/tree/tracking-config/*`, `system/history/*`, `system/clock/*`) when tracked prefix encompasses those paths | MUST |
+| Every required subtree of the local namespace the prefix encompasses (`/{local}/system/revision/`, `…/system/tree/root/`, `…/system/tree/tracking-config/`, `…/system/history/`, `…/system/clock/`) is covered, read in the prefix's frame by the runtime's own matcher (§6.1) | MUST |
 | Reject at config-write time any `auto_version: true` config missing the required excludes | MUST |
 | Tracking-config coordination (create/enable when auto_version on; remove/disable when off) | MUST |
 | Error from auto-version emit consumer when tracking-config is absent or disabled | MUST |
 | Contention handling via CAS+retry unbounded, single-writer serialization per prefix, or equivalent | MUST |
 | Support auto-versioning | MAY |
 | Auto-version registered at SYSTEM-COMPOSITION.md §2.2 position 7 (not ≤ 6, not same as subscription) | MUST |
-| Multi-path operations (merge, checkout, cherry-pick, revert) advance head BEFORE applying bindings | MUST |
+| A transcription (merge, pull, cherry-pick, revert) is one act and records one version: conditional binds with auto-version suppressed for its prefix, head last; an unfinished one is completed or rolled back from its record before the prefix is served (§4.4.4) | MUST |
+| The merge base is the smallest-hash maximal common ancestor; no merge across a deciding shallow boundary (§3.3) | MUST |
+| The merge base's rule record decides step 0, and a record never names a handler (§2.3a, §5.1) | MUST |
+| Following binds nothing; the remote pointer is written only on evidence the remote holds the version (§3.1, §6.3) | MUST |
+| `fetch` client mode, authorized as `pull` (§4.4.6) | MUST |
+| `pull` reads every page, starts from its remote pointer, deepens once per boundary, and answers its remote leg's failures as §4.4.8's table says | MUST |
+| Accept per-call `strategy`, `deletion_resolution`, `keep_both_fields`, `keep_both_order` and `keep_both_order_beside` on `pull` and `merge`, validated at call time | MUST |
+| A config `delete` names its prefix (§4.4.17) | MUST |
+| A configured prefix versions in whatever namespace it names (§6.1) | MUST |
 | Default `merge_order` is `"deterministic"` | MUST |
 | Custom merge handlers commutative OR restricted to `merge_order: "deterministic"` | MUST |
 | Support `dry_run` on merge | SHOULD |
 | Support `depth` parameter on fetch | SHOULD |
 | Validate `fetch-entities` hashes against version trie | MUST |
-| Version entities reachable from any ref MUST NOT be garbage collected | MUST |
+| The closure of every retained version (§8.6) is not collected | MUST |
+| A history bound cuts by ancestry only — never a retained version's closure, never a version, never a pointer, never a merge base (§8.6) | MUST |
 | Tags are immutable — create MUST fail if tag already exists | MUST |
 | Warn about detached HEAD on commit | MAY |
 
-**Cascade degradation.** Implementations that do not support per-path or per-type merge configuration (steps 1-2 of §5.1) degrade gracefully: the cascade falls through to the default three-way merge (step 3) and conflict entity creation (step 4) for all conflicts. All merge strategies — including `keep-both`, `source-wins`, `target-wins`, `lww`, and `manual` — remain available via the `strategy` field on `system/revision/merge-params` (§4.4.4), which takes precedence over the cascade. Implementations MUST accept the `strategy` override regardless of which cascade steps they support. Implementations that skip cascade steps SHOULD document which steps are not supported.
+**Cascade degradation.** Implementations that do not support per-path or per-type merge configuration (steps 1-2 of §5.1) degrade gracefully: the cascade falls through to the default three-way merge (step 3) and conflict entity creation (step 4) for all conflicts. All merge strategies — including `keep-both`, `source-wins`, `target-wins`, `lww`, and `manual` — remain available via the per-call `strategy` and `deletion_resolution` fields on `system/revision/merge-params` and `pull-params` (§4.4.4, §4.4.8), which take precedence over the cascade. Implementations MUST accept both per-call fields regardless of which cascade steps they support. Step 0 (§5.1) is not a cascade step an implementation may skip. Implementations that skip cascade steps SHOULD document which steps are not supported.
+
+### 11.2a Cross-implementation conformance requirements
+
+**Each requirement is two implementations, wire-observable, unless it says otherwise.** These are the requirements a check set must satisfy; the check set itself is its author's (`GUIDE-EXTENSION-DEVELOPMENT` §7). A row marked *in process* is driven in each implementation's own suite, with the mutation it guards executed, and is reported beside a wire result, never counted as a wire pass (`GUIDE-CONFORMANCE` §5.2b.1).
+
+| id | requirement |
+|---|---|
+| `REV-FIRST-SYNC` | `pull` into a prefix with no head fast-forwards from the empty trie: head equals the remote's version, the live tree binds its paths, no error |
+| `REV-THREE-WAY-FIELDS` | one pair of diverged versions, differing in different fields of one entity: one version hash at each implementation, no conflict entity. **Removal arm:** local removes `a`, remote edits `b`: one hash, no `a`. **Null arm:** local binds `a` to null, remote removes `a`: a conflict. **Type arm:** one side also changes the type: a conflict |
+| `REV-FOLLOW-BINDS-NOTHING` | `fetch` with `remote`: the remote pointer names the remote's head; the live tree and `head` are unchanged; a later `merge` of the pointer's version succeeds |
+| `REV-DELETE-TRAVELS` | A deletes a path and commits; B follows and goes in: the path is unbound at B. Control: `fetch-diff` + `tree:merge` leaves it bound |
+| `REV-CRISS-CROSS` | a DAG with two maximal common ancestors: the same pair of heads merged at each implementation gives one version hash; `find-ancestor` returns the smaller hash at both |
+| `REV-SHALLOW-REFUSES` | a follower fetched to depth 1 merges a diverged head: bare `merge` answers `409 shallow_history`; `pull` deepens and gives the version an unbounded peer gives |
+| `REV-SHALLOW-COMMON-1` | heads `a → {B, P}`, `b → {B, Q}`, `B → Y1 → (not held) → z`, `P → z`, `Q → z`, built so `z` sorts before `B`: `find-ancestor` and `merge` answer `409 shallow_history`, `version` = `Y1`. Control: `Y1`'s parent held → base `B`. Second control: a boundary below `B` only → base `B`, the merge completes |
+| `REV-SHALLOW-RELATION-1` | a follower two versions behind fetches at depth 1 and `merge`s the remote pointer: `409 shallow_history`, `version` the boundary; `status` answers `200`. Control: full depth → `fast_forward` |
+| `REV-SHALLOW-RELATION-2` | a follower whose head descends from the remote pointer, its history below the pointer not held: `merge` answers `already_ahead` |
+| `REV-SHALLOW-RELATION-3` | two diverged heads over a common `X` whose parent is not held, `X` the only held maximal common ancestor: `merge` merges with base `X`. Control: a boundary only one walk reaches → `409` naming it |
+| `REV-SHALLOW-DEEPEN-2` | a remote that serves the deepen page: base found, the merge completes. A remote that serves it without the boundary's parents: `502 incomplete_walk`, `declared_by` the boundary |
+| `REV-FETCH-BUDGET-1` | a history larger than one frame, fetched with no `depth`: the first page fits, `has_more` is true, and repeating with `frontier` returns the rest with nothing twice |
+| `REV-FETCH-SINCE-MERGE` | a history with a merge whose second parent descends from `since`'s ancestor returns none of `since`'s ancestors |
+| `REV-PULL-PAGES` | a history longer than one page pulls to the same head as a short one |
+| `REV-PULL-SINCE-POINTER` | A and B both edit and each pulls the other once; A edits again; B pulls A with no `since`: A's `fetch` returns only the versions after the head B last took from A. Control: B passes its own head, and the walk returns the whole history to the bound |
+| `REV-PULL-UNREACHABLE` | an unreachable remote: §6.12's or §4.7's code, as itself; a remote whose every transport profile refuses: `503 service_unavailable` |
+| `REV-PULL-REFUSED` | the remote refuses `fetch` `403 capability_denied`: `502 remote_refused`, `remote_status` 403, `remote_code` `capability_denied`; nothing bound |
+| `REV-PULL-WITHHELD` | the remote answers `fetch-entities` with a declared node `missing`: `502 incomplete_walk` with `missing_hash` and `declared_by`; nothing bound. Control: the remote serves everything, and the pull merges |
+| `REV-PULL-DEEPEN-404` | a remote whose served version declares a parent it then answers `404` for: `502 incomplete_walk`, `missing_hash` that parent |
+| `REV-PULL-OWN-GATE` | a follower whose owner narrowed its stored REVISION grant to name no peers: `403 capability_denied` before any dial; the remote sees no request |
+| `REV-PULL-OPEN-ONLY-FIRST` | *in process.* An open-only `pull` from a remote with no session open, under the narrowed grant: `503 no_open_connection`. Control: without the option, `REV-PULL-OWN-GATE` |
+| `REV-PUSH-POINTER-1` | a `push` to a remote that refuses or does not answer: no pointer written, no `pushed`. Control: a `fetch` from the same remote writes the pointer |
+| `REV-RULE-FROM-BASE` | two peers with different peer-local merge configs merge one pair of heads whose base binds a `.merge-rule` deciding the conflicting path: one version hash. **Arm 2:** a conflicting path no entry matches: the default three-way at both. **Arm 3:** another type at `.merge-rule`, and the same at `notes/.merge-rule`: neither is a rule. Control: no record gives two hashes |
+| `REV-RULE-NAMES-NO-HANDLER` ⛔ | the base's rule record names a handler the follower has installed and configured: the handler receives no `merge-request`, and the result equals the one with that entry removed, at both peers |
+| `REV-RULE-CHANGES-AT-BASE` | A changes `.merge-rule` after the base: the first merge reads the old rule at both peers; the next, whose base carries the change, the new one |
+| `REV-RULE-MARKER-1` | a merge base binding a deletion marker at `.merge-rule`: step 0 skipped, no `409` |
+| `REV-RULE-ORDER-FROM-BASE` | the base's `.merge-rule` carries `keep-both`, `keep_both_order` and `keep_both_order_beside`, no per-call fields; a collision on `content`: both peers put the later declared side at the path, one version hash |
+| `REV-THREE-PEERS-CONVERGE` | three peers, each editing and following both others in an arbitrary order, going in on every follow: after the edits stop and every peer has followed every other twice, one head. A set that drives it states which orders it drew, which paths conflicted, and that no handler strategy was exercised |
+| `REV-CONFIG-ROUNDTRIP` | *one peer.* `config` `set` then `delete` by `prefix`: 200, the config unbound, a second delete `404 config/not-found`, the tracking config removed when auto-version was on |
+| `REV-PREFIX-FORM` | *one peer.* A config written peer-relative and one written absolute for the same prefix produce one `{H}`, and an in-prefix write versions under it |
+| `REV-FOREIGN-PREFIX-FIRES` | a config on `/{other}/data/`; a write sync delivers under it produces a version at the tracking peer's own head |
+| `REV-REQEXCL-UNIVERSAL` | *one peer.* Prefix `/` with `exclude: ["system/*"]` and `auto_version: true`: `400 config/missing-required-exclude`; with `["{local}/system/*"]`: accepted, and a `put` at `/{local}/system/history/x` advances no head |
+| `REV-REQEXCL-PREFIX-FRAME` | *one peer.* Prefix `system/` with the five excludes in its frame (`revision/*` …): accepted; the same written root-framed: refused |
+| `REV-REQEXCL-INSIDE` | *one peer.* Prefix `system/history/sub/` without `*`: refused; with `["*"]`: accepted |
+| `REV-REQEXCL-FOREIGN` | *one peer.* Prefix `/{other}/` with no exclude: accepted |
+| `REV-PULL-PER-CALL-RULE` | with a match-all `merge-config` of `deletion_resolution: preserve-on-conflict`, a `pull` carrying `deletion-wins` resolves a delete-against-edit as a delete; the next `pull` without it keeps the edit |
+| `REV-PER-CALL-OUTRANKS-PATH` | *one peer.* A `path` config on `*.md` with `strategy: manual`; a `merge` carrying `strategy: three-way` merges a non-conflicting `.md` change cleanly |
+| `REV-PER-CALL-REJECTS` | *one peer.* `pull` or `merge` with `deletion_resolution: keep-both`: `400 invalid_strategy`, no head moved |
+| `REV-COMMIT-MARKS-DELETE` | *one peer, both roads.* Unbind a tracked path and `commit`: the new version binds it to the deletion marker; the same under `auto_version` |
+| `REV-KEEP-BOTH-ORDER` | *one peer.* Two records colliding on `content`, the later `modified_at` on the side the hash order ranks second: `keep_both_order: "modified_at"` binds the later one at the path; without it, the hash order's |
+| `REV-KEEP-BOTH-ORDER-BESIDE` | *one peer.* Declarations under `.d/{entry_hex}/` beside each side's entry: `keep_both_order_beside: ".d/"` puts the later at the path, per call and from the base's `.merge-rule`; without it, the hash order; two declarations: the smallest key's value; `"../x/"`: read as absent |
+| `REV-KEEP-BOTH-THREE-WAY-FIRST` | *one peer.* Equal `content`, different fields changed, `keep_both_fields: ["content"]`: one merged record, no kept copy |
+| `REV-KEEP-BOTH-NAME` | *one peer.* `notes.txt` → `notes.keep-both-{hex8}.txt`; `.profile` → `.profile.keep-both-{hex8}`; `Makefile` → `Makefile.keep-both-{hex8}`; at a SHA-256 and a SHA-384 peer, entities whose digests begin `3fa9c0d2` both name the copy `….keep-both-3fa9c0d2…` |
+| `REV-KEEP-BOTH-CONVERGES` | two peers each merging the other's pre-merge head under the same fields, per call and beside: one version hash |
+| `REV-CONFLICT-CALLER-SIDE` | *one peer.* Both orders of one two-sided edit: `caller_side` names the merging peer's own entity |
+| `REV-FF-RECORDS-OWN-CONFLICT` | the follower's edit is reachable through its own conflict entity after it fast-forwards over a merge of its head; its tip equals the merge version; no version minted |
+| `REV-FF-SETTLES-REBIND` | both peers record one conflict; one settles to the side that rebinds the path; the other's fast-forward removes its conflict |
+| `REV-FF-KEEPS-BOUND-SIDE` | the same settlement to the bound side: the other keeps its conflict |
+| `REV-ONE-ACT-ONE-VERSION` | a `pull` of N new paths into an empty copy under auto-version: head advances once, to a version whose root equals the tracked root; no version between binds a deletion marker |
+| `REV-APPLY-RECOVERS` | *in process.* A kill partway through an apply on a persisting store, and an apply that fails on a running peer: before the first answer after, head is the version applied, or the old head with the tree restored |
+| `REV-APPLY-FOREIGN-HEAD` | *in process.* An apply stopped half way, then head moved by another act: the record is removed, nothing more is bound, head unchanged, and the next operation succeeds |
+| `REV-APPLY-FORGED-NO-SUPPRESS` | *in process.* A transcription record completion would not arm, then a live write: the write is versioned |
+| `H11-AUTH-1` | an `applying` record written directly under a principal whose capability covers it and nothing under the prefix, naming a version that binds `/p/x`; then an operation on the prefix or a restart: `/p/x` not bound; the record removed |
+| `H11-AUTH-2` | *in process.* An apply interrupted after its first binding, the caller's capability then revoked, then a restart: the rest not written; the landed ones stay; head is `from`; the record gone. Control: without the revocation, the apply completes |
+| `H11-AUTH-3` | *in process.* M writes an `applying` record naming A's retained `capability` and a version binding `/p/y`: `/p/y` not bound; M's record removed. Control: A's own interrupted apply completes |
+| `H11-AUTH-4` | *in process.* A peer-root `pull` interrupted after its first binding, then a restart: the apply completes, no intermediate version. Control: the armed capability revoked first: §4.4.4's withdrawal |
+| `REV-STALE-PICK-1` | *in process.* A `cherry-pick` and a `revert` whose head moves between read and compare-and-swap: `200`, `stale_local_head_retry`, no `version`, `source` (or `reverted`) as named |
+| `REV-RETAIN-CLOSURE` | *in process.* After an auto-versioned file is overwritten and the peer's collection runs, `checkout` of the earlier version reconstructs the earlier bytes |
 
 ### 11.3 Convenience Requirements
 
@@ -4106,6 +4366,8 @@ The revision handler interface MUST declare which conformance level is implement
 system/revision/entry
 system/revision/conflict
 system/revision/merge-config
+system/revision/merge-rule
+system/revision/applying
 system/revision/config
 system/revision/status
 system/revision/commit-params
@@ -4120,6 +4382,7 @@ system/revision/resolve-params
 system/revision/resolve-result
 system/revision/fetch-params
 system/revision/fetch-result
+system/revision/pull-params
 system/revision/fetch-entities-params
 system/revision/fetch-entities-result
 system/revision/push-params
@@ -4178,6 +4441,8 @@ Chain-error markers bound on `revision:fetch-diff` chain-dispatch failures per �
 ---
 
 ## Document History
+
+**v3.18 — following is `fetch`, going in is `merge`, and two peers merging one pair of heads make one version.** Following binds nothing and writes a remote pointer only on evidence the remote holds the version (§3.1, §4.4.6, §6.3); the merge base is the smallest-hash maximal common ancestor and is never guessed across a shallow boundary (§3.3, §3.4); a prefix carries its merge rule in a `.merge-rule` record read from the merge base, which never names a handler (§2.3a, §5.1); a transcription is one act and records one version, completed from its record only under the capability it ran with (§4.4.4); `pull` declares its params, reads every page, starts from its remote pointer and answers its failures by party (§4.4.8); `keep-both` merges field by field first and names its copy from the digest (§2.3); a retained version is retained whole (§8.6); a config delete names its prefix (§4.4.17); the required excludes are local subtrees read in the prefix's frame (§6.1).
 
 **v3.17 — a history is readable only with `get` on its prefix, and `diff` and `status` answer per path** (§9.2). The refusal is `403 capability_denied`, decided by capability alone, for every operation that reads or walks a history's references. Within an admitted history a path the caller cannot `get` is absent from `diff` and `status`. Instances of ENTITY-CORE-PROTOCOL.md §6.8 (0.8.3.35).
 

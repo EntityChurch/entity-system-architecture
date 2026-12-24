@@ -1,6 +1,6 @@
 # Revision Extension: Auto-Version User Guide (Exploratory)
 
-**Version**: 1.0
+**Version**: 1.1
 **Status**: Draft
 
 **Audience:** Application developers integrating the revision extension. Not a spec. The spec (EXTENSION-REVISION.md + SYSTEM-COMPOSITION.md + EXTENSION-TREE.md) is normative; this guide is descriptive.
@@ -26,15 +26,14 @@ data:
   prefix: "your-app/"                  # whatever subtree your app owns
   auto_version: true
   merge_order: "deterministic"         # DO NOT pick caller-perspective (§3)
-  exclude:
-    - "system/*"                      # covers all engine-owned paths
+  exclude:                             # patterns are relative to the prefix
     - "*.tmp"
     - "*.cache"
   exclude_types:
     - "your-app/ephemeral/*"          # transient entities you don't want in history
 ```
 
-This config is safe to deploy on any number of peers. They will converge.
+An application prefix like `your-app/` encompasses none of the engine's own paths, so it needs no `system/*` exclude: that pattern would exclude `your-app/system/…` and nothing else. This config is safe to deploy on any number of peers. They will converge.
 
 **Do NOT deploy this config:**
 
@@ -148,7 +147,7 @@ Skip step 2 and B mirrors nothing until A's next commit. Easy to forget; do it i
 - Don't push versions on commit, don't maintain a "remotes" list, don't invent an auto-sync flag — subscription already does the "who's watching" fan-out with better guarantees.
 - Don't use `base = $notification.previous_hash` on an unreliable link (§4.1 / §4.4) — it silently corrupts under drops.
 - Don't reach for `revision:merge` / DAG mirroring when you only need content (§4). It's heavier and couples two concerns the system deliberately separates.
-- Don't build a follow chain into a reactive cycle (B follows A while A follows B *on the same prefix* with no convergence guard). Content addressing makes re-merge a no-op, so simple bidirectional content mirroring is fine; but see EXPLORATION-PEER-COMPOSITIONS on no-reactive-cycle topology discipline before wiring anything more intricate.
+- Don't build a follow into a reactive cycle (B follows A while A follows B *on the same prefix* with no convergence guard). Content addressing makes re-merge a no-op, so simple bidirectional content mirroring is fine; but see EXPLORATION-PEER-COMPOSITIONS on no-reactive-cycle topology discipline before wiring anything more intricate.
 
 ### 4.6 Capability note
 
@@ -199,7 +198,7 @@ When A merges B (via `revision/merge` or automatic sync resolution):
 
 ## 7. When auto-version fires (and when it doesn't)
 
-**Fires:** every tree write to a path matching the tracked prefix and not matching exclude patterns. Including writes from merge, cherry-pick, revert, and checkout operations. Including writes from other peers arriving via sync.
+**Fires:** every tree write to a path matching the tracked prefix and not matching exclude patterns, in whatever namespace the prefix names. Including writes from `checkout`. Including writes from other peers arriving via sync. **Not** the writes a `merge`, `pull`, `cherry-pick` or `revert` makes to its own prefix: each is one act and records one version (EXTENSION-REVISION §4.4.4).
 
 **Does NOT fire:**
 - On pure content-store writes that don't bind to a tree path.
@@ -221,10 +220,10 @@ Each pattern below shows the revision config. Cross-peer sync (where applicable)
 prefix: "docs/{doc_id}/"
 auto_version: true
 merge_order: "deterministic"
-exclude: ["system/*", "your-app/cursors/*"]   # exclude cursor positions, etc.
+exclude: ["cursors/*"]   # exclude cursor positions, etc. (relative to the prefix)
 ```
 
-Every keystroke (assuming your editor debounces to tree writes) produces a version. Each collaborator subscribes to the others' `system/revision/head/docs/{doc_id}` paths; a continuation on the subscription inbox dispatches **`revision:pull`** (`fetch` + incremental `fetch-entities` content walk + `merge` in one op — EXTENSION-REVISION §4.4.8) — this is the **DAG-mirror** case, since collaborators want each other's version history integrated, not just content. Collaborators converge. DAG is fine-grained; your UI collapses adjacent intermediates. (If a collaborator only needs the latest *content* and not the others' DAGs, the lighter content-mirror recipe — `revision:fetch-diff → tree:merge`, §4 — applies instead.)
+Every keystroke (assuming your editor debounces to tree writes) produces a version. Each collaborator subscribes to the others' `system/revision/head/docs/{doc_id}` paths; a continuation on the subscription inbox dispatches **`revision:pull`** (`fetch` + incremental `fetch-entities` content walk + `merge` in one op — EXTENSION-REVISION §4.4.8) — this is the **DAG-mirror** case, since collaborators want each other's version history integrated, not just content. Collaborators converge. DAG is fine-grained; your UI collapses adjacent intermediates. (If a collaborator only needs the latest *content* and not the others' DAGs, the lighter content-mirror recipe — `revision:fetch-diff → tree:merge`, §4 — applies instead. It carries no delete and moves no version: it is not a follow, EXTENSION-REVISION §4.4.19.)
 
 > **Implementation status.** `revision:pull` is a **convenience** op (§4.2): spec'd at §4.4.8 but not guaranteed implemented on every peer — it MAY be exposed through an alternative interface or not yet built. core-go currently uses a custom `RevisionConvergeHandler` in its place. Before relying on `revision:pull` as a chain step, confirm your target peer implements it; otherwise use the handler-based DAG-convergence path. This is an implementation gap (build the spec'd op), **not** a missing-spec gap — no ratification is needed.
 
@@ -234,7 +233,7 @@ Every keystroke (assuming your editor debounces to tree writes) produces a versi
 prefix: "projects/{name}/"
 auto_version: true
 merge_order: "deterministic"
-exclude: ["system/*", "build/*", "*.o", "*.tmp"]
+exclude: ["build/*", "*.o", "*.tmp"]
 ```
 
 Local workspace is continuously versioned. CI or the user does `revision/push` at known-good points. Local DAG stays detailed; remote DAG gets coarse tags via manual commits or selective pushes. No standing subscription — sync is one-shot, caller-invoked.
@@ -245,7 +244,6 @@ Local workspace is continuously versioned. CI or the user does `revision/push` a
 prefix: "audit/"
 auto_version: true
 merge_order: "deterministic"
-exclude: ["system/*"]
 ```
 
 Writes are expected to be append-only (new paths, no mutations). Auto-version produces one entry per log write. For remote peers to stream the log, each remote sets up a subscription on `system/revision/head/audit` with a fetch continuation. Merges are rare (would indicate concurrent writes to the same path — check your usage).

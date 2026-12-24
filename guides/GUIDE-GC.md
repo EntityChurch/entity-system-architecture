@@ -1,8 +1,8 @@
 # GUIDE-GC — Storage cleanup in entity-core
 
-**Version**: 1.0
+**Version**: 1.1
 **Status**: Active
-**Companion proposals:** REVISION amendment defining `version_retention_window` (TBD); CONTENT §1.2 reframe replacing the EXTENSION-GC deferral with a pointer to this guide.
+**Companion proposals:** CONTENT §1.2 reframe replacing the EXTENSION-GC deferral with a pointer to this guide.
 
 **Audience:** implementers of the entity-core protocol (reference
 impls and downstream peers); extension authors auditing their own
@@ -29,7 +29,7 @@ exchange, Nix substituter) have no GC notion at all.
 
 What *is* protocol-mandatory is the **retention semantics each
 extension declares for the state it owns** — REVISION's
-`version_retention_window`, HISTORY's `max_depth`,
+retained-version closure and history bound, HISTORY's `max_depth`,
 CONTINUATION's `dispatch_capability.ttl`, INBOX's
 `deliver_token.ttl`. Those live in the extension specs because
 peers reference each other's retained state across the wire. This
@@ -84,16 +84,19 @@ condition is enough.
 
 5. **Version-history reachable.** Reachable from any current
    version head per EXTENSION-REVISION's `parents` graph, AND
-   within the configured `version_retention_window` (see proposal
-   amendment).
+   not beyond the peer's history bound (`EXTENSION-REVISION`
+   §8.6); with the version, its whole closure.
 
 6. **Transition-history reachable.** Reachable from
    `system/history/head/{path}` via `previous` field within
    EXTENSION-HISTORY §3.3's `max_depth`.
 
-7. **Transitively reachable.** Referenced via any live entity's
-   `refs` map. Recursively applies — if entity A is live by
-   1–6 and refs B, then B is live; if B refs C, C is live; etc.
+7. **Transitively reachable.** Named by any live entity through a
+   field its type declares as `system/hash`. The core is refless:
+   an entity names another by a bare hash field, never a `refs`
+   map. Recursively applies — if entity A is live by 1–6 and names
+   B, then B is live; if B names C, C is live; etc. This category
+   is the transitive closure for **every** root, not only versions.
 
 This is the **structural reachability closure**. Categories 1–6
 define the *roots*; category 7 is the transitive closure over
@@ -109,7 +112,8 @@ The complements to 1–6:
   handler MUST discard these anyway).
 - Lost-error markers past their retention window (24h default
   per CONTINUATION §5.2).
-- Version-history entries past `version_retention_window`.
+- Versions beyond the peer's history bound, with closure members no
+  retained version shares.
 - Transition-history entries past `max_depth`.
 - Provenance / storage-entry / pin-set sidecars whose target is
   not live (cleaned up *with* the target, not independently).
@@ -140,7 +144,10 @@ The revision-graph corruption case the user named directly.
 Version V_n refs V_{n-1} via `parents`. V_{n-1} has no current
 tree binding (versions retire from being head-pointed). Path-
 based GC would mark V_{n-1} unreferenced and reap it. V_n is
-now dangling — `walk_history()` traverses into a void.
+now dangling — `walk_history()` traverses into a void. The
+discipline holds **within the history bound**: past it, a missing
+parent is a shallow boundary (`EXTENSION-REVISION` §8.6), which a
+walker treats as the end of local history, never as corruption.
 
 The same case occurs across the protocol:
 - Attestation chains reference previous attestations (`supersedes`).
@@ -185,7 +192,7 @@ The spec doesn't enshrine numbers; the deployment picks. This guide names the co
 
 ### 3.4 Respect each extension's declared retention
 
-REVISION says "keep N versions" — GC respects N.
+REVISION keeps every retained version whole and lets the peer bound ancestry (`EXTENSION-REVISION` §8.6) — GC follows the closure and respects the bound.
 HISTORY says `max_depth=K` — GC respects K.
 CONTINUATION says "dispatch capability expires at T" — GC respects T.
 
@@ -262,13 +269,13 @@ of retention. §1.2 lists the *informative* reachability roots
 
 ### 4.2 REVISION
 
-**Retention concept.** `version_retention_window` (to be added;
-see proposal). Default: unlimited.
+**Retention concept.** A history bound, chosen by the peer
+(`EXTENSION-REVISION` §8.6). Default: none.
 
 **Reachability shape.** Version DAG via `parents` field. Each
 version refs its trie root (which transitively refs subtree
 nodes). Walking from `current head` backward through `parents`,
-respecting `version_retention_window`, defines the live version
+respecting the history bound, defines the live version
 subset. Older versions and their unique trie subtrees are
 eligible.
 
@@ -511,7 +518,7 @@ manages the pin set internally (could be either of the above).
 ### 6.4 Recursive pinning
 
 IPFS borrowing: a recursive pin protects the hash AND everything
-transitively reachable via refs. Useful when pinning a
+transitively reachable via `system/hash` references. Useful when pinning a
 "document root" without enumerating its parts.
 
 Whichever pinning mechanism a deployment chooses, the pitfall
@@ -580,7 +587,7 @@ substrate, for three structural reasons:
    live in version tries, never in the live location index
    (`PROPOSAL-DELETION-MARKERS §1`). `put(secret, X)` followed by
    `put(secret, null)` leaves `X` in the version trie until
-   `version_retention_window` prunes it. This is **by design** — F10
+   the containing version falls beyond the history bound. This is **by design** — F10
    proved "absence = deletion" causes cascading data loss, so
    markers exist precisely because absence cannot mean "forget."
 3. **Propagation is irreversible.** Anything synced to another peer
@@ -654,11 +661,11 @@ The declaration goes in the extension spec (recommended location: a `§N. Lifecy
 
 1. **What entity types does this extension introduce?** List them. For each, name the path convention (`system/<ext>/<type>/{key}` or wherever they bind).
 
-2. **Which of those entities are roots? Which are reachable only via refs?**
+2. **Which of those entities are roots? Which are reachable only via `system/hash` references?**
    - A root is something GC starts from. Roots are tree-bound, or they are runtime state the protocol explicitly treats as always-live (suspended continuations, in-flight chains).
-   - Ref-reachable entities are reached *from* roots via the `refs` map. They survive GC iff something live references them.
+   - Reference-reachable entities are reached *from* roots through fields their types declare as `system/hash`. They survive GC iff something live references them.
 
-3. **What retention semantics does this extension declare?** Name each retention knob (e.g., `version_retention_window`, `max_depth`, `dispatch_capability.ttl`). For each:
+3. **What retention semantics does this extension declare?** Name each retention knob (e.g., HISTORY's `max_depth`, `dispatch_capability.ttl`). For each:
    - The config field name + type + default (default SHOULD be "unlimited" or "off" — most-conservative).
    - The operational considerations (the deploying-user-facing tradeoff: what does shrinking this knob cost / save?).
    - Specs expose knobs; deployments pick values. Don't enshrine specific numeric values in the spec.
@@ -698,12 +705,13 @@ The declaration goes in the extension spec (recommended location: a `§N. Lifecy
 Three sentences:
 
 1. **Live = anything in the seven-root set + transitively
-   reachable via refs.**
+   reachable via `system/hash` references.**
 2. **Pitfall #1: don't reap a hash referenced by any live
    entity, even if no tree path binds it.** (Walk refs, not
    paths.)
-3. **Each extension declares its own retention window — GC reads
-   those windows, never overrules them.**
+3. **Each extension declares what it retains — GC reads that,
+   never overrules it.** REVISION's is a retained version's whole
+   closure, and an optional history bound.
 
 The rest is mechanism.
 

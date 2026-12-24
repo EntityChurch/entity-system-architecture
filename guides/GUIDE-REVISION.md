@@ -1,6 +1,6 @@
 # Revision Extension: User Guide
 
-**Version**: 1.0
+**Version**: 1.1
 **Status**: Draft
 **Audience:** Application developers who know git and want version control over entity tree subtrees. No assumption that they've read the spec.
 **Prerequisite for:** GUIDE-REVISION-AUTO-VERSION (auto-versioning, cross-peer sync composition)
@@ -410,8 +410,7 @@ EXECUTE system/revision  operation: "config"
       data: {
         prefix: "project/",
         auto_version: true,
-        merge_order: "deterministic",
-        exclude: ["system/*"]
+        merge_order: "deterministic"
       }
     }
   }
@@ -458,16 +457,19 @@ All paths are peer-qualified at rest (`/{peer_id}/...`). This guide uses peer-re
 
 ```
 system/revision/
-  head/{prefix}                          -> hash of current version entry
-  active-branch/{prefix}                 -> branch name string
-  branches/{prefix}{name}                -> hash (branch tip pointer)
-  tags/{prefix}{name}                    -> hash (immutable version pointer)
-  config/prefixes/{name}                 -> revision config entity
+  {H}/head                               -> hash of current version entry
+  {H}/active-branch                      -> branch name string
+  {H}/branches/{name}                    -> hash (branch tip pointer)
+  {H}/tags/{name}                        -> hash (immutable version pointer)
+  {H}/config                             -> revision config entity
+  {H}/conflicts/{path}                   -> conflict entity
+  {H}/remotes/{peer_id}                  -> hash (the last version taken from that peer)
+  {H}/applying                           -> present only while a merge is being applied
   config/merge/type/{type_name}          -> merge config for type
   config/merge/path/{name}               -> merge config for path pattern
-  conflicts/{prefix}{path}               -> conflict entity
-  remotes/{peer_id}/{prefix}             -> hash (their last known head)
 ```
+
+`{H}` is `prefix_hash` of the absolute prefix (EXTENSION-REVISION §3.1). A prefix's shared merge rule is not here: it travels inside the prefix, at `.merge-rule` (EXTENSION-REVISION §2.3a).
 
 Version entries live in the content store (content-addressed, immutable). The tree paths above are pointers into the content store.
 
@@ -484,7 +486,9 @@ EXECUTE system/revision  operation: "fetch"
   params: {prefix: "/{peerD}/", since: <last_known_hash>, depth: 50}
 ```
 
-Gets version DAG metadata and root trie nodes from a remote peer. After fetch, you have the version structure but not the full data entities. Use `fetch-entities` to incrementally retrieve missing content by walking the trie.
+Gets version DAG metadata and root trie nodes. After fetch, you have the version structure but not the full data entities. Use `fetch-entities` to incrementally retrieve missing content by walking the trie.
+
+With `remote`, your peer runs the fetch against that remote itself: that is **following**. It fetches the versions and their entities and records the remote's head at `{H}/remotes/{peer_id}`, and changes nothing in your live tree. **Going in** is a later `merge` of that pointer's version, when you choose (EXTENSION-REVISION §6.3).
 
 ### 11.2 Push
 
@@ -503,11 +507,11 @@ Push is a one-shot operation — for standing sync, use subscription + continuat
 
 ### 11.3 Pull
 
-Fetch + incremental fetch-entities (trie walk) + merge in one operation. A convenience over doing the three steps manually.
+Fetch + incremental fetch-entities (trie walk) + merge in one operation: following and going in at once. It reads every page, starts from the head it last took from that remote, and when your history is shallow it fetches the missing ancestors rather than guessing a merge base. A failed pull tells you which party failed: `remote_refused` (the remote said no, with its status and code), `incomplete_walk` (the remote did not serve what its own history names), or the transport's own code (EXTENSION-REVISION §4.4.8).
 
 ### 11.4 Remote head tracking
 
-After push or fetch, the handler updates `system/revision/remotes/{peer_id}/{prefix}` with the remote's latest known head. This is bookkeeping — it lets `status` report what you know about each remote.
+After a client-mode fetch, a pull, or a push the remote confirmed, the handler updates `system/revision/{H}/remotes/{peer_id}` with the remote's head. It is written only when the remote is known to hold that version, so a follower reading it is never told it is in sync with a remote that received nothing. `status` reports it; `pull` starts from it.
 
 ---
 

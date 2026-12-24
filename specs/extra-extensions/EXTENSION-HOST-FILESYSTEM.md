@@ -1,6 +1,6 @@
 # Host Filesystem Extension — Normative Specification
 
-**Version**: 0.3
+**Version**: 0.4
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.51+), EXTENSION-CONTENT.md (v3.9+), EXTENSION-TREE.md (v3.1+), EXTENSION-SUBSCRIPTION.md (v3.4+)
 **Optional**: EXTENSION-REVISION.md (v2.0+) — versioning and cross-peer sync
@@ -197,6 +197,11 @@ host/filesystem/root-config := {
 
 - **`{root}` is a name the peer's owner chose `[MUST]`:** one path segment, lowercase. It names a root, never a peer and never a filesystem path. The filesystem path it maps to is configuration, not visible in the tree. A name that breaks this rule is not configured, and every operation under it answers `404 root_mapping_not_found`.
 - **A root may be any directory, the filesystem root included.** Nothing limits where the owner may point a root. A root at `/`, or at a whole data disk, is one root the owner names in one act, reached by the grants that cover its path (§7.1). An operation existing is not an operation granted. **The exclusion list applies to every root, however wide (§8.4).**
+- **Writing a root's configuration records the root's identity `[MUST]`** in the disk-state record (§5.6): a value
+  that is the same after the same filesystem is mounted again and differs for any other directory. It is what tells a
+  root's own directory from another one at the same path (§6.4). *Informative:* on Linux and macOS, `statfs`'s `f_fsid`
+  with the root directory's inode number; on Windows, the volume serial number with the directory's file ID. Where the
+  platform gives no stable identity, the handler MAY write a marker file at the root and read it back.
 - **`exclude` and `include` decide what is listed and watched, never what is refused.** They filter `list` (§4.2) and the watcher (§6). They do not refuse an operation on a path a caller names: a `read` of an excluded name is served. A path kept out of every operation is on the exclusion list (§8.4).
 
 **Knowing what is on a disk is not bringing it in (informative).** `list` stores nothing: names, kinds, sizes and change times, read from the directory. `read` stores one blob entity per file from one hashing pass. A root's watcher, or a copy into the person's files, brings the bytes in. **So a survey of a whole disk is a root at `/` with only `list` granted.**
@@ -209,16 +214,25 @@ host/filesystem/watcher-config := {
     root_name:      {type_ref: "primitive/string"}
                     ; Name of the root to watch (matches config entity name)
     status:         {type_ref: "primitive/string"}
-                    ; "active", "stopped", "error"
+                    ; "active", "stopped", "error", "held"
     debounce_ms:    {type_ref: "primitive/uint", optional: true}
                     ; Debounce window for coalescing rapid changes (default: 2000)
     error_message:  {type_ref: "primitive/string", optional: true}
                     ; Present when status is "error"
+    hold:           {type_ref: "primitive/string", optional: true}
+                    ; Written by the handler: the identifier of the current
+                    ; held enumeration (§6.4). Present when status is "held"
+    held_unbinds:   {type_ref: "primitive/uint", optional: true}
+                    ; Written by the handler: how many unbinds the hold holds
+    confirm_hold:   {type_ref: "primitive/string", optional: true}
+                    ; Written by the owner: releases the hold it names
+    max_unbind_fraction: {type_ref: "primitive/float", optional: true}
+                    ; Written by the owner: a fraction in (0, 1]. Default 0.5
   }
 }
 ```
 
-Watcher entities are stored at `system/config/host/filesystem/watch/{root}`, a subtree apart from the roots' configuration, so the handler's grant to write them does not write a root's configuration.
+Watcher entities are stored at `system/config/host/filesystem/watch/{root}`, a subtree apart from the roots' configuration, so the handler's grant to write them does not write a root's configuration. **The handler's writes keep the fields the owner writes** (`confirm_hold`, `max_unbind_fraction`, `debounce_ms`) unless a rule below clears one.
 
 ---
 
@@ -663,6 +677,9 @@ handle_watch(ctx, params):
 
   ; action == "start"
   debounce_ms = params.debounce_ms or 2000
+  if root_identity(root) != recorded_identity(root):  ; §6.4: not this root's directory
+    write_watcher_error(watcher_path, "root_identity_changed")
+    return error(409, "conflict", "root_identity_changed")
   err = start_platform_watcher(root.data.filesystem_root, root.data.exclude)
   if err is null: err = initial_scan(root)            ; §6.2: the root is checked before any walk
   if err is not null:
@@ -716,7 +733,7 @@ on_tree_change_notification(notification):
   event     = notification.event
 
   if event == "deleted":
-    reverse_delete(tree_path)
+    reverse_delete(tree_path, notification.previous_hash)
     return
 
   entity = content_store.get(notification.hash)
@@ -785,17 +802,44 @@ If chunks are missing from the local content store (a partial sync delivery), `r
 ### 5.4 Reverse Delete
 
 ```
-reverse_delete(tree_path):
+reverse_delete(tree_path, previous_hash):
   root = find_root_mapping(tree_path)
   if root is null: return
   if root.read_only: return
 
   relative_path = strip_prefix(tree_path, root_prefix(root))
   fs_path       = root.filesystem_root + relative_path
+  if not exists(fs_path): return
 
-  if exists(fs_path):
-    delete_file(fs_path)
+  ; Only what the tree deleted moves. previous_hash is the file entity the
+  ; tree held at the path (EXTENSION-SUBSCRIPTION §2).
+  deleted = content_store.get(previous_hash) if previous_hash else null
+  if deleted is null or deleted.type != "host/filesystem/file":
+    keep_as_conflict(root, tree_path); return       ; cannot compare: keep
+  blob = content_store.get(deleted.data.content)
+  if blob is null:
+    keep_as_conflict(root, tree_path); return
+  current, err = build_blob(read_file(fs_path), blob.data.chunking,
+                            blob.data.chunk_size)   ; as §5.3 compares
+  if err is not null or content_hash(current) != deleted.data.content:
+    keep_as_conflict(root, tree_path); return       ; differs, or not comparable
+
+  move_to_trash(root, fs_path)                       ; never unlink
 ```
+
+**A deletion that arrives from elsewhere never unlinks `[MUST]`.** It is the one reverse write the tree cannot rebuild:
+the file's bytes may be held nowhere else.
+
+- **The file moves to a trash this peer keeps for the root.** The trash is the peer's own state, which no root serves
+  (§8.4). Its retention is bounded and the owner's to configure; where it is and how a file is restored from it are
+  the host's.
+- **It moves only when the disk holds what the tree deleted**, compared with the entity at the event's `previous_hash`
+  as §5.3's loop prevention compares, under that entity's own chunking. A disk file that differs is a local change that
+  raced the deletion.
+- **When the comparison cannot be made, the file stays**, exactly as when it differs: the event carries no
+  `previous_hash`, this peer does not hold that entity, or it cannot read the entity's content. A comparison that does
+  not happen is never read as a match.
+- **A file that stays is surfaced as a conflict on that path** (§5.6's last bullet), and the watcher binds it again.
 
 ### 5.5 Loop Prevention
 
@@ -820,7 +864,7 @@ Implementations MAY additionally track which tree paths were recently written by
 - **It is local and never travels.** It is not carried on a bound entity, not bound under a root's prefix, and not under
   any prefix a sync grant covers. A disk's state is a fact about one peer's disk, and one peer's failures are not a
   counterpart's to read.
-- **It holds, at least:** each pending reverse write, with the path, the entity hash the tree holds there, and what the
+- **It holds, at least:** the root's identity (§2.5); each pending reverse write, with the path, the entity hash the tree holds there, and what the
   disk held at that path when the write became pending (absent, or the content hash found); the last refusal (path,
   code, time); and each name collision (§8.5a). The watcher's state stays in its configuration entity (§2.6).
 - **It is bounded by the host, per root.** At the bound the root's watcher reports `"error"` with the reason, and the
@@ -943,7 +987,20 @@ Coalescing rules for changes to the same path within one debounce window:
 
 When a file is removed from the filesystem, the watcher removes the corresponding tree path binding.
 
-**An unbind needs positive evidence that the file is gone `[MUST]`**: an enumeration of the root the handler actually obtained. **A root that is absent or unreadable is not an empty root.** An unplugged drive, an unmounted network share and a renamed directory each make it absent, and reading that as *every file deleted* unbinds the whole root and sends the deletion to every replica. The root is checked before any walk, and every error during a walk ends it with the watcher in `"error"`, unbinding nothing. A root that is present, readable and empty **is** positive evidence, and its files are unbound. The blob and chunks remain in the content store (CONTENT v3.5 §6.6 persistence-by-default; EXTENSION-GC will define the normative reachability contract when it lands).
+**An unbind needs positive evidence that the file is gone `[MUST]`**: an enumeration of the root the handler actually obtained. **A root that is absent or unreadable is not an empty root.** Reading that as *every file deleted* unbinds the whole root and sends the deletion to every replica. The root is checked before any walk, and **a walk that fails anywhere unbinds nothing**, including what it enumerated before the failure; the watcher reports `"error"`. An unplugged drive and a directory renamed away make the root absent. A mount point with nothing mounted on it, or a directory created at the old name, leaves it present, readable and empty, and only its identity tells it apart.
+
+**An enumeration is evidence only of the root it was taken from `[MUST]`.** Before any enumeration counts toward an unbind (at startup, at a rescan, or of an empty root), the root's identity is read again and compared with the one recorded (§2.5). A different identity unbinds nothing and binds nothing, and the watcher reports `"error"` with `error_message: "root_identity_changed"` until the owner writes the root's configuration again, which records the identity anew. A root of the recorded identity that is present, readable and empty is positive evidence, and its unbinds are held as below.
+
+**A rescan reconciles both ways `[MUST]`.** A completed rescan of a root of the recorded identity (§10.2's overflow recovery, or any other) unbinds a file bound under the root and absent from the enumeration, as a deletion event would, under the hold below.
+
+**A mass unbind waits for the owner `[MUST]`.** An enumeration that would unbind every bound file of a root that has any, or more than `max_unbind_fraction` of them, unbinds nothing:
+
+- **The handler holds it.** The watcher reports `status: "held"`, `held_unbinds` (the count) and `hold`, an identifier the handler has never written for this watcher before, and clears `confirm_hold`. *Informative:* a random value, or a digest of the held set with a counter.
+- **The same set is the same hold.** An enumeration that would hold exactly the set the current hold holds (the same paths, each still bound to the same entity) keeps the current `hold` and any `confirm_hold`. A different set gets a new `hold` and clears `confirm_hold`. So a root that stays empty does not win every race with the owner, and a confirmation never releases an unbind of something the owner was not shown.
+- **The owner releases it** by writing `confirm_hold` equal to `hold`. The handler applies the held unbinds if the root's identity is unchanged and the hold is still the current one, each held path still bound to the entity it was held with, then clears `confirm_hold`, removes `hold` and `held_unbinds`, and reports `"active"`. A `confirm_hold` naming any other value releases nothing. `held_unbinds` is what a person is shown; it is not what they confirm.
+- **Deletions the watcher observed one at a time** (events, §6.2) are not held. Each is its own evidence.
+
+The blob and chunks of an unbound file remain in the content store (CONTENT v3.5 §6.6 persistence-by-default; EXTENSION-GC will define the normative reachability contract when it lands).
 
 ---
 
@@ -1178,6 +1235,9 @@ See ENTITY-CORE-PROTOCOL.md §6.8 for the general write authorization model.
 - **Atomic write** on `write` and the reverse write (§4.3).
 - **Refusals by the operating system** answered and recorded per §4.0, §4.5, §5.3 and §6.2: `403 filesystem_refused`, never `404`, never silent.
 - **The disk-state record** (§5.6), and **an unbind only on positive evidence** (§6.4).
+- **The root's identity** recorded (§2.5) and read again before any enumeration counts (§6.4); **a mass unbind held
+  for the owner** and released by naming its hold (§6.4); **a reverse delete that moves to a trash, and only what the
+  tree deleted** (§5.4).
 - **A reverse write waiting for bytes runs when they arrive** (§5.3).
 - **`list` pages in the normative order** (§4.2), and **names** per §8.5a.
 - Path traversal prevention (§8.3) — the containment **invariant**, via parent-traversal, leaf-symlink and component-boundary defense; all required at every path-resolving callsite including reverse-write / reverse-delete.
@@ -1202,7 +1262,7 @@ See ENTITY-CORE-PROTOCOL.md §6.8 for the general write authorization model.
 - `create_dirs` support on write.
 - Auto-start watcher based on persisted configuration (§6.1).
 - `media_type` derivation from path extension via the platform mime registry when the extension is well-known.
-- **Watcher overflow recovery.** Filesystem-notification APIs have bounded internal queues; under burst load (large directory copies, build outputs, recursive deletes) the queue may overflow and the kernel discards events without re-emitting them. **Implementations exposing the `watch` operation MUST detect overflow and recover via full rescan of the watched root** — a watcher that silently desynchronizes after overflow is functionally equivalent to no watcher at all, undermining the §10.1 MUST-iff-declared posture. Implementations that do not expose `watch` are unaffected. Platform overflow signals: Linux inotify `IN_Q_OVERFLOW` event; macOS FSEvents `kFSEventStreamEventFlagMustScanSubDirs` flag; Windows ReadDirectoryChangesW `ERROR_NOTIFY_ENUM_DIR` from the I/O completion port. The rescan re-walks the configured root, seeding the debounce buffer with synthetic Updated events for each regular file. The stat-cache SHOULD above makes rescan cheap in the common case (most files unchanged ⇒ stat-cache hits ⇒ skip rechunk). Without overflow recovery, the watcher's in-memory model silently desynchronizes from disk.
+- **Watcher overflow recovery.** Filesystem-notification APIs have bounded internal queues; under burst load (large directory copies, build outputs, recursive deletes) the queue may overflow and the kernel discards events without re-emitting them. **Implementations exposing the `watch` operation MUST detect overflow and recover via full rescan of the watched root** — a watcher that silently desynchronizes after overflow is functionally equivalent to no watcher at all, undermining the §10.1 MUST-iff-declared posture. Implementations that do not expose `watch` are unaffected. Platform overflow signals: Linux inotify `IN_Q_OVERFLOW` event; macOS FSEvents `kFSEventStreamEventFlagMustScanSubDirs` flag; Windows ReadDirectoryChangesW `ERROR_NOTIFY_ENUM_DIR` from the I/O completion port. The rescan re-walks the configured root, seeding the debounce buffer with synthetic Updated events for each regular file, and **when it completes it unbinds what is gone**, under §6.4's identity check and hold. The stat-cache SHOULD above makes rescan cheap in the common case (most files unchanged ⇒ stat-cache hits ⇒ skip rechunk). Without overflow recovery, the watcher's in-memory model silently desynchronizes from disk.
 
 ### 10.3 MAY Implement
 
@@ -1242,6 +1302,24 @@ See ENTITY-CORE-PROTOCOL.md §6.8 for the general write authorization model.
 17. **`HFS-11`** two implementations paging one directory of NFC names return the same pages (§4.2).
 18. **`HFS-12`** a file the process may not read answers `read` with `403 filesystem_refused`, never `404`, and the watcher does not bind it (§4.0, §6.2).
 19. **`HFS-13`** a disk rewrite of a file with unchanged bytes writes nothing to the tree (§6.2).
+20. **`HFS-14`** events are dropped (an overflow forced) while a bound file is deleted: after the rescan the file is
+    unbound (§6.4, §10.2). *Control:* the root made unreadable during the rescan; nothing is unbound.
+21. **`HFS-15`** the root's directory is renamed away and an empty one created at its path: startup and a rescan
+    unbind nothing, the watcher reports `"error"`, `root_identity_changed`, and `watch` answers `409 conflict`.
+    *Control:* the original renamed back resumes with nothing unbound. *Manual form:* a real mount point with nothing
+    mounted on it; needs privilege on the test host.
+22. **`HFS-16`** a rescan that would unbind every file of a non-empty root unbinds nothing and reports `"held"`,
+    `held_unbinds` and a `hold`. *Control:* `confirm_hold` equal to it, and they are unbound and `confirm_hold` is
+    cleared. A `confirm_hold` naming an earlier hold releases nothing, and a second hold of the same count after a
+    first was confirmed is not released without a new confirmation.
+23. **`HFS-17`** a rescan whose walk fails partway unbinds nothing.
+24. **`HFS-18`** a tree unbind arriving at a root removes the file from its path and keeps its bytes in the root's
+    trash. *Control:* a disk file changed since it was bound is left in place and reported as a conflict.
+25. **`HFS-19`** a tree unbind arrives whose `previous_hash` names an entity this peer does not hold: the file stays and
+    is reported as a conflict. The same with the entity held and its content unreadable.
+26. **`HFS-20`** a held root rescanned with nothing changed keeps its `hold`, and a `confirm_hold` written between the
+    rescans releases the unbinds. *Control:* one held path rebound to another entity between the rescans → a new
+    `hold`, `confirm_hold` cleared, nothing unbound.
 
 The architecture team does not pre-author conformance vectors; they emerge from the builds per `GUIDE-EXTENSION-DEVELOPMENT.md` §7.
 
@@ -1287,6 +1365,7 @@ for this handler.
 | `write` | `invalid_params` | 400 | A bytes-mode payload exceeding the negotiated frame budget, where the transport did not refuse it first (§10.5 V1). `ENTITY-CORE-PROTOCOL` §3.3 enumerates this code |
 | `delete` | `read_only_root` | 403 | The root is configured read-only (§4.4) |
 | `watch` | `watcher_not_found` | 404 | `action: "stop"` named a watcher that is not running (§4.5) |
+| `watch` | `conflict` | 409 | `action: "start"` on a root whose directory is not the one its configuration recorded (§4.5, §6.4); the message names `root_identity_changed`. `ENTITY-CORE-PROTOCOL` §3.3 enumerates this code |
 | (any) | `filesystem_refused` | 403 | The operating system refused an access the grant covered (§4.0). Not a capability denial and not `read_only_root` |
 | (any) | `io_error` | 500 | Any other filesystem failure (§4.0). `ENTITY-CORE-PROTOCOL` §3.3 enumerates this code |
 | `list` | `invalid_params` | 400 | `limit` is 0 (§3.4) |

@@ -1,6 +1,6 @@
 # PROPOSAL — `EXTENSION-HOST-FILESYSTEM`: the host's directories as roots the owner names, and the filesystem surface re-homed under `host/`
 
-**Status:** DRAFT 1 — 2026-12-05. ⭐ **Folded 2026-12-13 into `specs/extra-extensions/EXTENSION-HOST-FILESYSTEM.md` v0.1, at the owners' direction:** `DOMAIN-LOCAL-FILES` v1.6 copied and re-homed per §3, with §4.1–§4.4, §4.6, §12.1–§12.2, §13.1–§13.3 and the read-through draft's §11c (L-10) written in. **Removed at the fold, as §13.1 said:** §4.5, `HFS-3`, `HFS-6` (they managed a window of two prefixes, and there is none). **Not folded, still open here:** §9 items 1 and 3, §12.3 items 1–4 (DRAFT 2: the root record, the two views, subtree questions). **Decided at the fold:** a watcher's configuration sits at `system/config/host/filesystem/{root}/watcher`, beside its root's. **Amendment 5 — 2026-12-13 (§16):** the text 0.1 inherited from `DOMAIN-LOCAL-FILES` v1.5, reviewed section by section; the read-through draft's safety rules fold as 0.3. **Amendment 4 — 2026-12-13 (§15):** this extension's tree is `host/filesystem/`, and nothing places a root anywhere else (no `prefix`, no `folder`); a folder and a root are linked by keeping two prefixes the same under grants; what does that is open, and its cost under many file changes decides it. **Amendment 3 — 2026-12-13 (§14):** the grant is read as the core reads it (§4.2 withdrawn), and what roots never serve is a configured exclusion list (L-10 withdrawn); root names lose the peer-id clause; `watch` names its root; root configuration and watcher state are separate subtrees. **Amendment 2 — 2026-12-13 (§13):** ⛔ **`DOMAIN-LOCAL-FILES` is frozen; every filesystem rule lands here.** The drafts written against it retarget to this extension and fold here, never there. L-10 is this extension's rule, with three clarifications, and `exclude` is not access control. **Amendment 1 — 2026-12-13 (§12):** a whole disk is a root like any other; knowing what is on a disk (`list`) is not bringing it in; the peer's own state is outside every root (`HFS-7`); DRAFT 2's additions. **Written by reference, on purpose.** The filesystem surface already exists and is
+**Status:** DRAFT 1 — 2026-12-05. ⭐ **Folded 2026-12-13 into `specs/extra-extensions/EXTENSION-HOST-FILESYSTEM.md` v0.1, at the owners' direction:** `DOMAIN-LOCAL-FILES` v1.6 copied and re-homed per §3, with §4.1–§4.4, §4.6, §12.1–§12.2, §13.1–§13.3 and the read-through draft's §11c (L-10) written in. **Removed at the fold, as §13.1 said:** §4.5, `HFS-3`, `HFS-6` (they managed a window of two prefixes, and there is none). **Not folded, still open here:** §9 items 1 and 3, §12.3 items 1–4 (DRAFT 2: the root record, the two views, subtree questions). **Decided at the fold:** a watcher's configuration sits at `system/config/host/filesystem/{root}/watcher`, beside its root's. ⭐ **Amendments 6–9 folded 2026-12-14 as 0.4**, fast-tracked at the owners' direction because §6.4 deleted data (§17.1, §18.1–§18.3, §18.5, §19, §20; `watch` on a changed root answers `409 conflict`, §20.3). **Not folded:** §18.4, a direction for DRAFT 2's folder-sync design. **Amendment 9 — 2026-12-14 (§20):** a re-hold of the same set, the same paths bound to the same entities, keeps its `hold`. **Amendment 8 — 2026-12-14 (§19):** a hold is released by naming the hold, not its count; a deleted entity this peer cannot read or compare keeps the file. ⛔ **Amendment 7 — 2026-12-14 (§18): §6.4's premise is false and it deletes data.** A mount point with nothing mounted is present and empty, not absent. An enumeration counts only for the root identity it was taken from; a mass unbind waits for the owner; a reverse delete moves to a trash and only when the disk holds what the tree deleted; deletion travels only as an explicit version. **Amendment 6 — 2026-12-14 (§17):** a rescan after lost events also unbinds what is gone, once it completes (§6.4's evidence). **Amendment 5 — 2026-12-13 (§16):** the text 0.1 inherited from `DOMAIN-LOCAL-FILES` v1.5, reviewed section by section; the read-through draft's safety rules fold as 0.3. **Amendment 4 — 2026-12-13 (§15):** this extension's tree is `host/filesystem/`, and nothing places a root anywhere else (no `prefix`, no `folder`); a folder and a root are linked by keeping two prefixes the same under grants; what does that is open, and its cost under many file changes decides it. **Amendment 3 — 2026-12-13 (§14):** the grant is read as the core reads it (§4.2 withdrawn), and what roots never serve is a configured exclusion list (L-10 withdrawn); root names lose the peer-id clause; `watch` names its root; root configuration and watcher state are separate subtrees. **Amendment 2 — 2026-12-13 (§13):** ⛔ **`DOMAIN-LOCAL-FILES` is frozen; every filesystem rule lands here.** The drafts written against it retarget to this extension and fold here, never there. L-10 is this extension's rule, with three clarifications, and `exclude` is not access control. **Amendment 1 — 2026-12-13 (§12):** a whole disk is a root like any other; knowing what is on a disk (`list`) is not bringing it in; the peer's own state is outside every root (`HFS-7`); DRAFT 2's additions. **Written by reference, on purpose.** The filesystem surface already exists and is
 being built: `DOMAIN-LOCAL-FILES` v1.5 is landed and its v1.6 draft (`PROPOSAL-A-READ-DOES-NOT-COPY-THE-FILE-…`) is the
 build target for file synchronization. This document does not restate that surface. It says where the same surface
 lives when it is named for what it is, and the few rules that change because of where it lives. A host may build
@@ -543,3 +543,183 @@ The read-through draft's rules, as that draft states them, re-homed to `host/fil
 
 **Realization.** 16.2 rests on the read-through draft's R4, R5, R7, R8, L-2, L-3, L-4, L-6, L-8 and L-9, on
 `EXTENSION-CONTENT` §3.6, and on core §3.3 (`io_error`). No core change.
+
+## 17. Amendment 6 — 2026-12-14: a rescan after lost events also unbinds what is gone
+
+**Found by building.** §10.2's overflow recovery seeds *Updated* events only, so a file deleted while events were lost
+stays bound after the rescan. The rescan's own purpose, as §10.2 states it, is that the watcher's model does not
+desynchronize from the disk, and it cannot meet that for deletions.
+
+### 17.1 The rescan reconciles both ways `[MUST]`
+
+§10.2's rescan is an enumeration of the root. **When it completes, it is §6.4's positive evidence**: a file bound under
+the root and absent from the enumeration is unbound, as a deletion event would unbind it. **A rescan that does not
+complete unbinds nothing** (§6.4: every error during a walk ends it with the watcher in `"error"`), and an absent or
+unreadable root is not an empty one.
+
+### 17.2 Check
+
+- **`HFS-14`:** events are dropped (an overflow forced) while a bound file is deleted; after the rescan the file is
+  unbound. Control: the root made unreadable during the rescan; nothing is unbound.
+
+**Realization.** 17.1 rests on §6.4 and §10.2 of `EXTENSION-HOST-FILESYSTEM` 0.3. No core change.
+
+
+## 18. Amendment 7 — 2026-12-14: an enumeration is evidence only of the root it was taken from, a mass unbind waits for the owner, and a deletion from elsewhere never unlinks
+
+*§6.4's premise is false. It says an unmounted network share makes a root absent. On Linux a mount point with nothing
+mounted on it is an empty directory on the parent filesystem: present, readable and empty, which §6.4 then calls
+positive evidence. Every file under the root is unbound, and §5.4's reverse delete unlinks each one on every replica's
+disk, with nothing kept. A share that is down at boot, a drive mounted late, or a directory renamed away and created
+again empty does the same. Amendment 6's rescan is a second road to it, mid-session. Found in review by an
+implementation. The remedies are ones sync products already rely on: Syncthing's folder marker and trash, and the
+mass-deletion confirmation of Dropbox and OneDrive.*
+
+### 18.1 An enumeration is evidence only of the root it was taken from `[MUST]` — §6.4
+
+- **When a root is configured, the handler records its identity** in the disk-state record (§5.6, local, never
+  travels): a value that is the same after the same filesystem is mounted again and differs for any other directory.
+  *Informative:* on Linux, `statfs`'s `f_fsid` with the root directory's inode number; on Windows, the volume serial
+  number with the directory's file ID; on macOS, `f_fsid` with the inode number. Where the platform gives no stable
+  identity, the handler MAY write a marker file at the root and read it back.
+- **Before any enumeration counts toward an unbind** (at startup, a rescan under Amendment 6, an empty root), **the
+  identity is read again.** A different identity unbinds nothing and binds nothing, and the watcher reports `"error"`
+  with `error_message: "root_identity_changed"` until the owner writes the root's configuration (§2.5) again, which
+  records the identity anew.
+- **§6.4's third and fourth sentences** read: *"An unplugged drive and a directory renamed away make it absent. A mount
+  point with nothing mounted on it, or a directory created at the old name, leaves it present, readable and empty, and
+  only its identity tells it apart (Amendment 7). A root of the recorded identity that is present, readable and empty
+  is positive evidence, and its unbinds are held as §18.2 says."*
+
+### 18.2 A mass unbind waits for the owner `[MUST]`
+
+- **An enumeration that would unbind every bound file of a root that has any, or more than `max_unbind_fraction` of
+  them, unbinds nothing.** The watcher reports `status: "held"` and `held_unbinds`, the count.
+- **The owner releases it** by writing the watcher configuration with `confirm_unbinds` equal to `held_unbinds`. The
+  handler then applies the held unbinds if the root's identity is unchanged, and reports `"active"`. A
+  `confirm_unbinds` of any other count releases nothing: it confirmed a different hold.
+- **Deletions the watcher observed one at a time** (events, §6.2) are not held. Each is its own evidence.
+- **§2.6's watcher configuration** gains: `status` value `"held"`; `held_unbinds: uint`, optional, written by the
+  handler; `max_unbind_fraction`, optional, a fraction in (0, 1], default one half, written by the owner;
+  `confirm_unbinds: uint`, optional, written by the owner.
+
+### 18.3 A deletion that arrives from elsewhere never unlinks `[MUST]` — §5.4
+
+- **§5.4's reverse delete moves the file to a trash this peer keeps for the root**, never unlinks it. The trash is the
+  peer's own state, which no root serves (spec §8.4's exclusion list), its retention is bounded and the owner's to configure, and where it is
+  and how a file is restored from it are the host's. A deletion is the one reverse write the tree cannot rebuild: the
+  file's bytes may be held nowhere else.
+- **It moves the file only when the disk holds what the tree deleted.** A removed event carries `previous_hash`
+  (`EXTENSION-SUBSCRIPTION` §2): the file entity the tree held there. The handler compares the disk file with that
+  entity's `content` as §5.3's loop prevention compares, under the entity's own chunking. **A disk file that differs
+  is a local change that raced the deletion:** it is left in place, surfaced as a conflict on that path (§5.6's last
+  bullet), and the watcher binds it again.
+
+### 18.4 For the folder-sync design (§15.3): absence is never a deletion `[direction]`
+
+**A deletion travels only as an explicit version that removes the path, authored by the peer that observed it.** A
+peer that is unreachable, a listing that lacks a path, or a replica that was offline for a week is never read as a
+deletion; replicas merge by versions, never by comparing what each sees now. §15.3's open question is answered inside
+this constraint.
+
+### 18.5 Amendment 6 under this amendment
+
+17.1 stands, under 18.1 and 18.2: a completed rescan of a root of the recorded identity unbinds what is gone, and a
+rescan that would unbind more than `max_unbind_fraction` is held. **A walk that fails anywhere unbinds nothing**,
+including what it enumerated before the failure (17.1's second sentence, restated because an implementation that
+discards a walk's error reads a half-finished walk as a complete one).
+
+### 18.6 Checks
+
+- **`HFS-15`:** the root's directory is renamed away and an empty one created at its path: startup and a rescan unbind
+  nothing, and the watcher reports `"error"`, `root_identity_changed`. Control: the original renamed back resumes with
+  nothing unbound. *Manual form:* a real mount point with nothing mounted on it; needs privilege on the test host.
+- **`HFS-16`:** a rescan that would unbind every file of a non-empty root unbinds nothing and reports `"held"` with the
+  count. Control: `confirm_unbinds` equal to the count, and they are unbound; a different count, and nothing is.
+- **`HFS-17`:** a rescan whose walk fails partway unbinds nothing.
+- **`HFS-18`:** a tree unbind arriving at a root removes the file from its path and keeps its bytes in the root's
+  trash. Control: a disk file changed since it was bound is left in place and reported as a conflict.
+- **`HFS-14`** (Amendment 6) is built under 18.1, 18.2 and 18.5.
+
+**Realization.** 18.1 rests on §2.5, §5.6, §6.4 here and the operating system's filesystem identity. 18.2 rests on
+§2.6 and §6.2. 18.3 rests on §5.3, §5.4, §5.6, §8.4 here and `EXTENSION-SUBSCRIPTION` §2's `previous_hash`. 18.4
+constrains §15.3. No core change; no new operation: the owner acts by writing configuration it already writes.
+
+## 19. Amendment 8 — 2026-12-14: a hold is released by naming it, and a deletion that cannot be compared keeps the file
+
+*Both found by an implementation building Amendment 7.*
+
+### 19.1 The owner releases a hold by naming it `[MUST]` — replaces 18.2's second and fourth bullets
+
+18.2 released a hold when the owner wrote `confirm_unbinds` equal to `held_unbinds`. **A count is not a
+confirmation.** The value stays in the configuration, so a later hold of the same size is released before anyone sees
+it: a root of 40 files emptied twice a month apart, or a rescan that holds a different five files between the owner
+reading `held_unbinds: 5` and writing the confirmation.
+
+- **Each hold has its own identifier.** When the handler holds an enumeration it writes `hold`, a value it has never
+  written for this watcher before, with `held_unbinds`. *Informative:* a random value, or a digest of the held set
+  with a counter.
+- **The owner releases it** by writing `confirm_hold` equal to that `hold`. The handler applies the held unbinds if the
+  root's identity is unchanged and the hold is still the current one, then **clears `confirm_hold`**, removes `hold`
+  and `held_unbinds`, and reports `"active"`. A `confirm_hold` naming any other value releases nothing.
+- **A new hold replaces the old one** and clears `confirm_hold`. A confirmation is never carried to a hold it did not
+  name.
+- **`held_unbinds` stays**, as what a person is shown. It is not what they sign.
+- **§2.6's watcher configuration** gains `hold: tstr`, optional, written by the handler, and `confirm_hold: tstr`,
+  optional, written by the owner. `confirm_unbinds` is withdrawn.
+
+### 19.2 A deletion this peer cannot compare keeps the file `[MUST]` — 18.3's second bullet
+
+18.3 moves a file to the trash only when the disk holds what the tree deleted, compared with the entity at the event's
+`previous_hash`. **When that comparison cannot be made, the file stays where it is**, exactly as when it differs: the
+event carries no `previous_hash`, this peer does not hold that entity, or it cannot read the entity's content. It is
+surfaced as a conflict on that path (§5.6's last bullet), and the watcher binds it again. A deletion is the one reverse
+write the tree cannot rebuild, so a comparison that does not happen is never read as a match.
+
+### 19.3 Checks
+
+- **`HFS-16`** is restated: a held rescan reports `"held"`, `held_unbinds` and a `hold`. Control: `confirm_hold`
+  equal to it, and they are unbound and `confirm_hold` is cleared. A `confirm_hold` naming an earlier hold releases
+  nothing. **A second hold of the same count after a first was confirmed is not released** without a new
+  confirmation.
+- **`HFS-19`:** a tree unbind arrives whose `previous_hash` names an entity this peer does not hold: the file stays and
+  is reported as a conflict. The same with the entity held and its content unreadable.
+
+**Realization.** 19.1 rests on §2.6 and 18.1–18.2 here. 19.2 rests on 18.3, §5.6 here and `EXTENSION-SUBSCRIPTION`
+§2's `previous_hash`. No new operation or mechanism; the owner acts by writing configuration it already writes.
+
+## 20. Amendment 9 — 2026-12-14: a re-hold of the same set keeps its hold
+
+*Found by an implementation building Amendment 8.*
+
+### 20.1 The same set is the same hold `[MUST]` — 19.1's first and third bullets
+
+19.1 has every holding enumeration write a `hold` the handler has never written before. A root that stays empty is
+held again by every rescan and at every start, and each re-hold replaces `hold` and clears `confirm_hold`. An owner
+who reads `hold` and then writes `confirm_hold` can lose that race every time, and the hold is never released.
+
+- **An enumeration that would hold exactly the set the current hold holds keeps the current `hold`**, and keeps
+  `confirm_hold` if one was written. **The same set** is the same paths, each still bound to the same entity. A
+  different set of paths, or one of them bound to a different entity since the hold was written, is a new hold: it
+  gets a new `hold` and clears `confirm_hold`, as 19.1 says.
+- **A confirmation still releases only what it named.** The owner confirmed a set of paths, each bound to a particular
+  entity. Keeping the identifier only while both are unchanged means a confirmation never releases an unbind of
+  something the owner was not shown.
+- 19.1's *"a value it has never written for this watcher before"* reads *"a value it has never written for this
+  watcher before, unless the set is the one the current hold holds (Amendment 9)"*.
+
+### 20.2 Check
+
+- **`HFS-20`:** a root held under a `hold`, then rescanned with nothing changed: the same `hold`, and a `confirm_hold`
+  written between the two rescans releases the unbinds. Control: one of the held files' tree entry rebound to another
+  entity between the rescans → a new `hold`, `confirm_hold` cleared, nothing unbound.
+
+### 20.3 `watch` on a root whose identity changed answers `409 conflict` `[MUST]`
+
+18.1 says the watcher reports `root_identity_changed` and names no answer for a `watch` that starts it. `action:
+"start"` on such a root writes the watcher's `"error"` and answers `409 conflict` (core §3.3's default code at 409),
+naming `root_identity_changed` in the message. The request was well formed and the caller authorized; the root's state
+refuses it until the owner writes its configuration again.
+
+**Realization.** 20.1 rests on 19.1 here and the bindings §6.4's enumeration compares. 20.3 rests on core §3.3 and
+18.1. No new operation or field.

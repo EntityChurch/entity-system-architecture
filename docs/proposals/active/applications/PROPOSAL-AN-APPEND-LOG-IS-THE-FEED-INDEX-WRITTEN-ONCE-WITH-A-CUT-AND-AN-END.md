@@ -2,7 +2,7 @@
 
 **Status:** DRAFT 1 — 2026-11-20. Composed from landed parts and checked against three consumers (§6); a host may
 build against it.
-**Amendment 1 — 2026-12-13 (§9):** a log that holds no page has a head from the moment it opens, `current: 0, oldest: 1`; `pause` is offered only by an instance that names what releases it.
+**Amendment 2 — 2026-12-14 (§10):** the cut's limits are upper bounds, so a writer may close a page sooner; what a peer may collect (`GUIDE-GC` §9). **Amendment 1 — 2026-12-13 (§9):** a log that holds no page has a head from the moment it opens, `current: 0, oldest: 1`; `pause` is offered only by an instance that names what releases it.
 **Target:** `specs/SYSTEM-DATA-EXCHANGE.md` — a new §2.6, *the growth rule for one writer*. No other landed text changes.
 **Proposes:** `SYSTEM-DATA-EXCHANGE` §2.6, the append log: its head and page fields (§2) and nine rules (§3.1).
 **Rests on:** `SYSTEM-DATA-EXCHANGE` §2.5 (a growing set is a bounded head plus key-addressed pages) ·
@@ -169,3 +169,31 @@ only. Otherwise a writer at the bound waits for a release that cannot come.
 
 **Realization.** Rule 10 rests on §2's head (`current`, `oldest`) and rule 9 (*the head is authoritative for
 `oldest`*). Rule 8's condition rests on rule 8 itself. No landed change.
+
+## 10. Amendment 2 — 2026-12-14: the cut is an upper bound, and what a peer may collect
+
+### 10.1 A writer may close a page sooner `[MAY]`
+
+Rule 4's limits are upper bounds. A writer **MAY** close a page before either is reached, for example when its source
+has nothing more to read. A reader relies on nothing more than the two limits: no page is larger than `cut.max_bytes`
+and no item waits longer than `cut.max_ms`. Nothing depends on where pages break: a log has one writer (rule 1) and the
+pages are authoritative for content (rule 9).
+
+### 10.2 What a peer may collect (`GUIDE-GC` §9)
+
+Retention is the peer's policy. This is what the shape implies, so a peer's GC does not have to derive it.
+
+- **The head** is rebound at each page and at the end. **A head it replaced is referenced by nothing**, so a peer's GC
+  may collect it as ordinary unreferenced content (`GUIDE-GC` §3.1–§3.2). Nothing in this shape keeps it.
+- **Pages** are bound once (rule 2). A page below `oldest` is no longer held (rule 8).
+- **An ended log** is historical. Its instance may remove it whole, **head first**, then its pages, so that a reader
+  never finds a head naming a page that is gone. A reader that finds no head treats the log as gone.
+- **An open log** is functional state while its writer is writing. An open log whose writer is gone (rule 7) is the
+  instance's to say.
+- **Cross-peer:** a reader on another peer may hold pages it fetched. Removing them here does not reach it, and nothing
+  here requires that it should.
+- **Signatures kept after the request:** none.
+
+**Realization.** 10.1 rests on rules 1, 4 and 9. 10.2 rests on rules 2, 6, 7, 8 and 9 and `GUIDE-GC` §3.1–§3.2 and
+§9. No landed change.
+
