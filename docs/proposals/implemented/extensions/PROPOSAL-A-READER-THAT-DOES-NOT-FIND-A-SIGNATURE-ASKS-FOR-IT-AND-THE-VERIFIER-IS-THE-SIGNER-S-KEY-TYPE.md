@@ -1332,7 +1332,7 @@ C. The items below are the first.
 
 ## Cell disclosure
 
-**Read from:** `entity-core-keystone` `785ef691` `2026-11-06`, `tools/scope-cell-table.py` (146 cells; 12 collapsed; 134 live). The vector column is the table's own source read of check names, not an execution.
+**Read from:** `entity-core-keystone` (2026-11-05) `2026-11-06`, `tools/scope-cell-table.py` (146 cells; 12 collapsed; 134 live). The vector column is the table's own source read of check names, not an execution.
 
 **No cell:** the items say how an extension reads, verifies and keeps a signature and judges an attestation, quorum or identity statement. No cell names a signature, a pointer or a verifier. Items 44 and 45 apply the existing path check to a path an extension handler derives; they change which path is checked, not how a scope evaluates it.
 

@@ -2,11 +2,11 @@
 
 **Status:** **IMPLEMENTED — folded 2026-08-20, `EXTENSION-REGISTRY` 1.19 → 1.20.** All five §4 deltas
 verified landed against the tree before this marker was set (L3). Ruling requested by `entity-core-go`
-(spec-issue `2026-08-20-a`, their `a34c61f`), independently reached by `entity-core-rust` and
+(spec-issue `2026-08-20-a`, their (2026-08-20)), independently reached by `entity-core-rust` and
 `entity-core-py`.
 
 > **Closed three-way on the wire before the fold, which is unusual and worth recording.**
-> `entity-core-go` built fresh `entity-core-rust` (`951f0ce`) and `entity-core-py` (`5d9fdd1`) peers
+> `entity-core-go` built fresh `entity-core-rust` (2026-08-20) and `entity-core-py` (2026-08-20) peers
 > and drove its own row-8 harness against both from one seat: **`registry 18/18 · 0F · 0S` at all
 > three.** That is a live cross-impl run, not three seats reporting their own gates — the distinction
 > `AGENTS-STANDARD` draws between cohort-consistent and independently measured. **And the check
@@ -17,8 +17,8 @@ verified landed against the tree before this marker was set (L3). Ruling request
 > — a config that both changes pins and violates §4.1 step 2 — is **in-tree teeth at each seat, not
 > proven on the wire by that run.** Recorded as such rather than folded into the 18/18.
 **Tier:** extensions — `EXTENSION-REGISTRY` §4.3 (the pin-delta clause) + §5 (the capability table).
-**Read at:** arch this commit · go `483418a` · rust `cb4bb97` · py `5d31511` · browser-rust `7519064`
-· workbench-go `2d79fa2`.
+**Read at:** arch this commit · go (2026-08-20) · rust (2026-08-20) · py (2026-08-20) · browser-rust (2026-08-20)
+· workbench-go (2026-08-20).
 **Release scope:** **`EXTENSION-REGISTRY` v1.** This unblocks `REG-DISPATCH-CONFIG-REFUSED-1` row 8,
 which is on §0a's IN list — so it gates the release and is deliberately small.
 
@@ -165,7 +165,7 @@ a grant carries.**
 `entity-core-rust`'s review of `entity-core-go` found go's compare was **fail-open**: a typed-struct
 decode silently drops any §4.2 forward-compat key a pin carries, so a config that adds or strips one
 read as *"no change"* and could rewrite `pinned_bindings` under `registry-configure` alone. Fixed at
-go `f44ed4d` with a mutation-verified test; py decodes to a native mapping and had no field-drop;
+go (2026-08-20) with a mutation-verified test; py decodes to a native mapping and had no field-drop;
 rust compared raw bytes already.
 
 **This proposal does not re-rule that** — §4.3's word was already *"byte-identical"* and rust read it

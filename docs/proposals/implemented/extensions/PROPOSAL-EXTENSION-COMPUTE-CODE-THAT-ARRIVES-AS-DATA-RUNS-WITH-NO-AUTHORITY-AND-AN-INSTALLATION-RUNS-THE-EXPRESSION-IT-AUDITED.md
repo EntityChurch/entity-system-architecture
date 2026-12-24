@@ -79,9 +79,9 @@ own expression that reads `/{other}/x` runs `other`'s code with the caller's cap
 
 **Read in the implementations, 2026-12-08.**
 - **All three ground-up kernels load the root by path**, for re-evaluation and for the index rebuild:
-  - go `04b454a9`: `(*Engine).reEvaluate` and `RebuildDependencyIndex`, `ext/compute/engine.go`.
-  - rust `e9f088de`: `ComputeEngine::re_evaluate_async`, `extensions/compute/src/engine.rs`.
-  - py `db02032`: `_re_evaluate` and `_ComputeState.rebuild`, `entity_handlers/compute.py`.
+  - go (2026-12-08): `(*Engine).reEvaluate` and `RebuildDependencyIndex`, `ext/compute/engine.go`.
+  - rust (2026-12-08): `ComputeEngine::re_evaluate_async`, `extensions/compute/src/engine.rs`.
+  - py (2026-12-08): `_re_evaluate` and `_ComputeState.rebuild`, `entity_handlers/compute.py`.
   - `root_expression` is written at all three, and none of them evaluates it.
 - **All three tail-call a tree-read expression under the reader's context and scope:**
   - go: `evalLookupTree`, `ext/compute/eval.go`.
@@ -447,7 +447,7 @@ and is refused there. A row asserting the other code would be asserting a differ
 
 ## §7 What moves, per peer
 
-| | go `04b454a9` | rust `e9f088de` | py `db02032` |
+| | go (2026-12-08) | rust (2026-12-08) | py (2026-12-08) |
 |---|---|---|---|
 | K1 `re_evaluate` and rebuild by `root_expression`; the root path as a dependency; `root_expression_changed` | `ext/compute/engine.go` | `extensions/compute/src/engine.rs` | `entity_handlers/compute.py` |
 | K2 the `lookup/tree` arm: a context without authority, an empty scope | `eval.go` `evalLookupTree` | `eval/lookup.rs` `eval_lookup_tree` | `_eval_lookup_tree` |
@@ -492,7 +492,7 @@ is §4.8, not the row's history. *(Amendment 1, §9.1.)*
 
 ## §9 Amendment 1 — 2026-12-09: what building it at three kernels settled
 
-Built at three kernels before this amendment (go oracle `a72593ae`, rust `989f8b93`, py `37c7d0d`). CX-1…CX-9 pass
+Built at three kernels before this amendment (go oracle (2026-12-08), rust (2026-12-08), py (2026-12-08)). CX-1…CX-9 pass
 at each. Their build reports named what DRAFT 1 left open: four items, one of which is a security gap in landed text.
 
 ### §9.1 The shapes this rule retires, not the rows
@@ -605,8 +605,8 @@ entity-native handler's recorded expression (core §6.1) as a supplied root.
 | Am. 1 §9.3 | §4.8 rule 3 |
 | Am. 1 §9.4 | §4.2 Tier 0, as a comment beside Tier 0's in `validate_compute_resolvable` |
 
-**The fold condition, as met: built at three kernels** — go oracle `a72593ae`, rust `989f8b93`, py `37c7d0d` (each
-read present in its repository on 2026-12-09). CX-1…CX-9 pass at each. Go's gate at `a72593ae` ran exit 0 at SHA-256
+**The fold condition, as met: built at three kernels** — go oracle (2026-12-08), rust (2026-12-08), py (2026-12-08) (each
+read present in its repository on 2026-12-09). CX-1…CX-9 pass at each. Go's gate at (2026-12-08) ran exit 0 at SHA-256
 and SHA-384.
 
 **What the fold carries that no kernel has built:** Amendment 1 §9.2. It moves all three kernels: each keeps one

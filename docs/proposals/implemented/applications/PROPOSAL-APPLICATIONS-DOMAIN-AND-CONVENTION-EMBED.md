@@ -94,7 +94,7 @@ not so they linger:
 **Not in scope here:** any core/extension change; the content-site fold; active-embed build (G1-gated).
 
 ## 5. Provenance
-- `reviews/SYNTHESIS-CONTENT-SITE-V1-LOCK-cgid-10-225.md` (`e8a33c5`) — the aggregated v1 lock this formalizes.
-- `reviews/REVIEW-L5-SEMANTIC-CONTENT-SITE-ARCH-FIRST-PASS-cgid-10-225.md` (`4351f73`) §5 — the domain proposal.
+- `reviews/SYNTHESIS-CONTENT-SITE-V1-LOCK-cgid-10-225.md` — the aggregated v1 lock this formalizes.
+- `reviews/REVIEW-L5-SEMANTIC-CONTENT-SITE-ARCH-FIRST-PASS-cgid-10-225.md` §5 — the domain proposal.
 - Cross-team passes (all endorsed factoring EMBED): egui `FEEDBACK-TO-ARCH-CONTENT-SITE-FIRST-PASS`, workbench-go
   `FEEDBACK-CONTENT-SITE-SPEC-WORKBENCH-GO`, godot `REVIEW-L5-SEMANTIC-CONTENT-SITE-GODOT-CROSS-FRONT-END` (all cgid-10-225).

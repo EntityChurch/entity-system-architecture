@@ -25,7 +25,7 @@ the work is, three deployed systems have paid for the lesson, and **their mitiga
 three layers of which we currently have one and a half.**
 
 **Sourcing discipline (D12).** Every claim with a URL was opened. Claims about our own corpus cite
-`(file, section)` at `entity-core-protocol` **`221d8c3`** (2026-09-03), read this session.
+`(file, section)` at `entity-core-protocol` **(2026-09-03)** (2026-09-03), read this session.
 
 ---
 
@@ -136,7 +136,7 @@ it wrong silently.**
 
 ## §3 The defect this read found — one rule, four homes, two strengths
 
-**Measured at `entity-core-protocol` `221d8c3` (2026-09-03), by reading all four sites.**
+**Measured at `entity-core-protocol` (2026-09-03), by reading all four sites.**
 
 | # | Home | Text | Strength |
 |---|---|---|---|
@@ -363,7 +363,7 @@ Stated so that whoever writes the charter edit does not have to re-derive them. 
 [Matrix — Room Versions](https://spec.matrix.org/latest/rooms/) ·
 [SSB — schema fragmentation, ICN 2019](https://conferences.sigcomm.org/acm-icn/2019/proceedings/icn19-19.pdf)
 
-**Our corpus, read at `entity-core-protocol` `221d8c3`:**
+**Our corpus, read at `entity-core-protocol` (2026-09-03):**
 `ENTITY-CORE-PROTOCOL` §1.8, §2.10 · `ENTITY-CBOR-ENCODING` §5.4, Appendix E ·
 `ENTITY-NATIVE-TYPE-SYSTEM` §2.4, §2.6-security · `APP-CONVENTION-EMBED` §4–§6, §8 ·
 `PROPOSAL-APP-CONVENTION-FEED` §8, §9, FEED-6

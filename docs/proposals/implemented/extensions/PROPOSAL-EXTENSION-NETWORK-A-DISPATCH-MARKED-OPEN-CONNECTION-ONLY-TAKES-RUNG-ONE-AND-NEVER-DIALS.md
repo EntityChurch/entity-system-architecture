@@ -403,7 +403,7 @@ go (its `Connect` floor answers the same, go `-08-f` §4 item 1). New row `NET-O
 | N4 | §8.2 `on_outbound_dispatch(ctx, …)` and its guard |
 | N5 | §12.1, one bullet |
 
-**The fold condition, as met: built at three kernels** (rust `6122c006`, py `72fe0ca`, go `2c3fc472`). Rows 1, 3,
+**The fold condition, as met: built at three kernels** (rust (2026-12-08), py (2026-12-08), go (2026-12-08)). Rows 1, 3,
 4(a), 4(b) and 5 are driven at each, in process or live, as each reports (rust and py `-08-b`; go `-08-c`, `-08-f`);
 the oracle's two wire rows pass at all three. The `maintain-peer` refusal is a row at rust and py; at go it is the
 `Connect` floor's answer, stated, not driven by a row. Neither seam is installed in production at any of the three and none implements §8's queue, so N4 has no
@@ -414,7 +414,7 @@ yet exercised. Where a kernel drives row 2 in process (py's unit row does), it a
 
 ## Cell disclosure
 
-**Read from:** `entity-core-keystone` `f3d3e2e1` `2026-12-08` — `tools/scope-cell-table.py` (last changed `c8a45b12`).
+**Read from:** `entity-core-keystone` (2026-12-08) `2026-12-08` — `tools/scope-cell-table.py` (last changed (2026-12-08)).
 
 **No cell:** the table's 138 cells are relations of `check_permission` (42), `check_path_permission` (32) and
 `scope_subset` (64). The rule decides whether an outbound dispatch may begin a session and what a refusal or a failed send

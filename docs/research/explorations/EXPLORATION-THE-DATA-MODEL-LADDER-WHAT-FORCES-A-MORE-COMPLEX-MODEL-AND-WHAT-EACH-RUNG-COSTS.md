@@ -442,5 +442,5 @@ replaces), §3 (the 🟡 rows), §4.1 (the CRDT pointer), §5.1 (rung 4 declined
 `EXPLORATION-WILLOW-…` (the nearest neighbour's multi-writer namespaces and its LWW-on-a-wall-clock
 answer, which §7 explains we cannot copy) · `EXTENSION-NETWORK` §6.5.6 (`seq` monotonicity as a
 **rollback** defense, `predecessor` chaining, and the republish MUST — the three rules §6 shows do not
-cover a same-`seq` fork) · `entity-browser-rust` `62c6d62` (the deployment shape that makes C-2 concrete,
+cover a same-`seq` fork) · `entity-browser-rust` (2026-09-04) (the deployment shape that makes C-2 concrete,
 and the offer to reproduce it with a gate).

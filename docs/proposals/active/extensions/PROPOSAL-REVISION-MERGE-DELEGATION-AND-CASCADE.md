@@ -56,7 +56,7 @@ corresponding spec edit comes back out; the fold does not stand on having happen
 The point of this section is that nothing routed in this cycle is tracked only in a dated ROUTING doc.
 Items outside this proposal's target are listed with their real owner rather than silently dropped.
 
-**Pins, read live 2026-08-15:** go `2df96f8` · rust `462f2c2` · py `f33526f` · keystone `ec69f56`.
+**Pins, read live 2026-08-15:** go (2026-08-15) · rust (2026-08-15) · py (2026-08-14) · keystone (2026-08-13).
 
 ### 1a. In scope here — `EXTENSION-REVISION`
 
@@ -72,9 +72,9 @@ Items outside this proposal's target are listed with their real owner rather tha
 | **R8** | §5.1 `pattern: "*"` — peer-wide vs single-segment, a **go-only** narrowing | go E5 (**framing retracted by go**) · py + rust both conformant | **OPEN — ask survives, basis corrected §5** |
 | **R9** | §5.1's commutativity `SHOULD` is **unimplementable as written** | go, noted | **OPEN — needs a decision, not a fix** |
 | **R10** | §5.1 cascade step 1 (per-type) — producer-with-no-consumer in one impl | go §0 / G-21 | **no spec change; recorded** |
-| **R11** | Strip implementation provenance out of v3.11's spec text | this document §0 | ✅ **FOLDED** `1f210f4` — **v3.11 only; the arc's v3.9/v3.10 text still carries it, see §12** |
-| **R12** | §2.3/§5.1 — the merge-strategy vocabulary disagreed with itself three ways (v3.9) | corpus coherence gate | **FOLDED** `b91a4e8` — §8a |
-| **R13** | §2.3/§5.1 — `lww` is offered by the table and resolvable by nothing (v3.10) | go, while building R12 | **FOLDED** `a1832df` — §8b |
+| **R11** | Strip implementation provenance out of v3.11's spec text | this document §0 | ✅ **FOLDED** (2026-08-15) — **v3.11 only; the arc's v3.9/v3.10 text still carries it, see §12** |
+| **R12** | §2.3/§5.1 — the merge-strategy vocabulary disagreed with itself three ways (v3.9) | corpus coherence gate | **FOLDED** (2026-08-14) — §8a |
+| **R13** | §2.3/§5.1 — `lww` is offered by the table and resolvable by nothing (v3.10) | go, while building R12 | **FOLDED** (2026-08-14) — §8b |
 | **R16** | §5.1 — `null` from `apply_strategy` means *conflict* at every arm, and *no opinion* to the cascade that calls it, so `manual`, `lww` and a declining handler fall through to the default three-way | arch, designing a type family's merge (§16) | **OPEN** |
 | **R17** | §5.2 — a field absent on one side is written into the merged entity as `null`; absent on both sides, as `null` with no conflict | arch, same (§16) | **OPEN** |
 | **R18** | §4.4.4/§6.1 — which parent a version with several parents computes its deletion markers against is unstated | arch, same (§16) | **OPEN** |
@@ -87,10 +87,10 @@ Items outside this proposal's target are listed with their real owner rather tha
 |---|---|---|
 | **GROUP published at M5 while built in no impl** | go spec-issue `2026-08-14-group-is-…` | **arch — DONE.** ADR-0012 false-conformance claim; corrected in `STATUS-RELEASE-SURFACE-AND-MATURITY-CANONICAL.md`, re-verified in all three trees. Not a spec change |
 | **§5.3's resolving half is not wire-drivable cross-impl** | **go and py, independently** | **arch — DECISION OWED.** Driving it needs a surface that installs an application handler on the peer under test. Until then the honest disposition is a declared exclusion with its mutation executed (`GUIDE-CONFORMANCE` §5.2b.1), never a proxy. See §6 |
-| **A-6 — `register-result` 202 carrier** | go | **rust owes the build.** Already ruled (arch `81e73ae`); no arch action |
+| **A-6 — `register-result` 202 carrier** | go | **rust owes the build.** Already ruled (arch (2026-08-12)); no arch action |
 | **Seed-policy `bounds` divergence** | py §4, go §5 | **keystone owns the format.** Flagged: go silently drops a declared bound, py refuses the file. A silent authority *upgrade* vs fail-closed — both must not ship. The one item in that group with a security direction |
 | **Seed-policy `_comment` vs `additionalProperties: false`** | py §4, go §5 | keystone — ordinary schema work |
-| **`hash_wire_format` scanner collision** | rust routed, go fixed (`d0ed41f`) | **closed.** A byte-scan treating any `0x58 0x21`/`0x58 0x31` hit as a hash; collides on high-entropy content for *any* impl. Sighted twice and closed as "a flake" both times |
+| **`hash_wire_format` scanner collision** | rust routed, go fixed (2026-08-15) | **closed.** A byte-scan treating any `0x58 0x21`/`0x58 0x31` hit as a hash; collides on high-entropy content for *any* impl. Sighted twice and closed as "a flake" both times |
 | **Cohort numbers exclude the `convergence` category; restrictive posture drops cross-peer delivery checks** | py | **arch — DONE.** Both caveats now travel with the published numbers |
 | **E5 `pattern: "*"` is ~~two-language, not three~~ **one**-language** | py corrected go to two; **go then retracted to one** | Folded into **R8**. ⚠ The first pass stopped at py's intermediate correction. go's own retraction goes further — *"one language, ours"* — and rust is **verified conformant at source**. The note must not push python **or rust** toward the segment reading |
 | **`t1_1` wall-clock ratio** | py | Not a finding. Noisy on that box at both commits (0.77–1.44); named so it is not re-derived |
@@ -174,12 +174,12 @@ reason. **That is the whole of the measured defect.**
 
 > **Corrected 2026-08-15 — the first pass carried a claim its own filing seat had already retracted.** §5
 > previously read *"every stdlib pulls the other way: Go's `path.Match` and the common Rust glob crates
-> treat `*` as single-segment."* **go retracted the three-language framing on 2026-08-14** (`2115e2e`,
+> treat `*` as single-segment."* **go retracted the three-language framing on 2026-08-14** (2026-08-14,
 > reported in `HANDOFF-2026-08-15-both-peers-green-…` §3): *"The Rust half was never measured either, and
 > rust's cycle reported no `*`-scope fix. **It was a one-language trap and the language was ours.**"*
 >
 > **Verified independently in rust's tree rather than taken from the retraction**
-> (`path_pattern_matches`, `extensions/revision/src/merge.rs`, `entity-core-rust` `462f2c2`, source-read
+> (`path_pattern_matches`, `extensions/revision/src/merge.rs`, `entity-core-rust` (2026-08-15), source-read
 > 2026-08-15): rust special-cases `pattern == "*"` → `return true`. It is **peer-wide and conformant**,
 > hand-rolled, and **depends on no glob crate at all.** The proposal asserted a non-conformance about a
 > sibling that does not exist.
@@ -306,8 +306,8 @@ resolved.
 5. **§5.3 cross-impl coverage** (§1b) — is arch expected to specify a handler-install surface, or is a
    declared in-process exclusion the accepted answer? Two seats have now asked.
 6. **To `entity-core-go`, not a spec question `[raised by review, 2026-08-15]`** — your E5 retraction did
-   not reach your own spec-issue. `2115e2e` reports it *"corrected in all four places"*; the spec-issue is
-   not one of them, and at `2df96f8` it still reads *"a three-language trap … the common Rust glob crates
+   not reach your own spec-issue. (2026-08-14) reports it *"corrected in all four places"*; the spec-issue is
+   not one of them, and at (2026-08-15) it still reads *"a three-language trap … the common Rust glob crates
    default to single-segment"* with no banner. **That file is the one `AGENTS.md` sends us to first**, and
    it is where we picked the claim up. A one-line `RETRACTED` banner closes it.
 
@@ -327,9 +327,9 @@ than discovering the document. **The supersession check is what paid.**
 **Sources opened:** `entity-core-go` `docs/validation/spec-issues/2026-08-14-revision-5-3-*.md` (§0, E1–E4,
 plus E5 appended in its status block — **E1–E5 + §0 confirmed, the proposal's count is right**) ·
 `docs/status/HANDOFF-2026-08-15-b-*.md` · `docs/status/HANDOFF-2026-08-15-both-peers-green-*.md` §3 ·
-commit `2115e2e`. `entity-core-py` `docs/status/HANDOFF-2026-08-14-both-routed-items-closed-*.md` §2–§5.
-`entity-core-rust` `extensions/revision/src/merge.rs`. **Build state re-pinned 2026-08-15:** go `2df96f8`,
-rust `462f2c2`, py `f33526f`, all clean; go's move off `d0ed41f` is docs-only.
+the 2026-08-14 commit. `entity-core-py` `docs/status/HANDOFF-2026-08-14-both-routed-items-closed-*.md` §2–§5.
+`entity-core-rust` `extensions/revision/src/merge.rs`. **Build state re-pinned 2026-08-15:** go (2026-08-15),
+rust (2026-08-15), py (2026-08-14), all clean; go's move off (2026-08-15) is docs-only.
 
 ### What the review changed
 
@@ -343,8 +343,8 @@ rust `462f2c2`, py `f33526f`, all clean; go's move off `d0ed41f` is docs-only.
 ### The generalizable finding — reading the right document was not enough
 
 **arch read go's formal spec-issue, which is the correct document, and still got E5 wrong — because go's
-retraction never landed in it.** `2115e2e` says *"corrected in all four places, including the packet to
-arch"*; that commit **does not touch the spec-issue**, and at go `2df96f8` the file still reads
+retraction never landed in it.** (2026-08-14) says *"corrected in all four places, including the packet to
+arch"*; that commit **does not touch the spec-issue**, and at go (2026-08-15) the file still reads
 *"a three-language trap … the common Rust glob crates default to single-segment."* No retraction banner.
 
 > **Rule this earns.** `AGENTS.md` says *read the filing seat's own document*. That is necessary and, twice
@@ -378,7 +378,7 @@ about a fact is evidence neither half was checked.**
 
 ## 12. R11 is partial — the same arc's v3.9/v3.10 text still carries provenance `[found by review, 2026-08-15]`
 
-R11 was scoped to *"v3.11's spec text"* and did that job (`1f210f4`). **But this proposal also folds v3.9
+R11 was scoped to *"v3.11's spec text"* and did that job (2026-08-15). **But this proposal also folds v3.9
 (R12) and v3.10 (R13), and that text carries the identical defect** — `EXTENSION-REVISION.md` §2.3 still
 reads *"Routed by `entity-core-go` while building v3.9's write-time validation"*, *"Argument routed by
 `entity-core-go` and adopted"*, and `[ruled 2026-08-14, v3.10]` / `[ruled 2026-08-14]` stamps.
@@ -395,13 +395,13 @@ safe to do.
 
 **Status:** both folded in `EXTENSION-REVISION.md` **v3.11 → v3.12**; §14 is the verified delta.
 **Source:** `entity-core-go` routed R14 as *"the §2.3/§2.4 scoping contradiction is arch's to
-reconcile"* (`docs/validation/spec-issues/2026-08-18-d-*` §3, at `6ed6f95`), after `entity-core-py`
+reconcile"* (`docs/validation/spec-issues/2026-08-18-d-*` §3, at (2026-08-18)), after `entity-core-py`
 found their own merge matcher on `fnmatch` (SA-PY-12). **R15 was not routed — it was found while
 verifying R14**, and it is the larger of the two.
 
 ### R14 — which matcher evaluates merge-config `pattern`
 
-`1664a67` closed the exclude matcher to four forms and scoped it: *"that matcher is scoped to
+(2026-08-18) closed the exclude matcher to four forms and scoped it: *"that matcher is scoped to
 `exclude` and `exclude_types` in this document **and nowhere else** … a `*` appearing outside these
 two fields — **including elsewhere in this spec** — is §5.4's `*`."*
 
@@ -414,7 +414,7 @@ a preference — it motivates per-path config with *"all `.lock` files use sourc
 would have made this section's own worked example unexpressible, and would have required go — the
 only seat conformant under either reading — to regress.
 
-> **How the error was made, because the method will be used again.** `1664a67`'s scoping clause was
+> **How the error was made, because the method will be used again.** (2026-08-18)'s scoping clause was
 > derived from a census of *`*`-bearing patterns* — 40 of them, classified prefix / suffix / infix /
 > already-correct. That census is sound and its ruling is sound. **A pattern census cannot see a call
 > site.** `glob_match(config.data.pattern, …)` carries no `*` and appears in no pattern inventory, so
@@ -448,9 +448,9 @@ no two-config merge row.
 
 | Seat | commit | symbol · path | Scores by |
 |---|---|---|---|
-| `entity-core-go` | `6ed6f95` | `patternSpecificity` · `ext/revision/strategy.go` | literal characters, excluding `*` and `?` |
-| `entity-core-py` | `9ba439b` | `_pattern_specificity` · `packages/entity-handlers/src/entity_handlers/revision.py` | `len − count("*") − count("?")` — **identical to go** |
-| `entity-core-rust` | `a701e13` | inline `pattern.len()` · `extensions/revision/src/merge.rs` (**two sites**: 420 `deletion_resolution`, 597 `strategy`) | total pattern length — **counts the `*`** |
+| `entity-core-go` | (2026-08-18) | `patternSpecificity` · `ext/revision/strategy.go` | literal characters, excluding `*` and `?` |
+| `entity-core-py` | (2026-08-18) | `_pattern_specificity` · `packages/entity-handlers/src/entity_handlers/revision.py` | `len − count("*") − count("?")` — **identical to go** |
+| `entity-core-rust` | (2026-08-18) | inline `pattern.len()` · `extensions/revision/src/merge.rs` (**two sites**: 420 `deletion_resolution`, 597 `strategy`) | total pattern length — **counts the `*`** |
 
 **A two-config witness that diverges today.** Configs `pattern: "*"` → `source-wins` and
 `pattern: "a"` → `target-wins`; conflict at path `a`. go and py score `*`→0 and `a`→1, so **exact
@@ -477,7 +477,7 @@ appear anywhere — and an operator who wants the kind rule to win inside a subt
 prefix or the exact path, which outranks both. **A seat that disagrees should say so before building;
 this is the one row in the fold that is arch's judgment rather than the document's own logic.**
 
-**Closing it was not deferrable, and `1664a67` already settled why.** Its own commit message records
+**Closing it was not deferrable, and (2026-08-18) already settled why.** Its own commit message records
 the reasoning error it corrected: *"an earlier draft cited the hash-determinism as a reason to DEFER
 this ruling. That is backwards. The divergence is caused by the surface being unpinned, so severity
 raises the priority of closing it."* R15 is the same shape with a wider blast radius.
@@ -520,9 +520,9 @@ Delivered in `docs/status/ROUTING-2026-08-18-m-*`, addressed to all three seats.
 
 | Seat | State at read | Owed |
 |---|---|---|
-| `entity-core-go` | `6ed6f95` | **R14: conformant, no change** — `mergePatternMatch → globMatch` is the four forms, verified at source. **R15: `patternSpecificity` → the rank order + lexicographic tie-break.** Add V7 + the six vectors |
-| `entity-core-rust` | `a701e13` | **R14: conformant, no change** — `path_pattern_matches → engine::glob_match` is the four forms, verified at source. **R15: two sites** (`merge.rs` 420 and 597) move off `pattern.len()`; yours is the seat whose scores differ from the other two. V7 + vectors |
-| `entity-core-py` | `9ba439b` | **R14: conformant, no change** — `_glob_match`, moved off `fnmatch` when you closed SA-PY-12. *(`entity-core-go`'s 08-18 (f) §3 reports py still on `fnmatch` at this site; that was true when you filed SA-PY-12 and is not true at `9ba439b` — your fix landed in between.)* **R15:** `_pattern_specificity` → rank order + tie-break. V7 + vectors |
+| `entity-core-go` | (2026-08-18) | **R14: conformant, no change** — `mergePatternMatch → globMatch` is the four forms, verified at source. **R15: `patternSpecificity` → the rank order + lexicographic tie-break.** Add V7 + the six vectors |
+| `entity-core-rust` | (2026-08-18) | **R14: conformant, no change** — `path_pattern_matches → engine::glob_match` is the four forms, verified at source. **R15: two sites** (`merge.rs` 420 and 597) move off `pattern.len()`; yours is the seat whose scores differ from the other two. V7 + vectors |
+| `entity-core-py` | (2026-08-18) | **R14: conformant, no change** — `_glob_match`, moved off `fnmatch` when you closed SA-PY-12. *(`entity-core-go`'s 08-18 (f) §3 reports py still on `fnmatch` at this site; that was true when you filed SA-PY-12 and is not true at (2026-08-18) — your fix landed in between.)* **R15:** `_pattern_specificity` → rank order + tie-break. V7 + vectors |
 
 **Nobody owes a matcher change; everybody owes a specificity change.** That inversion is the
 correction to how this round was framed — R14 was the routed question and is the settled half; R15

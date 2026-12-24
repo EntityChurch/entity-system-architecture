@@ -45,7 +45,7 @@ A **value-form** `compute/error` (a literal, **and** a lookup resolving to a sto
 **UNBLOCKED 2026-08-16 — `PROPOSAL-COMPUTE-IS-ERROR-PREDICATE` ruled (B) propagate and folded at v3.23.** **This proposal survives and NARROWS:** an error never materializes at a `compute/construct` field, so §2.4's code-only content-hash rule governs exactly the sites where an error is *written* — the §7.2 `result_path` and SA-9 `store`. **The gate vector now expects rust's outcome**; go pre-committed to flipping. Re-run before ratifying §2.4.
 
 **Superseded blocker note (kept for the record):** The gate vector this proposal
-waited on was authored and run three-way by `entity-core-go` (`71071c6`) and **does not lock**: the
+waited on was authored and run three-way by `entity-core-go` (2026-08-16) and **does not lock**: the
 three trees disagree on whether a `compute/error` reaching a `compute/construct` field is embedded
 or propagated. **That is this proposal's own premise** — it asks how a *materialized* error is
 hashed, and whether materialization happens at all is now the open question. Under a propagate

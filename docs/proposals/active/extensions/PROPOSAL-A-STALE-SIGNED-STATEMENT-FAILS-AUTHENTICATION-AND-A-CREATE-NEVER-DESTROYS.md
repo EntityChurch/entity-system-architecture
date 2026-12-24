@@ -129,7 +129,7 @@ take a minor bump when this lands, after implementations report. S-1 depends on 
 
 ## Cell disclosure
 
-**Read from:** the conformance anchor's scope-cell table (134 live cells) at `0230f0c5` `2026-10-06` — the
+**Read from:** the conformance anchor's scope-cell table (134 live cells) at (2026-10-05) `2026-10-06` — the
 capability scope algebra (L1–L4) across the four grant dimensions.
 
 **No cell:** R-1 (a registry handler's freshness refusal), V-1 and V-2 (REVISION handler outcomes), C-1 (a cascade

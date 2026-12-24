@@ -25,7 +25,7 @@ not the reason — the gap predates it.
 The handler abstraction's promise is "slot any functionality into a peer." Today it delivers that for
 **request/response** and not for **resource ownership**.
 
-What exists (pinned to `entity-core-rust` `ae93443`, and mirrored in go/py):
+What exists (pinned to `entity-core-rust` (2026-07-27), and mirrored in go/py):
 
 | Surface | Contract | Lifecycle for an owned resource |
 |---|---|---|
@@ -232,7 +232,7 @@ If the connection node cannot be built this way, that is the finding — and it 
 
 - **Driver:** `PROPOSAL-CONNECTION-NODE` (§3 staging, §1 the non-entity hot path).
 - **Target spec:** `specs/sdk/SDK-OPERATIONS.md` §11.3, §11.6.1–§11.6.4.
-- **Evidence:** `entity-core-rust` `ae93443` — `Handler` (`core/handler/src/lib.rs`), `PeerInner::start_engines`
+- **Evidence:** `entity-core-rust` (2026-07-27) — `Handler` (`core/handler/src/lib.rs`), `PeerInner::start_engines`
   (`core/peer/src/lib.rs`), `register_handler` / `RegisteredHandler` (`bindings/sdk/src/register_handler.rs`),
   `NetworkHandler::bind` + `PeerLink` (`extensions/network/src/lib.rs`).
 - **Sequence:** `HANDOFF-2026-07-28-connection-node-staging-and-sequence.md`.

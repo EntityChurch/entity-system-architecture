@@ -72,7 +72,7 @@ trailer, and both readings live in the record — which is the whole finding, an
 ⚠ **A second, weaker cut is reported as weak, deliberately.** Of the 19 that did not bump, **14 touched at
 least one diff line containing a normative keyword.** That is a **candidate population and not a count of
 false headers**: the filter counts lines that *contain* `MUST`/`SHOULD`, which a reflow or a pointer fix
-also does. **Hand-audited, n=1:** `64c58ae`'s `EXTENSION-CONTENT` edit scores 6 on that filter and is a
+also does. **Hand-audited, n=1:** (2026-09-03)'s `EXTENSION-CONTENT` edit scores 6 on that filter and is a
 **stale-citation correction** — `V7 §1.1.4` → `V7 §1.6`, with the cited obligation unchanged — where **not
 bumping is correct** under §1.4 below. **No full audit of the 14 has been run and this proposal does not
 claim one.** The 7-vs-19 split carries the argument without it.
@@ -110,7 +110,7 @@ And the operative test, which replaces *"was this an impl finding?"* with a ques
 > the new text.** Whether the change was proposed, found by a peer, or corrected in place is a fact about
 > **how the work reached the document** and decides only which `Spec-Change:` trailer applies.
 
-That resolves `64c58ae` cleanly in both directions: the frame-budget obligation is identical before and
+That resolves (2026-09-03) cleanly in both directions: the frame-budget obligation is identical before and
 after, only its citation moved, so **no implementation's conformance could differ and the header
 correctly stayed put** — while the two documents on the reported boundary each changed what an
 implementation must sign, so **both were owed a bump**.
@@ -142,7 +142,7 @@ the only question a pin asks.
 ### 1.6 ⚠ The reported instance has since self-corrected, and that is a reason to land the rule, not to drop it
 
 Both documents named in the ask now carry moved versions: `ENTITY-CBOR-ENCODING` `1.7 → 1.8` at
-`89ded4e` and `ENTITY-NATIVE-TYPE-SYSTEM` `4.2.1 → 4.3` at `5a64678`. **Neither bump was a correction of
+(2026-09-16) and `ENTITY-NATIVE-TYPE-SYSTEM` `4.2.1 → 4.3` at (2026-09-16). **Neither bump was a correction of
 the omission.** Each is a *later, unrelated* fold that happened to touch the same file and bump it on its
 way past.
 
@@ -156,7 +156,7 @@ never false, so **the next seat to hit this re-derives it from a boundary we hav
 
 ### 2.1 What was measured
 
-`ENTITY-NATIVE-TYPE-SYSTEM` §10.2 changed normative meaning in `232a9ed` — *the target entity's content
+`ENTITY-NATIVE-TYPE-SYSTEM` §10.2 changed normative meaning in (2026-09-16) — *the target entity's content
 hash **digest** bytes* → *the target entity's **full `content_hash`** — format code ‖ digest* — and fires
 **neither** `provenance` trigger. The version did not change; the **count** of normative tokens did not
 change, because §10.2 is **indicative prose restating a `[MUST]` whose normative home is another

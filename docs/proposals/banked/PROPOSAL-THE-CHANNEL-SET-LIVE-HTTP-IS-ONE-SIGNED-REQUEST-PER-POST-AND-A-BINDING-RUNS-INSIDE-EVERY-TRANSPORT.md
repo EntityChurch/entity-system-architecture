@@ -26,7 +26,7 @@ name (§2, *What this rules out*), and those two designs are where it starts.
 **Term:** carried alone — as in *a request carried alone*: an EXECUTE sent by itself, one per exchange, with no binding and no session (CS-4); proposed for the spec, defined in §4.0 *Scope*.
 **Term:** runs a session — a transport over which a binding and the §4.1 session run; descriptive, not a term of the spec.
 **Term:** proposed text — this proposal's quoted replacement wording; not a term of the spec.
-**Read at:** `EXTENSION-NETWORK` 1.18, `EXTENSION-RELAY` 1.8, `EXTENSION-REGISTRY` as of arch `dev` `97a03bb`; core
+**Read at:** `EXTENSION-NETWORK` 1.18, `EXTENSION-RELAY` 1.8, `EXTENSION-REGISTRY` as of arch `dev` (2026-10-20); core
 `0.8.3.29`. **DRAFT 2 re-read at core `0.8.3.30`**; the sections cited are unchanged.
 
 ---

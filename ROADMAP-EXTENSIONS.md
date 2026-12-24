@@ -46,7 +46,7 @@ categories / fixture corpus / GUIDE-CONFORMANCE §9). These are the shippable v1
 
 | extension | ver | what it provides |
 |---|---|---|
-| `EXTENSION-TREE` | 4.20 | snapshot / diff / merge / extract, the HAMT trie, tracked roots, the published root. **Extends core's `system/tree` handler rather than registering its own** — see the note under Stage A |
+| `EXTENSION-TREE` | 4.21 | snapshot / diff / merge / extract, the HAMT trie, tracked roots, the published root. **Extends core's `system/tree` handler rather than registering its own** — see the note under Stage A |
 | `EXTENSION-CONTENT` | 3.10 | content-hash address space, one chunker, chunk sizes in the blob, closure materialization, partial-sync |
 | `EXTENSION-TYPE` | 1.5 | runtime type registration |
 | `EXTENSION-REVISION` | 4.2 | revision chains, diff/merge-config, deletion markers; following is `fetch`, going in is `merge`; each path decided by its own writes, so going in decides nothing and peers holding the same writes hold one version; a conflict is recorded in the version and closed by a person's write; a stale transcription applies nothing |
@@ -61,7 +61,7 @@ categories / fixture corpus / GUIDE-CONFORMANCE §9). These are the shippable v1
 | `EXTENSION-ATTESTATION` | 1.10 | generic attestation edge substrate — **Draft, known security defects** (the spec's notice) |
 | `EXTENSION-QUORUM` | 1.6 | K-of-N quorum primitive — **Draft, known security defects** (the spec's notice) |
 | `EXTENSION-CLOCK` | 1.3 | logical/wall clock |
-| `EXTENSION-ROLE` | 2.10 | role assignment + delegation (M4→M5: v2.0 root-cap green round pending) |
+| `EXTENSION-ROLE` | 2.11 | role assignment + delegation (M4→M5: v2.0 root-cap green round pending) |
 
 > **How an extension attaches, which is not visible from a version column and which an implementer
 > needs before choosing an order.** Most extensions register a **new handler at a new pattern**
@@ -147,7 +147,7 @@ the system is `guides/GUIDE-BRIDGE-EXTENSION-DEVELOPMENT.md`; the placement rati
 
 | extension | ver | state |
 |---|---|---|
-| `EXTENSION-HOST-FILESYSTEM` | 0.5 | **Active** — the host filesystem at `host/filesystem/{root}/`: `DOMAIN-LOCAL-FILES`' surface re-homed and reviewed; admission is the core's check alone (§7.1); what no root serves is the exclusion list (§8.4); refusals, the disk-state record, paged `list`, no unbind without positive evidence (§4–§6); an enumeration counts only for the root's own identity, a mass unbind waits for the owner, a deletion from elsewhere moves to a trash and only when the disk holds what was deleted (§5.4, §6.4); a path that is not NFC is `400 malformed_resource`, a name the disk cannot hold apart is `409 conflict`, and a pending write runs once its bytes are admitted for its writer (§5.3, §8.5a) |
+| `EXTENSION-HOST-FILESYSTEM` | 0.6 | **Active** — the host filesystem at `host/filesystem/{root}/`: `DOMAIN-LOCAL-FILES`' surface re-homed and reviewed; admission is the core's check alone (§7.1); what no root serves is the exclusion list (§8.4); refusals, the disk-state record, paged `list`, no unbind without positive evidence (§4–§6); an enumeration counts only for the root's own identity, a mass unbind waits for the owner, a deletion from elsewhere moves to a trash and only when the disk holds what was deleted (§5.4, §6.4); a path that is not NFC is `400 malformed_resource`, a name the disk cannot hold apart is `409 conflict`, and a pending write runs once its bytes are admitted for its writer (§5.3, §8.5a); an absence is evidence only against what this peer saw on its disk, and unconfiguring a root unbinds nothing (§6.4, §9a) |
 | `DOMAIN-LOCAL-FILES` | 1.6 | **Superseded** by `EXTENSION-HOST-FILESYSTEM`; frozen, takes no change. The prior art the bridge discipline was derived from |
 
 **Named but unauthored: `EXTENSION-BRIDGE-HTTP` · `EXTENSION-BRIDGE-SMTP`** — both are cited `(planned)`

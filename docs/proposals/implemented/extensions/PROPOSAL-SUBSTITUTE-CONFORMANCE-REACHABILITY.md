@@ -12,7 +12,7 @@ has ever had in any implementation.**
 
 ## 0. Process deviation — recorded, not hidden
 
-**Folded across two commits (`f955200`, `77fb392`) with no proposal**, including a new normative
+**Folded across two commits (2026-08-14, (2026-08-14)) with no proposal**, including a new normative
 subsection and a `[MUST]` on vector assertions. Written now per the reconstruction ledger (arc F).
 Not back-dated. **Diligence pass run 2026-08-15 — see §7. It found a third filed item (E3) that
 neither the fold nor the first pass carried**; it is now §5.3 and is excluded from ratification.
@@ -47,7 +47,7 @@ is **named as owed** and is explicitly **not this extension's to build**.
 the code — so the pinned value was a value nothing asserts**, one day old. `GUIDE-CONFORMANCE`
 §5.2b.2's shape exactly, and the third member of the family §6a.9 opened.
 
-**It was hiding a live divergence.** Source-read 2026-08-14: `entity-core-py` `14775ce` **refuses
+**It was hiding a live divergence.** Source-read 2026-08-14: `entity-core-py` (2026-08-13) **refuses
 correctly and before any fetch** — their test asserts the fetcher was never called, which is the
 load-bearing half — **and answered `invalid_entry`**, the generic code they use for three different
 refusals. **Python's behaviour conformed and its code did not, and no instrument could see that.**
@@ -62,7 +62,7 @@ for any reason*.
 
 - **go asserts the code** — `cmd/internal/validate/substitute.go`, whose declaration says *"asserts
   the CODE, not merely the 400"*.
-- **py answers the code** — `substitute/http.py`, at `bd252b0`.
+- **py answers the code** — `substitute/http.py`, at (2026-08-14).
 
 **This row is closed.** Worth keeping from py's own note: their source comment still described the
 refusal as *an unpinned question answered in the safe direction*, written the day before the ruling
@@ -110,7 +110,7 @@ file next to the code.**
    a bug"* — which is the sentence this section asks for, already in the landed text.
 
    **Correction, and it is this arc's second instance of its own failure mode.** The section above was
-   written asserting an unfolded state **without opening §9**. §9.2 landed at arch `f955200`, a
+   written asserting an unfolded state **without opening §9**. §9.2 landed at arch (2026-08-14), a
    verified ancestor of the review commit that declared it unfolded. The review was created to catch
    claims made from summaries rather than sources, and it made one — about *this repo's own spec*,
    which is the cheapest artifact in the corpus to open. **A claim that something is unruled is a

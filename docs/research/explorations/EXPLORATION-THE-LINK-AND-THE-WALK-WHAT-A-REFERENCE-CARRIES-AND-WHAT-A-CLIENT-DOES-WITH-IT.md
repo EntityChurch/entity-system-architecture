@@ -353,7 +353,7 @@ same reason D-35 is — assembly presumes fetchability.
 **Flagged, not analyzed.** What is true today, from the tree: proposals are identified by **filename**
 (`PROPOSAL-APP-CONVENTION-FEED`), docket items by a **`D-N` local to `docs/status/WORKSTREAMS.md`**, and
 routing packets by **date plus a letter** (`ROUTING-2026-09-06-b`). The `D-` numbers are already on their
-second numbering — `4b7be23`'s commit message is *"a docket so findings stop being renumbered every
+second numbering — (2026-09-05)'s commit message is *"a docket so findings stop being renumbered every
 arc"* — which is the evidence that the need is real and internal before it is external.
 
 **The comparison the operator drew is exact:** NIP-19 and NIP-21 are *numbers*, cited as numbers, stable

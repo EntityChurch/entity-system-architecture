@@ -173,7 +173,7 @@ dispatch reads no allowance. The same cut folds `entity-core-protocol`'s
 | C2 | §3.3 Phase 2b, the `else if carries_allowance(install_entry, …)` branch; §2.1 `compute/lookup/hash`, the sentence on install-time authorization (§4's *"§1's row"*: the sentence lives in §2.1's type description, not a §1 table) |
 | §10.1 | one line, after the Phase 2b line |
 
-**The fold condition, as met: built at three kernels** — go oracle `a72593ae`, rust `989f8b93`, py `37c7d0d`. CR-4
+**The fold condition, as met: built at three kernels** — go oracle (2026-12-08), rust (2026-12-08), py (2026-12-08). CR-4
 (as restated in §6) and CR-5 pass at each.
 
 **What the fold carries that no kernel has built:** nothing.

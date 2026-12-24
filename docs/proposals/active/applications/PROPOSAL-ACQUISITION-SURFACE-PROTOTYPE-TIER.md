@@ -3,8 +3,8 @@
 **Status:** DRAFT (2026-08-21) · **Living document — edit in place, this cycle.**
 **Target:** `guides/GUIDE-SHELL-FRAMING.md` §4.2 (a SIGNALING row + a prototype tier) ·
 `specs/applications/APP-CONVENTION-CHAT.md` (the room type, when CHAT folds)
-**Provenance:** `entity-browser-rust`'s two-device run (`f9c8e7c`) and their design doc
-`docs/plans/DESIGN-ACQUISITION-UX-2026-08-21-…` (`ee44da2`); arch's absorption
+**Provenance:** `entity-browser-rust`'s two-device run and their design doc
+`docs/plans/DESIGN-ACQUISITION-UX-2026-08-21-…`; arch's absorption
 `docs/research/reviews/REVIEW-2026-08-21-THE-ACQUISITION-PATH-…`; workstream **T7**.
 **Operator direction, 2026-08-21:** *"we're on a short timeline… document it, say this is prototype
 for stuff like the shell verb and meet… start tracking it… we're tracking in a proposal all the

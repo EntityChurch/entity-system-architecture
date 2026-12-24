@@ -1,8 +1,8 @@
 # System Tree Extension
 
-**Version**: 4.20
+**Version**: 4.21
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.4.10+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.4.19+)
 **Encoding**: ENTITY-CBOR-ENCODING.md (ECF)
 
 **The dependency contract** (per `GUIDE-EXTENSION-DEVELOPMENT.md` §3.3 — *"an implementer scanning
@@ -119,7 +119,7 @@ The location index provides two primitive operations:
 | Operation | Signature | Description |
 |-----------|-----------|-------------|
 | `get` | `(path) → entity? \| listing` | Path ending with `/` or empty: listing. Otherwise: read entity at path. |
-| `put` | `(path, entity?) → ()` | Entity present: store and bind. Entity absent/null: remove the binding; `404 not_found` if none (`ENTITY-CORE-PROTOCOL` §6.3). |
+| `put` | `(path, entity?) → hash` | Entity present: store and bind. Entity absent/null: remove the binding; `404 not_found` if none (`ENTITY-CORE-PROTOCOL` §6.3). Answers the hash now bound at the path, `ZERO_HASH` after a removal (`ENTITY-CORE-PROTOCOL` §6.3). |
 
 These are defined in ENTITY-CORE-PROTOCOL.md §6.3 as system tree handler operations. Both accept an optional `tree_id` parameter — without it, they target the default tree; with it, they target the specified non-default tree.
 
@@ -1802,6 +1802,8 @@ The location index remains a flat path → hash map. The trie is a content-addre
 ---
 
 ## Document History
+
+**v4.21:** §2.2 — `put`'s row names its result: the hash now bound at the path, `ZERO_HASH` after a removal, as `ENTITY-CORE-PROTOCOL.md` §6.3 now states it. The row read `→ ()`, and implementations answered two shapes. Core floor 0.8.4.19.
 
 **v4.20:** **A tracked root is keyed by its absolute prefix** (§3.4.1): the prefix is resolved before its slashes are stripped, so a peer-relative `project/` is stored at `system/tree/root/{self}/project`, and `normalize_prefix_key` is that canonical form. A prefix not ending in `/` is refused where it is configured, and the self-guard covers `system/tree/root` itself (§3.4.1a). A peer-relative tracked root moves once.
 

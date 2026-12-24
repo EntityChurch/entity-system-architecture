@@ -6,11 +6,11 @@
 `guides/GUIDE-SHELL-FRAMING.md` §7.1
 **Provenance:** filed by `entity-browser-rust` as
 `docs/architecture/reviews/PROPOSAL-WINDOW-ID-LIFETIME-AND-THE-WINDOW-INDEX.md`, against arch
-`94855c2`, with a built implementation (`src/window_index.rs`, browser-rust `2a1725a`) and a
+(2026-08-31), with a built implementation (`src/window_index.rs`, browser-rust (2026-08-31)) and a
 falsified two-arm gate. Their `docs/SPEC-AMBIGUITIES.md` §1 filed the same thing as a missing
 warning and withdrew that framing.
-**Seats measured for this proposal:** `entity-browser-rust` `2a1725a` (source read) ·
-`entity-workbench-go` `bf48191` (source read — **not** the `b9feae5` the filing seat wrote
+**Seats measured for this proposal:** `entity-browser-rust` (2026-08-31) (source read) ·
+`entity-workbench-go` (2026-08-31) (source read — **not** the (2026-08-30) the filing seat wrote
 against; HEAD moved) · `entity-core-rust` `bindings/sdk/src/sdk.rs` (doc-comment path examples
 only) · `entity-core-{go,py}`, `entity-core-keystone`, `entity-core-formalization` — searched,
 **zero** occurrences of `workspace/windows` or `app/state/window`.
@@ -146,8 +146,8 @@ divergences**, both cheap today and expensive after a second impl ships resumpti
 
 | Seat | Writes | Should write |
 |---|---|---|
-| `entity-browser-rust` `2a1725a` `window_index.rs` `to_entity` | `{id, type, peer}` | `{id, content_type, peer_id}` |
-| `entity-workbench-go` `bf48191` `workspace_state.go` `SaveWindowContent` | map key `"content-type"` | `"content_type"` — kebab is the namespace axis, not the key axis |
+| `entity-browser-rust` (2026-08-31) `window_index.rs` `to_entity` | `{id, type, peer}` | `{id, content_type, peer_id}` |
+| `entity-workbench-go` (2026-08-31) `workspace_state.go` `SaveWindowContent` | map key `"content-type"` | `"content_type"` — kebab is the namespace axis, not the key axis |
 
 **`content_type` is opaque and does not wait on the catalog.** The filing seat's scoping is
 adopted verbatim and is right: the value is a string the writing app uses to find its own factory.
@@ -174,7 +174,7 @@ distinct `entity_type`.
 
 **On the transitional slot that discriminator does not exist.** Every window's state entity is
 typed `app/state/window`, so the field is identical for all of them and there is nothing to
-compare. Verified live in `entity-workbench-go` `bf48191`: `updateWindowState`
+compare. Verified live in `entity-workbench-go` (2026-08-31): `updateWindowState`
 (`entitysdk/workspace_state.go:426`) is read-modify-write — it reads the persisted map at
 `windows/{id}/state`, which on a fresh session was written by **whatever window held that ordinal
 last session**, merges the new key, and writes it back under the same `app/state/window` type.
@@ -204,7 +204,7 @@ separates the **type-name** namespace from the **instance-path** namespace and, 
 pins only that instances live *"under `app/{app-id}/...` paths per §3."* Neither pins the segments
 beneath `workspace/`. §3.1 settles it outright by blessing two different sub-shapes — flat
 `workspace/windows/{id}/state` and nested `workspace/screens/{id}/windows/{id}/state`. Both seats
-already extend under the prefix without objection: `entity-workbench-go` `bf48191` carries
+already extend under the prefix without objection: `entity-workbench-go` (2026-08-31) carries
 `workspace/panels/{panelID}/selection` and `workspace/shells/aliases/{alias}`, neither in §3's
 listing.
 

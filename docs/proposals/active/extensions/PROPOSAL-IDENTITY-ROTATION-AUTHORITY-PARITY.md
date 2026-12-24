@@ -7,7 +7,7 @@ v3.11.
 **Provenance:** established by trace against the live spec during the rotation / key-lifecycle
 audit — `docs/research/explorations/EXPLORATION-ROTATION-AUTHORITY-AND-KEY-LIFECYCLE.md` §3. Not
 derived from a cohort finding or an external report.
-**Pins:** `entity-system-architecture` `bf88be0` · `entity-core-protocol` `3042bd8`.
+**Pins:** `entity-system-architecture` (2026-08-12) · `entity-core-protocol` (2026-08-12).
 **Scope:** identity-layer signature topology only. No new entity type, no new `properties` key, no
 wire change, **no core protocol change** (§7).
 
@@ -336,7 +336,7 @@ Per §2.4a a positive-only matrix would certify exactly the defect this proposal
 
 The validator edit is the small half. `dual-sig` is **pinned in prose across eleven sites in three
 documents**, and a swept-incompletely change leaves the spec self-contradicting. (This is core's
-`213a2ac` lesson applied here: *when a pinned primitive moves, sweep the prose that pins it, not
+(2026-08-12) lesson applied here: *when a pinned primitive moves, sweep the prose that pins it, not
 only the artifacts that failed.*)
 
 **`specs/extensions/EXTENSION-IDENTITY.md` — 9 sites**
@@ -441,11 +441,11 @@ coordination change and the cross-impl vector convergence are the schedule.
 - `EXTENSION-IDENTITY.md` v3.10 — §1 (what the extension does not define), §3.6
   (`valid_functions`, `identity_lifecycle_kinds`, `identity_topology_for`,
   `identity_is_authorized_revoker`, `identity_verify_cert`), §4.1 (kind table), §4.2, §4.3
-  (function inheritance), §4.4, §4.5 — `entity-system-architecture` `bf88be0`
+  (function inheritance), §4.4, §4.5 — `entity-system-architecture` (2026-08-12)
 - `EXTENSION-ATTESTATION.md` v1.3 — §3.1 (`system/attestation` fields), §3.2 (`properties` /
   `kind` convention)
 - `ENTITY-CORE-PROTOCOL.md` 0.8.0 — §1.5 (`peer_id = f(public_key)`), §5.10 (Layer 1 / Layer 2,
-  the extension contract) — `entity-core-protocol` `3042bd8`
+  the extension contract) — `entity-core-protocol` (2026-08-12)
 - `GUIDE-CONFORMANCE.md` §2.4a (state-probe rule on the negative half)
 - `docs/research/explorations/EXPLORATION-ROTATION-AUTHORITY-AND-KEY-LIFECYCLE.md` §3 (the trace)
 - `PROPOSAL-IDENTITY-PRE-ROTATION.md` (staged internally) — decisions 2, 9, 12

@@ -3,7 +3,7 @@
 **Status:** IMPLEMENTED — folded at `EXTENSION-REGISTRY` **v1.17** + `GUIDE-RESOLUTION`. D1–D10 verified 2026-09-06. Two rows read as unlanded to a token grep and are not: D2's old sentence survives only inside the blockquote explaining why it could never execute, and the one remaining `did-key` in the guide is a **DID-method maturity row**, not the `backend_kind` token D8 retired.
 **Tier:** extensions — `EXTENSION-REGISTRY` §4, §4.1 step 2, §4.1a, §11.1; `guides/GUIDE-RESOLUTION` §6, §6.1, §6.4a
 **Answers:** `entity-core-rust`'s §4.1-step-2 contradiction · `entity-core-go` spec-issue `2026-08-19-a` · `entity-core-py` `SA-PY-17`
-**Read at:** arch `cf6871e` · go `6ae71c4` · rust `b4b7456` · py `23e77ff`
+**Read at:** arch (2026-08-18) · go (2026-08-18) · rust (2026-08-18) · py (2026-08-18)
 **Supersedes in part:** `PROPOSAL-DEFAULT-NAME-FORMAT-DISPATCH` (implemented) — D1's surviving half, and Addendum 2's unpropagated grammar change.
 
 ---
@@ -187,7 +187,7 @@ a read against a remote registry's signed tree. **A peer shipping the list this 
 fails the vector this spec recommends.**
 
 The vector was written at v1.7, when the catch-all was `["local-name", "pinned"]` and *remote* and
-*name-transmitting* coincided. `8bfc9b6` re-keyed the catch-all to **name transmission, not
+*name-transmitting* coincided. (2026-08-18) re-keyed the catch-all to **name transmission, not
 remoteness** — §4.1 step 2 now carries a three-row table saying so in as many words, and admits
 `peer-issued` because *"every request is content-addressed; the queried name is matched inside a
 node already fetched and never appears in a request."* **The re-key never reached §11.1**, and it
@@ -257,7 +257,7 @@ per-backend query privacy beyond dispatch filtering (§11.4 keeps that deferred)
 | **`entity-core-go`** | Row 2: delete the `any` guard in `Resolve` step 2 so an empty match set narrows to the empty chain. Their spec-issue `2026-08-19-a` is **confirmed on the security argument and corrected on the fallback** — *"leave the chain unfiltered"* was never what the text said, which their own filing anticipated. |
 | **`entity-core-py`** | Row 2: `_dispatch_allows` returns `False` on `not matched_any`. `SA-PY-17`'s row-1 analysis is **adopted as the ruling's rationale**. |
 | **all three** | `REG-DISPATCH-CATCHALL-LOCAL-1` is retargeted (D6) — re-check any fixture asserting *remote*. A wire vector for the grammar's negative-match row becomes constructible once row 2 is uniform, which is what `registry.v15` was pulled for. |
-| **`entity-browser-rust`** | **Already conformant on §1 and §4 — confirmed by reading `name_dispatch.rs` at `2940a8f`, not by report (§10).** Two items: **(a)** D10 — `validate_rules` refuses an unknown kind in a broad pattern, which §4.2's MUST does not permit; scope the refusal to the four declared kinds and rely on the load-time re-check. **(b)** the module doc at `name_dispatch.rs:136` still calls the pattern *"a POSIX shell-glob"* — the same stale declaration D1 removes from the spec, and the one your own `dispatch_match` was written to contradict. |
+| **`entity-browser-rust`** | **Already conformant on §1 and §4 — confirmed by reading `name_dispatch.rs` at (2026-08-18), not by report (§10).** Two items: **(a)** D10 — `validate_rules` refuses an unknown kind in a broad pattern, which §4.2's MUST does not permit; scope the refusal to the four declared kinds and rely on the load-time re-check. **(b)** the module doc at `name_dispatch.rs:136` still calls the pattern *"a POSIX shell-glob"* — the same stale declaration D1 removes from the spec, and the one your own `dispatch_match` was written to contradict. |
 | **`entity-workbench-go`** | **You re-keyed to name transmission before the spec did, and D6 ratifies it.** One real delta: `ValidateResolverConfig` skips every rule whose pattern is not exactly `CatchAllPattern`, so it enforces the **old, row-scoped** MUST. D4 widens it — a broad non-catch-all pattern, and an absent/empty `NameFormatDispatch` alongside a name-transmitting chain entry, are both violations your validator cannot currently see. `browser-rust`'s `is_broad` is a working reference for the first half. Your unknown-kind reading is **upheld** (D10). |
 | **both app-tier seats** | The *guide's* §6.1 table (D8) still carried `pinned` and `did-key` after the spec dropped them at v1.12 — a default copied from the guide rather than from §4.1a carries two kinds §4.2 requires be discarded. Check which of the two you copied. |
 | **oracle / keystone** | No re-pin. No encoding changes; D6 adds a discriminator to an existing vector. |
@@ -266,7 +266,7 @@ per-backend query privacy beyond dispatch filtering (§11.4 keeps that deferred)
 
 ## §10 The app tier already built this, and the unknown-kind divergence it exposed
 
-**`entity-browser-rust` (`2940a8f`, `src/content_site/name_dispatch.rs`) is the only seat in the
+**`entity-browser-rust` (2026-08-18, `src/content_site/name_dispatch.rs`) is the only seat in the
 cohort already conformant with §1 and §4 — and it got there before the ruling.**
 
 - `eligible_backends(rules, name)` is the **pure union**, order-preserving, deduplicated, with **no
@@ -284,7 +284,7 @@ the seat holding the working answer was the one nobody asked — the inverse of 
 documents, and the second time in two days that an app-tier seat's dispatch work has been ahead of
 the core seats'.
 
-**`entity-workbench-go` (`0ba80c6`, `entitysdk/resolver_config.go`) had already re-keyed to name
+**`entity-workbench-go` (2026-08-18, `entitysdk/resolver_config.go`) had already re-keyed to name
 transmission too** — their comment names *"the remoteness keying this commit replaces."* **Their
 validator is the narrow form D4 widens:** it skips every rule whose pattern is not exactly
 `CatchAllPattern`, so it sees only the catch-all row and cannot see an absent dispatch list at all.

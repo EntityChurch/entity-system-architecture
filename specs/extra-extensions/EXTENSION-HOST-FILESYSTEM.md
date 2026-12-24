@@ -1,6 +1,6 @@
 # Host Filesystem Extension — Normative Specification
 
-**Version**: 0.5
+**Version**: 0.6
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.51+), EXTENSION-CONTENT.md (v3.9+), EXTENSION-TREE.md (v3.1+), EXTENSION-SUBSCRIPTION.md (v3.4+)
 **Optional**: EXTENSION-REVISION.md (v2.0+) — versioning and cross-peer sync
@@ -994,9 +994,15 @@ When a file is removed from the filesystem, the watcher removes the correspondin
 
 **An unbind needs positive evidence that the file is gone `[MUST]`**: an enumeration of the root the handler actually obtained. **A root that is absent or unreadable is not an empty root.** Reading that as *every file deleted* unbinds the whole root and sends the deletion to every replica. The root is checked before any walk, and **a walk that fails anywhere unbinds nothing**, including what it enumerated before the failure; the watcher reports `"error"`. An unplugged drive and a directory renamed away make the root absent. A mount point with nothing mounted on it, or a directory created at the old name, leaves it present, readable and empty, and only its identity tells it apart.
 
+**An absence is evidence only against what this peer saw on its own disk `[MUST]`.** An absence is evidence only against
+the entity this peer saw on its own disk at that path: one it read there or wrote there, as the disk-state record
+(§5.6) keeps it. An entity bound at a path under the root that never reached this disk (a delivery a read-only root
+never writes, §5.2, or a reverse write still in flight) is not unbound by an enumeration, and is not counted toward a
+hold. A file missing from a disk is evidence that it left the disk only if it was there.
+
 **An enumeration is evidence only of the root it was taken from `[MUST]`.** Before any enumeration counts toward an unbind (at startup, at a rescan, or of an empty root), the root's identity is read again and compared with the one recorded (§2.5). A different identity unbinds nothing and binds nothing, and the watcher reports `"error"` with `error_message: "root_identity_changed"` until the owner writes the root's configuration again, which records the identity anew. A root of the recorded identity that is present, readable and empty is positive evidence, and its unbinds are held as below.
 
-**A rescan reconciles both ways `[MUST]`.** A completed rescan of a root of the recorded identity (§10.2's overflow recovery, or any other) unbinds a file bound under the root and absent from the enumeration, as a deletion event would, under the hold below.
+**A rescan reconciles both ways `[MUST]`.** A completed rescan of a root of the recorded identity (§10.2's overflow recovery, or any other) unbinds a file bound under the root, seen on this disk at that path (above), and absent from the enumeration, as a deletion event would, under the hold below.
 
 **A mass unbind waits for the owner `[MUST]`.** An enumeration that would unbind every bound file of a root that has any, or more than `max_unbind_fraction` of them, unbinds nothing:
 
@@ -1229,6 +1235,52 @@ The filesystem handler operates in mixed mode — some writes are caller-authori
 
 See ENTITY-CORE-PROTOCOL.md §6.8 for the general write authorization model.
 
+## 9a. Lifecycle and retention
+
+### 9a.1 Unconfiguring a root unbinds nothing `[MUST NOT]`
+
+An unbind under a root is a deletion: §5.4 carries it to the disk at every replica whose root is configured, and a sync
+carries it to every peer that shares the prefix. A root's configuration is removed for reasons that say nothing about
+its files (the directory moved, a grant narrowed, a disk retired), so reading the removal as *every file is gone* is
+§6.4's failure reached through the configuration instead of the disk.
+
+- **`[MUST NOT]`** The handler unbinds an entity under `host/filesystem/{root}/` because the root's configuration was
+  removed. The projection stays bound. Removing it is the owner's tree removal, a deletion like any other, carried
+  wherever the prefix is shared.
+- With no configured root, nothing under it reaches the disk, its watcher brings nothing in, and every operation under
+  it answers `404 root_mapping_not_found`, **from the removal, not from a restart (§8.1)**, whichever writer unbound
+  `system/config/host/filesystem/root/{root}`. A handler that caches its mappings drops one when its configuration is
+  unbound and stops that root's watcher. Events the watcher saw while the root was configured may go out in its last
+  flush, and none after.
+
+### 9a.2 What a peer may collect (`GUIDE-GC.md` §9)
+
+- **Entities.** The file entity (§2.1), bound at `host/filesystem/{root}/{path}`, and the blob and chunks its `content`
+  names. A descriptor `read` publishes (§2.5 `publish_descriptors`) is `EXTENSION-CONTENT`'s, about the blob. The root
+  and watcher configurations (§2.5, §2.6). The disk-state record (§5.6) and the trash (§5.4) are the peer's own state,
+  outside the tree. `list`, `write` and `delete` answer `directory`, `file` and `deleted` entities and store none of
+  them.
+- **Roots and reachability.** A bound file entity is a root (`GUIDE-GC.md` §2), and its blob and chunks are reachable
+  from it. **A file entity is never collected while bound**: unbinding it is a deletion (§9a.1), never housekeeping.
+  When a file changes, the blob it named before is referenced by nothing here, and is ordinary unreferenced content
+  unless `EXTENSION-REVISION` retains a version that names it (`GUIDE-GC.md` §3.4).
+- **Functional state.** The bound projection; a root's configuration and its watcher's while the root is configured;
+  the disk-state record while its root is configured (§5.6: a full record never evicts).
+- **Historical.** The trash. Its retention is bounded and the owner's to configure (§5.4); a file removed from it is
+  gone from this peer.
+- **After a root is unconfigured.** The projection stays (§9a.1). The disk-state record is the host's to keep or drop.
+  A host that drops it and later configures the same root again unbinds nothing on the first enumeration, because no
+  entity is recorded as seen on the disk (§6.4).
+- **Retention knobs.** None in this extension. The trash's bound is the host's (§5.4).
+- **Cross-peer.** A shared prefix's projection is a replica's like any other: a peer that removes it removes it for
+  every peer the prefix is shared with. A peer that wants only its own copy gone stops sharing the prefix first. Blobs
+  other peers fetched are theirs.
+- **Cross-extension.** `EXTENSION-CONTENT` (the blob; a descriptor is its sidecar, `GUIDE-GC.md` §3.7),
+  `EXTENSION-REVISION` (versions of the prefix retain earlier file entities by its own rules), and
+  `EXTENSION-SUBSCRIPTION` (the reverse-write subscription is runtime state, `GUIDE-GC.md` §3.6).
+- **Conformance impact.** `HFS-24` (§10.5). Everything else is local.
+- **Signatures kept after the request.** None.
+
 ---
 
 ## 10. Conformance
@@ -1246,7 +1298,9 @@ See ENTITY-CORE-PROTOCOL.md §6.8 for the general write authorization model.
 - Blob-hash comparison for loop prevention (§5.5), and **unchanged bytes are not a write** (§6.2).
 - **Atomic write** on `write` and the reverse write (§4.3).
 - **Refusals by the operating system** answered and recorded per §4.0, §4.5, §5.3 and §6.2: `403 filesystem_refused`, never `404`, never silent.
-- **The disk-state record** (§5.6), and **an unbind only on positive evidence** (§6.4).
+- **The disk-state record** (§5.6), and **an unbind only on positive evidence** (§6.4), **against an entity this
+  peer saw on its disk** (§6.4).
+- **Unconfiguring a root unbinds nothing**, and the root answers `404` from the removal (§9a.1).
 - **The root's identity** recorded (§2.5) and read again before any enumeration counts (§6.4); **a mass unbind held
   for the owner** and released by naming its hold (§6.4); **a reverse delete that moves to a trash, and only what the
   tree deleted** (§5.4).
@@ -1336,6 +1390,13 @@ See ENTITY-CORE-PROTOCOL.md §6.8 for the general write authorization model.
     bound under the decomposed form (§8.5a).
 28. **`HFS-22`** a planted collision (two disk names, one NFC form): a `write` to the unbound one answers `409 conflict`
     (§8.5a). A local test per implementation, as §8.3's containment rows are.
+29. **`HFS-23`** a read-only root holding one file; a second file is bound under it by a delivery; a rescan runs: the
+    delivery stays bound and nothing is held (§6.4). *Control:* the first file, removed from the disk, is unbound by
+    the next rescan.
+30. **`HFS-24`** a root holding one file that was read has its configuration removed, by the owner and, as a second
+    arm, by a tree unbind of `system/config/host/filesystem/root/{root}`: the file entity is still bound at its tree
+    path, no tree change removes it, and from the removal every handler operation under the root answers `404
+    root_mapping_not_found` (§9a.1). *Control:* an operation under a root still configured answers `200`.
 
 The architecture team does not pre-author conformance vectors; they emerge from the builds per `GUIDE-EXTENSION-DEVELOPMENT.md` §7.
 

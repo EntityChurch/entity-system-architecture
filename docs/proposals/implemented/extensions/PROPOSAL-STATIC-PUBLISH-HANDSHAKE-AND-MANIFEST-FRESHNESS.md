@@ -8,11 +8,11 @@ and the `manifest_signature_invalid` / `manifest_stale_seq` codes) · D5 §6.5.4
 `manifest_url_prefix` reservation in §6.5.3 · D6 `EXTENSION-TREE` §3.3a · D7 `guides/GUIDE-SERVING-MODE`
 §8. `EXTENSION-NETWORK` 1.7 → 1.8, `EXTENSION-TREE` 4.0.2 → 4.1.
 **Tier:** extensions — `EXTENSION-NETWORK` §6.5.3 / §6.5.3.1 / §6.5.6, `EXTENSION-TREE` §3.3a.
-**Answers:** `entity-browser-rust` `ROUTING-2026-08-17-d` Q1–Q4 (`dev` @ `65dfa58`), and a
+**Answers:** `entity-browser-rust` `ROUTING-2026-08-17-d` Q1–Q4 (`dev` @ (2026-08-17)), and a
 conformance finding against `entity-workbench-go` `publish/publish.go` that their Q1 surfaced
 without either of us looking for it.
-**Read at:** arch `5f3a50b` · browser-rust `65dfa58` · workbench-go `ca2e0cb` · core-rust `1a6955b` ·
-arch-tools `46c6e50`
+**Read at:** arch (2026-08-17) · browser-rust (2026-08-17) · workbench-go (2026-08-17) · core-rust (2026-08-17) ·
+arch-tools (2026-08-17)
 
 ---
 
@@ -59,7 +59,7 @@ app-tier seats then built against.
 a `§`, and was suppressed by the `(planned)` marker: the analyzer implemented the first clause of
 `SPECIFICATION-FORMAT.md` §11.4 and not the second, which permits a forward reference **only when
 confined to a non-normative note or an Extension Points section**. A `(planned)` pointer inside a MUST
-bullet passed clean. Both holes are fixed in arch-tools `46c6e50` (new `absent-doc` class,
+bullet passed clean. Both holes are fixed in arch-tools (2026-08-17) (new `absent-doc` class,
 `_in_note_context` confinement), with the §6.5.3.1 sentence as the regression case. **The gate now
 fails on the text this proposal exists to fix**, which is the order those two things should happen in.
 
@@ -190,7 +190,7 @@ not done and does not pretend to.
 
 ## §6 The finding their Q1 surfaced — `entity-workbench-go` publishes a manifest that is not one
 
-**Source-read at `ca2e0cb`, clean tree.** `publish/publish.go` `writeManifest` builds a
+**Source-read at (2026-08-17), clean tree.** `publish/publish.go` `writeManifest` builds a
 `types.HTTPPollProfileData`, ECF-encodes it as a `system/peer/transport/http-poll` entity, and writes
 it to `{outDir}/manifest` — the file served at `ManifestURLPrefix = {origin}/manifest`. In the same
 struct it sets `SignedPointer: "system/peer/published-root"` and

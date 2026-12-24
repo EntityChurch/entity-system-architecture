@@ -8,8 +8,8 @@
 `specs/extensions/EXTENSION-SIGNALING.md` §4.3 + §9.2 (v1.1 → v1.2).
 **Filed by:** `entity-core-go` (`ROUTING-2026-09-02-g` §2, relaying `entity-core-py`'s SA-PY-33) and
 `entity-core-go` (`ROUTING-2026-09-02-h`, the CE-1 three-way measurement). Both re-derived here.
-**Read at:** core-protocol `98e8bdd` (**Version: 0.8.2.4**) · arch `60da9ef` · go `4936cf2` ·
-rust `1ded022` · py `4c7a6bc` · keystone `6dcbd22`
+**Read at:** core-protocol (2026-09-02) (**Version: 0.8.2.4**) · arch (2026-09-02) · go (2026-09-02) ·
+rust (2026-09-02) · py (2026-09-02) · keystone (2026-09-02)
 
 ---
 

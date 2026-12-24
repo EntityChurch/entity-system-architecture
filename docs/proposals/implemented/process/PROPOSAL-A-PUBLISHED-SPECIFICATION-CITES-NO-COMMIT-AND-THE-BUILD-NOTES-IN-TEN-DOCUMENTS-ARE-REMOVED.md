@@ -54,7 +54,7 @@ reader needs, so the reason stays and the commit, the implementation's name and 
 
 **Not changed:**
 
-- `EXTENSION-REVISION`'s `3fa9c0d2` is an example digest prefix, not a commit.
+- `EXTENSION-REVISION`'s `3fa9c0d2…` is an example digest prefix, not a commit.
 - `EXTENSION-ENCRYPTION`'s hex in its CBOR diagnostic is bytes.
 - `DOMAIN-LOCAL-FILES` (6) is superseded by `EXTENSION-HOST-FILESYSTEM` and frozen. Its successor carries none.
 - **The rest of each history entry.** Several carry other rationale that belongs in a proposal (`L5`). That move is

@@ -281,7 +281,7 @@ for a timeline, the author's index head."***
 
 ## §5 D30 — the cursor triangle, which is ours, and the ruling was the wrong corner
 
-### 5.1 The three statements, all live at `5026073`
+### 5.1 The three statements, all live at (2026-09-12)
 
 | where | what it says |
 |---|---|

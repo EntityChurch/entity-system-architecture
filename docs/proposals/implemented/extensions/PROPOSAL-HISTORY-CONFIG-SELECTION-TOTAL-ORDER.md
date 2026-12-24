@@ -6,7 +6,7 @@
 **Tier:** `extensions/` — implemented by go · rust · py.
 **Scope:** how `find_history_config` picks among matching configs. **No change to §2.2's stated
 order**, to what history records, or to the config schema.
-**Source:** found by arch on 2026-08-18 while reviewing `entity-core-go` `5b86b2b`'s implementation of
+**Source:** found by arch on 2026-08-18 while reviewing `entity-core-go` (2026-08-18)'s implementation of
 `EXTENSION-REVISION` R15 — **not routed by any seat.** go's revision fix left an unrelated
 `patternSpecificity` in `ext/history/config.go`, which is what prompted the corpus sweep.
 **Cohort review:** none. The divergence below is source-read, not reported.
@@ -37,9 +37,9 @@ Source-read 2026-08-18 at the commits named:
 
 | Seat | commit | symbol · path | Returns |
 |---|---|---|---|
-| `entity-core-py` | `9ba439b` | `pattern_specificity` · `.../entity_handlers/history.py` | **`(literal_count, total_depth)`** — a tuple; faithful to §2.2 |
-| `entity-core-go` | `5b86b2b` | `patternSpecificity` · `ext/history/config.go` | `int` — 2 per literal segment, 1 per wildcard |
-| `entity-core-rust` | `a701e13` | `pattern_specificity` · `extensions/history/src/engine.rs` | `u32` — **byte-identical scoring to go** |
+| `entity-core-py` | (2026-08-18) | `pattern_specificity` · `.../entity_handlers/history.py` | **`(literal_count, total_depth)`** — a tuple; faithful to §2.2 |
+| `entity-core-go` | (2026-08-18) | `patternSpecificity` · `ext/history/config.go` | `int` — 2 per literal segment, 1 per wildcard |
+| `entity-core-rust` | (2026-08-18) | `pattern_specificity` · `extensions/history/src/engine.rs` | `u32` — **byte-identical scoring to go** |
 
 **The witness:** `a/b/c/d` (4 literal, depth 4) against `a/*/c/*/e` (3 literal, depth 5).
 
@@ -59,7 +59,7 @@ This is **not** hash-determining. History is opt-in, per-peer recorded state; a 
 config changes what a peer records about its own transitions, not the content of any entity or trie
 root. **It is a determinism defect, not a convergence defect.**
 
-It still gets pinned, for the reason `1664a67` recorded: *"the divergence is caused by the surface
+It still gets pinned, for the reason (2026-08-18) recorded: *"the divergence is caused by the surface
 being unpinned, so severity raises the priority of closing it and lowers the acceptability of leaving
 it open."* Low severity lowers the priority; it does not make an unpinned selection acceptable. And
 the cost here is one comparison.
@@ -115,9 +115,9 @@ Delivered in `docs/status/ROUTING-2026-08-18-n-*`.
 
 | Seat | State at read | Owed |
 |---|---|---|
-| `entity-core-py` | `9ba439b` | **Keys 1–2 already correct** — your tuple is the faithful reading. Add key 3 and `HIST-CONFIG-SPECIFICITY-1` |
-| `entity-core-go` | `5b86b2b` | `patternSpecificity` · `ext/history/config.go` → tuple compare + key 3, + the vector |
-| `entity-core-rust` | `a701e13` | `pattern_specificity` · `extensions/history/src/engine.rs` → same |
+| `entity-core-py` | (2026-08-18) | **Keys 1–2 already correct** — your tuple is the faithful reading. Add key 3 and `HIST-CONFIG-SPECIFICITY-1` |
+| `entity-core-go` | (2026-08-18) | `patternSpecificity` · `ext/history/config.go` → tuple compare + key 3, + the vector |
+| `entity-core-rust` | (2026-08-18) | `pattern_specificity` · `extensions/history/src/engine.rs` → same |
 
 **`HIST-CONFIG-SPECIFICITY-1` must be driven in both insertion orders.** A peer that ties resolves by
 enumeration and passes one order by luck — which is exactly how this survived three implementations

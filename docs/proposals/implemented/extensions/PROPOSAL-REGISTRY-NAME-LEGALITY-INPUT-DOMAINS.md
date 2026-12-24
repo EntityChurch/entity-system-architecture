@@ -3,7 +3,7 @@
 **Status:** IMPLEMENTED — folded at `EXTENSION-REGISTRY` **v1.16**. D1–D4 verified against the spec 2026-09-06: row 3 is now the old row 4 (`a[b`) and the `/`-crossing absence is normative; *"One matcher, two input domains `[MUST, v1.16]`"* is §6a.9.1's paragraph.
 **Tier:** extensions — `EXTENSION-REGISTRY` §6a.9.1, §11.1
 **Answers:** `entity-core-go` spec-issue `2026-08-19-b` (GAP 1 of their consolidated packet)
-**Read at:** arch `84cf677` · go `921accc` · rust `39082d8` · py `7a71fd4`
+**Read at:** arch (2026-08-19) · go (2026-08-19) · rust (2026-08-19) · py (2026-08-19)
 
 ---
 
@@ -30,9 +30,9 @@ delete the name-path check that exists for path-injection safety.
 
 | Seat | Site | Commit |
 |---|---|---|
-| `entity-core-rust` | `extensions/registry/src/registration.rs` → `bind_invalid_name` on the **register-request** path | `39082d8` |
-| `entity-core-go` | `ext/registry/…` `normalizeName` step 1; `RegistryErrBindInvalidName` (`core/types/registry_ext.go`) | `921accc` |
-| `entity-core-py` | `entity_handlers/registry.py` → `_error(400, "bind_invalid_name", …)` | `7a71fd4` |
+| `entity-core-rust` | `extensions/registry/src/registration.rs` → `bind_invalid_name` on the **register-request** path | (2026-08-19) |
+| `entity-core-go` | `ext/registry/…` `normalizeName` step 1; `RegistryErrBindInvalidName` (`core/types/registry_ext.go`) | (2026-08-19) |
+| `entity-core-py` | `entity_handlers/registry.py` → `_error(400, "bind_invalid_name", …)` | (2026-08-19) |
 
 ---
 

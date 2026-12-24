@@ -3,9 +3,9 @@
 **Status:** ✅ **IMPLEMENTED — CYCLE CLOSED 2026-07-29** (opened DRAFT 2026-07-18; both facets folded to
 `EXTENSION-CONTINUATION` v1.21, converged byte-identical three-way, nothing owed by any impl — core-go
 cycle-close packet `ROUTING-2026-07-29-cycle-close-arch-packet.md` acknowledged). **§3 (authority) ✅ IMPLEMENTED — FOLDED 2026-07-28** (AT-1..AT-4 converged
-three-way, core-go `b98e08b`; edit applied to EXTENSION-CONTINUATION §3.1/§3.1b/§6.1). **§4 (join completion)
-✅ IMPLEMENTED — FOLDED 2026-07-29.** The three residuals are built + green three-way (Go `1ccdd51` reference;
-Rust `aec13b1` O5 sweep-all; Python `1590d8a` O4 `slot` + `fire-partial` + O5) — live three-way re-run clean
+three-way, core-go (2026-07-28); edit applied to EXTENSION-CONTINUATION §3.1/§3.1b/§6.1). **§4 (join completion)
+✅ IMPLEMENTED — FOLDED 2026-07-29.** The three residuals are built + green three-way (Go (2026-07-29) reference;
+Rust (2026-07-28) O5 sweep-all; Python (2026-07-28) O4 `slot` + `fire-partial` + O5) — live three-way re-run clean
 (continuations 61/61, bounds 3/3, liveness shared skips; in-process rust 72/72, py 2936+8). Reap/`fire-partial`
 are **peer-local** (no wire category) — their convergence is source-reconcile + each in-process suite + a
 no-wire-regression run; the cross-peer surface (round_id guard, O4 drop-body) is what the wire run exercises.
@@ -42,12 +42,12 @@ continuation that outlives its trigger and must act as a first-class entity, not
 whatever poked it**:
 
 - **Network lineage** — NETWORK Amendment 12's reconnect/`maintain-peer` graph + the browser-defer
-  goal. Surfaced the **authority** facet (entity-core-go Q2, spec-issue at core-go `2302c09`, pinned
+  goal. Surfaced the **authority** facet (entity-core-go Q2, spec-issue at core-go (2026-07-18), pinned
   to `CheckPathCapability`/`CallerCapability` in the advance path).
 - **Compute lineage** — the compute-program continuation-managed sharding substrate
   (`PROPOSAL-APP-CONVENTION-COMPUTE-PROGRAM` §4a). Surfaced the **completion/lifecycle** facet
   (workbench-go Q3, pinned as a running wedge test `TestContFork_FailureAsymmetry` @ workbench
-  `compute-program-poc 4902236` against core-go `a0d9ea6`).
+  `compute-program-poc 4902236` against core-go (2026-07-17)).
 
 They are two facets of one entity. This proposal states the shared model **once** and derives both —
 rather than shipping two proposals that would specify the same primitive twice and risk diverging at
@@ -98,7 +98,7 @@ standing-continuation consumer inherits it:
 
 ## §3 Facet A — Authority: advance under own authority, trigger by reach (Q2)
 
-> **Status (2026-07-28): ✅ IMPLEMENTED — FOLDED.** AT-1..AT-4 converged three-way (core-go report `b98e08b`:
+> **Status (2026-07-28): ✅ IMPLEMENTED — FOLDED.** AT-1..AT-4 converged three-way (core-go report (2026-07-28):
 > rust surface = `ctx.reactive_trigger` on HandlerContext, non-inherited, matches Go; python proved AT-4
 > fail-closed live over the wire — a zero-cap external caller denied at the dispatcher, independently reproducing
 > Go's finding; O1 holds three-way). The staged **EXTENSION-CONTINUATION §3.1/§3.1b/§6.1** edit is applied
@@ -147,8 +147,8 @@ authority. Rust does not hand remote peers advance rights over browser internals
 
 ## §4 Facet B — Completion: the standing continuation owns a completion policy (Q3, absorbed)
 
-> **Status (2026-07-29): ✅ IMPLEMENTED — FOLDED.** Built + green three-way (Go `1ccdd51` reference; Rust
-> `aec13b1`; Python `1590d8a`); live re-run clean (continuations 61/61, bounds 3/3). Folded to
+> **Status (2026-07-29): ✅ IMPLEMENTED — FOLDED.** Built + green three-way (Go (2026-07-29) reference; Rust
+> (2026-07-28); Python (2026-07-28)); live re-run clean (continuations 61/61, bounds 3/3). Folded to
 > **EXTENSION-CONTINUATION §2.3 + §3.5 + new §3.5a**. The `round_id` guard, deadline/`abandon`/`fire-partial`,
 > and the **sweep-all-on-touch** reap (no timer) are now normative. Reap/`fire-partial` are peer-local (no wire
 > category); the cross-peer surface (round_id guard, O4 drop-body) is wire-exercised. O6 deferred.
@@ -280,7 +280,7 @@ delete-is the lower-churn convergence.
 one rule for **both** forward and join (stated once at §3.4; §3.5 references it). Delete-if-last is one CAS with
 the final decrement, so 0 never persists; a post-exhaustion advance resolves to `not_found`. **Folded to
 EXTENSION-CONTINUATION §3.4 (note + pseudocode) + §3.5 (pseudocode).** **✅ BUILT + CLOSED 2026-07-29:** Python's
-ordinary completion path now routes through its shared `_age_join_after_fire` delete-if-last helper (py `a4eb929`,
+ordinary completion path now routes through its shared `_age_join_after_fire` delete-if-last helper (py (2026-07-29),
 +2 tests), matching Go/Rust and removing Python's internal fire-partial-vs-ordinary inconsistency. Nothing owed.
 
 ## §5 The shared invariant (state once — this is the anti-hole)
@@ -319,13 +319,13 @@ the suite. Directional anchors:
 
 **Wire pin (R3, cross-impl-observable — a second impl is what's gated on these):** **(a)** `round_id: uint`
 on the join and echoed on each slot advance (§4.1); **(b)** the `join_path` / `join_slots` field spellings
-(adopt Go's `fd25fa0` spelling, pinned at first cross-impl — a probe today would freeze an unpinned
+(adopt Go's (2026-07-22) spelling, pinned at first cross-impl — a probe today would freeze an unpinned
 spelling as the bar); **(c)** the completion reason codes reuse the continuation-family codes — **do not**
 mint strings that collide with the bounds family (the §4a Ruling-3 `bounds_exceeded` /
 `chain_depth_exceeded` discipline). Name them explicitly at first cross-impl. **(d)** the stale-round
 drop-response body is `{advanced: false, dropped: "stale_round", slot, targeted_round, current_round}` (Go's
 oracle shape; Python omitted `slot` — converges by adding it) — see O4. **Converged three-way** on the
-reconcile of 2026-07-28 (core-go `b98e08b`) on (a)/(b)/(c); the residual on (d) is Python's `slot` add. The reap
+reconcile of 2026-07-28 (core-go (2026-07-28)) on (a)/(b)/(c); the residual on (d) is Python's `slot` add. The reap
 scope (O5) is **NOT** converged — Go sweeps all tracked joins on touch, the siblings reap only the touched join;
 ruling is converge-on-sweep-all (real Rust+Python build) — see O5.
 
@@ -365,7 +365,7 @@ continuation family). `parent_chain_id` remains RESERVED.
 - **O3 — 429-as-immediate-undelivered** — a pool-refused shard is knowably undelivered at once; a
   fast-path failing the round on synchronous pool refusal (vs. waiting out the deadline) is a latency
   win, routed as an optimization, not required for the floor.
-- **O4 — stale-round drop-response body shape (§4.1). [✅ DISCHARGED BY FOLD 2026-07-29 — Python added `slot` + the two round fields (`1590d8a`); the five-key body is now normative in EXTENSION-CONTINUATION §3.5a.]**
+- **O4 — stale-round drop-response body shape (§4.1). [✅ DISCHARGED BY FOLD 2026-07-29 — Python added `slot` + the two round fields (2026-07-28); the five-key body is now normative in EXTENSION-CONTINUATION §3.5a.]**
   A stale slot's drop response is returned to the slot sender, which may be a remote peer → cross-peer-observable.
   Go's oracle body carries `{advanced: false, dropped: "stale_round", slot, targeted_round, current_round}`; Rust
   matched it by reading Go's source; **Python's routeback omits `slot`** (and the two round fields). Left unpinned,
@@ -374,13 +374,13 @@ continuation family). `parent_chain_id` remains RESERVED.
   Keys are snake-adjacent single tokens; the `dropped` value is a status code in the continuation family (snake,
   parallel to `bounds_exceeded`), so `stale_round` is convention-correct — **do not** re-case to kebab. Also pinned
   as R3 wire-pin (d) below.
-- **O5 — reap scope: sweep-all-on-touch, no timer (§4). [✅ DISCHARGED BY FOLD 2026-07-29 — Rust (`aec13b1`) +
-  Python (`1590d8a`) extended touched-only → sweep-all; now normative (MUST) in EXTENSION-CONTINUATION §3.5a, no
+- **O5 — reap scope: sweep-all-on-touch, no timer (§4). [✅ DISCHARGED BY FOLD 2026-07-29 — Rust (2026-07-28) +
+  Python (2026-07-28) extended touched-only → sweep-all; now normative (MUST) in EXTENSION-CONTINUATION §3.5a, no
   timer. RULED 2026-07-28 — source-verified; TWO prior passes retracted.]** History, because it is the D7 lesson
   twice over: pass 1 ("deadline-abandon MUST be observable without
   a follow-up advance") rested on a report *summary* that Go auto-abandons a quiescent join — false. Pass 2
   ("touch-driven, no timer, **all three already match, no sibling build**") corrected the timer error but introduced a
-  *second* unsourced claim — that the impls match. **They do not.** Arch read all three at source (`cd35ad3` +
+  *second* unsourced claim — that the impls match. **They do not.** Arch read all three at source (2026-07-28, +
   arch's own read):
   - **Go** — `maybeSweepJoins` (`ext/continuation/join_completion.go:293`) → `sweepOneJoin` in a loop: a throttled
     pass over **every tracked deadline-carrying join**, reaping any expired round, on **any** continuation op. **No

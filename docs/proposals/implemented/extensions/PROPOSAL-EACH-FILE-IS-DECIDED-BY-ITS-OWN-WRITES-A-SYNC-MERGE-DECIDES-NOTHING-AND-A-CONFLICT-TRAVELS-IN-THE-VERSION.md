@@ -1020,12 +1020,12 @@ replaced it **in the binding that write's parent version showed**. Under `manual
 is open supersedes **every** write the record names, because it descends from each of them (§2.2). So the checker read
 a correct resolution as the loss of every recorded side that was not the one shown.
 
-**The trace** (S16, seed 900000, the one the report printed in full). `p0` wrote `fd62787b` at .273; `p2` wrote
-`70c891e9` at .272, from a version that did not hold `p0`'s. Every peer that held both showed `70c891e9` (`p0` at .300,
+**The trace** (S16, seed 900000, the one the report printed in full). `p0` wrote `fd62787b…` at .273; `p2` wrote
+`70c891e9…` at .272, from a version that did not hold `p0`'s. Every peer that held both showed `70c891e9…` (`p0` at .300,
 `p3` at .304): one order at the path, as §2.3 requires. So when `p2` took in `p0`'s write, its merge changed only
 `.conflicts/shared/s0.txt` and left **no line in the trace**, which followed `shared/s0.txt`. `p2`'s put and its delete
 were **31 ms** apart, against 1.8 and 2.3 ms for its two other pairs in the same run, and merges landed at `p1` and `p3`
-inside that window. Then `p2`'s delete resolved both writes. The checker marked only `70c891e9` superseded, and printed
+inside that window. Then `p2`'s delete resolved both writes. The checker marked only `70c891e9…` superseded, and printed
 *"p0 does not hold p0's round-5 write"*: that line, verbatim. The 31 ms also says why this run: other work on the host
 slowed the process, which opened the window; at idle, `p2`'s put-then-delete is too quick for a merge to land between.
 
@@ -1872,15 +1872,15 @@ chooses between configurations needs a check that drives the choice: `REV-OWN-RE
 
 | part | built as ruled at |
 |---|---|
-| 23.2, the descent test | the first kernel (`5eef93f9`) · the second (`e0324c03`, read in source 2026-12-20: `PfWalk::descends`) |
-| 23.2, the three cases | **the second kernel** (`e0324c03`: `frontier_walk`, `state_over`, `base_or_boundary`). The first kernel's base fix (`cfa1daf7`) takes the boundary's binding as the base where the field merge resolves, and its condition reads the versions the walk loaded |
+| 23.2, the descent test | the first kernel (2026-12-19) · the second (2026-12-20, read in source 2026-12-20: `PfWalk::descends`) |
+| 23.2, the three cases | **the second kernel** ((2026-12-20): `frontier_walk`, `state_over`, `base_or_boundary`). The first kernel's base fix (2026-12-19) takes the boundary's binding as the base where the field merge resolves, and its condition reads the versions the walk loaded |
 | 23.3 | the second kernel (smallest as unsigned bytes, `.merge-rule` first). The first kernel's preference agrees on its control |
 | 23.5 | the second kernel: every row but `REV-OWN-RESOLUTION-WHICH-CONFIG`, each red under its mutation, and the two it proposed (its own measurement, one author's rows: `revision` 131 P / 0 W / 0 F / 0 S). The first kernel holds the restated row's fixture and `REV-SHALLOW-DESCENT-UNKNOWN` (`TestPerFile_ADescentThroughAVersionNotHeldIsUnknown`) |
 
 **Folds as `EXTENSION-REVISION` 4.2 when two kernels build 23.2 and 23.3 with 23.5's rows**, each red under its
 mutation.
 
-**2026-12-20 (later), the first kernel's build read** (go `-20-a`, code `0deee97a`): 23.2, 23.3 and every row of 23.5
+**2026-12-20 (later), the first kernel's build read** (go `-20-a`, code (2026-12-20)): 23.2, 23.3 and every row of 23.5
 are built at the first kernel, each red under its mutation, and the first kernel's base fix is replaced by 23.2's third
 case. **The second kernel now holds `REV-OWN-RESOLUTION-WHICH-CONFIG` too** (rust `-20-d`), in process and on the
 wire. Both built one reading of an unserved handler that §23.7 declines, so **the fold waits on §23.7's arm at both

@@ -23,7 +23,7 @@ in a sentence that parses. The reader who would catch it is the reader who tries
 and prose review does not.
 
 **The gate learned to check one of the three kinds** (`proposal-citation-dangling`, arch-tools
-`04d9452`) and that is the whole reason the first class is now closed. This proposal finishes
+(2026-08-13)) and that is the whole reason the first class is now closed. This proposal finishes
 the job rather than fixing more instances by hand.
 
 > **This is the cross-peer-seam lesson pointed inward.** We already know a claim that holds
@@ -62,7 +62,7 @@ a verdict, which is the exact failure this whole proposal is about, sitting insi
 built to catch it.**
 
 **Proposed — the fix is the one already written, applied a second time.** `standards` learned
-three-valued resolution at `04d9452`: resolvable → silent, unresolvable-with-nowhere-to-look →
+three-valued resolution at (2026-08-13): resolvable → silent, unresolvable-with-nowhere-to-look →
 **warn**, configured-root-missing → **exit 2**. `address` needs the same shape and the same
 plumbing: **multiple corpus roots** (`--corpus` repeatable, or `$SPEC_CORPUS` as a path list),
 so `entity-system-architecture` + `entity-core-protocol` are analyzed as the one corpus they
@@ -82,7 +82,7 @@ small regex, and it is the only genuinely new rule this class needs.
 
 "Chain root" survived in `EXTENSION-SUBSCRIPTION`, `EXTENSION-COMPUTE`, both SDK specs, and two
 sites inside `EXTENSION-CONTINUATION` — **the very file whose §3.1a performed the correction.**
-Now zero (`7a71dea`, `f6bf697`).
+Now zero (2026-08-13, (2026-08-13)).
 
 **What made it durable is worth naming: the pseudocode was right everywhere and only the prose
 was wrong.** Every implementation built from the normative pseudocode was conformant, so no run
@@ -127,13 +127,13 @@ MUST land on the spec section, and `SPECIFICATION-FORMAT.md` §11 should say so.
 ## 5. Class D — two owed conformance seeds `[arch owes; not gate work]`
 
 1. **Replacement positive SHA-384 vector.** Inverting `hash-format-sha-384.2.rehash`
-   (`4cf0990`) removed the corpus's only affirmative SHA-384 content-hash assertion; `0x01` is
+   (2026-08-13) removed the corpus's only affirmative SHA-384 content-hash assertion; `0x01` is
    now exercised **only by refusal**. The replacement belongs on a **non-`system/peer`** type —
    any entity that legitimately carries a home format. `SEEDS.md` §4.4 ruled against retargeting
    the inverted vector, so this is a new seed, and it is arch's.
 2. **Third-party delivery has no conformance coverage at all.** `EXTENSION-SUBSCRIPTION`
    §6.1/§6.2 — A subscribes on B, delivery to C — is **the seam that makes the in-chain rule
-   load-bearing** (§3), and core-go reports nothing exercises it (`3e8361f`). It needs a
+   load-bearing** (§3), and core-go reports nothing exercises it (2026-08-13). It needs a
    three-peer topology, so it is a work item, not a line edit. **This is the highest-value item
    in this proposal:** the rule we just corrected in four documents is the rule no test asserts,
    which is precisely how it stayed wrong.
@@ -151,7 +151,7 @@ MUST land on the spec section, and `SPECIFICATION-FORMAT.md` §11 should say so.
 
 | # | Item | Owner |
 |---|---|---|
-| 1 | **Multi-root corpus resolution in `address`** (+ three-valued verdicts, per `standards` `04d9452`) | arch-tools |
+| 1 | **Multi-root corpus resolution in `address`** (+ three-valued verdicts, per `standards` (2026-08-13)) | arch-tools |
 | 2 | Fix the 22 real `stale-section` findings | arch |
 | 3 | `placeholder-section-ref` rule (`§X` is not a number, so nothing sees it) | arch-tools |
 | 4 | Wire `address --gate` into `check` once (1) makes it honest | arch-tools |

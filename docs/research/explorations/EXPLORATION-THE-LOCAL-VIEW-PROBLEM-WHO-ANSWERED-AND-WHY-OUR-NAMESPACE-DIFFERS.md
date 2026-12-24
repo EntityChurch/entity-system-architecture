@@ -312,7 +312,7 @@ missed: **the inclusion proof is not redundant.** It answers the **anti-omission
 in their published tree as of sequence N?* — which a signature cannot, so a mirror asserting *"and here
 is proof they published it"* is making a stronger and different claim.
 
-**It also carries the measured cost, from `entity-browser-rust` `62c6d62`, and this is the fact that
+**It also carries the measured cost, from `entity-browser-rust` (2026-09-04), and this is the fact that
 makes it a programme rather than an edit:**
 
 > *"**Nothing signs individual entities today: a publish signs exactly one thing, the root.** So the
@@ -403,8 +403,8 @@ existed. **Not proposed here** — flagged because it is reachable at zero subst
 > were wrong.** `[operator correction, 2026-09-06: root cause of what — is this a problem at all, is
 > anything broken? "You can only sign an entity" is not a limitation. Everything in this system is an
 > entity, and anything you want to be one, you can make one.]`
-> **(1) There is no defect.** No seat serves foreign namespaces (measured — `browser-rust` `d9cc645`,
-> `workbench-go` `ff268ac`, `core-go` `78db4a9` with `whole-store` as a warned debug opt-in), content is
+> **(1) There is no defect.** No seat serves foreign namespaces (measured — `browser-rust` (2026-09-06),
+> `workbench-go` (2026-09-06), `core-go` (2026-09-06) with `whole-store` as a warned debug opt-in), content is
 > hash-verified on every path, and authorship has a working mechanism wherever it is used. *"Root cause"*
 > named a pathology that does not exist and made an unmade decision read as a bug.
 > **(2) *"You can only sign an entity"* is vacuous** — everything in this system is an entity, and that

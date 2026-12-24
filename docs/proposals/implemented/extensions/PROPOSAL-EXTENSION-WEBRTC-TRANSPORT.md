@@ -235,7 +235,7 @@ fatal, so the offerer MUST be deterministic. **Rule: W3C perfect negotiation key
 peer-id sort** — a peer posts an offer optimistically and the collector answers; on a **glare** (both offered)
 the lower-sorting `peer_id` (`lo`) wins and `hi` rolls back to answerer; `pair` mode pre-assigns (`hi` waits for
 `lo`). Deterministic in every mode, and not a new convention (it reuses the §3.2 sort). The analysis that clears the
-`b3ff6ad` constraint (`ROUTING-2026-07-31`): the retracted `lower-dials/higher-listens` split was non-traversing
+(2026-08-01) constraint (`ROUTING-2026-07-31`): the retracted `lower-dials/higher-listens` split was non-traversing
 because a *listening* peer never fires outbound and never opens its NAT hole — but the offer/answer role is the
 **distinct SDP-negotiation layer** (the role layer §7.4.1 governs, which that same routing note explicitly
 separates from the dial layer), and **both** ICE agents still send connectivity checks regardless of who offered,

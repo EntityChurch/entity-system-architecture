@@ -14,7 +14,7 @@ first pass did not credit and which is the whole of §3's third bullet. See §7.
 
 ## 0. Process deviation — recorded, not hidden
 
-**Folded at `808f4a8` with no proposal.** It defines a wire-adjacent value and pins an authority rule.
+**Folded at (2026-08-14) with no proposal.** It defines a wire-adjacent value and pins an authority rule.
 Written now per the reconstruction ledger (arc H). Not back-dated. **First-pass reconstruction.**
 
 ## 1. The most useful thing in this arc: two of three were already ruled
@@ -83,7 +83,7 @@ that has recurred twice buys a mechanism or gets retired* — and it is now caug
 
 ## 4. Build state
 
-**Built and measured in go the same day** (`26675e9`): **99 P / 0 F in all three pairings.** Both
+**Built and measured in go the same day** (2026-08-14): **99 P / 0 F in all three pairings.** Both
 blocking asks resolved against the fixtures exactly as §3.6b directed.
 
 **Their diagnosis is worth recording** because it explains why the defect was invisible: the
@@ -93,13 +93,13 @@ advance ran under the delivery's broader capability.**
 
 **rust and py owe the same four changes.** *(rust's §4.3 fail-closed bundler, built against this
 version, then produced the reentrant `dispatch-outbound` 502 — found, established as impl-correlated,
-and fixed at `c09d402`. That is downstream of this fold, not a defect in it.)*
+and fixed at (2026-08-15). That is downstream of this fold, not a defect in it.)*
 
 ## 5. Open questions for the cohort
 
 1. **rust and py owe the v1.22 changes**, and §4.3's identity-bundle MUST is the specific one:
    **all three bundlers omitted grantee identities best-effort**, so this is an accepted,
-   ruling-created gap in every tree rather than two seats lagging one. go closed theirs at `26675e9`;
+   ruling-created gap in every tree rather than two seats lagging one. go closed theirs at (2026-08-14);
    rust said in the ask that they would fix theirs if it ruled this way; py has not been asked.
    Until all three land, the three-way 99/0F is a go-measured number against fixtures, not a
    cross-impl convergence claim.
@@ -120,7 +120,7 @@ and fixed at `c09d402`. That is downstream of this fold, not a defect in it.)*
 `entity-core-rust` `docs/status/ROUTING-2026-08-13-q-*.md` (**ask 5**, in their own words, not via
 go's relay of it). Landed text read at `EXTENSION-CONTINUATION.md` §4.3.
 
-**Build state re-pinned 2026-08-15:** go `2df96f8`, rust `462f2c2`, py `f33526f`, all clean.
+**Build state re-pinned 2026-08-15:** go (2026-08-15), rust (2026-08-15), py (2026-08-14), all clean.
 
 ### What the review changed
 
@@ -147,7 +147,7 @@ specific.** The handoff nominated this as the cycle's one genuinely good sign; i
 
 **Also confirmed:** §2's *"appears exactly ONCE in the corpus — at its own call site"* is the
 `undefined-wire-referent` class's second live instance and is correctly identified as the evidence
-that forced D10. §4's go build (`26675e9`, 99 P / 0 F in all three pairings) and its diagnosis —
+that forced D10. §4's go build (2026-08-14, 99 P / 0 F in all three pairings) and its diagnosis —
 peer-relative dispatch capabilities that *"had only ever matched because the advance ran under the
 delivery's broader capability"* — are go's own words, correctly attributed.
 

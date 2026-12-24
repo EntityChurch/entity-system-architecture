@@ -23,9 +23,9 @@
 > **What is owed and is not arch's:** §12.1's six vectors are **commissioning a first measurement, not describing
 > behaviour** — no implementation held R1 when this was written, so a conformance run against them is
 > expected to go red before it goes green, and that is the point. The engine-side worklist is §6.
-**Origin:** `entity-browser-rust` `a0145a7` (F8), measured. Root cause is in our text, not theirs.
-**Read at:** arch `639b6b3` · browser-rust `a0145a7` · core-rust `ed993bb` · core-go `88615f6` ·
-core-py `79f38a9` — every claim re-derived from those trees, not from the filing seat's report.
+**Origin:** `entity-browser-rust` (2026-08-18) (F8), measured. Root cause is in our text, not theirs.
+**Read at:** arch (2026-08-18) · browser-rust (2026-08-18) · core-rust (2026-08-18) · core-go (2026-08-18) ·
+core-py (2026-08-18) — every claim re-derived from those trees, not from the filing seat's report.
 
 ---
 
@@ -52,7 +52,7 @@ design.** Two mechanisms, both landed:
 
 - **`EXTENSION-TREE` §3.4 — a tracked prefix is its own trie.** `build_trie` runs over *only* the
   bindings under that prefix, keys stored **relative** to it, root tracked at
-  `system/tree/root/{P}`. §3.3a signs that root and records its `prefix`. *(core-rust `ed993bb`,
+  `system/tree/root/{P}`. §3.3a signs that root and records its `prefix`. *(core-rust (2026-08-18),
   `core/peer/src/published_root.rs`: the prefix is "derived from the tracker" — a per-prefix trie,
   not the universal root.)*
 - **`EXTENSION-TREE` §6.2 — `execute_extract` rebuilds.** `root_hash = build_trie(bindings)` over
@@ -68,7 +68,7 @@ each of which is the property the operator's requirement actually needs:
 2. **Node completeness is verifiable.** The publisher built the trie over exactly what they
    published, so a walk that meets an unresolvable child means **the origin is withholding** — full
    stop. **This is a claim about nodes and it does not extend to keys** (`entity-browser-rust`,
-   `0e73f68` §5, and they are right): a clean `not_found` says *this trie does not contain K*, never
+   (2026-08-18) §5, and they are right): a clean `not_found` says *this trie does not contain K*, never
    *the publisher does not bind K*. Property 4 below makes that gap matter, and §4a rules it.
 3. **Private churn does not move the published root.** No activity oracle, no spurious republish, no
    `seq` burn on changes the audience cannot see.
@@ -103,9 +103,9 @@ legitimate, a tolerant walk is reasonable. It cannot be, so it is not.
 
 | impl | commit | site | behavior on a declared-but-absent child |
 |---|---|---|---|
-| rust | `ed993bb` | `collect_bindings_into`, `core/tree/src/trie.rs` | `Entry::Link(h) => if let Some(sub) = load_trie_node(store, *h) { … }` — **no `else`**; returns `BTreeMap`, not `Result` |
-| go | `88615f6` | `collectBindings`, `core/tree/trie.go` | `child, ok := LoadTrieNode(…); if !ok { continue }` |
-| py | `79f38a9` | `_load_node` → `_collect_reachable_tuples`, `storage/trie.py` | `_load_node` returns `_empty_node()` when the entity is missing |
+| rust | (2026-08-18) | `collect_bindings_into`, `core/tree/src/trie.rs` | `Entry::Link(h) => if let Some(sub) = load_trie_node(store, *h) { … }` — **no `else`**; returns `BTreeMap`, not `Result` |
+| go | (2026-08-18) | `collectBindings`, `core/tree/trie.go` | `child, ok := LoadTrieNode(…); if !ok { continue }` |
+| py | (2026-08-18) | `_load_node` → `_collect_reachable_tuples`, `storage/trie.py` | `_load_node` returns `_empty_node()` when the entity is missing |
 
 py states the governing assumption at the site: *"the trie's root contract guarantees every reachable
 hash IS a trie node entity."* **That is exactly right for a locally-built trie and exactly wrong for
@@ -226,10 +226,10 @@ trie — and it strengthens property 3: registry churn stops moving the `sites/`
 
 | Seat | Owed |
 |---|---|
-| **`entity-core-rust`** (`ed993bb`) | R1 at `collect_bindings_into`. `collect_node_closure` in the same file already holds the invariant — it inserts the node hash **before** loading, so a gap survives into the output. The enumerating twin dropped it. |
-| **`entity-core-go`** (`88615f6`) | Same, at `collectBindings` — the `if !ok { continue }`. |
-| **`entity-core-py`** (`79f38a9`) | Same. **Do not change `_load_node` globally** — its `_empty_node()` fallback is shared with the write path (CHAMP collapse on delete), where the store is local and the contract genuinely holds. Add the checked path at the walk. |
-| **`entity-browser-rust`** (`a0145a7`) | **Publisher side already conformant; it is the reference implementation of R2.** Consumer side still calls the tolerant upstream primitive and closes when the engines land D3. |
+| **`entity-core-rust`** (2026-08-18) | R1 at `collect_bindings_into`. `collect_node_closure` in the same file already holds the invariant — it inserts the node hash **before** loading, so a gap survives into the output. The enumerating twin dropped it. |
+| **`entity-core-go`** (2026-08-18) | Same, at `collectBindings` — the `if !ok { continue }`. |
+| **`entity-core-py`** (2026-08-18) | Same. **Do not change `_load_node` globally** — its `_empty_node()` fallback is shared with the write path (CHAMP collapse on delete), where the store is local and the contract genuinely holds. Add the checked path at the walk. |
+| **`entity-browser-rust`** (2026-08-18) | **Publisher side already conformant; it is the reference implementation of R2.** Consumer side still calls the tolerant upstream primitive and closes when the engines land D3. |
 | **`entity-workbench-go`** | Any published-root or registry enumeration presented to a user. |
 | **oracle / keystone** | §7's vectors. **No re-pin** — a new failure case, no encoding change. |
 
@@ -285,7 +285,7 @@ everything, and the honest answer and the hostile answer are byte-identical at t
 
 ## 9. R5 withdrawn — the completeness MUST was unsatisfiable, and the ruling beside it was the disproof
 
-**`[2026-08-18, same day it landed. Refuted by `entity-browser-rust` at `688395d`; all four grounds
+**`[2026-08-18, same day it landed. Refuted by `entity-browser-rust` at (2026-08-18); all four grounds
 verified here against source before withdrawal. TREE 4.1 → 4.2.]`**
 
 R5 landed as: *"`prefix` is an extent commitment, and a publisher MUST publish completely under it.
@@ -297,7 +297,7 @@ A publisher whose published areas are disjoint publishes a separate root per are
 **(1) Unsatisfiable by construction — and this is the durable part.** Publishing binds two entities
 *under the peer prefix*: the head pointer at `/{peer_id}/system/peer/published-root` and the signature
 at `/{peer_id}/system/signature/{hex(H)}` (`published_root_head_path` / `invariant_signature_path`,
-`core/peer/src/published_root.rs`, `entity-core-rust` `a701e13`). **H is the content hash of the entity
+`core/peer/src/published_root.rs`, `entity-core-rust` (2026-08-18)). **H is the content hash of the entity
 that commits to `root_hash`.** Committing to a trie that binds H changes `root_hash`, which changes H —
 a hash fixed point, twice over for the signature. **An anchor cannot sit inside the tree it anchors.**
 `Peer::publish_root` defaults to `prefix = "/{peer_id}/"` (`core/peer/src/lib.rs`), so the MUST failed
@@ -323,7 +323,7 @@ in §12 tests publisher completeness — it carries extent only as a consumer-si
 ### What this cost and what it teaches
 
 **The engine seats were told too.** `ROUTING-2026-08-18-m` §4 put "TREE §3.3a two MUSTs" on all three
-engines' owed lists. `entity-core-go` `5b86b2b` answered that the prefix MUST *"is already satisfied"* —
+engines' owed lists. `entity-core-go` (2026-08-18) answered that the prefix MUST *"is already satisfied"* —
 so a seat reported conformance to a rule that cannot be satisfied, which is what a rule nobody can
 fail looks like from inside.
 

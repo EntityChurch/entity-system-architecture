@@ -2,7 +2,7 @@
 
 **Status:** **IMPLEMENTED — FOLDED 2026-08-15 as `EXTENSION-CONTINUATION` v1.23.** Both deltas are in
 the spec. **Delta 2 (handler-own-authority bind) was demonstrated three-way 2026-07-27** — the
-`continuation_bounds` cb2 gate green go/rust/py, with rust's `e4da0bc` closing its WARN by self-binding the
+`continuation_bounds` cb2 gate green go/rust/py, with rust's (2026-07-27) closing its WARN by self-binding the
 `bounds_exceeded` lost marker on the reactive path under the handler's own authority — and had already
 landed as §3.10.7. **Delta 1 (SHOULD→MUST) was held on the NETWORK-LIVENESS §A6.1 `on_error` carve-out and
 is released by that fold**, which completed the same day.

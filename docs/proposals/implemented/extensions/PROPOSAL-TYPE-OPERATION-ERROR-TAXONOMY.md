@@ -4,7 +4,7 @@
 **Target:** `specs/extensions/EXTENSION-TYPE.md` — new §8.5 (operation error codes).
 **Filed by:** arch, self-found while sweeping `ENTITY-CORE-PROTOCOL` §4.7's `MUST NOT mint a synonym`
 clause by subject (`PROPOSAL-GENERIC-400-SYNONYMS-AND-THE-PRE-ESTABLISHMENT-EXECUTE` §5).
-**Read at:** arch `60da9ef` · core-rust `1ded022` · core-go `4936cf2` · core-py `4c7a6bc`
+**Read at:** arch (2026-09-02) · core-rust (2026-09-02) · core-go (2026-09-02) · core-py (2026-09-02)
 
 ---
 
@@ -144,7 +144,7 @@ built these handlers, searched at the commits above"* is false.** Verified in bo
 
 | Seat | Where | Since |
 |---|---|---|
-| `entity-core-go` | `ext/type/handler.go` dispatches all six ops (`case "converge"`/`"adopt"`/`"reconcile"` at :80–84, declared in the manifest at :51–59). **650 lines** — `converge.go` 165, `adopt.go` 133, `reconcile.go` 352, each with a test file | **`ae3311c`, 2026-06-21 — the v0.8.0 initial public release.** Present at `4936cf2`, the exact commit §1 cites as searched |
+| `entity-core-go` | `ext/type/handler.go` dispatches all six ops (`case "converge"`/`"adopt"`/`"reconcile"` at :80–84, declared in the manifest at :51–59). **650 lines** — `converge.go` 165, `adopt.go` 133, `reconcile.go` 352, each with a test file | **`ae3311c`, 2026-06-21 — the v0.8.0 initial public release.** Present at (2026-09-02), the exact commit §1 cites as searched |
 | `entity-core-py` | `entity_handlers/type_handler.py:118–122` dispatches all three; `manifest.py:645–653` declares them | before this proposal |
 
 **So all three ground-up seats built these operations, and the proposal says two of three did not.**
@@ -166,7 +166,7 @@ routing and returns as everyone's premise.*
 ### §6a.1 The correction unblocks the proposal, and there is a real measured divergence
 
 §1 said *"there is no measured divergence yet, only a latent one."* There is, and it has existed the
-whole time. Censused at go `b98e636` · rust `f0a399b` · py `72ffa54`:
+whole time. Censused at go (2026-09-03) · rust (2026-09-03) · py (2026-09-03):
 
 | Status | `entity-core-go` | `entity-core-rust` | `entity-core-py` |
 |---|---|---|---|

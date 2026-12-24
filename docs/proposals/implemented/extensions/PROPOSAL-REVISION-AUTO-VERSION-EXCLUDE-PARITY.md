@@ -10,7 +10,7 @@ D2 §6.1 prose · D3 the emission-gate clarification · D4 §2.4 · D5 vector. *
 **Tier:** extensions — `EXTENSION-REVISION` §2.4, §6.1; cross-reference `EXTENSION-TREE` §3.4.1a.
 **Answers:** `entity-core-py` SA-PY-8 (`ROUTING-2026-08-17-b`, re-routed `ROUTING-2026-08-18-b` §3 —
 **the only one of their four open items that gates code**).
-**Read at:** arch `1782d6d` · core-go `94df9e6` · core-py `961f5fe`
+**Read at:** arch (2026-08-18) · core-go (2026-08-18) · core-py (2026-08-18)
 
 ---
 

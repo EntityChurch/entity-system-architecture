@@ -173,7 +173,7 @@ Three items, all real, **none of them arch's to fix** — recorded here so they 
    `curl`, all five apexes.)*
 
    **Owner: `entity-browser-rust`, verified in their tree rather than inferred** — the shell is
-   their `index.html` (`1005db76`), `grep -rn '<noscript'` returns **nothing tree-wide**, and the
+   their `index.html` (2026-08-21), `grep -rn '<noscript'` returns **nothing tree-wide**, and the
    `/sites/` projection is emitted by `src/content_site/static_export.rs`, the same file as
    publication-gate item **B-2**. **Tracked as `COHORT-OPEN-ITEMS` §0b B-4**; still owed a direct
    delivery to that seat (app tier — raised directly, never through the core packet).

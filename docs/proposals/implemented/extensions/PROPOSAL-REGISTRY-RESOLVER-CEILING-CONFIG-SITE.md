@@ -4,7 +4,7 @@
 **Tier:** extensions — `EXTENSION-REGISTRY` §4, §6a.9.1, §11.1
 **Answers:** `entity-core-py` **`SA-PY-15`** (filed 2026-08-17; **never entered arch's board** — zero
 occurrences in this tree until this proposal) · relayed in `entity-core-go`'s consolidated packet as GAP 2
-**Read at:** arch `84cf677` · py `7a71fd4` · rust `39082d8` · go `921accc` · browser-rust `4583a35`
+**Read at:** arch (2026-08-19) · py (2026-08-19) · rust (2026-08-19) · go (2026-08-19) · browser-rust (2026-08-19)
 
 ---
 
@@ -126,5 +126,5 @@ content-addressed type hash to restate what `hints` already carries.
 | `entity-core-rust` | Already conformant on all four points, and D4 ratifies their null-`ttl` arm. Owed: confirm |
 | `entity-core-go` | **Non-conformant on D2.** Move the ceiling off `WithLocalMaxTTL` and read `resolver_chain[].hints.max_ttl`; add the `0`-dropped and null-`ttl` arms. The builder option MAY stay as a seed for the entity (§6a.9.1's store-first rule), never as a parallel source at resolution |
 | `entity-browser-rust` | **A fourth key.** `name_resolver_max_ttl_ms` is a *deployment* input, which is legitimate — but it MUST land in the chain entry's `hints.max_ttl`, or a browser and an engine reading the same `resolver-config` disagree. Owed: read, and say whether the deployment key maps onto the ratified site |
-| `entity-workbench-go` | Read-and-report: no ceiling found in tree at `2de39b0` |
+| `entity-workbench-go` | Read-and-report: no ceiling found in tree at (2026-08-19) |
 | all | `REG-TTL-RESOLVER-CEILING-1` is a new vector — unimplemented everywhere |

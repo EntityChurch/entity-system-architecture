@@ -245,7 +245,7 @@ peer, and this is one of the first genuine tests of it — **both** the server (
 service) and the clients (which use it to reach another peer) should be **ordinary handler extensions that slot in
 without special-casing**.
 
-A survey of `entity-core-rust` `ae93443` found that the abstraction **does not currently support the server half**:
+A survey of `entity-core-rust` (2026-07-27) found that the abstraction **does not currently support the server half**:
 the `Handler` trait and `register_handler` cover request/response dispatch only, while every existing
 resource-owning extension (clock, subscription, inbox, history, local-files, network) gets its lifecycle from
 `PeerInner::start_engines` — a hardcoded call site that constructs each engine **by name**. Building the node that

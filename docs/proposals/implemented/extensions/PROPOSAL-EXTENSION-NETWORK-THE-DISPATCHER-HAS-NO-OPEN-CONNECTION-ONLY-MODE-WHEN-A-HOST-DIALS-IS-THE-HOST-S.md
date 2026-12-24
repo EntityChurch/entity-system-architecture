@@ -54,7 +54,7 @@ the header gains `1.26` and a Document History entry.
 
 ## Cell disclosure
 
-**Read from:** `entity-core-keystone` `eae7d680` `2026-12-09` — `tools/scope-cell-table.py` (last changed `c8a45b12`).
+**Read from:** `entity-core-keystone` (2026-12-09) `2026-12-09` — `tools/scope-cell-table.py` (last changed (2026-12-08)).
 
 **No cell:** the scope cells are relations of `check_permission` / `check_grant_covers`, `check_path_permission` and
 `scope_subset`. The removed mode called none of them.

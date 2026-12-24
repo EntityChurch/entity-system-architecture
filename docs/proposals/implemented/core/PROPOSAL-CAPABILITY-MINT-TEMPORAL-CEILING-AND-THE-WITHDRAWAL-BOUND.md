@@ -1,6 +1,6 @@
 # PROPOSAL — "revoked on leave" names a hash the granter never holds, and the TTL that would bound it is unenforced
 
-**Status:** **FOLDED 2026-08-17** — landed as `0.8.1 CAP-4 / CAP-5 / CAP-6` in `entity-core-protocol` `30ca731`
+**Status:** **FOLDED 2026-08-17** — landed as `0.8.1 CAP-4 / CAP-5 / CAP-6` in `entity-core-protocol` (2026-08-17)
 (§6.2 withdrawal-via-revoke · §6.2 step 4 mint ceiling · §5.6 `MIN_DEFINED`). The Q7 wording correction
 landed in `PROPOSAL-SHARE-AS-GRANT` §3.1/§3.1a. Validating half — §9 checks **(t)** and **(u)** — unbuilt.
 *(Originally: a gap in a landed arch ruling (Q7), plus the core-protocol
@@ -9,8 +9,8 @@ defect that makes the honest answer unsound.**
 `docs/proposals/active/applications/PROPOSAL-SHARE-AS-GRANT-AND-THE-AUDIENCE-CARRIER` §3 (Q7 wording).
 **Filed by:** `entity-browser-rust`, `ROUTING-2026-08-17-c` §2 (A2). **The finding is theirs and it is
 correct.** §3 below is a defect they did not find, met while verifying theirs.
-**Read at:** core-protocol `f83c256` (spec **Version: 0.8.0**) · core-go `cc537ea` · core-rust `f23fb3b` ·
-core-py `40d1df2` · browser-rust `588eb9c`. All impl reads are source reads taken here.
+**Read at:** core-protocol (2026-08-15) (spec **Version: 0.8.0**) · core-go (2026-08-17) · core-rust (2026-08-16) ·
+core-py (2026-08-17) · browser-rust (2026-08-17). All impl reads are source reads taken here.
 
 ---
 
@@ -181,9 +181,9 @@ self-signed by the granter.
 
 | impl | behavior at `request` | site |
 |---|---|---|
-| **`entity-core-py`** | **Clamps.** `expires_at = min(caller_cap.expires_at, now + policy.ttl_ms, now + request.ttl_ms)` over the defined values | `capability.py:499-512` @ `40d1df2` |
-| **`entity-core-go`** | **Unbounded — the escalation is real here.** `requireAttenuation` builds `parentToken := CapabilityTokenData{Grants: parent}`, **stripping the caller cap's `ExpiresAt`**, so `IsAttenuated`'s §5.6 expiry check sees an infinite parent and is skipped. The subset check is grants-only; the mint then takes `request.ttl_ms` alone | `ext/capability/handler.go:872` + `:221` @ `cc537ea` |
-| **`entity-core-rust`** | **~~No clamp~~ → REJECTED, and the over-long mint was unreachable.** `is_attenuated(&child, caller_cap, …)` is called with the **real `caller_cap`**, while the probe `child` was built `expires_at: None`. §5.6: null child under finite parent → `false`. **So every request from an expiring caller 403'd, whatever `ttl_ms` it asked** | `extensions/capability/src/lib.rs:199` @ `f23fb3b` |
+| **`entity-core-py`** | **Clamps.** `expires_at = min(caller_cap.expires_at, now + policy.ttl_ms, now + request.ttl_ms)` over the defined values | `capability.py:499-512` @ (2026-08-17) |
+| **`entity-core-go`** | **Unbounded — the escalation is real here.** `requireAttenuation` builds `parentToken := CapabilityTokenData{Grants: parent}`, **stripping the caller cap's `ExpiresAt`**, so `IsAttenuated`'s §5.6 expiry check sees an infinite parent and is skipped. The subset check is grants-only; the mint then takes `request.ttl_ms` alone | `ext/capability/handler.go:872` + `:221` @ (2026-08-17) |
+| **`entity-core-rust`** | **~~No clamp~~ → REJECTED, and the over-long mint was unreachable.** `is_attenuated(&child, caller_cap, …)` is called with the **real `caller_cap`**, while the probe `child` was built `expires_at: None`. §5.6: null child under finite parent → `false`. **So every request from an expiring caller 403'd, whatever `ttl_ms` it asked** | `extensions/capability/src/lib.rs:199` @ (2026-08-16) |
 
 **The two implementations diverged in *opposite* directions on one surface: go under-bound, rust
 over-bound.** That is a sharper finding than the one originally filed, and it is the reason the vector
@@ -202,7 +202,7 @@ and the conclusion drawn from it — *"unbounded mint"* — was false, because c
 line for the caller the claim was about.
 
 **Cost, stated honestly.** The wrong row went into `ROUTING-2026-08-17-f` §3 and told rust to add a clamp
-at `lib.rs:215`. **The outcome was still right — rust's `683a4f0` is titled *"clamp the request mint, and
+at `lib.rs:215`. **The outcome was still right — rust's (2026-08-17) is titled *"clamp the request mint, and
 fix the probe that made it unreachable"*, so they landed the clamp and found the real defect while
 implementing it.** The reasoning I supplied was wrong and the seat corrected it. **A ruling that arrives
 at the right instruction by the wrong route is not validated by the outcome**, and it would not have
@@ -225,7 +225,7 @@ return **`200` with a clamped expiry**, not `403`. So the vector MUST assert:
 
 **Note for `entity-core-rust`:** confirm the new `clamp_mint_expiry` is actually *reachable* — that the
 clamp runs before, or instead of, the pre-existing whole-token `is_attenuated` expiry rejection. The
-probe fix at `683a4f0` builds the probe with the clamped expiry, which is the right shape; the vector
+probe fix at (2026-08-17) builds the probe with the clamped expiry, which is the right shape; the vector
 above is what proves it.
 
 **The construction py uses is already normative elsewhere in this document**, which is what makes this an
@@ -385,7 +385,7 @@ portable by luck.
 - **Not** that model (c) — grantee-keyed revocation — is wrong. It is **deferred with a named trigger**:
   if a deployment surfaces a share whose withdrawal latency cannot be expressed as a TTL, (c) is the
   design to open, as its own proposal. **Per the standing deferral rule this cut is pinned to
-  (`ENTITY-CORE-PROTOCOL.md`, §5.2 step 4 / §5.10, `f83c256`) and expires when that text moves.**
+  (`ENTITY-CORE-PROTOCOL.md`, §5.2 step 4 / §5.10, (2026-08-15)) and expires when that text moves.**
 - **Not** a claim that any of this changes the check path. It does not — §2's ruling preserves Q7's
   no-added-step property, and §3 is a mint-time bound, not a verify-time one.
 - **Not** a re-opening of the frozen §5.2 vector set. §6.2 mint semantics are the other side of that
@@ -398,8 +398,8 @@ portable by luck.
 | **Wire** | **None.** `expires_at` is already a token field; this constrains what the minter may put in it |
 | **Frozen §5.2 vector set** | **Untouched** |
 | **`entity-core-py`** | **The clamp: already conformant** — this ratifies it. **F4b: one change** — clamp an unrepresentable `created_at + ttl_ms` to *absent* rather than carrying an arbitrary-precision integer (§3.4) |
-| **`entity-core-go`** | Clamp **landed** (`b5cecbf`, verified: `requireAttenuation` was grants-only, so this was the real escalation). **F4a** staged pending this ruling — drop both `> 0` guards. **F2: nothing** — ruled against clamping the connection cap (§3.3) |
-| **`entity-core-rust`** | Clamp + probe fix **landed** (`683a4f0`). **Confirm the clamp is reachable** and not shadowed by the pre-existing `is_attenuated` expiry reject — §3.1b's vector is what proves it |
+| **`entity-core-go`** | Clamp **landed** (2026-08-17, verified: `requireAttenuation` was grants-only, so this was the real escalation). **F4a** staged pending this ruling — drop both `> 0` guards. **F2: nothing** — ruled against clamping the connection cap (§3.3) |
+| **`entity-core-rust`** | Clamp + probe fix **landed** (2026-08-17). **Confirm the clamp is reachable** and not shadowed by the pre-existing `is_attenuated` expiry reject — §3.1b's vector is what proves it |
 | **`entity-browser-rust`** | **The A2 answer, improved by §3.3.** On the §4.4 path the UI **may** say *"access ended"* once the peer's delivered capability is revoked; for `request`-minted tokens it may say only *"no new access"*. Withdrawal is **two operations** — policy write + `revoke`. Their share design still needs a deliberate `ttl_ms` for the `request` path |
 | **`entity-workbench-go`** | Same, when they build the share side |
 | **`entity-core-go` — as oracle author** | **Four `validate-peer` checks in the `capability` category** (`cmd/internal/validate/capability.go`), appended to the `GUIDE-CONFORMANCE` §9 register. **None exist today.** (1) **The clamp, in the shape §3.1b requires** — caller cap expiring at `T`, `request` with `ttl_ms ≫ T` → assert **`200`** AND `expires_at == MIN_DEFINED(…)` exactly. **A `≤ T` assertion scores reject and clamp identically and MUST NOT be used.** (2) `ttl_ms: 0` → token expired at every observable instant. (3) `created_at + ttl_ms` unrepresentable → term absent, not wrapped, not saturated. (4) §4.4 delivered capability is nameable per-peer and `revoke`-able |

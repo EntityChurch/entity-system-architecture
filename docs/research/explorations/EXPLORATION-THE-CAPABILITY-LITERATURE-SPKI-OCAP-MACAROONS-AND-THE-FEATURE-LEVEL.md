@@ -11,7 +11,7 @@ on the surface that decides who may do what.
 **Sources opened:** RFC 2693 (SPKI certificate theory) · *Capability Myths Demolished* (Miller, Yee,
 Shapiro — via abstract + secondary; **the PDF did not extract and the HTML host refused, so the ocap
 section below is flagged**) · the Macaroons construction (Birgisson et al. + Fly.io's implementation
-notes) · **`heartwood` cloned from Radicle's own seed node** at `919d5c7` (2026-07-28).
+notes) · **`heartwood` cloned from Radicle's own seed node** at `heartwood@919d5c7` (2026-07-28).
 
 ---
 
@@ -120,7 +120,7 @@ it is a primitive the system is one `constraints` convention away from having.
 
 **Sourcing debt discharged.** `radicle.dev` 403s the fetcher; the previous document's analysis rested on
 search summaries. **`heartwood` clones cleanly from Radicle's own seed node** —
-`z3gqcJUoA1n9HaHKufZs5FCSGazv5`, read at `919d5c7`. The source is better than the docs.
+`z3gqcJUoA1n9HaHKufZs5FCSGazv5`, read at `heartwood@919d5c7`. The source is better than the docs.
 
 **Confirmed, and sharper than the summary version.** `Refs` is
 `BTreeMap<RefString, Oid>` whose `canonical()` emits `"<oid> <name>\n"` per entry — **a signed map from
@@ -135,7 +135,7 @@ being signed. **No schema change, no new signature, no second object.**
 **`None` → `Root` → `Parent`**, with `LATEST = Parent` — documented in its own schema as:
 
 > *"The highest feature level known, which protects against **graft attacks and replay attacks**.
-> Introduced in Radicle 1.7.0, in commit `d3bc868e84c334f113806df1737f52cc57c5453d`."*
+> Introduced in Radicle 1.7.0, in commit `heartwood@d3bc868e84c334f113806df1737f52cc57c5453d`."*
 
 **The two CVEs are the two rungs.** `Root` is the graft fix (bind the assertion to its repository),
 `Parent` is the replay fix (bind it to its predecessor). A verifier **computes the level of the refs it

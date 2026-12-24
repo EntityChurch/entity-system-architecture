@@ -3,8 +3,8 @@
 **Status:** Exploration (workspace). Consolidates the identity-rotation / key-lifecycle thread
 into one analysis of record and audits the core protocol against it.
 **Date:** 2026-08-12.
-**Pins (all read live, not summary-read):** `entity-system-architecture` `bf88be0` ·
-`entity-core-protocol` `3042bd8` · `entity-browser-rust` `c183e6a`.
+**Pins (all read live, not summary-read):** `entity-system-architecture` (2026-08-12) ·
+`entity-core-protocol` (2026-08-12) · `entity-browser-rust` (2026-08-11).
 **Consolidates:** `DESIGN-IDENTITY-ROTATION-AND-THE-LANDSCAPE.md` (survey) ·
 `PROPOSAL-IDENTITY-PRE-ROTATION.md` (14 decisions, 11 open) ·
 `PROPOSAL-CORE-KEY-LIFECYCLE.md` rev 3 (boundary question) ·
@@ -198,12 +198,12 @@ predicate**. Downstream capability effects are `§6.4`-style *writing* of Layer-
 `§5.10` permits and for which `:revoke_attestation` (PI-13) is the standing precedent.
 
 The one core dependency — §4.7's `content_hash(system/peer)` construction — rests on `§4.5a`
-**item 1a (v7.77)**, which is **already landed** (`entity-core-protocol` `fc54930`). The
+**item 1a (v7.77)**, which is **already landed** (`entity-core-protocol` (2026-08-10)). The
 `Depends:` raise is a line in the extension's own header, not an edit to core.
 
 ## 6. Core protocol audit
 
-Read live at `entity-core-protocol` `3042bd8`. **Clean; nothing surprising.**
+Read live at `entity-core-protocol` (2026-08-12). **Clean; nothing surprising.**
 
 - **Shape.** 4,216 lines, ten sections (Foundations · Type System · Protocol Type Definitions ·
   Connection Establishment · Capability System · Handler Model · Algorithms · Constants ·
@@ -315,7 +315,7 @@ signer *is* the subject.
 
 ## 9. Where we are
 
-**Ruled (2026-08-11, `f2b0c63` / `5606254`):** decision #4 yes and scoped to three items ·
+**Ruled (2026-08-11, (2026-08-11) / (2026-08-11)):** decision #4 yes and scoped to three items ·
 decision #10 withdrawn (the hazard does not exist — item 1a) · genesis/release timing no
 (§4.4 stickiness is forward-sticky) · §4.7's "crypto-agility inherited" bullet is false, verdict
 unchanged.
@@ -331,7 +331,7 @@ proposal has been pulled into `docs/proposals/`, there is no STATUS entry, and
 `ROADMAP-EXTENSIONS.md` still carries `EXTENSION-IDENTITY 3.10` with no pending revision.
 
 **Independent of every ruling above:** `entity-browser-rust`'s publish path
-(`resolve_publish_keypair` → `persistence::publisher_keypair_in`, read live at `c183e6a`)
+(`resolve_publish_keypair` → `persistence::publisher_keypair_in`, read live at (2026-08-11))
 load-or-generates a bare keypair and mints no attestation at any point. `explicit_publish_seed`
 already accepts `--identity-seed=<64 hex>`, so a deliberately chosen, recoverable seed needs no
 code change — but a genesis with no cert has no rotation path under any design in this document.
@@ -342,14 +342,14 @@ code change — but a genesis with no cert has no rotation path under any design
 - `ENTITY-CORE-PROTOCOL.md` §1.4, §1.5 (v7.64/v7.65/v7.69), §1.5a, §3.5, §4.5a item 1a (v7.77),
   §5.1 (`is_revoked`), §5.5 (grantee resolution, PR-3), **§5.10** (Layer 1 / Layer 2, the
   extension contract, the convergent-input criterion), §9.0/§9.1 — `entity-core-protocol`
-  `3042bd8`
+  (2026-08-12)
 - `EXTENSION-IDENTITY.md` v3.10 §1, §3.6 (`valid_functions`, `identity_lifecycle_kinds`,
   `identity_topology_for`, `identity_is_authorized_revoker`, `identity_verify_cert`), §4.1, §4.3,
   §4.4, §4.5, §6.4 (PI-13), §9.5 — `entity-system-architecture`
-  `bf88be0`
+  (2026-08-12)
 - `EXTENSION-ATTESTATION.md` v1.3 §3.2 · `EXTENSION-QUORUM.md` v1.2 · `EXTENSION-REGISTRY.md` v1.2
   §2.4/§2.4.1, §3, §3.0a
-- `entity-browser-rust` `src/content_site/publish.rs`, `src/persistence.rs` — `c183e6a`
+- `entity-browser-rust` `src/content_site/publish.rs`, `src/persistence.rs` — (2026-08-11)
 
 **External (re-audited against primary sources for this document)**
 - did:plc specification v0.1 — https://web.plc.directory/spec/v0.1/did-plc

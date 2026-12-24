@@ -1,8 +1,8 @@
 # Role Extension — Normative Specification
 
-**Version**: 2.10
+**Version**: 2.11
 **Status**: Draft
-**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.34+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.4.18+)
 **Optional**: EXTENSION-SUBSCRIPTION.md (v3.10+) — reactive grant lifecycle
 **Optional**: EXTENSION-CONTINUATION.md (v1.7+) — automated grant issuance and exclusion cascade
 **Related**: EXTENSION-GROUP.md — consumes role types for group membership permissions
@@ -374,7 +374,7 @@ When group members sync the group's role context (e.g., `system/role/group/team-
 
 The role handler at `system/role` is the runtime entry point for role definitions, assignments, exclusions, and delegations. Operations flow through dispatched EXECUTE so RL2, re-derive cascade, and layer-1 token revocation can be enforced. Bypass via raw `system/tree:put` is a deployment choice governed by capability discipline; see §1.3 / §1.3a.2 for the framing.
 
-Implementations MAY observe direct tree-mutation arrivals on role-extension paths and trigger the equivalent cascade as a defense-in-depth fallback for misconfigured deployments — but this is OPTIONAL, not a conformance MUST. The conformance baseline is "the role handler does the right thing when called; capability discipline is the deployer's job."
+A role entity written other than through this handler, whether by a direct `tree:put` or by sync, mints nothing and triggers no cascade `[MUST]` (§8.2). An exclusion that arrives so still propagates as §6.5 says: it removes authority and confers none. The conformance baseline is "the role handler does the right thing when called; capability discipline is the deployer's job."
 
 The startup-time L0 path (§4.5) is the only path that legitimately writes role entities outside the handler; it is L0-only (no dispatched EXECUTE) and runs before handler registration.
 
@@ -393,8 +393,18 @@ system/handler := {
     re-derive:  { input_type: "system/role/re-derive-request",  output_type: "system/role/re-derive-result" }
     delegate:   { input_type: "system/role/delegate-request",   output_type: "system/role/delegate-result" }  ; per IA22
   }
+  internal_scope: [
+    {handlers: {include: ["system/tree"]},
+     resources: {include: ["system/role/*", "system/capability/grants/role-derived/*"]},
+     operations: {include: ["get", "put"]}},
+    {handlers: {include: ["system/capability"]},
+     resources: {include: ["system/capability/revocations/*"]},
+     operations: {include: ["revoke"]}}
+  ]
 }
 ```
+
+ROLE's own writes (its records, the tokens it stores, and the markers of §5.5, §6.1 and §6.4.1) run under this grant (`ENTITY-CORE-PROTOCOL.md` §6.8 row 2). A marker is written through `revoke`, never by `put`. The signature ROLE keeps over each token it mints (§5.1) is the local peer's own `keep`, reached through the execution context, and needs no entry here: ROLE writes nothing under `system/signature/` `[MUST NOT]`.
 
 ### 4.2 Operation Inputs
 
@@ -733,7 +743,7 @@ Layer 2 of R7 (block-new-derivation) is checked BEFORE the initial grant policy 
 
 **Where the policy is configured (normative path).**
 
-The policy is stored at `system/role/initial-grant-policy` (normative path, reserved within the role-extension namespace). The path is reserved so peers can inspect each other's policy via standard tree access (subject to capability scope). Implementations MUST use this path. Suggested configuration shape:
+The policy is stored at `system/role/initial-grant-policy` (normative path, reserved within the role-extension namespace). The path is reserved so peers can inspect each other's policy via standard tree access (subject to capability scope). Implementations MUST use this path. Write authority over `system/role/initial-grant-policy`, and over the definition its `default_role` names, is authority over what every peer the policy admits is granted. Grant it as you would grant administration (`ENTITY-CORE-PROTOCOL.md` §6.2 *Writing policy entries*). Suggested configuration shape:
 
 ```
 system/role/initial-grant-policy: {
@@ -821,7 +831,9 @@ derive_grants(context, peer_id_hex, role_name):
   ; Then keep the signature (system/signature:keep, ENTITY-CORE-PROTOCOL.md §6.2) at the
   ; local peer's absolute invariant pointer for the token (§3.5): a role-derived cap is a
   ; chain-participating capability, and the pointer is where a transported chain finds it.
-  ; The signature lasts while the token is held; unassign, re-derive and exclusion end it.
+  ; The signature lasts while the token is held. Unassign, re-derive and exclusion end the
+  ; holding, and the signature is then collectable (ENTITY-CORE-PROTOCOL.md §6.2, a kept
+  ; signature lasts as long as the peer holds its target). ROLE never unbinds it.
 
   ; 6. Write linkage entity (per §2.4) so unassign / re-derive / exclusion
   ;    sweeps can locate this token via (peer, role, context).
@@ -923,7 +935,7 @@ v1.3 left the lifecycle underspecified — no atomicity story, no grace window, 
 
   The handler MUST persist T_new before T_old's revocation. Per-entity tree atomicity (provided by the entity store) makes each leg recoverable; **no rollback or multi-entity transactional bundle primitive is required.** Implementations MAY offer revoke-first as a deployment-configurable mode for security-critical contexts where stranding is preferable to overlap; default MUST be issue-first.
 
-- **RL2 failure mid-cascade (MUST, skip-and-continue).** If RL2 fails for an assignee mid-cascade (the caller's capability no longer covers the resolved grants for that specific assignee — e.g., a peer-specific template made the grant exceed the caller's authority), that assignee retains T_old; the cascade continues for remaining assignees. Skip-and-continue is preferred over abort because abort would leave earlier-issued T_new in place without their corresponding T_old revocations. The `re-derive-result.re_derived_count` reports only the count of successful per-assignee re-issuances; failed assignees are reported via `skipped_grantees` (per the §4.2 schema).
+- **RL2 failure mid-cascade (MUST, skip-and-continue).** A delegation caveat on the caller's presented chain that denies the mint is not one assignee's failure. It refuses the whole operation, **403 `capability_denied`**, before its first write, and at `define` no definition is written, whether or not the role has assignees (`ENTITY-CORE-PROTOCOL.md` §5.7). A presented chain whose least `max_delegation_ttl` leaves the mint no lifetime refuses it the same way, **403 `capability_expired`** (`ENTITY-CORE-PROTOCOL.md` §6.2 *Mints at a caller's request*, rule 2); where both hold, the caveat comes first. A definition whose grants are empty passes nothing on and is not refused by this. If RL2 fails for one assignee mid-cascade (the caller's capability no longer covers the resolved grants for that specific assignee — e.g., a peer-specific template made the grant exceed the caller's authority), that assignee retains T_old; the cascade continues for remaining assignees. Skip-and-continue is preferred over abort because abort would leave earlier-issued T_new in place without their corresponding T_old revocations. The `re-derive-result.re_derived_count` reports only the count of successful per-assignee re-issuances; failed assignees are reported via `skipped_grantees` (per the §4.2 schema).
 
 - **Grace window (MAY).** Implementations MAY configure an overlap window during which T_old and T_new are both valid (default: 0). The mechanism for deferring T_old's revocation across the grace window is implementation-defined; behavior across implementation restarts mid-grace is implementation-defined. Deployments under tight security keep grace=0; deployments prioritizing availability extend. (Downgraded from v1.5's SHOULD per SI-11 — spec'ing a state model is premature when no impl needs non-zero grace; revisit when a deployment requires it.)
 
@@ -957,6 +969,7 @@ The `delegate` op (§4.1, §4.2) lets a member B delegate his role-authority wit
 3. **Scope literal-only (normative, per SI-20).** The `scope` parameter MUST be literal — no template variables. The handler rejects `scope` containing `{context}` or `{peer_id}` substrings (or any other template variable) with **400 `scope_must_be_literal`**. Only the role-definition's grants undergo template resolution: the role def's grants are re-resolved with `{peer_id: B_peer_id_hex}` for the RL2 coverage check (verifying the delegator B's authority covers the scope), and again with `{peer_id: C_peer_id_hex}` for the issued delegation cap (binding the cap to recipient C). The `scope` parameter is the literal subset B is delegating to C.
 4. **RL2 attenuation check applies to the delegator's authority, not the operational key's**: the `scope` MUST be an attenuation of the role's grants as held by B. A member can only delegate authorities they hold; they MAY attenuate to a subset.
 5. **Parent selection (normative, per SI-22).** The handler resolves the delegation cap's `parent` field by reading B's linkage entity at `system/role/{context}/derived-tokens/{B_peer_id_hex}/{role}` (per §2.4 + §3.1). The parent is the role-derived cap referenced by the linkage entity for B's role assignment. If multiple linkage entities exist for the same (B, role, context) tuple (re-derive overlap; rare with grace=0 default), tie-break by the linked cap's `issued_at` field descending — the most recently-issued parent.
+5a. **The child is judged where it will stand `[MUST]`.** Before anything is written, the handler applies `ENTITY-CORE-PROTOCOL.md` §5.7's delegation caveats to the chain the child joins: the selected parent and every link above it, with the child as the leaf. A caveat that denies the child is **403 `capability_denied`**. The child's `expires_at` is no later than its `created_at` plus the chain's least `max_delegation_ttl`, and a child that limit leaves with no lifetime is **403 `capability_expired`** (`ENTITY-CORE-PROTOCOL.md` §6.2 *Mints at a caller's request*, rule 2). C could never use such a child, and only B can act on the refusal, so B gets it at issue.
 6. The handler resolves templates (`{context}`, `{peer_id: C_peer_id_hex}`) per §5.2, applies `scope` as the attenuating filter, and issues a delegation cap with `granter: B_runtime_peer`, `grantee: C_identity_hash`, `parent: <selected role-derived cap hash>`, and a 16-byte random `nonce` it chooses (ENTITY-CORE-PROTOCOL.md §3.6, §5.1: every token the peer mints at runtime, a child it delegates itself included). The delegation cap is a child, so it has no issuance record of its own: its chain's root does. The cap is rooted at B's runtime peer (not at the role handler's grant — this is what makes it "member-to-member"), and signed by B's runtime peer.
 7. The delegation cap is persisted at `system/capability/grants/role-derived/{context}/{C_peer_id_hex}/{token_hash}` so layer-1 exclusion sweep (§6.1) and `unassign` revocation (§4.4) reach it like any other role-derived cap.
 
@@ -994,7 +1007,7 @@ The check is a dispatch-level refusal, so it is observable only on the wire. Cro
 
 ### 6.1 The three layers
 
-**Layer 1 (primary): Token revocation.** When `exclude` is invoked, the handler revokes the excluded peer's role-derived tokens found at `system/capability/grants/role-derived/{context}/{peer_id_hex}/...` (per R4 storage path) by writing a revocation marker for each at `system/capability/revocations/{hex(token_hash)}`, before it removes any index of the token (ENTITY-CORE-PROTOCOL.md §5.1, 0.8.3.34). V7's standard `is_revoked` check (ENTITY-CORE-PROTOCOL.md §5.1, 0.8.3.26) reads the marker and rejects the cap on next use. This is the foundational mechanism — it works through V7's existing primitives without any new role-extension machinery.
+**Layer 1 (primary): Token revocation.** When `exclude` is invoked, the handler revokes the excluded peer's role-derived tokens found at `system/capability/grants/role-derived/{context}/{peer_id_hex}/...` (per R4 storage path) by revoking each through `system/capability:revoke`, which writes its marker at `system/capability/revocations/{hex(token_hash)}`, before it removes any index of the token (ENTITY-CORE-PROTOCOL.md §5.1, 0.8.3.34). V7's standard `is_revoked` check (ENTITY-CORE-PROTOCOL.md §5.1, 0.8.3.26) reads the marker and rejects the cap on next use. This is the foundational mechanism — it works through V7's existing primitives without any new role-extension machinery.
 
 **Layer 2 (secondary): Block new derivation.** Before any derivation path mints a new token for a peer, the exclusion subtree at `system/role/{context}/excluded/{peer_id_hex}` is consulted; if an exclusion entity is present, derivation is rejected. This applies to:
 
@@ -1176,7 +1189,7 @@ This is deferred to a future version. Handler-level checking (§6.3) is sufficie
 
 A role definition can change after assignments exist. When the definition changes (via `system/role:define` per §4.1, IA11 — the default write path), the handler triggers a `re-derive` cascade for all current assignees of the role per §5.5's lifecycle (issue T_new before revoking T_old; grace window; named delivery; in-flight `403 capability_revoked`). Existing tokens are NOT silently left valid until TTL — they are revoked as part of the cascade per §5.5's ordered-write rule. The v1.3 framing ("existing tokens remain valid until TTL expiry" + "convention territory") is superseded by IA9 lifecycle pinning and IA11 handler-gated definition writes.
 
-Implementations that prefer the looser write surface MAY observe role-definition tree mutations via tree-sync subscription on `system/role/{context}/{role_name}` paths and trigger `re-derive` on observation (per IA11 option (b)); the cascade itself follows the same §5.5 lifecycle. Either route — `system/role:define` (DEFAULT) or tree-mutation observer — MUST trigger re-derive; the difference is only in how role-definition writes are gated. See §9.6 for the security note.
+A definition written other than by `define` — a direct `tree:put`, or one that arrives by sync — triggers nothing `[MUST]`. A cascade mints for every assignee, and with no caller nothing bounds it (`ENTITY-CORE-PROTOCOL.md` §6.2 *Mints at a caller's request*). A deployment that wants assignees re-derived against such a definition calls `re-derive`, which RL2 judges against its caller. See §9.6 for the security note.
 
 ### 8.3 Cross-Context Audit
 
@@ -1222,10 +1235,10 @@ Write access to `system/role/{context}/excluded/*` enables denial of access for 
 
 Role-definition write access is high-authority: a peer that can mutate `system/role/{context}/{role_name}` can silently change downstream grants for every assignee of that role. v1.6 routes role-definition writes through the `system/role:define` op (§4.1, §4.2):
 
-- `system/role:define` performs RL2 at definition-write time — the caller's capability MUST cover the proposed grant set, each side read in its own frame (`ENTITY-CORE-PROTOCOL.md` §5.5a surface 4), else **403 `scope_exceeds_authority`** — and triggers `re-derive` cascade per §5.5.
+- `system/role:define` first judges each proposed grant readable as `ENTITY-CORE-PROTOCOL.md` §3.6 *A grant the verifier cannot read grants nothing* states it, else **400 `invalid_request`**, or **400 `unsupported_key_type`** where the only defect is a `peers` value that decodes as a peer-id in a form `ENTITY-CORE-PROTOCOL.md` §1.5 does not admit. Nothing is written. Then it performs RL2 at definition-write time — the caller's capability MUST cover the proposed grant set, each side read in its own frame (`ENTITY-CORE-PROTOCOL.md` §5.5a surface 4), else **403 `scope_exceeds_authority`** — and triggers `re-derive` cascade per §5.5.
 - The clean security boundary: definition writes are gated by the role handler's `define` dispatch capability, restricted to the deployment's admin set.
 
-Direct `system/tree:put` to `system/role/{context}/{role_name}` bypasses the handler, RL2, and the cascade. This is permitted by the capability system if a deployment grants such authority — but doing so opts out of role's lifecycle management. Per §1.3 / §1.3a.2, deployments that want cascade through the role handler MUST NOT grant raw `system/tree:put` on `system/role/...` to entities that would write outside the handler. Implementations MAY observe direct tree-mutation arrivals on role-definition paths and trigger the equivalent `re-derive` cascade as a defense-in-depth fallback for misconfigured deployments — but this is OPTIONAL, not a conformance MUST. v1.5's "rejected at content validation" framing has been removed; there is no kernel-level rejection mechanism.
+Direct `system/tree:put` to `system/role/{context}/{role_name}` bypasses the handler, RL2, and the cascade. This is permitted by the capability system if a deployment grants such authority — but doing so opts out of role's lifecycle management. Per §1.3 / §1.3a.2, deployments that want cascade through the role handler MUST NOT grant raw `system/tree:put` on `system/role/...` to entities that would write outside the handler. An implementation MUST NOT run a cascade for a definition it observes being written: the cascade would mint with no caller (§8.2). v1.5's "rejected at content validation" framing has been removed; there is no kernel-level rejection mechanism.
 
 Role-definition write access SHOULD be gated by capability grants restricted to the deployment's admin set. The MUST is that any role-definition mutation through `system/role:define` triggers `re-derive` per §5.5; the rest is deployment policy.
 
@@ -1441,6 +1454,8 @@ system/role/group/team-alpha/excluded/{dave_id} → {
 ---
 
 ## Document History
+
+**v2.11 — a role mints only under a caller's capability, refuses at issue what its holder could not use, and declares its grant** (header, §4, §4.1, §4.7, §5.1, §5.5, §5.6, §6.1, §8.2, §9.6; `ENTITY-CORE-PROTOCOL.md` §3.6, §5.7, §6.2, §6.8, 0.8.4.18). A role entity written other than through the handler, by `tree:put` or by sync, mints nothing and triggers no cascade: the optional observer route is removed, because a cascade with no caller has nothing to bound what it mints. `delegate` applies the chain's delegation caveats to the child before it writes, so a delegation its recipient could never use is refused to the delegator, `403 capability_denied`, or `403 capability_expired` where the chain's ttl leaves it no lifetime. A delegation caveat on the caller's own chain that denies the mint refuses `define` and `re-derive` whole before their first write, whether or not the role has assignees; skip-and-continue covers only one assignee's failure. `define` judges each grant readable before it measures it against the caller, so an unreadable grant, a `peers` template among them, is `400 invalid_request`. The handler declares the grant its own writes need, and it writes revocation markers through `system/capability:revoke`. Write authority over the initial grant policy, and over the role it names, is administration.
 
 **v2.10 — every role-derived root is recorded at mint, every mint carries a nonce, and a revoking sweep marks before it unbinds** (header, §1.3a.3, §4.4, §4.5, §5.1, §5.5, §5.6, §6.1, §6.4.1, §6.5, §6.6; `ENTITY-CORE-PROTOCOL.md` §3.6, §5.1, §5.5, 0.8.3.34). Role-derived roots, at runtime and at startup, write their issuance record before they leave the peer, and the peer honors one only while it holds that record; the role-derived path and the linkage entity are indexes beside it. §1.3a.3's *"evidence of nothing"* is narrowed to revocation. Every role-derived cap, and every delegation cap the delegator's own peer mints, carries a 16-byte random `nonce`, so a re-derive of an unchanged definition or a mint after a restart never reproduces revoked bytes; caps are not made distinct by `created_at`. `unassign`, exclusion's layer-1 sweep, the fleet-wide sweep and §6.6 option (a) write every marker before removing any index of its token, and a marker that does not land is `500 storage_error` with nothing removed; `unassign` now removes the assignment after the markers. Core floor 0.8.3.34. No type, path, operation or error code changes.
 

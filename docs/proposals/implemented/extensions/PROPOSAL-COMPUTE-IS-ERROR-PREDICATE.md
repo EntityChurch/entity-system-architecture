@@ -8,7 +8,7 @@ the one that found it, with §5's open questions answered from the corpus first 
 **Source of the finding:** `entity-core-go`, routed 2026-08-16 as
 `UPDATE-FOR-ARCH-2026-08-16` §1 + spec-issue
 `2026-08-15-e-materialized-error-in-construct-embed-vs-propagate.md`. **Read from go's own
-documents** (L2), at go `71071c6` — a verified ancestor of their HEAD `3369f55`, which carries only
+documents** (L2), at go (2026-08-16) — a verified ancestor of their HEAD (2026-08-16), which carries only
 that update.
 **Blocks:** `PROPOSAL-COMPUTE-ERROR-MATERIALIZATION-DETERMINISM` (§2.4), gated since 2026-07-23.
 
@@ -32,16 +32,16 @@ lock.** One `compute/error` literal as a `compute/construct` field value:
 
 | Impl | Pin | Outcome |
 |---|---|---|
-| `entity-core-go` | `71071c6` | **embeds + materializes code-only** → entity boundary `ecf-sha256:8321beb0…` |
-| `entity-core-rust` | `462f2c2` | **propagates** — error-kind outcome; the construct never materializes |
-| `entity-core-py` | `f33526f` | **embeds, does not materialize** → `CBOREncodeTypeError`, handler crashes |
+| `entity-core-go` | (2026-08-16) | **embeds + materializes code-only** → entity boundary `ecf-sha256:8321beb0…` |
+| `entity-core-rust` | (2026-08-15) | **propagates** — error-kind outcome; the construct never materializes |
+| `entity-core-py` | (2026-08-14) | **embeds, does not materialize** → `CBOREncodeTypeError`, handler crashes |
 
 **Control:** a non-error construct produces byte-identical `4fc00038…` in go and rust, and
 **330/331 compute-corpus vectors still lock three-way.** The divergence is specific to an error
 value in a construct.
 
-> **Build state re-taken (L4), because go's peer pins were stale.** rust `462f2c2`→**`55cc507`**,
-> py `f33526f`→**`c55c631`**. **Neither moved its compute surface** — `git diff --name-only` across
+> **Build state re-taken (L4), because go's peer pins were stale.** rust (2026-08-15)→**(2026-08-15)**,
+> py (2026-08-14)→**(2026-08-15)**. **Neither moved its compute surface** — `git diff --name-only` across
 > both ranges returns no compute path (signaling, continuation and the methodology overlay only).
 > **Go's three-way reading stands at the current HEADs**, and this note is why that is an
 > observation rather than an assumption.

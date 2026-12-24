@@ -3,8 +3,8 @@
 **Status:** **✅ FOLDED 2026-08-04** into `EXTENSION-SIGNALING.md` §6.2 (blob framing repointed), §6.3 (the
 `signed-blob` envelope + bucket-bound signing input + verification + four-disposition anti-downgrade rule), §6.5
 (webrtc entities wrapped), §12 (`system/signaling/signed-blob` registered). **Fold trigger met:** the container
-cross-verified **both ways at both current heads** — core-rust `38·0F` on Go's file (`7384c7c`), core-go `36·0F`
-on Rust's (`6077229`), each direction checked by the *other* impl. Closes the standing S3 blocker.
+cross-verified **both ways at both current heads** — core-rust `38·0F` on Go's file (2026-08-04), core-go `36·0F`
+on Rust's (2026-08-04), each direction checked by the *other* impl. Closes the standing S3 blocker.
 **What folded beyond the reviewed DRAFT (cohort build, cross-verified):**
 - **Bucket binding = cover-but-don't-carry** (core-rust, better than either §5 option): the signature covers
   `signing_input = "entity:sigblob:v1" ‖ 0x1F ‖ rendezvous_key(33) ‖ inner_content_hash(33)`; the key is supplied
@@ -163,6 +163,6 @@ field set could move one notch in review.
 
 ## References
 - Ask: `entity-core-go/docs/validation/spec-issues/2026-08-03-signaling-6.3-envelope-unpinned.md`.
-- Corroboration: `entity-core-rust` §6.3-unimplemented note; the Ed448 defect (`68e3b0b`) + fix.
+- Corroboration: `entity-core-rust` §6.3-unimplemented note; the Ed448 defect (2026-08-03) + fix.
 - Consumes: `EXTENSION-SIGNALING.md` §6.2 (blob framing), §6.3 (signature), §6.5 (offerer rule), §12
   (types installed); V7 §1.5 (multikey key_type/hash_type), §9.1 (crypto floor); ADR-0002 (MUST-ignore unknowns).

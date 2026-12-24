@@ -4,7 +4,7 @@
 **Target:** `specs/SPECIFICATION-FORMAT.md` §5.3 (header fields) + §10 (relationship to architectural
 documents), with a consuming change in `entity-system-arch-tools` `config.default.toml`.
 **Class of change:** an authoring-standard addition. No wire surface, no extension, no core touch.
-**Read at:** this corpus `04c7235` · arch-tools `f629145`.
+**Read at:** this corpus (2026-08-17) · arch-tools (2026-08-17).
 
 ---
 
@@ -38,7 +38,7 @@ The consequences are measured, not hypothetical:
    first run reported **five specs with no guide and three with no design record** — a list containing
    a rulebook, a condensed working reference and a domain charter, none of which is a spec, each
    already classed non-spec in the map the other analyzer was reading. Corrected at arch-tools
-   `f629145`; the worklist fell to two and one.
+   (2026-08-17); the worklist fell to two and one.
 
 **The pattern across all three is one thing:** a fact the corpus depends on lives only in a tool's
 config, keyed by a filename pattern, and is re-derived — differently — by whoever needs it next.
@@ -90,7 +90,7 @@ prose; it is the *field* that was private convention.
 `config.doc_class()` reads the declared field first and falls back to the glob map, so the map becomes
 a **compatibility shim for undeclared documents rather than the authority**. The six hand-listed
 exceptions retire as their documents declare themselves. `coverage` and `address` already route through
-`doc_class()` as of `f629145`, so both inherit the fix without further change.
+`doc_class()` as of (2026-08-17), so both inherit the fix without further change.
 
 ## §4 Enforcement point
 

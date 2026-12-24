@@ -3,10 +3,10 @@
 **Status:** **FOLDED 2026-09-05** — D1–D4 landed and verified: `ENTITY-CORE-PROTOCOL` **0.8.2.9** (§3.3's fallback sentence) and `EXTENSION-TREE` **v4.4** (three Appendix A rows — `put`/`set` at 400 `invalid_request`, 400 `hash_mismatch`, and the 409 CAS row tabulated beside it). The 2-site convergence at go is routed, not owed by this document.
 **Target:** `entity-core-protocol` `specs/ENTITY-CORE-PROTOCOL.md` §3.3 (one clarifying sentence) ·
 `specs/extensions/EXTENSION-TREE.md` Appendix A (two rows).
-**Filed by:** `entity-core-go` spec-issue `2026-09-04-a` (`4dd47e6`) and `entity-core-py` **SA-PY-40**
-(`b2b3100`), independently, on the same surface.
-**Read at:** arch `5974743` · core-protocol `7ac75fd` (**0.8.2.8**) · go `4dd47e6` · rust `27a1dc3` ·
-py `b2b3100` · keystone `e7f905c`
+**Filed by:** `entity-core-go` spec-issue `2026-09-04-a` (2026-09-04) and `entity-core-py` **SA-PY-40**
+(2026-09-04), independently, on the same surface.
+**Read at:** arch (2026-09-05) · core-protocol (2026-09-04) (**0.8.2.8**) · go (2026-09-04) · rust (2026-09-04) ·
+py (2026-09-04) · keystone (2026-09-03)
 
 ---
 
@@ -65,7 +65,7 @@ not say what to do instead, so they read it as an unfilled slot.
 
 `system/tree:put` emits two 400s that no table covers:
 
-| Site (go `4dd47e6`) | Condition |
+| Site (go (2026-09-04)) | Condition |
 |---|---|
 | `core/tree/handler.go:429` | the submitted entity does not decode |
 | `core/tree/handler.go:434` | `entity.Validate()` — the content hash does not match |

@@ -25,7 +25,7 @@ historically *dropped* unknown fields rather than preserving them, silently corr
 read-modify-write proxies**, and proto3 retained them from 3.5 onward specifically to close that.
 Reading `ENTITY-CBOR-ENCODING` §5.4 against that history is what surfaced the split.
 
-**Measured at** `entity-core-protocol` **`221d8c3`** (2026-09-03), by opening every site listed in §2.
+**Measured at** `entity-core-protocol` **(2026-09-03)** (2026-09-03), by opening every site listed in §2.
 
 ---
 
@@ -140,14 +140,14 @@ receipt validation, which is the right half) · `guides/GUIDE-CONFORMANCE.md` (a
 §5.4).
 
 **Honest limit on this enumeration.** It was produced by a subject-keyed grep over both repos'
-`specs/` and `guides/` plus §9.1, read at `221d8c3`. **It is not certified exhaustive** — a
+`specs/` and `guides/` plus §9.1, read at (2026-09-03). **It is not certified exhaustive** — a
 restatement using none of *unknown / field / fidelity / open type / strip / preserve* would not have
 been found, and L23's second shape is precisely that such a site exists and is load-bearing. **Whoever
 folds this should re-run the sweep and say so.**
 
 ### §2.3 The re-run, at fold time — **three more sites, and two of them are L23's second shape exactly**
 
-**Run at `entity-core-protocol` `87e1218` on axes the first pass names as uncovered** — *MUST-ignore ·
+**Run at `entity-core-protocol` (2026-09-05) on axes the first pass names as uncovered** — *MUST-ignore ·
 lossless · round-trip · verbatim · re-encode · unrecognized · normalize · discard · additional/extra
 field* — whole-document, both repos.
 

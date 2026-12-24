@@ -61,7 +61,7 @@ looked like an isolated harness bug, and it was only the fourth that made the sh
 **Every check of a guarded operation MUST assert the negative half.**
 
 **Source:** `entity-core-go`, 2026-08-11 (`docs/validation/spec-issues/2026-08-11-revoke-names-an-operator-with-no-proof-shape.md`
-and the packet folded at `4dd07f5`).
+and the packet folded at (2026-08-11)).
 
 **What it cost, and this is the argument.** **`entity-core-go` and `entity-core-rust`** shipped
 `revoke`/`renew` with **no verification at all** — any peer able to reach a registry could permanently
@@ -73,7 +73,7 @@ both ops and was scored red for it.**
 > **Corrected 2026-08-15 — and the correction is itself an instance of this taxonomy.** §3 previously
 > read *"all three implementations shipped `revoke`/`renew` with no verification at all,"* which is
 > false: py's `_handle_revoke_request` / `_handle_renew_request` gate on `_verify_proof_by` at
-> `4cdf805`, dated **before** the finding was filed. The sentence came from go's spec-issue and
+> (2026-08-10), dated **before** the finding was filed. The sentence came from go's spec-issue and
 > **propagated into three arch documents** — this one, `PROPOSAL-REGISTRY-PEER-ISSUED-REGISTRATION`
 > §2, and **`GUIDE-CONFORMANCE` §2.4a's own body**, where it sat six lines above a table row correctly
 > crediting *"core-py refused to converge."* **Three documents, each internally contradictory, none
@@ -149,7 +149,7 @@ named in a doctrine decides where every future investigation starts.
 
 ## 5. §5.2c — a surface reached only by accident
 
-**Source:** `entity-core-rust`, via the Q-3 round (folded `81e73ae`). **The cycle's most valuable
+**Source:** `entity-core-rust`, via the Q-3 round (folded (2026-08-12)). **The cycle's most valuable
 finding, and it came from the implementation that looked *worse* on the scoreboard.**
 
 Go's §5.4a defect read as a **1-in-4 flake** because two paths raced there. Rust had **no race — the
@@ -236,8 +236,8 @@ process-tier, so Axis B here means *is the rule right*, not *is the build state 
 - **§5's attribution to `entity-core-rust` is exact**, including the block quote. rust's routing says
   *"ours had no race … structurally unreachable, 100% of the time … the flakiness you had was the
   lucky version of it: a check that fails sometimes gets investigated."* **Credited, not paraphrased.**
-- **§5's provenance pin was checked rather than trusted** — "via the Q-3 round (folded `81e73ae`)"
-  reads odd for a §5.4a finding, and it is right: `81e73ae` does touch `guides/GUIDE-CONFORMANCE.md`,
+- **§5's provenance pin was checked rather than trusted** — "via the Q-3 round (folded (2026-08-12))"
+  reads odd for a §5.4a finding, and it is right: (2026-08-12) does touch `guides/GUIDE-CONFORMANCE.md`,
   bundling the §5.2c rule with the Q-3 ruling. **Not a finding.**
 - **§4's exclusion discipline is py's**, and their document says what the proposal says it says — the
   mutation is *executed, not named*.

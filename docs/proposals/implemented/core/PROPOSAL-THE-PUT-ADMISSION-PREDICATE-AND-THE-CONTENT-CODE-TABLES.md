@@ -16,10 +16,10 @@ field) · `SDK-OPERATIONS` §3.2. All of D1–D9 landed.
 the value as a `core/entity` before comparing its hash* — **and the sixth item was scoped by a
 contradiction rather than by a gap.**
 
-**Measured at** `entity-core-go` **`cb1737b`** · `entity-core-py` **`89d3514`** · `entity-core-rust`
-**`06404cb`** · `entity-system-generator` **`0a5350c`**, by opening every file cited below. **py and
-rust have both moved since the filing seat measured them** (`ca62657` → `89d3514`, `27a1dc3` →
-`06404cb`); every impl claim here is re-taken at the commits above, not carried forward.
+**Measured at** `entity-core-go` **(2026-09-06)** · `entity-core-py` **(2026-09-06)** · `entity-core-rust`
+**(2026-09-05)** · `entity-system-generator` **(2026-09-05)**, by opening every file cited below. **py and
+rust have both moved since the filing seat measured them** (2026-09-06, → (2026-09-06), (2026-09-04) →
+(2026-09-05)); every impl claim here is re-taken at the commits above, not carried forward.
 
 ---
 
@@ -115,19 +115,19 @@ So the ruling is not *"go's reading or the other two's."* It is:
 | Layer | Rule | Measured state |
 |---|---|---|
 | **Peer** (`system/tree:put`) | Receipt. Validate the carried hash; **never** author one | **go** conformant in policy, **wrong in code** (below). **rust, py** author on absence — non-conformant |
-| **SDK** (`put(path, type, data) → hash`) | Author. Construct the entity, compute the hash | **rust `06404cb`, py `89d3514`** both send `{type, data}` — non-conformant |
+| **SDK** (`put(path, type, data) → hash`) | Author. Construct the entity, compute the hash | **rust (2026-09-05), py (2026-09-06)** both send `{type, data}` — non-conformant |
 
 ### §3.1 Every seat is non-conformant here, and no seat's own tests could see it
 
-- **go `cb1737b`** — `core/entity/entity.go:121-133` checks empty `type` and empty `data` first
+- **go (2026-09-06)** — `core/entity/entity.go:121-133` checks empty `type` and empty `data` first
   (correct order), then `hash.Validate` (`core/hash/hash.go:161-170`) recomputes under
   `claimed.Algorithm`, which for an absent hash is the zero `Hash{Algorithm: 0x00}` → mismatch →
   **`400 hash_mismatch`**. The refusal is right and **the code is wrong**: an absent required field is
   a structural defect, so it is row 1, `invalid_request`. go's own step-ordering rule convicts it —
   the hash check is step 2 and the missing field is step 1.
-- **py `89d3514`** — `packages/entity-sdk/src/entity_sdk/client.py:373`:
+- **py (2026-09-06)** — `packages/entity-sdk/src/entity_sdk/client.py:373`:
   `payload = {"entity": {"type": type, "data": data}}`. Two keys. The SDK never constructs.
-- **rust `06404cb`** — `bindings/sdk/src/sdk.rs:4292-4299`, `build_put_params`: the caller hands in an
+- **rust (2026-09-05)** — `bindings/sdk/src/sdk.rs:4292-4299`, `build_put_params`: the caller hands in an
   `Entity` whose `content_hash: Hash` is **not optional**, and the function builds a two-key map from
   its `type` and `data`. **It has the hash and drops it.**
 
@@ -224,7 +224,7 @@ any extension is now named by a rule instead of by taste, and does not need a ru
 ### §5.2 This one is time-critical, and that is a fact about a repo that had not been asked
 
 `entity-system-generator` shipped **its first extension the day before this fold** — CONTENT ×
-TypeScript, `0a5350c` — and it emits `ambiguous_input` / `missing_input` / `hash_mismatch`,
+TypeScript, (2026-09-05) — and it emits `ambiguous_input` / `missing_input` / `hash_mismatch`,
 **following CONTENT's pseudocode exactly**, with its own gate asserting those codes
 (`extensions/content/typescript/test/handler.test.ts:323-336`).
 
@@ -273,7 +273,7 @@ construction first, peer strictness second.** Across seats the order does not ma
 |---|---|
 | `entity-core-go` | **1 site**: the absent/mis-sized `content_hash` arm moves `hash_mismatch` → `invalid_request`. `core/entity/entity.go:121-133` already checks structure first — add the `content_hash` presence and length clauses to that block, above `hash.Validate`. Empty `type` is already right. Then add the both-faults ordering vector to `tree_put_error_codes.go` |
 | `entity-core-rust` | **SDK first** — `build_put_params` (`bindings/sdk/src/sdk.rs:4292`) drops a hash it holds; emit all three keys. **Then peer** — stop authoring on absence, refuse `400 invalid_request`; same for empty / non-string `type`. Separately: `system/tree/put/params` is used at 4 sites where go and py use the §3.9 type name **`system/tree/put-request`** — one of the two is wrong and it is not the two seats that agree |
-| `entity-core-py` | **SDK first** — `client.py:373` builds `{"type", "data"}`; construct the entity and send its hash. **Then peer** — refuse rather than author. The row-1 work landed at `ca62657` already covers non-map / missing-`type` / missing-`data` |
+| `entity-core-py` | **SDK first** — `client.py:373` builds `{"type", "data"}`; construct the entity and send its hash. **Then peer** — refuse rather than author. The row-1 work landed at (2026-09-06) already covers non-map / missing-`type` / missing-`data` |
 | `entity-core-keystone` | Vendor step: **four** pinned documents moved, three of them core. Their snapshot is at **0.8.2.3**; this is 0.8.2.11 |
 | `entity-system-generator` | **CONTENT × TypeScript is already conformant to the ruled vocabulary** and needs no change. `blob_pending_sync` at 503 and `capability_denied` at 403 are new inputs if `get` is generated |
 | `entity-browser-rust`, `entity-workbench-go` | Any SDK-layer `put` wrapper: confirm it constructs rather than forwards `{type, data}` |
@@ -287,7 +287,7 @@ construction first, peer strictness second.** Across seats the order does not ma
    so the expected answer is convergence, but that is rust's to confirm in their tree.
 2. **rust's `put_cas` doc comment** (`sdk.rs`, above `put_cas`) states their tree handler *"does not
    yet support native CAS via `expected_hash`"* and that the SDK does get-compare-put. The filing seat
-   reports rust **passing** the 409 CAS-race check on the wire at `27a1dc3`. Both cannot be current.
+   reports rust **passing** the 409 CAS-race check on the wire at (2026-09-04). Both cannot be current.
    **A doc comment is an artifact (L8) and neither this note nor that comment is evidence** — routed to
    rust to say which is stale.
 3. **OP-3 remains open.** Three of the extension family's error-code tables now exist (`TREE`, `CONTENT`,

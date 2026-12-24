@@ -10,7 +10,7 @@
 > there (183 `internal_error`, 58 bare `internal`, 60 across 14 others), rust and py likewise. The
 > parenthetical this claim justified is struck from the spec at 0.8.2.7. **(2) §2 and §8 charge
 > `entity-browser-rust` with 1 `unknown_operation` site.** The token is absent from that tree at
-> `d403fae` on every branch searched — the row was an assignment to a seat that owed nothing, and it
+> (2026-09-03) on every branch searched — the row was an assignment to a seat that owed nothing, and it
 > is withdrawn. **(3) The sweep this proposal ordered was scoped by a token and closed one of five
 > synonyms in the 501 slot;** `not_implemented` survives it in all three ground-up trees and four
 > generated peers. The successor rules the **slot**, not the spelling.
@@ -19,8 +19,8 @@
 **Filed by:** `entity-core-rust` (`ROUTING-2026-09-02-g` §3), who declined to change 27 sites unrouted
 and said the subject belonged in the generic-400 sweep rather than in a TYPE-only §8.5. Correct on
 both counts — the sweep missed it.
-**Read at:** core-protocol `d43d66d` (**0.8.2.5**) · go `78a9f2d` · rust `77916ed` · py `4c7a6bc` ·
-keystone `6dcbd22` · browser-rust / workbench-go same day
+**Read at:** core-protocol (2026-09-02) (**0.8.2.5**) · go (2026-09-02) · rust (2026-09-02) · py (2026-09-02) ·
+keystone (2026-09-02) · browser-rust / workbench-go same day
 
 ---
 
@@ -116,7 +116,7 @@ decaying. rust's single `encode_failure` is the first divergence and it is why t
 
 **Not derived from the cohort (L18).** The derivation is §6.2's text and §3.3's existing 501 row.
 That 46 generated peers and py already do it is **corroboration, cited last, and verified in the
-tree** — 22 sites read at `6dcbd22`, 0 of `unknown_operation`. If every seat had implemented the
+tree** — 22 sites read at (2026-09-02), 0 of `unknown_operation`. If every seat had implemented the
 other spelling the argument would not change, because §6.2 would still say what it says.
 
 ## §6 Cost, honestly, and the direction of travel

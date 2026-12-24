@@ -68,7 +68,7 @@ Three consequences, each of which is a MUST below:
 ## 2. The normative delta: `specs/SPEC-CONFORMANCE-ORACLE.md v1.0`
 
 A new spec here, not a guide section, for two reasons: `guides/` is user-facing how-to per
-`AGENTS.md`, and — measured live at arch-tools `6bba52a` — the `standards` and `topology`
+`AGENTS.md`, and — measured live at arch-tools (2026-08-13) — the `standards` and `topology`
 analyzers root at `specs`, so **a normative contract placed in `guides/` is ungated.** The
 existing normative conformance text (V7 §9.0, `ENTITY-CBOR-ENCODING` App E) already sits in
 specs; this joins it.
@@ -96,13 +96,13 @@ equivalent)", which is already written this way and is the only place that is.*
 single piece of work"* and assumed each category would be walked and pinned by hand.
 **That was wrong, and core-go built the counter-example in one cycle.**
 
-`cmd/conformance-register` (core-go `73d9007`, `01c86f1`) walks the oracle's AST, reads out
+`cmd/conformance-register` (core-go (2026-08-13), (2026-08-13)) walks the oracle's AST, reads out
 every declaration — category, name, citation, and whether the check contacts the peer — and
 resolves each citation against the live spec trees. **Verified independently by this repository
-at core-go `01c86f1`:** `go test ./cmd/conformance-register/` passes (14 tests), `-check`
+at core-go (2026-08-13):** `go test ./cmd/conformance-register/` passes (14 tests), `-check`
 exits 0 at 1165 checks / 212 findings against its pinned baseline, and two `-md` runs are
 byte-identical. The committed `docs/validation/CONFORMANCE-REGISTER.md` regenerates
-byte-for-byte against this repo at `3bb9303`, including three documents added after it was
+byte-for-byte against this repo at (2026-08-13), including three documents added after it was
 generated.
 
 **This changes the shape of §2, not its content.** The register is a *generated artifact*
@@ -213,7 +213,7 @@ known-answer tests against the oracle's own libraries on pinned fixtures, declar
 ordinary checks. **No expected value came from a reference implementation, so §3(a) is
 satisfied and does not catch it.** From the v0.8.0 release until 2026-08-12 every run
 against rust or py counted four rows as peer-attributable that measured Go — **inside
-`--profile core`.** Verified live in the generated register at core-go `01c86f1`:
+`--profile core`.** Verified live in the generated register at core-go (2026-08-13):
 `crypto_agility` is a core-profile category with 4 checks and **0 peer-attributable**.
 §3(g)'s consequence for §4: the verdict document carries the peer-attributable split, not
 only per-category `P/W/F/S`.*

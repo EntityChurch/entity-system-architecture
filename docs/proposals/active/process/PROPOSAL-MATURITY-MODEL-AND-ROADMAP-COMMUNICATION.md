@@ -57,7 +57,7 @@ appears nowhere, while the internal ladder is what gets published.
 `STATUS-RELEASE-SURFACE-AND-MATURITY-CANONICAL.md` states the convergence floor as:
 *"exercised by the keystone cohort (**15** generated peers `--profile core` 0-FAIL)."*
 
-Measured directly from `entity-core-keystone` `9292a3a` by parsing every
+Measured directly from `entity-core-keystone` (2026-07-28) by parsing every
 `protocol-generator/*/status/CONFORMANCE-REPORT.json`:
 
 | | Measured |
@@ -151,7 +151,7 @@ in language X"* — keystone can generate 45 of those. It is **whether the spec 
 validated or confirmed in use** by something outside this project. That is why it is a
 separate stage from `generators` rather than more of the same.
 
-**Built and landed** (`entity-system-arch-tools` `7e3e4e2`): `spec convergence` measures the
+**Built and landed** (`entity-system-arch-tools` (2026-08-13)): `spec convergence` measures the
 spec stage from git and prints the pipeline with the unreported stages visible.
 
 ### 3a-i. What the first run found

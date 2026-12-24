@@ -178,7 +178,7 @@ recommendation of one shape.
 > we make the calls ourselves and try to get close enough that an arriving community adopts rather than
 > rebuilds.** That is a different standard from *"correct"* and it is the one that applies.
 
-`[entity-browser-rust` `62c6d62`, from source; folded 2026-09-05.]`
+`[entity-browser-rust` (2026-09-04), from source; folded 2026-09-05.]`
 
 ---
 

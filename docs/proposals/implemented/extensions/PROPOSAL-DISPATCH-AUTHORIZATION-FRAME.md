@@ -6,9 +6,9 @@ D3 §5.5a helper list · D4 vector. **Added at fold: the no-resource ruling** (a
 no resource has none — it MUST NOT inherit the parent's; go aligns to py+rust, §7) and the
 **grantless/self third state** raised by `entity-core-rust` (§8). `ENTITY-CORE-PROTOCOL` 0.8.0 → 0.8.2.
 **Tier:** extensions + core — `ENTITY-CORE-PROTOCOL` §5.2, §5.5a; `EXTENSION-CONTINUATION` §3.5.
-**Answers:** `entity-core-py` `ROUTING-2026-08-18-b` SA-PY-9 and SA-PY-10 (`dev` @ `06162e5`).
-**Read at:** arch `1782d6d` · core-protocol `d382d2c` · core-go `94df9e6` · core-py `961f5fe` ·
-core-rust `1a6955b`
+**Answers:** `entity-core-py` `ROUTING-2026-08-18-b` SA-PY-9 and SA-PY-10 (`dev` @ (2026-08-18)).
+**Read at:** arch (2026-08-18) · core-protocol (2026-08-17) · core-go (2026-08-18) · core-py (2026-08-18) ·
+core-rust (2026-08-17)
 
 ---
 
@@ -29,7 +29,7 @@ D2 is a one-character fix to an example plus its explanation; D3–D4 are confor
 
 ### What §5.2 actually says
 
-`check_permission`'s own pseudocode (`ENTITY-CORE-PROTOCOL` §5.2, `d382d2c`):
+`check_permission`'s own pseudocode (`ENTITY-CORE-PROTOCOL` §5.2, (2026-08-17)):
 
 ```
 check_permission(execute, capability, handler_pattern, local_peer_id):
@@ -49,7 +49,7 @@ had the ambiguity the ask assumes, because it never had the axis.
 
 ### Why the "it's ambiguous" reading does not survive contact with core-go's source
 
-`entity-core-go` `core/protocol/local.go`, `(*Dispatcher).makeLocalExecute` @ `94df9e6`:
+`entity-core-go` `core/protocol/local.go`, `(*Dispatcher).makeLocalExecute` @ (2026-08-18):
 
 ```go
 if !capability.CheckPermission(types.ExecuteData{Operation: operation}, capData, pattern, …) {
@@ -92,14 +92,14 @@ dimension is unreached on this path, full stop.
 `register` **always** carries a resource — it is where the pattern lives. So on any dispatch path,
 `resource_target is not null` holds and §5.2's conditional fires. A path that skips it leaves
 `system/handler:register` authorized by nothing, which is what core-py measured in its own tree
-before `00b2c05`: a sub-dispatch under a grant scoped to `app/*` installed at pattern `pwn`.
+before (2026-08-18): a sub-dispatch under a grant scoped to `app/*` installed at pattern `pwn`.
 
 **This is not a new requirement and does not need one.** It needs a sentence that forecloses the
 mis-reading, because two of three implementations reached it.
 
 ### Disposition
 
-- **`entity-core-py`** — conformant as of `00b2c05`. The reading was right and the fix is right.
+- **`entity-core-py`** — conformant as of (2026-08-18). The reading was right and the fix is right.
 - **`entity-core-go`** — **non-conformant.** Not a spec gap to wait on; the fix is to pass the
   resource it already computes. Ordering note in §4.
 - **`entity-core-rust`** — **unverified, and we did not verify it.** `core/handler/src/lib.rs`
@@ -166,7 +166,7 @@ Not with the fixture author. See §3 — the spec's own worked example told them
 
 ## §3 The example that taught the error
 
-`EXTENSION-CONTINUATION` §3.5, **Capability interaction** (arch `1782d6d`):
+`EXTENSION-CONTINUATION` §3.5, **Capability interaction** (arch (2026-08-18)):
 
 > A capability scoped to `{resources: {include: ["peer_b/data/shared/*"]}}` authorizes any
 > dynamically-extracted path matching that pattern.
@@ -205,7 +205,7 @@ as not-claimed).
 | Seat | Owed |
 |---|---|
 | **`entity-core-go`** | **D1** — pass the computed `childResource` into `CheckPermission` in `makeLocalExecute` (`core/protocol/local.go`). Note the ordering trap: `childResource` is currently computed *after* the check, so the fix is a move plus a pass, not just a pass. **D2** — fix `installJoinFromData` / `CreateDispatchCapability` in the validator to mint explicit cross-peer form; this is what clears core-py's `join_target_received` WARN, and **the WARN is correct until it lands.** |
-| **`entity-core-py`** | **Nothing.** Conformant on both at `00b2c05` / `06162e5`. `TestAForeignGrantedCapFramesAgainstItsGranter` is adopted as the reference shape for D4's sibling case. |
+| **`entity-core-py`** | **Nothing.** Conformant on both at (2026-08-18) / (2026-08-18). `TestAForeignGrantedCapFramesAgainstItsGranter` is adopted as the reference shape for D4's sibling case. |
 | **`entity-core-rust`** | **Verify and report** whether the in-process path applies the resource dimension. Not a finding against them — an open question. If absent, D1. |
 | **`entity-workbench-go` / `entity-browser-rust`** | Nothing directly. Relevant only if an SDK helper mints a cross-peer dispatch capability; D3's helper-class addition is the thing to check against. |
 | **oracle / keystone** | D4's vector. **No re-pin** — adds a case, changes no encoding. |

@@ -25,7 +25,7 @@ old name until then because about thirty documents cite it.
 entities** in its own tree, read via the ordinary `tree`/`query` handlers over a connection. No wire
 change; no new query-handler extension. **Storage introspection is out of scope here** (§9 — it's
 QUERY + GC + a small op-state entity, not part of this proposal).
-**Intake:** `entity-browser-rust/.../PROPOSAL-SYSTEM-DEVICE-AND-STORAGE-CAPABILITIES.md` (`8ad781de`).
+**Intake:** `entity-browser-rust/.../PROPOSAL-SYSTEM-DEVICE-AND-STORAGE-CAPABILITIES.md` (2026-07-11).
 **Research (design record):** `docs/research/explorations/EXPLORATION-SUBSTRATE-INTROSPECTION-DEVICE-AND-STORAGE.md`,
 `ANALYSIS-DEVICE-STORAGE-SHAPE-OPERATIONAL-STATE.md`, `EXPLORATION-EXECUTION-SUBSTRATE-ORCHESTRATION.md`,
 `EXPLORATION-RUN-ENVIRONMENTS-AND-WORKLOAD-ACTUATION.md`, `ANALYSIS-DEVICE-STANDARDS-ALIGNMENT-REDFISH-OTEL.md`,

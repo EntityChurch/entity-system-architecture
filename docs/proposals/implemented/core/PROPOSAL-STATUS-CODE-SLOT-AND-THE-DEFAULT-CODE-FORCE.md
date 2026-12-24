@@ -8,16 +8,16 @@ sweep is routed, not owed by this document.
 normative paragraph) · §9.1 conformance list.
 **Filed by:** `entity-core-go`, spec-issue
 `docs/validation/spec-issues/2026-09-03-a-section-3.3-default-code-normativity-and-the-500-converged-claim.md`
-(`1c7813c`) — three questions raised while landing the `0.8.2.6` 501 sweep, two of which correct
+(2026-09-03) — three questions raised while landing the `0.8.2.6` 501 sweep, two of which correct
 arch.
-**Read at:** arch `d377a95` · core-protocol `ca7cbf8` (**0.8.2.6**) · go `1c7813c` · rust `77916ed` ·
-py `1f6627f` · keystone `9d53346` · workbench-go `0cadfe0` · browser-rust `d403fae`
+**Read at:** arch (2026-09-03) · core-protocol (2026-09-03) (**0.8.2.6**) · go (2026-09-03) · rust (2026-09-02) ·
+py (2026-09-02) · keystone (2026-09-03) · workbench-go (2026-09-03) · browser-rust (2026-09-03)
 
 ---
 
 ## §1 The three questions, and the two that land on arch
 
-go landed `0.8.2.6`'s 501 remedy (26 emit sites, `0a6d3c9`), then **read the sibling rows to size the
+go landed `0.8.2.6`'s 501 remedy (26 emit sites, (2026-09-03)), then **read the sibling rows to size the
 follow-on** — which is the adjacent-row discipline this corpus keeps rewarding — and filed:
 
 - **Q1** — is *"Default `code` = X"* a **MUST** or advisory? The 501 row carries an explicit
@@ -77,7 +77,7 @@ sweep scoped by a token leaves the slot divergent and reports done — the same
 width-of-the-first-incident error L14 records, one level down from where `0.8.2.6` caught it.
 
 **Two things `0.8.2.6` also got wrong on the same axis, both corrected here.** Its §2 table charged
-`entity-browser-rust` with **1** `unknown_operation` site. At `d403fae` the token appears **nowhere**
+`entity-browser-rust` with **1** `unknown_operation` site. At (2026-09-03) the token appears **nowhere**
 in that tree — not in `*.rs`, not in `*.md`, not on any branch searched — and browser-rust emits
 `handler_not_found` at 7 sites, so it is conformant on the 404 row as well. **That row was an
 assignment to a seat that owed nothing.** And go's own close-out reported the sweep

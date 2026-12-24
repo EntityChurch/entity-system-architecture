@@ -7,7 +7,7 @@
 **Tier:** `extensions/` — the seats are `entity-core-{go,rust,py}` (path) and the app tier (fetch).
 **Scope:** **where** the published root is bound in the tree, and **how** a consumer finds it at an
 origin. **Not** the entity's shape, its signature carriage, `prefix`, `seq`, or the walk.
-**Source:** `entity-workbench-go` `b6639e9`, `reviews/CROSSIMPL-PUBLISH-CONSUME-2026-08-18.md` — a Go
+**Source:** `entity-workbench-go` (2026-08-18), `reviews/CROSSIMPL-PUBLISH-CONSUME-2026-08-18.md` — a Go
 publisher emission read against `entity-browser-rust`'s consumer source, with a seeded reproducible
 fixture (`publish/cmd/crossimpl-fixture`).
 **Cohort review:** the *emission* is measured and the *reader* is source-read. The end-to-end run has
@@ -39,9 +39,9 @@ where the pointer is bound.
 
 | Seat | symbol · path | Form |
 |---|---|---|
-| `entity-core-rust` `a701e13` | `published_root_head_path` · `core/peer/src/published_root.rs` | `/{peer}/system/peer/published-root` |
-| `entity-core-py` `9ba439b` | `http_server.py` / `peer.py` | `/{peer}/system/peer/published-root` |
-| `entity-core-go` `5b86b2b` | `PublishedRootStoragePath` · `core/types/published_root.go` | `system/peer/published-root/{base58_peer_id}` |
+| `entity-core-rust` (2026-08-18) | `published_root_head_path` · `core/peer/src/published_root.rs` | `/{peer}/system/peer/published-root` |
+| `entity-core-py` (2026-08-18) | `http_server.py` / `peer.py` | `/{peer}/system/peer/published-root` |
+| `entity-core-go` (2026-08-18) | `PublishedRootStoragePath` · `core/types/published_root.go` | `system/peer/published-root/{base58_peer_id}` |
 
 **Ruled: no peer-id segment.** The decisive argument is one of this corpus's five foreground
 invariants — **absolute paths at every layer; do not double-qualify** (`ENTITY-CORE-PROTOCOL` §1.4).
@@ -116,8 +116,8 @@ now support forever. **Two front doors is not compatibility; it is the divergenc
 
 | Seat | Owed |
 |---|---|
-| `entity-core-go` `5b86b2b` | **`PublishedRootStoragePath` drops the peer-id segment**, and the "supersedes NETWORK §6.5.3" comment goes with it. This is the change that unblocks the cross-impl run |
-| `entity-workbench-go` `b6639e9` | **Nothing to change by choice** — your emission follows core-go's helper and moves with it. Your `manifest_url_prefix` advertisement is conformant and stays. Re-cut the fixture after core-go lands |
+| `entity-core-go` (2026-08-18) | **`PublishedRootStoragePath` drops the peer-id segment**, and the "supersedes NETWORK §6.5.3" comment goes with it. This is the change that unblocks the cross-impl run |
+| `entity-workbench-go` (2026-08-18) | **Nothing to change by choice** — your emission follows core-go's helper and moves with it. Your `manifest_url_prefix` advertisement is conformant and stays. Re-cut the fixture after core-go lands |
 | `entity-browser-rust` | `DirFetcher::manifest()` reads `manifest_url_prefix` from the transport profile instead of joining `PUBLISHED_ROOT_REL`. **Then run workbench-go's fixture** — §1's three surfaces are waiting behind hop 0 |
 | `entity-core-{rust,py}` | **Conformant, no change.** Named so nobody "fixes" a correct path toward go's |
 

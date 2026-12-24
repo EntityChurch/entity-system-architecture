@@ -86,7 +86,7 @@ with the core companion.
 
 ## Cell disclosure
 
-**Read from:** the conformance anchor's scope-cell table at `0230f0c5` `2026-10-06` — the capability scope algebra
+**Read from:** the conformance anchor's scope-cell table at (2026-10-05) `2026-10-06` — the capability scope algebra
 (L1–L4) across the four grant dimensions.
 
 **No cell, except D-8.** D-8 narrows the scope a deliver token may carry (no wildcard resource) — a constraint on what

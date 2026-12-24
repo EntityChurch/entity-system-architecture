@@ -28,8 +28,8 @@
 **Reviews absorbed (verified primary-source by each impl):**
 - core-go: `REVIEW-PROPOSAL-TREE-NODE-SHAPE-V3-IPLD-HASHMAP-cgid-10-215.md` (7 amendment-text issues, none structural)
 - core-rust: `RESPONSE-STAGE-7-V3-IPLD-HASHMAP-cgid-10-215.md` (4 pushbacks, all primary-source-verified)
-- core-py: pushed at `2a92b2d` (6 issues + process note, all WebFetch-verified against IPLD spec / go-hamt-ipld GitHub tags / Filecoin specs-actors post-mortem)
-- workbench-go: `455fc8e` (2 CRITICAL + 4 HIGH + 2 MEDIUM)
+- core-py: pushed (6 issues + process note, all WebFetch-verified against IPLD spec / go-hamt-ipld GitHub tags / Filecoin specs-actors post-mortem)
+- workbench-go: (2 CRITICAL + 4 HIGH + 2 MEDIUM)
 
 **Direction status:** all three impls + workbench-go **CONCUR on IPLD HashMap structural adoption.** Twelve+ precision items routed for v4. None structural; all amendment-text.
 
@@ -637,8 +637,8 @@ Note distinguishing:
 - Three-impl v3 reviews:
   - `entity-core-go/docs/reviews/REVIEW-PROPOSAL-TREE-NODE-SHAPE-V3-IPLD-HASHMAP-cgid-10-215.md`
   - `entity-core-rust/docs/reviews/RESPONSE-STAGE-7-V3-IPLD-HASHMAP-cgid-10-215.md`
-  - core-py at commit `2a92b2d`
-  - workbench-go at commit `455fc8e`
+  - core-py
+  - workbench-go
 - IPLD HashMap spec: [ipld.io/specs/advanced-data-layouts/hamt/spec/](https://ipld.io/specs/advanced-data-layouts/hamt/spec/)
 - go-hamt-ipld v3.4.1: [github.com/filecoin-project/go-hamt-ipld](https://github.com/filecoin-project/go-hamt-ipld)
 - CHAMP paper: [Steindorfer & Vinju OOPSLA 2015](https://michael.steindorfer.name/publications/oopsla15.pdf); text in `/tmp/papers/champ.txt`

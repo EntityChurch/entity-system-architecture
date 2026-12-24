@@ -170,9 +170,9 @@ system/compute/concat-args := {
 >
 > **Both sentences are false, and each is false in its own way.**
 >
-> **(1) No implementation has that defect.** Read at `entity-core-go` `c1b0708` (`walkDepValue`,
-> `ext/compute/engine.go`), `entity-core-rust` `2ee6bf7` (`walk_hash_fields`,
-> `extensions/compute/src/walker.rs`) and `entity-core-py` `f09ae70` (`_walk_deps`,
+> **(1) No implementation has that defect.** Read at `entity-core-go` (2026-08-21) (`walkDepValue`,
+> `ext/compute/engine.go`), `entity-core-rust` (2026-08-21) (`walk_hash_fields`,
+> `extensions/compute/src/walker.rs`) and `entity-core-py` (2026-08-21) (`_walk_deps`,
 > `entity_handlers/compute.py`): **all three descend into containers.** go and rust recurse over
 > arrays and maps to unbounded depth; py handles the container shapes the current grammar actually
 > uses. **The predicted silent-never-re-fires does not happen at any seat**, and it never would have
@@ -488,9 +488,9 @@ Measured by reading source, not reported:
 
 | Seat | Commit | Walker | Container behaviour |
 |---|---|---|---|
-| `entity-core-go` | `c1b0708` | `walkDepValue` (`ext/compute/engine.go`) | Recurses over `[]interface{}` and both map kinds, **unbounded depth** |
-| `entity-core-rust` | `2ee6bf7` | `walk_hash_fields` (`extensions/compute/src/walker.rs`) | Recurses over `Value::Array` and `Value::Map`, **unbounded depth** |
-| `entity-core-py` | `f09ae70` | `_walk_deps` (`entity_handlers/compute.py`) | **Hand-rolled, not recursive** — a scalar hash; a list of hashes; a list of dicts, keyed on the literal field name `"value"`; a dict, one level of values. **Nothing deeper** |
+| `entity-core-go` | (2026-08-21) | `walkDepValue` (`ext/compute/engine.go`) | Recurses over `[]interface{}` and both map kinds, **unbounded depth** |
+| `entity-core-rust` | (2026-08-21) | `walk_hash_fields` (`extensions/compute/src/walker.rs`) | Recurses over `Value::Array` and `Value::Map`, **unbounded depth** |
+| `entity-core-py` | (2026-08-21) | `_walk_deps` (`entity_handlers/compute.py`) | **Hand-rolled, not recursive** — a scalar hash; a list of hashes; a list of dicts, keyed on the literal field name `"value"`; a dict, one level of values. **Nothing deeper** |
 
 **py is correct today by enumeration, not by rule.** Its cases happen to cover exactly the container
 shapes the current grammar uses — including a special case matching `compute/let.bindings` on the

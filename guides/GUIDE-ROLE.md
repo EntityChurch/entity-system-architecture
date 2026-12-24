@@ -1,6 +1,6 @@
 # Roles: User Guide
 
-**Version**: 1.0
+**Version**: 1.1
 **Status**: Active
 **Audience:** Application developers and operators provisioning role-based authority on Entity Core peers. Assumes familiarity with capabilities (GUIDE-CAPABILITIES.md). Familiarity with identity (GUIDE-IDENTITY.md) is helpful for the identity-coherence sections but not required.
 **Spec reference:** `EXTENSION-ROLE.md` (current draft), `ENTITY-CORE-PROTOCOL.md` §5 (capability system), §5.6 (the `is_attenuated` helper).
@@ -148,7 +148,7 @@ The role-name segments `assignment` and `excluded` are reserved — they collide
 
 In practice, role-definition write authority is **admin-tier**: a peer that can mutate `system/role/{context}/{role_name}` can silently change downstream grants for every assignee. Bind the `define` op to the deployment's admin set, not to the general assigner population.
 
-Implementations MAY alternatively keep raw `tree:put` legal for role definitions and trigger `re-derive` via a tree-mutation observer when the deployment already gates the underlying tree path tightly. Both paths converge on the same property: only authorized actors mutate definitions, and mutation always cascades through `re-derive`.
+A definition written by raw `tree:put`, or one that arrives by sync, triggers no cascade: with no caller, nothing would bound what the cascade mints (`EXTENSION-ROLE.md` §8.2). To re-derive assignees against such a definition, call `system/role:re-derive` under a capability that covers it.
 
 ---
 
@@ -221,7 +221,7 @@ A deployment evolves. The `manager` role gets a new permission. The `engineer` r
 
 ### 5.1 The trigger
 
-`system/role:define` (the default write path) automatically triggers `re-derive` cascade on definition mutation. Implementations using the tree-mutation-observer alternative fire the cascade on observation. Either way, mutation MUST cascade.
+`system/role:define` (the default write path) automatically triggers `re-derive` cascade on definition mutation. A definition written any other way triggers nothing (`EXTENSION-ROLE.md` §8.2).
 
 The cascade is also explicitly invocable: `system/role:re-derive` against the role-definition path re-issues tokens for all current assignees.
 
@@ -527,7 +527,7 @@ For a `founder_k_of_n` group with `threshold: 2`, two founders must co-sign a `s
 
 | Path | Who writes | Mutation gates | Sync exposure |
 |---|---|---|---|
-| `system/role/{context}/{role_name}` (definition) | `system/role:define` op (default) OR direct `tree:put` (alternative; admin-gated) | Coverage check at definition-write time + `re-derive` cascade on mutation | Per the deployment's sync-scope caps; typically visible to all peers in the context |
+| `system/role/{context}/{role_name}` (definition) | `system/role:define` op (default) OR direct `tree:put` (admin-gated; triggers no cascade, `EXTENSION-ROLE.md` §8.2) | Coverage check at definition-write time + `re-derive` cascade on `define` | Per the deployment's sync-scope caps; typically visible to all peers in the context |
 | `system/role/{context}/assignment/{peer_id}/{role_name}` | `system/role:assign` ONLY | Direct `tree:put` rejected at content validation | Per sync-scope caps; visible to context members |
 | `system/role/{context}/excluded/{peer_id}` | `system/role:exclude` ONLY | Direct `tree:put` rejected at content validation | Per sync-scope caps; SHOULD propagate to all runtime peers in fleet (the fleet-wide reactive sweep relies on it) |
 | `system/capability/grants/role-derived/{context}/{peer_id}/{token_hash}` | Role handler (assign / re-derive / delegate) ONLY | Pinned path so revocation flows can find tokens | Storage-local; tokens are caps validated by the standard chain mechanics |

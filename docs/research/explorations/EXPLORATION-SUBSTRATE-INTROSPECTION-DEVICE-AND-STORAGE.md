@@ -1,7 +1,7 @@
 # EXPLORATION — Substrate introspection: device + storage capabilities
 
 **Phase:** Exploration / analysis (pre-proposal). 2026-07-11. **Not a proposal, not ratified.**
-**Intake:** `entity-browser-rust/.../PROPOSAL-SYSTEM-DEVICE-AND-STORAGE-CAPABILITIES.md` (`8ad781de`).
+**Intake:** `entity-browser-rust/.../PROPOSAL-SYSTEM-DEVICE-AND-STORAGE-CAPABILITIES.md` (2026-07-11).
 **Method:** survey of how the cross-platform world actually exposes host/hardware/OS
 introspection (7 systems, real API surfaces, cited §Sources), then synthesis into a taxonomy,
 an availability model, a privacy/coarsening model, and concrete op/entity sketches for us.

@@ -23,9 +23,9 @@ and six deltas were blocked on an unrelated question while `entity-core-go` coul
 D1/D2.)*
 
 This file is now the **design record**; the specs are source of truth.
-**Raised by:** `entity-core-rust` (2026-08-08) → filed by `entity-core-go` @ `8a25d90`+
+**Raised by:** `entity-core-rust` (2026-08-08) → filed by `entity-core-go` @ (2026-08-08)+
 (`docs/validation/spec-issues/2026-08-08-published-root-does-not-carry-the-prefix-its-trie-keys-are-relative-to.md`),
-measured at `e77272f`, cohort closeout `eebc7c0`.
+measured at (2026-08-08), cohort closeout (2026-08-08).
 **Specs touched:** `EXTENSION-TREE.md` §3.1/§3.3/§3.4.1/§3.4.1a · `EXTENSION-NETWORK.md` §6.5.3/§6.5.6 (A10)
 **Blocks:** nothing implementation-side is owed until this lands; it is the **only** open arch item from the
 2026-08-08 cohort closeout (all three impls 0 F / 0 S).
@@ -202,15 +202,15 @@ with the precision that *"the trigger is the root republishing, not the bare `tr
 | Peer | Observed | Landed in |
 |---|---|---|
 | Go | republishes within seconds of a bind | — |
-| **rust** `f561493` | **republishes** — `seq 35→37`, `44→46` across runs | `8879e06` *"republish the signed root on every tree-root change"* |
-| **python** `8174d11`+wt | **republishes** — `seq 14→18`, `32→36` | `c896e66` *"…and the republish underneath"* |
+| **rust** (2026-08-08) | **republishes** — `seq 35→37`, `44→46` across runs | (2026-08-08) *"republish the signed root on every tree-root change"* |
+| **python** (2026-08-07)+wt | **republishes** — `seq 14→18`, `32→36` | (2026-08-07) *"…and the republish underneath"* |
 
 `seq` counters in the 30s–40s on a fresh peer: continuous republication, not a single mint.
 
 > **Retraction — this section's first draft asserted the opposite, and it was arch's error.** It carried
 > `entity-core-go`'s `2026-08-07-f` measurement (rust/py mint once, `seq: 0`, no `predecessor`) forward as
-> *current* state. That report was accurate on 08-07 and was **superseded within a day**: rust `8879e06` is an
-> **ancestor of `f561493`**, and python `c896e66` an ancestor of `8174d11` — i.e. **both siblings already had
+> *current* state. That report was accurate on 08-07 and was **superseded within a day**: rust (2026-08-08) is an
+> **ancestor of (2026-08-08)**, and python (2026-08-07) an ancestor of (2026-08-07) — i.e. **both siblings already had
 > republish at the very commits the 08-08 closeout measured.** One `git log --since` per sibling repo — the check
 > `AGENTS-STANDARD.md` already requires before claiming an absence — would have surfaced a commit literally
 > titled *"republish the signed root on every tree-root change."* Corrected by `entity-core-go`
@@ -292,8 +292,8 @@ conformance test exercises it.** Prose review did not catch this one and will no
 | Impl | Owed at fold |
 |---|---|
 | **Go** | Emit `prefix: "system/"`. Republish already conformant. |
-| **rust** | Emit `prefix: "/{peer_id}/"`. **Republish already conformant** (`8879e06`). Fix the `/{peer}//` universal-trim path they reported. |
-| **python** | Emit `prefix: "/"`. **Republish already conformant** (`c896e66`, with cascade-coalescing already built — the shape D5 permits). |
+| **rust** | Emit `prefix: "/{peer_id}/"`. **Republish already conformant** (2026-08-08). Fix the `/{peer}//` universal-trim path they reported. |
+| **python** | Emit `prefix: "/"`. **Republish already conformant** (2026-08-07, with cascade-coalescing already built — the shape D5 permits). |
 | **oracle** | §6.1 key-form + §6.2 round-trip only. **§6.3 needs nothing** — `seed_republished` already passes three ways. |
 
 **D5 costs no implementation anything.** All three already republish; the MUST pins a hole none of them exploits,

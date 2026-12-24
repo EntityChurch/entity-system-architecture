@@ -14,7 +14,7 @@ with the largest gap between ruled and built.
 
 ## 0. Process deviation — recorded, not hidden
 
-**Folded across three commits (`a19234e`, `f855793`, `dbb4faf`) with no proposal.** It includes a
+**Folded across three commits (2026-08-09, (2026-08-09), (2026-08-14)) with no proposal.** It includes a
 corpus-wide namespace-ownership rule and several new `[MUST]`s on sender-side behaviour.
 
 Written now per the reconstruction ledger (arc D). Not back-dated. **Diligence pass run 2026-08-15
@@ -50,7 +50,7 @@ core-go's suggestion here, because those are ENCRYPTION's own artifacts and IDEN
 
 **Registration follow-on:** `EXTENSION-IDENTITY` §4.2 registers `function="encryption"` with
 ENCRYPTION as sole registrant. **This was owed from 08-09, routed once, and never re-listed** — it
-existed on disk in exactly three places, all of them ephemeral. Landed at `dbb4faf` with the
+existed on disk in exactly three places, all of them ephemeral. Landed at (2026-08-14) with the
 open-vocabulary hazard stated: **two extensions can adopt one string and nothing detects it**, which
 is why registrants are now recorded in a table rather than a routing note.
 
@@ -127,7 +127,7 @@ possible gate — and per-peer figures now carry a **peer-attributable count** a
 
    **This was in the filing document and neither the ruling nor the first-pass proposal carries it.**
    go's spec-issue closes with *"two smaller points that travel with it"*; point 1 (register
-   `function="encryption"` in IDENTITY §4.2) was folded at `dbb4faf`. **Point 2 was not:**
+   `function="encryption"` in IDENTITY §4.2) was folded at (2026-08-14). **Point 2 was not:**
 
    > *"Per-relationship and embedded Tier-C certs are unaddressed. §4.2.c speaks only of the public
    > handle. A `mode="per-relationship"` encryption cert is expressible and would land under
@@ -205,9 +205,9 @@ is the only §4.4 resolver in the cohort at all (§6).
 ## 6. Build state — the largest ruled-but-unbuilt gap in the corpus
 
 **Source-read 2026-08-15 — and then RE-TAKEN the same day, because all three HEADs moved while
-§5.3a was being ruled** (go `2df96f8`→`2f4f6a2`, rust `462f2c2`→`0b4e0cd`, py `f33526f`→`c0de5c2`).
-**Both readings agree; the rows below are the second one**, at go `2f4f6a2` *(worktree dirty, 3
-files)* · rust `0b4e0cd` clean · py `c0de5c2` clean. The sibling movement was `reflection_endpoints`
+§5.3a was being ruled** (go (2026-08-15)→(2026-08-15), rust (2026-08-15)→(2026-08-15), py (2026-08-14)→(2026-08-15)).
+**Both readings agree; the rows below are the second one**, at go (2026-08-15) *(worktree dirty, 3
+files)* · rust (2026-08-15) clean · py (2026-08-15) clean. The sibling movement was `reflection_endpoints`
 and the methodology overlay, neither of which touches encryption — **which is knowable only after
 looking, not before:**
 
@@ -249,7 +249,7 @@ does not track what implementations owe.**
 `entity-core-rust` `extensions/encryption/src/` and `entity-core-py`
 `packages/entity-handlers/src/entity_handlers/encryption/`.
 
-**Build state re-pinned 2026-08-15:** go `2df96f8`, rust `462f2c2`, py `f33526f`, all clean.
+**Build state re-pinned 2026-08-15:** go (2026-08-15), rust (2026-08-15), py (2026-08-14), all clean.
 
 ### What the review changed
 

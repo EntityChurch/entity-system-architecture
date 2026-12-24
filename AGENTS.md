@@ -147,7 +147,7 @@ resolved to nothing.
 
 **When a commit to `guides/` adds or moves a cohort obligation, say so in a packet.** You route
 `specs/` revisions reliably; **the guides are not in that stream and nothing watches them**
-(the measurement: `docs/agents/GATES.md`). *Not adopted* and *not delivered* read identically from the
+(measured: `docs/agents/GATES.md`). *Not adopted* and *not delivered* read identically from the
 receiving side and have opposite owners ⇒ **row it WHEN IT LANDS.**
 
 ### Cadence — routing is not how a session ends `[operator direction]`
@@ -182,7 +182,7 @@ compares them); **`docs/ANTI-PATTERN-CASEBOOK.md` is the `why`**, by trigger.
   **L7** check the toolkit for the instrument before building one — and read its **FULL** worklist,
   never its summary *(candidate)* · **L8** an artifact is not a conclusion about the thing — open it
   *(**ratified**)* · **L9** a deferral is a build-state claim and expires like one *(**ratified**;
-  same-session axis)* · **L10** check the framing of a
+  same-session · next-cut axes)* · **L10** check the framing of a
   routed finding, not only the finding — a routed claim that the corpus CANNOT EXPRESS something is
   an absence claim about our own text *(**ratified** — enforcement point OWED)* · **L11** read the
   study that produced a design space before ruling inside it *(**ratified**)* · **L12** a mechanism

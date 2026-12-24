@@ -1,8 +1,8 @@
 # EXPLORATION — the naming landscape, the DNS mapping, and the one record type we do not have
 
 **Status:** Exploration (design record). Not a proposal, not normative.
-**Read at:** arch `9ebdd9d` · go `5020e62` · rust `302b7f4` · py `5205895` · browser-rust `7bc1ccf` ·
-workbench-go `7492fe8`
+**Read at:** arch (2026-08-20) · go (2026-08-19) · rust (2026-08-19) · py (2026-08-19) · browser-rust (2026-08-20) ·
+workbench-go (2026-08-20)
 **Question it answers:** *does the registry design map onto DNS, the web, Nostr and AT Protocol — and
 where are the gaps?* Asked by the operator 2026-08-20, the day before the registry v1 call.
 

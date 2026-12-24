@@ -110,10 +110,10 @@ publisher paid for.
 | **rung 4** | — | — | impossible |
 
 **The single most important line in this document:** ***nothing signs individual entities today.***
-Measured independently in both app-tier trees this session — `entity-browser-rust` `d9cc645` and
-`entity-workbench-go` `ff268ac` sign **published roots, registry bindings, attestations and
+Measured independently in both app-tier trees this session — `entity-browser-rust` (2026-09-06) and
+`entity-workbench-go` (2026-09-06) sign **published roots, registry bindings, attestations and
 capabilities**, and **no content entity**. `FEED` §1.1 records the same fact from the implementation
-side (`entity-browser-rust` `62c6d62`): *"a publish signs exactly one thing, the root."*
+side (`entity-browser-rust` (2026-09-04)): *"a publish signs exactly one thing, the root."*
 
 > ⚠⚠ **CORRECTED 2026-09-14, and the correction is four days younger than the claim.** That sentence was
 > taken at a commit that a per-entry-signing publisher had already overtaken: one app-tier seat mints a
@@ -422,8 +422,8 @@ bootstrap types) · `EXTENSION-TREE` §3.3a, §3.7, §6.2 (extract algorithm) ·
 `APP-CONVENTION-SEMANTIC-CONTENT-SITE` §6 · `GUIDE-RESOLUTION` §3, §5 · `guides/` index (35 files —
 **no verification guide exists**).
 
-**Measured.** `entity-browser-rust` `d9cc645`, `entity-workbench-go` `ff268ac`, `entity-core-go`
-`78db4a9`.
+**Measured.** `entity-browser-rust` (2026-09-06), `entity-workbench-go` (2026-09-06), `entity-core-go`
+(2026-09-06).
 
 **External:** the §5 rows for ATProto, SSB, IPNS and Nix are **from prior reads and general knowledge,
 not opened at source for this document** (L18 — corroboration, labelled). The Nostr row was opened in

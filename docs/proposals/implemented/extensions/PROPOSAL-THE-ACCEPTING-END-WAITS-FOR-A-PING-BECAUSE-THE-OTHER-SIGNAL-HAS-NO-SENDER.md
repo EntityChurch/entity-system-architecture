@@ -72,7 +72,7 @@ initiator that does not serve, so a vacuous gate fails it. **Status: authored; n
 
 ## Cell disclosure
 
-**Read from:** the conformance anchor's scope-cell table (146 cells) at `539888e6` `2026-10-03`.
+**Read from:** the conformance anchor's scope-cell table (146 cells) at (2026-10-03) `2026-10-03`.
 
 **No cell:** the table enumerates capability-scope evaluation; the keepalive loop's gate is not one of its
 layers. The conformance requirement in §4 is the vector for this change, and none exists today.

@@ -3,8 +3,8 @@
 **Status:** IMPLEMENTED — folded at `EXTENSION-REGISTRY` **v1.17**. D1–D10 verified 2026-09-06. D5 reads as unlanded to a token grep and is not: the *"refused or normalized at load"* string survives only inside its own **withdrawal notice** `[v1.17]`, which is the delta.
 **Tier:** extensions — `EXTENSION-REGISTRY` §4.1, §6a.6, §6a.9.1, §11.1
 **Answers:** `entity-core-py` **SA-PY-21 Q1 / Q2**, **SA-PY-22** · `entity-core-rust` **R-4** and the row-(d) finding · `entity-core-go`'s consolidated reply `2026-08-19-e`
-**Corroboration (NOT evidence):** `entity-browser-rust` `5e2297c` — see §1.0 on why a cohort implementation cannot validate a cohort ruling
-**Read at:** arch `fc27873` · go `1797754` · rust `e6fb500` · py `f4e8fc2` · browser-rust `5e2297c`
+**Corroboration (NOT evidence):** `entity-browser-rust` (2026-08-19) — see §1.0 on why a cohort implementation cannot validate a cohort ruling
+**Read at:** arch (2026-08-19) · go (2026-08-19) · rust (2026-08-19) · py (2026-08-19) · browser-rust (2026-08-19)
 
 ---
 
@@ -195,7 +195,7 @@ instinct was right and is now the rule.** Reading is not writing, at either surf
 ## §5 R-4 — rust's refutation is correct; §3.1 is not §6a.6
 
 **Closed as answered. No code owed by any seat.** rust landed the keyed reader as routed, then
-reverted it (`cf570b2`) when the armed gate took
+reverted it (2026-08-19) when the armed gate took
 `registry.v6_meta_resolver_revocation_honored` from PASS to FAIL. Verified against the spec text
 rather than the report:
 

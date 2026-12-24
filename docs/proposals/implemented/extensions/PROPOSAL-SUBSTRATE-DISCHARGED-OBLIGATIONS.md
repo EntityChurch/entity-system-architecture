@@ -3,7 +3,7 @@
 **Status:** **RULED + FOLDED 2026-08-16** — `EXTENSION-SIGNALING` §11.5.1 and `EXTENSION-NETWORK`
 Amendment 14 / §10.3. **Fixed in place, no rev bump** — both halves are cohort findings.
 **Source:** `entity-browser-rust`, `ROUTING-2026-08-16-the-two-nat-rig-is-built-and-what-it-does-not-close.md`,
-read from their worktree at `53898c1` *(the routing doc was untracked at read time — see §4)*.
+read from their worktree at (2026-08-16) *(the routing doc was untracked at read time — see §4)*.
 **Domain:** conformance-claim scoping.
 
 ---
@@ -82,7 +82,7 @@ run the gate.
 
 ## 4. Provenance note, because the pin is unusual
 
-The routing document was **untracked in browser-rust's worktree** when read (`53898c1`, two modified
+The routing document was **untracked in browser-rust's worktree** when read (2026-08-16, two modified
 files, the doc itself `??`). **It is quoted here as read, and the pin says so.** If it is amended
 before it lands, this proposal's §1 and §2 are re-checked against the committed version — an
 untracked source is a real reading, but it is not yet a durable one.

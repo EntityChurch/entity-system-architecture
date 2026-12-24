@@ -17,7 +17,7 @@ credential rule, §3.0.1 rule 5 for a carrier-native departure signal.
 composition subsection; no wire change, no new entity type.
 **Answers:** `entity-browser-rust` Q8 (`ROUTING-2026-08-16-g` §Q8, restated as their **#1 blocker** in
 `ROUTING-2026-08-17-comprehensive` §4). Also disposes their Q3 residual and Q5.
-**Read at:** browser-rust `ca3c760` · arch `6aab719` · legacy `PLAN-REGISTRY-AND-DISCOVERY-LANDSCAPE`
+**Read at:** browser-rust (2026-08-17) · arch (2026-08-17) · legacy `PLAN-REGISTRY-AND-DISCOVERY-LANDSCAPE`
 (the internal legacy corpus, read-only)
 
 ---

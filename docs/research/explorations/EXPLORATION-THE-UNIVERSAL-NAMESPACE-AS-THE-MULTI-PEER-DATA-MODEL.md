@@ -2,10 +2,10 @@
 
 **Status:** analysis. **Ratifiable content is routed to proposals**; nothing normative lands here.
 **Occasioned by:** `entity-browser-rust`'s `REVIEW-THE-UNIVERSAL-NAMESPACE-AND-THE-SHAPE-OF-A-SHARE`
-(`67057be`) and `entity-workbench-go`'s `REVIEW-SHARE-AND-CONNECTIVITY-ALIGNMENT` (`4b34418`), which
+(2026-08-17) and `entity-workbench-go`'s `REVIEW-SHARE-AND-CONNECTIVITY-ALIGNMENT` (2026-08-15), which
 independently found the same defect on four different surfaces.
-**Read at:** core-protocol `f83c256` · browser-rust `67057be` · workbench-go `4b34418` · core-go `6fc0af3`
-· core-rust `f23fb3b` · arch `e40754f`
+**Read at:** core-protocol (2026-08-15) · browser-rust (2026-08-17) · workbench-go (2026-08-15) · core-go (2026-08-17)
+· core-rust (2026-08-16) · arch (2026-08-17)
 
 ---
 
@@ -26,7 +26,7 @@ same question** — including one currently blocking the RELAY audit.
 
 ## §1 The model, as landed
 
-`ENTITY-CORE-PROTOCOL` §1.4 (core-protocol `f83c256`), verbatim:
+`ENTITY-CORE-PROTOCOL` §1.4 (core-protocol (2026-08-15)), verbatim:
 
 > **Cached remote data** — entities under other peers' namespaces (`/bob_id/...`, `/carol_id/...`). This
 > is the local peer's knowledge of what those peers have.

@@ -399,5 +399,5 @@ a new primitive); (c) building the Stage-3 lowering the guide already specifies.
 §5` amendment de-confounding reduction-budget/ceiling + wiring preemption to the continuation substrate, and (b) a
 Stage-3 lowering proposal on the compute-standardization track — both via proposal → ratify → fold, not this
 file. Comparative figures (§3/§7) verified against primary sources (BEAM `erl_vm.h`, Wasmtime `Config`/`Store`
-docs, EVM EIP-150/EIP-140, eBPF kernel docs/commit `c04c0d2b968a`, GraalVM PLDI 2017, JAX/XLA/Salsa/Nix-CA
+docs, EVM EIP-150/EIP-140, eBPF kernel docs/commit `linux@c04c0d2b968a`, GraalVM PLDI 2017, JAX/XLA/Salsa/Nix-CA
 docs).*

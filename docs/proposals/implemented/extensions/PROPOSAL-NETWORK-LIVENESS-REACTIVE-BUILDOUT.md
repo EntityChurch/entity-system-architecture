@@ -6,8 +6,8 @@
 > false, and it is the sixth carried-forward absence assertion of this cycle.** §7.2 is built in all three:
 > go `ext/network/handler.go:213` (`handleRestoreSubscriptions`, advertised in the operations manifest at
 > `:153`, i.e. §A5-compliant) · rust `extensions/network/src/lib.rs:895` · py
-> `entity_handlers/network.py:409` + `_install_resubscribe_continuation`. Source-read at go `3e8361f`, rust
-> `1152d35`, py `ad0ef98`; confirmed by `entity-core-go` (`ROUTING-2026-08-13-k`). **An absence claim expires
+> `entity_handlers/network.py:409` + `_install_resubscribe_continuation`. Source-read at go (2026-08-13), rust
+> (2026-08-13), py (2026-08-12); confirmed by `entity-core-go` (`ROUTING-2026-08-13-k`). **An absence claim expires
 > the moment any of the trees moves, and this one was never re-taken.** Retained rather than deleted, because
 > the failure shape is the point.
 
@@ -15,9 +15,9 @@
 
 | Delta | Landed in `EXTENSION-NETWORK` | Commit |
 |---|---|---|
-| §A1 + §5.4 join | §5.4a (new), §5.4 pseudocode corrected, §12.1 bullet, two vectors | `58d7e35` |
-| §A6.6 `chain_id` | §2.4 field declaration, §4.1 pseudocode | `a14b1be` |
-| §A2 / §A6.2–§A6.5 retry lifecycle | §2.2.1 (new), §2.11 (new), §2.2 bounds — fields upstream at core §3.13 `9829c6f` | `dd170bb` |
+| §A1 + §5.4 join | §5.4a (new), §5.4 pseudocode corrected, §12.1 bullet, two vectors | (2026-08-12) |
+| §A6.6 `chain_id` | §2.4 field declaration, §4.1 pseudocode | (2026-08-13) |
+| §A2 / §A6.2–§A6.5 retry lifecycle | §2.2.1 (new), §2.11 (new), §2.2 bounds — fields upstream at core §3.13 (2026-08-13) | (2026-08-13) |
 | **§A3 · §A4 · §A6.0 · §A6.1** | **§4.1.1 (new), §5.4.1 (new), §12.1.1 (new), §4.1 pseudocode, §6.6 `granted_at`** | **this fold** |
 
 **What the final fold changed, and why it is recorded here rather than in the spec.**
@@ -42,8 +42,8 @@
   with no legal target — a contradiction between two arch documents that the Go seat caught before anyone
   coded against it.
 
-**Build state at fold, source-read 2026-08-15** (`entity-core-go` `2df96f8` · `entity-core-rust` `462f2c2` ·
-`entity-core-py` `f33526f`, all clean): the **STANDING** form and the **managed-namespace path** are built in
+**Build state at fold, source-read 2026-08-15** (`entity-core-go` (2026-08-15) · `entity-core-rust` (2026-08-15) ·
+`entity-core-py` (2026-08-14), all clean): the **STANDING** form and the **managed-namespace path** are built in
 all three — rust and py both cite *"arch ruling 1"* at the constant. **`on_error` is NOT built in python**,
 which binds the §3.10 lost-error marker instead — precisely the category error §4.1.1 names — so that half is
 a live cohort delta, not a formality. *(Dated observation, not a standing fact — D1/D8.)*

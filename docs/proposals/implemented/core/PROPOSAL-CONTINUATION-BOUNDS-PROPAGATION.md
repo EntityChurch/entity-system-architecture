@@ -3,18 +3,18 @@
 **Status:** rev. 2026-07-19 · **CORE-PROTOCOL DELTAS FOLDED 2026-07-24** — the `ENTITY-CORE-PROTOCOL` §3.11
 (`chain_depth` field + `chain_id` single-segment pin), §5.9 (Ruling 1 one-decrement-per-dispatch TTL + Ruling 2
 de-confound to ttl 512 = 8× the chain_depth 64 ceiling), and §4.10(b) (Ruling 3 reason-code disambiguation) are
-applied to `entity-core-protocol` as amendment **0.8.1** (commit `1fcda2b`). **CONTINUATION-extension-side
+applied to `entity-core-protocol` as amendment **0.8.1** (the 2026-07-24 commit). **CONTINUATION-extension-side
 reconciliations FOLDED 2026-07-25** (this repo) — §3.6 step-6 refill→decrement + `chain_depth` inherit, §3.7
 resume-roots-depth-0, §3.9 wired framing (causal-vs-standing root + `bounds_exceeded` reason, replacing the stale
 "not carried on the wire" note), §6.2 monotonic clause — fixed in-place in
 `specs/extensions/EXTENSION-CONTINUATION.md`, no rev bump. **VALIDATED THREE-WAY GREEN 2026-07-27** — go/rust/py
 `continuation_bounds` cb1/cb2/cb3 = 3/3 each; `cbx_crosspeer_chain_bounds_globally` (anchor-1) PASS on go↔rust
 and go↔python; depth-brake marker `bounds_exceeded`/429 byte-consistent. Rust's WARN (2026-07-25) closed by
-`e4da0bc` (reactive-path marker self-bind). Report: `entity-core-go/docs/validation/reports/2026-07-27-
+(2026-07-27) (reactive-path marker self-bind). Report: `entity-core-go/docs/validation/reports/2026-07-27-
 continuation-bounds-three-way-GREEN.md`. **Cleared for the 28-peer CBX ratify** (the formal gate for the whole
 0.8.1 bundle). Seed ratio **ratified at 8× (512)** (§4a Ruling 2). **O1** (concrete causal-vs-standing keying
 signal) — the depth-brake gate converged the *observable*, not the signal; still an open pin, twinned with the
-standing-model O1 below. _(Was: DRAFT 2026-07-17, rev. 2026-07-19 against go `e93d36e` / rust `c07cb6c` / py `8fc36e3`;
+standing-model O1 below. _(Was: DRAFT 2026-07-17, rev. 2026-07-19 against go (2026-07-19) / rust (2026-07-19) / py (2026-07-19);
 the "TTL refills" premise was falsified and corrected.)_
 **Target:**
 - `specs/extensions/EXTENSION-CONTINUATION.md` §3.6 (step 6 — refill→decrement), §3.7 (resume),
@@ -29,7 +29,7 @@ the "TTL refills" premise was falsified and corrected.)_
   rev. 2026-07-22 — TTL is the resource backstop, orthogonal to the per-hop `chain_depth`). **§4.10(b)** — note that `chain_depth_exceeded` (400) is the *capability*-chain limit and
   the continuation depth brake uses `bounds_exceeded` (429) (§4a Ruling 3).
 
-**Origin:** entity-core-go's step-6 spec-issue (`086705e`) → three-way build → the 2026-07-19 cycle-close
+**Origin:** entity-core-go's step-6 spec-issue (2026-07-17) → three-way build → the 2026-07-19 cycle-close
 found the runaway bounded on all three impls but at **divergent hop counts** (Rust ~64, Go/Py ~9) with
 the depth brake masked by TTL. This rev resolves that: the design converged; the bound was not
 deterministic. Answers ruling **15** of `ROUTING-2026-07-16`.

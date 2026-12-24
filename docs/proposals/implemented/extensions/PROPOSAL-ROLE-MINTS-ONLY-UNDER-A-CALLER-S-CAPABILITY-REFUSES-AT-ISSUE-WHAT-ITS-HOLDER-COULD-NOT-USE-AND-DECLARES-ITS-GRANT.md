@@ -1,6 +1,6 @@
 # PROPOSAL — `EXTENSION-ROLE`: a role mints only under a caller's capability, refuses at issue what its holder could not use, and declares its grant
 
-**Status:** DRAFT 1 — 2026-12-10. ⛔ **R1 is a security fix to landed text.** For build. **Amendment 1 — 2026-12-10 (§8): R1's second rule scoped to what landed §1.3 says role data is, §4.7's policy named administration, R4's signature keep stated, and three readings confirmed.** **Amendment 2 — 2026-12-11 (§9): R3's refusal is `403 capability_expired`.** **Amendment 3 — 2026-12-20 (§10): `peers` takes no template, and `define` judges a grant readable before RL2 measures it (`400`, as the core's mint does).** R1 and R4 are behaviour at a
+**Status:** **IMPLEMENTED — folded 2026-12-21 as `EXTENSION-ROLE` 2.11, with Amendments 1–3**, and `GUIDE-ROLE` 1.1. **Fold evidence:** R1–R3 built at two implementations, and the rows of §5 and §10.4 agree on the wire at both (`behavioral_role` `sha256:78ed7bd1ea40cbf223dbbf107bd1d98725034ab889c977508800277be14cace3`, 32 P at each; `capability` `sha256:b392bdcb7905a4382f67f612db35b28d8132a8fd7c37efd008794fb34bd921e0`, 36 P at each), with `CAVEAT-MINT-11` satisfied in process at three (§8.4's satisfaction mode). DRAFT 1 — 2026-12-10. ⛔ **R1 is a security fix to landed text.** For build. **Amendment 1 — 2026-12-10 (§8): R1's second rule scoped to what landed §1.3 says role data is, §4.7's policy named administration, R4's signature keep stated, and three readings confirmed.** **Amendment 2 — 2026-12-11 (§9): R3's refusal is `403 capability_expired`.** **Amendment 3 — 2026-12-20 (§10): `peers` takes no template, and `define` judges a grant readable before RL2 measures it (`400`, as the core's mint does).** R1 and R4 are behaviour at a
 peer that installs ROLE, and R2 and R3 move the code a caller receives. It folds when two implementations have built
 R1–R3 and the rows of §5 agree at them. R2 and R3 rest on `PROPOSAL-POST-0.8.4-N-A-MINT-AT-A-CALLER-S-REQUEST-PASSES-ON-NO-MORE-THAN-THE-CAPABILITY-COULD`
 (`entity-core-protocol`) and fold with it or after it.
@@ -100,13 +100,13 @@ authority armed from a record any holder of tree `put` on its path can write. Th
 
 ### 1.5 What moves
 
-- **Py moves.** `_RoleDefinitionWatcher` (`entity_handlers/role.py`, read at py `be273f4` on 2026-12-10) fires on any
+- **Py moves.** `_RoleDefinitionWatcher` (`entity_handlers/role.py`, read at py (2026-12-10) on 2026-12-10) fires on any
   `system/role` entity written other than by the role handler, a sync arrival included. It runs
   `_re_derive_role_internal` with `caller_grants` set to a wildcard (`handlers`, `resources` and `operations` each
   `include: ["*"]`). Its comment calls the cascade *"wildcard-authorized within the role extension"*. The watcher is
   removed. Py's exclusion watcher, which only removes authority, does not move.
-- **Go and rust:** no observer route was found. The search was `ext/role` at go `016a897b` (for a watcher, an
-  observer, or a hook on a definition) and `extensions/role` at rust `8b216c05` (its hooks are the exclusion sweep).
+- **Go and rust:** no observer route was found. The search was `ext/role` at go (2026-12-10) (for a watcher, an
+  observer, or a hook on a definition) and `extensions/role` at rust (2026-12-10) (its hooks are the exclusion sweep).
 
 ## §2 R2 — `delegate` refuses at issue what C could never use
 
@@ -228,9 +228,9 @@ tokens.
 
 | | R1 | R2 | R3 | R4 |
 |---|---|---|---|---|
-| go `016a897b` | none found (§1.5) | unmeasured | unmeasured | IDENTITY's and ROLE's hooks run under each handler's grant (`-C` Am. 8, built). Whether ROLE's markers go through `revoke` is unmeasured |
-| rust `8b216c05` | none found (§1.5) | unmeasured | unmeasured | unmeasured |
-| py `be273f4` | **moves**: `_RoleDefinitionWatcher` is removed | `delegate` never reads the role capability's caveats (its own reading, which raised R2): moves | unmeasured | the exclusion sweep ran with no capability (`-C` Am. 8's table): moves |
+| go (2026-12-10) | none found (§1.5) | unmeasured | unmeasured | IDENTITY's and ROLE's hooks run under each handler's grant (`-C` Am. 8, built). Whether ROLE's markers go through `revoke` is unmeasured |
+| rust (2026-12-10) | none found (§1.5) | unmeasured | unmeasured | unmeasured |
+| py (2026-12-10) | **moves**: `_RoleDefinitionWatcher` is removed | `delegate` never reads the role capability's caveats (its own reading, which raised R2): moves | unmeasured | the exclusion sweep ran with no capability (`-C` Am. 8's table): moves |
 
 ## §7 Review — the seven questions
 

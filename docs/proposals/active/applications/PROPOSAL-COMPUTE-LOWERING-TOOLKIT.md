@@ -74,7 +74,7 @@ This is the concrete first content of the corpus: the toolkit vectors are portab
 - **Unbuilt:** any Rust/Py toolkit; the graph-hash conformance harness. Nothing here is validated across impls yet.
 
   > **CORRECTED 2026-08-13 — this bullet listed "the portable vector set (the sweep)" as unbuilt. It is
-  > built.** `entity-core-go` `cmd/internal/compute-corpus/worked.go` (source-read at `7c3871f`) is the §5
+  > built.** `entity-core-go` `cmd/internal/compute-corpus/worked.go` (source-read at (2026-08-13)) is the §5
   > worked-vector tranche, and it names this proposal: *"start with the nine lowering-toolkit worked lowerings
   > (`PROPOSAL-COMPUTE-LOWERING-TOOLKIT` §5), then the random sweep"*, with `builder.go` citing §2's
   > pinned-contract / free-builder split. Every vector there names the §4 invariant it pins, *"because a vector

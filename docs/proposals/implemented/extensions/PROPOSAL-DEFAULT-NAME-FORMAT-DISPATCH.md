@@ -29,7 +29,7 @@ dispatch) · D5 `guides/GUIDE-RESOLUTION` §6.1 + §6.4a · D6 §11.1
 **Tier:** extensions — `EXTENSION-REGISTRY` §4, §4.1; `guides/GUIDE-RESOLUTION` §6.
 **Answers:** `entity-browser-rust` B16b (their last arch blocker) and `GUIDE-RESOLUTION` §11 open
 question 1.
-**Read at:** arch `0b397c4` · browser-rust `664b36b` · workbench-go `128e7be`
+**Read at:** arch (2026-08-18) · browser-rust (2026-08-18) · workbench-go (2026-08-18)
 
 ---
 
@@ -269,7 +269,7 @@ path-glob implementation.**
 | | Row 6 `backend_kinds` |
 |---|---|
 | before | `["local-name", "pinned"]` |
-| `8bfc9b6` | `["local-name", "pinned", "peer-issued"]` — the catch-all re-keyed to name transmission |
+| (2026-08-18) | `["local-name", "pinned", "peer-issued"]` — the catch-all re-keyed to name transmission |
 | Addendum 1 | `["local-name", "self-certifying", "peer-issued"]` — `pinned` removed as undeclared |
 | **v1.13** | `["local-name", "self-certifying", "out-of-band", "peer-issued"]` |
 
@@ -282,7 +282,7 @@ diagnosis was right and the repair was incomplete**, which is a distinct failure
 fixing.
 
 **`entity-browser-rust` ratified the middle version.** Their `name_dispatch.rs` pins all six rows as a
-test against `8bfc9b6`, landed at `259e685` — hours before Addendum 1 moved row 6 under them. **They are
+test against (2026-08-18), landed at (2026-08-18) — hours before Addendum 1 moved row 6 under them. **They are
 the second app-tier seat this has happened to in two days**; `entity-workbench-go` shipped
 `ValidateResolverConfig` against §4 1.6 and had it withdrawn 78 minutes later.
 

@@ -4,7 +4,7 @@
 **Tier:** applications (L5), with one correction that is core-protocol reading, not new normative text.
 **Answers:** `entity-browser-rust` `ROUTING-2026-08-16-g` §Q2/§Q6/§Q7, restated with urgency in
 `ROUTING-2026-08-17-comprehensive` §5. Their ranked blocker #2.
-**Read at:** browser-rust `ca3c760` · workbench-go `4b34418` · core-protocol `f83c256` · arch `6aab719`
+**Read at:** browser-rust (2026-08-17) · workbench-go (2026-08-15) · core-protocol (2026-08-15) · arch (2026-08-17)
 
 ---
 
@@ -140,7 +140,7 @@ No extension-tier catalog. Three bindings follow from the charter and from lande
 
    > **WITHDRAWN as a finding against `entity-browser-rust` — 2026-08-17.** This item originally read
    > *"this one bites today"* and named their `offers/{blob-hex}` and `target { blob | prefix }` as
-   > violations. **They do not violate it.** Verified in code at `67057be` / core-rust `f23fb3b`:
+   > violations. **They do not violate it.** Verified in code at (2026-08-17) / core-rust (2026-08-16):
    > `Hash::to_bytes` is `push_varint_u32(algorithm)` + digest (`core/hash/src/lib.rs`), `Share::id` is
    > `to_hex()` over those bytes — the §3.5 format-relative invariant-pointer hex, not a fixed width —
    > `share_entity` encodes `blob` as `ecf_bytes(h.to_bytes())`, which is exactly EMBED's
@@ -276,7 +276,7 @@ a deferral the core made on its own schedule, which is the evidence a future ame
 
 **Per L9 (candidate), the deferral is pinned so it expires visibly:**
 `(ENTITY-CORE-PROTOCOL.md, §6.2 delegate — "cross-peer delegate is deferred alongside third-party
-grantee", entity-core-protocol@f83c256)`. Re-check when that section moves.
+grantee", entity-core-protocol, 2026-08-15)`. Re-check when that section moves.
 
 ### §3.3 The oracle consequence, discharged
 

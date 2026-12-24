@@ -32,7 +32,7 @@
 > and is narrower than the design space §2 tabulates.** That is a wording defect with a small fix — but
 > it is **not ruled here**; six of the eleven documents are still unread (`EXPLORATION-…-PRIOR-ART` §7).
 >
-> **`ANALYSIS-RELAY-MODE-A-IS-NOT-A-RELAY-MODE.md` (browser-rust @ `ca3c760`) remains a well-argued
+> **`ANALYSIS-RELAY-MODE-A-IS-NOT-A-RELAY-MODE.md` (browser-rust @ (2026-08-17)) remains a well-argued
 > filing document and should still be read** — its citations are accurate; the inference from them is
 > what did not survive §9.
 
@@ -137,8 +137,8 @@ fix-in-place. It is not, for two reasons:
 ## §1 Where the deferral came from, and why review did not catch it
 
 **It was never authored in this repo.** `EXTENSION-RELAY.md` has three commits here: the
-**v0.8.0 initial public release** import (`70c52b4`), a hash-width ruling (`38f3bfd`), and a
-standards-gate cleanup (`1937e37`). The spec arrived whole.
+**v0.8.0 initial public release** import (`70c52b4`), a hash-width ruling (2026-08-10), and a
+standards-gate cleanup (2026-08-09). The spec arrived whole.
 
 **Its rationale document is not in this repo either.** `EXTENSION-REGISTRY` §8.2 and this spec both
 cite `PROPOSAL-EXTENSION-RELAY.md §11.1a`. That file exists at exactly one path in this checkout —
@@ -179,11 +179,11 @@ whose target is not a file in the corpus. Judgment: Forward / Stale / Leak (§11
 observation severity precisely because the cleanup was pending.
 
 > **My own second error, recorded because it is the more embarrassing one.** I measured this by hand
-> at 14, then built a new `citations` gate for it (arch-tools `a870408`) and reported 134. **Both
+> at 14, then built a new `citations` gate for it (arch-tools (2026-08-17)) and reported 134. **Both
 > numbers were narrower than the tool that already existed**, and a second citation counter would
 > have guaranteed the failure this repo has already written down — `W-CORPUS` Q7a records three
 > plausible counts describing one corpus, where the paydown plan was correct for only one of them.
-> **Reverted in full at arch-tools `50fec87`.** `address` flags the same bare-filename proposal
+> **Reverted in full at arch-tools (2026-08-17).** `address` flags the same bare-filename proposal
 > citations mine did (`EXTENSION-TREE.md` lines 137 and 554 appear in both reports) *and* the
 > `DOC.md §N.M` forms mine never read.
 >
@@ -266,7 +266,7 @@ a claim in our own corpus is checked by opening the thing it cites.
 > the three dispositions is right, and the evidence for that is in eleven unread legacy documents.**
 > **Full relay audit handed off:** `HANDOFF-2026-08-17-relay-audit-and-the-extension-landscape.md`.
 
-**Filed by `entity-browser-rust` @ `ca3c760`, from their operator's objection:** *"transmitting
+**Filed by `entity-browser-rust` @ (2026-08-17), from their operator's objection:** *"transmitting
 messages across the network on a forward to another peer to try and get it to a destination is not
 the same as subscription."* **Accepted. The argument is quotation, not opinion, and every citation
 was verified in the landed text before ruling.**
@@ -405,7 +405,7 @@ slots. **Nothing had to be added for it to be possible**, so there was never a s
 sequence behind.
 
 > **Corroborating, at lower weight, and deliberately not the basis.** `entity-core-rust`
-> `bindings/sdk/src/follow.rs` (live at `f23fb3b`, clean) packages the composition and its module
+> `bindings/sdk/src/follow.rs` (live at (2026-08-16), clean) packages the composition and its module
 > doc says it mirrors `entity-workbench-go`'s follow chain. **An SDK convenience does not create a
 > capability.** Citing it as the unblocker would repeat §11.1a's error pointing the other way —
 > inferring the substrate from what happens to be built on it.
@@ -455,9 +455,9 @@ this proposal owes them:
 > `entity-core-go` against this proposal:** *"built three-way"* was **repeated from §3.3a's own
 > provenance note, not measured** — the spec's claim about implementations propagated as arch's
 > verified build-state, which is the precise failure `AGENTS.md` forbids and **AP-12**, which arch
-> invoked on them, governs. Re-checked at file level 2026-08-17: go `6fc0af3`
-> (`ext/publishedroot` + `core/types/published_root.go`), rust `f23fb3b`
-> (`core/peer/src/published_root.rs`), py `1d951f6` (`peer/published_root.py` + unit test).
+> invoked on them, governs. Re-checked at file level 2026-08-17: go (2026-08-17)
+> (`ext/publishedroot` + `core/types/published_root.go`), rust (2026-08-16)
+> (`core/peer/src/published_root.rs`), py (2026-08-16) (`peer/published_root.py` + unit test).
 > **`entity-core-go` signs only the Go leg on semantics** (signed mutable pointer, `Current()` =
 > latest, signature-target tests green). **rust/py carry the file; their §7 semantics are
 > unverified by anyone.** File presence is not a conclusion about behaviour — **L8** — so the
@@ -564,10 +564,10 @@ Pinned and observed by reading the trees, not reported:
 
 | Seat | HEAD | Relay surface |
 |---|---|---|
-| `entity-core-go` | `de8f807` | `ext/relay/` + `core/types/relay.go` + `cmd/relay-fixtures`. Operations present: **`forward`, `put`, `poll`** — exhaustive over the op-name literals. No `subscribe` |
-| `entity-core-rust` | `f23fb3b` | `extensions/relay/src/` — `forwarder.rs` + `store.rs` + `handler.rs` + `resolver.rs`. Same two modes by structure |
-| `entity-core-py` | `1d951f6` | `tests/integration/test_relay.py` + `test_relay_conformance.py` |
-| `entity-core-keystone` | `6a11cfc` | **Not involved. Carries no relay handler.** See the correction below |
+| `entity-core-go` | (2026-08-16) | `ext/relay/` + `core/types/relay.go` + `cmd/relay-fixtures`. Operations present: **`forward`, `put`, `poll`** — exhaustive over the op-name literals. No `subscribe` |
+| `entity-core-rust` | (2026-08-16) | `extensions/relay/src/` — `forwarder.rs` + `store.rs` + `handler.rs` + `resolver.rs`. Same two modes by structure |
+| `entity-core-py` | (2026-08-16) | `tests/integration/test_relay.py` + `test_relay_conformance.py` |
+| `entity-core-keystone` | (2026-08-17) | **Not involved. Carries no relay handler.** See the correction below |
 
 **All three ground-up impls built exactly the two specified modes.** The deferral did not merely sit
 in a document; it propagated into three implementations. **Nothing here is an impl defect** — every

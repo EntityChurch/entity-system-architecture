@@ -78,7 +78,7 @@ unify them under one L5 standard with several hosting profiles.
   - Rust/browser host: `entity-browser-rust` mount machinery already passes the **Go
     oracle hash-identical** on Life / Snake / Asteroids fixtures
     (`docs/architecture/reviews/REVIEW-COMPUTE-GENERIC-HOST-BROWSER-2026-07-19.md`;
-    commits `9f87416`, `695583a`, `7d19a42` on `dev`).
+    commits (2026-07-19), (2026-07-19), (2026-07-19) on `dev`).
 - **State:** the generic host + descriptor is **proven three ways** (workbench-go + the
   browser mount + the Go oracle), but the `applications/`-domain **convention is still a
   DRAFT proposal** — not cut to vectors, not ratified.

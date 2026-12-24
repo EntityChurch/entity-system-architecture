@@ -72,7 +72,7 @@ selects the remedy.** *Supply a resource* is a different remedy from *fix your r
 
 **So: `400`, code `path_required`, as a more-specific 400 under the L830 row.**
 
-**Corroboration, cited last and verified in the tree (L18).** `entity-core-go` at `ad6cef1` returns
+**Corroboration, cited last and verified in the tree (L18).** `entity-core-go` at (2026-09-03) returns
 `400 path_required` at `ext/content/handler.go:153` — the only implementation. It is the same answer.
 **Apply L18's operative test:** if go had returned `404`, the derivation above would be unchanged and
 go would be non-conformant. The citation is therefore not load-bearing and is here only because a

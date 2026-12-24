@@ -26,7 +26,7 @@ week (§3).
 
 ## 0. Process deviation — recorded, not hidden
 
-**Folded across two commits (`38f3bfd`, `140a1bf`) with no proposal.** A corpus-wide prohibition
+**Folded across two commits (2026-08-10, (2026-08-10)) with no proposal.** A corpus-wide prohibition
 binding every spec is not wording-only hygiene.
 
 Written now per the reconstruction ledger (`docs/status/PLAN-2026-08-15-spec-provenance-reconstruction.md`,
@@ -105,7 +105,7 @@ corrected sections came out reading *"66 under `00`, 98 under `01`"* — **which
 home format* without ever saying so.** The width fix made the format question louder and answered
 none of it.
 
-**What was ruled (§8.4.6, `140a1bf`): every hash in the corpus has one of two dispositions, and a
+**What was ruled (§8.4.6, (2026-08-10)): every hash in the corpus has one of two dispositions, and a
 specification introducing one MUST say which.**
 
 | Disposition | Rule | Because |
@@ -199,7 +199,7 @@ text read at `SPECIFICATION-FORMAT.md` §8.4.5/§8.4.6 and the labelled instance
 
 | # | Axis | Finding | Disposition |
 |---|---|---|---|
-| **C1** | A | **An entire ruling was omitted — §8.4.6 / `derive-to-meet`** — landed in `140a1bf`, one of the two commits this proposal cites, **whose subject line names it** | **New §5; title, target and scope rewritten** |
+| **C1** | A | **An entire ruling was omitted — §8.4.6 / `derive-to-meet`** — landed in (2026-08-10), one of the two commits this proposal cites, **whose subject line names it** | **New §5; title, target and scope rewritten** |
 | **C2** | B | §8.4.6 is **more consequential than §8.4.5**: it makes the floor effectively mandatory for role/identity/quorum/revision/signaling participation and pins `system/peer` authoring unconditionally | **New §5.2; §6.5 opened** |
 | **C3** | B | **§8.4.6's own MUST is ungated** — the disposition declaration is exactly the checkable property it claims to create, and nothing checks it | **New §6.2, an arch-tools ask** |
 | **C4** | B | Open question 1 **answered**: the width class is 0-error under the `hash-width-pin` gate today | **§6.1 rewritten** |

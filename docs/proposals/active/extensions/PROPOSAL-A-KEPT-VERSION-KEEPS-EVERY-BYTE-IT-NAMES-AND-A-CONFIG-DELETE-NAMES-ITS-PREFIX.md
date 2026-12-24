@@ -1140,7 +1140,7 @@ This rests on two operations the core already defines, the stored chain (§6.5) 
 in process, as an interrupted apply cannot be produced on the wire.
 
 **What moves.** Core-go marks the completion `OriginPeer` with no capability (`peerOwnAct`, `ext/revision/apply.go`,
-read at go `feb52360` on 2026-12-10); it moves. Py completes it with a default context at startup and under the
+read at go (2026-12-10) on 2026-12-10); it moves. Py completes it with a default context at startup and under the
 revision handler's grant per request (py `-10-a` §4 item 1, its own report); it moves. Rust has not been read for this. **Version:** with H-11, at the
 `EXTENSION-REVISION` fold.
 
@@ -1471,7 +1471,7 @@ its format code)"*. §5.1: `hash_prefix = hex(digest(remote_hash))[0:8]`. H-8 it
 hex characters of the content hash digest of the entity that does not keep the path."*
 
 *Row.* `REV-KEEP-BOTH-NAME` gains: a keep-both at a SHA-256 peer and at a SHA-384 peer, of entities whose digests begin
-`3fa9c0d2` → both name the copy `….keep-both-3fa9c0d2…`, from the digest, never beginning with the format code.
+`3fa9c0d2…` → both name the copy `….keep-both-3fa9c0d2…`, from the digest, never beginning with the format code.
 
 ### 3q.2 §3p.2's *known limit* is a statement in the conformance report, not a second answer
 

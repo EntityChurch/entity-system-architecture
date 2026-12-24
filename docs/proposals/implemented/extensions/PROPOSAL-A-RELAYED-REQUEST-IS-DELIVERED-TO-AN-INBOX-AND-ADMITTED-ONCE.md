@@ -128,7 +128,7 @@ own inbox's carried admission (`EXTENSION-INBOX` §3.2a). An entry is otherwise 
 
 ## Cell disclosure
 
-**Read from:** the conformance anchor's scope-cell table at `f4b7317c` `2026-10-12`.
+**Read from:** the conformance anchor's scope-cell table at (2026-10-12) `2026-10-12`.
 
 **No cell:** R-1 changes RELAY's terminal hop, R-2 adds INBOX's carried admission, and R-3 the stored-message path.
 None is scope evaluation: no dimension's matching changes, and the admission record is written under the inbox

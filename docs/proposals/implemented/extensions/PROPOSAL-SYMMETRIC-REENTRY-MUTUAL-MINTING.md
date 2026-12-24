@@ -1,10 +1,10 @@
 # PROPOSAL — symmetric origination authority for rendezvous-established peers
 
-**Status:** **FOLDED 2026-08-05.** Both impls acked and built the classification half (core-rust `5596370`,
-core-go `93995df`); arch applied §11 to `EXTENSION-NETWORK.md` §6.6 (carve-out), `EXTENSION-SIGNALING.md` §6.5
+**Status:** **FOLDED 2026-08-05.** Both impls acked and built the classification half (core-rust (2026-08-05),
+core-go (2026-08-05)); arch applied §11 to `EXTENSION-NETWORK.md` §6.6 (carve-out), `EXTENSION-SIGNALING.md` §6.5
 (the reciprocal-grant rule), and `guides/GUIDE-CAPABILITIES.md` §4a (the taxonomy) — no rev bump. This file is now
 the **design/implementation record**; the specs are source of truth. The **mint mechanism** (§11.2) is built in
-`entity-core-rust` (`0eccb3f` + F7 `9e77417`/`f11df7d`) and is what go/py build next, against the landed spec;
+`entity-core-rust` (2026-08-05, + F7 (2026-08-05)/(2026-08-05)) and is what go/py build next, against the landed spec;
 cross-impl + S5 validation continues, fixing the spec in place if it finds a defect.
 
 > **Second cycle (2026-08-05) — landed (§12).** `entity-core-go` built the mint against the first fold and ran
@@ -31,7 +31,7 @@ proposal's own earlier "installed but unconsumed" claim.
 **Provenance:** resolves the `§6.5 symmetric originate` ambiguity (`entity-core-rust`
 `docs/SPEC-AMBIGUITIES.md`), surfaced by a live two-browser WebRTC rung-1 run in `entity-browser-rust`
 (offerer→answerer `200`; answerer→offerer `no originating authority`). Ruling **mutual minting** selected by
-the maintainer and built in `entity-core-rust` (`0eccb3f`) before landing here. **This revision reframes that
+the maintainer and built in `entity-core-rust` (2026-08-05) before landing here. **This revision reframes that
 build on first principles (establishment symmetry) and narrows its scope** — the reference grants on *every*
 dial; this proposal grants only on a §6.5 (b) symmetric establishment. See §7 for what core-rust must change.
 **Scope:** connection-establishment authority direction. Does **not** touch the locked wire core, the §6.3
@@ -110,7 +110,7 @@ turns this miss into a strength — the next symmetric-establishment question re
 
 The universal build (§7) installs a #3-shaped grant on **every** connection — and per core-rust's code read it
 **is** consumed, not idle: `get_or_connect`'s reuse of the accepted inbound endpoint (the §6.11(b) profile-less
-path) dispatches over it at three sites. `0eccb3f` is the first build that ever made that path authorize (it
+path) dispatches over it at three sites. (2026-08-05) is the first build that ever made that path authorize (it
 previously drew `401 unresolvable_grantee`), so nothing green depended on it — but "installed but unconsumed"
 (an earlier claim of this proposal, now retracted) was wrong. Narrowing is therefore a **scope decision, not
 hygiene** (§7): it returns a live path to fail-closed, and the fix is to route each consumer to its **correct**
@@ -244,7 +244,7 @@ back-references it — one canonical home per fact, cross-referenced:
    *cross-peer seam equivalence-collapse* shape (AGENTS.md). We had the ledger entry and still walked in.
 2. **§6.5 (b) was specified as connectivity; its authority consequence was never traced.** We folded "either can
    originate" (the transport claim) without asking "with what authority?" We pinned the on-wire seam (the §6.3
-   coordination envelope, `b99304d`) and missed the capability seam directly behind it.
+   coordination envelope, (2026-08-04)) and missed the capability seam directly behind it.
 3. **The validating topology masked it.** An all-symmetric browser rig makes an over-broad grant and a correct
    grant indistinguishable, and the acceptor-*originates* vector had never run — the same single-impl blindness
    that hid `fire_at`, the §7.4.1 handshake role, and the id-encoding never-meet. The meta-rule ("not validated
@@ -257,7 +257,7 @@ back-references it — one canonical home per fact, cross-referenced:
 
 ## 7. Scope ruling + what core-rust changes
 
-The reference (`0eccb3f`) fires the reciprocal grant from `perform_connect_with_dispatch` — the **shared** client
+The reference (2026-08-05) fires the reciprocal grant from `perform_connect_with_dispatch` — the **shared** client
 handshake used by `connect_and_pool` (all TCP/HTTP dials) **and** the WebRTC dialer — so **every** full-peer dial
 grants the acceptor the default connection grants back (the **universal** reading, §2). core-rust answered this
 proposal's cohort ask by reading the code: that grant **is** consumed. `get_or_connect` (`core/peer/src/remote.rs`)
@@ -283,7 +283,7 @@ none needing row 3:
   delivery authority (`GUIDE-CONFORMANCE §7a.6` — "autonomous origination has no core trigger"). A genuinely
   **triggerless** spontaneous dispatch to a peer reachable only because it dialed in, over an **asymmetric**
   connection, is exactly the generic back-direction dispatch §6.6 forbids — and **fails closed** (its
-  pre-`0eccb3f` behavior, which was correct). Row 3 stays reserved for §6.5 (b) symmetric rendezvous.
+  pre-(2026-08-05) behavior, which was correct). Row 3 stays reserved for §6.5 (b) symmetric rendezvous.
 
 **So the change is:** gate the mint on §6.5 (b) rendezvous-symmetric (§4.4), route `process_async_delivery` to its
 `deliver_token`, confirm `relay_forwarder` is payload-authorized, and let any triggerless generic back-dispatch
@@ -330,7 +330,7 @@ needs both. Corroborates the taxonomy; does not gate §11.
 > four tests incl. a forged-signature case the structural checks alone miss). **Doubly grounded (core-go,
 > 2026-08-05):** Go's full chain walk rejects at the same point for an *independently-arising* reason (its walk,
 > too, fails at grantee resolution) — two implementations, two distinct paths to the same MUST NOT, which is
-> stronger than the single-impl argument. *(Note: `0eccb3f`'s doc claimed
+> stronger than the single-impl argument. *(Note: (2026-08-05)'s doc claimed
 > "signature valid" at this step; the code checked hash + granter only until F7 added the signature verification —
 > so the acceptance-time signature check is genuinely new, not a restatement.)*
 
@@ -361,7 +361,7 @@ needs both. Corroborates the taxonomy; does not gate §11.
 
 ## 10. Reference implementation + validation
 
-- Impl: `entity-core-rust` — positive path `0eccb3f`; **F7 acceptance-check landed** (`9e77417` / `f11df7d`),
+- Impl: `entity-core-rust` — positive path (2026-08-05); **F7 acceptance-check landed** (2026-08-05, / (2026-08-05)),
   workspace **2423/0/12**, clippy clean, wasm32 feature build green. **Universal scope still to be narrowed per
   §7.** Design / implementation record (demoted, points here):
   `entity-core-rust/docs/PROPOSAL-SYMMETRIC-REENTRY-MUTUAL-MINTING.md`; routing back to arch:
@@ -371,7 +371,7 @@ needs both. Corroborates the taxonomy; does not gate §11.
 - Native regression guard `test_s65_acceptor_originates_after_reciprocal_grant` builds the acceptor's originating
   path end-to-end; the one-directional handshake invariant still holds. Grant is in-memory on the reentry endpoint
   (§9 Q2), not persisted to the session tree entity — reconnect re-handshakes and re-grants.
-- **Cohort corroboration (`entity-core-go` `27ce5ce`, 2026-08-05):** independent enumeration confirmed **no fourth
+- **Cohort corroboration (`entity-core-go` (2026-08-05), 2026-08-05):** independent enumeration confirmed **no fourth
   row** (§7) — *converged, two impls*; §11.1 + §11.3 foldable as written; §11.2's mint contract mirrors code Go
   already runs (grantee = identity content hash, active format, signature at the invariant-pointer path); §8.3's
   MUST NOT independently corroborated. Go **blocked §11.2 on the rev-2 discriminator** ("I'm not implementing one
@@ -551,8 +551,8 @@ Arch design is discharged. **Go↔Rust has now converged (2026-08-05);** browser
 
 | Impl | State |
 |---|---|
-| `core-go` | **`3fa57d3` — V3 4/4 both directions, reach 200.** Mint + carriage (EXECUTE-root) + dialer-side reentry all built |
-| `core-rust` | **`f227df8` — V3 4/4 (Go↔Rust, built from real trees, not scratch).** Minted-ledger resolution fix (§12.6); §7 narrowing landed |
+| `core-go` | **(2026-08-05) — V3 4/4 both directions, reach 200.** Mint + carriage (EXECUTE-root) + dialer-side reentry all built |
+| `core-rust` | **(2026-08-05) — V3 4/4 (Go↔Rust, built from real trees, not scratch).** Minted-ledger resolution fix (§12.6); §7 narrowing landed |
 | `core-py` | mint **assembled + both-sided** from scratch (§12.1/§12.2), carriage = EXECUTE-root — **unstarted** |
 | `browser-rust` | recompile against `established_via_rendezvous_key`; S5 two-browser run — pending S3 wasm WebRTC |
 
@@ -598,9 +598,9 @@ the design record for this surface, and a second document covering the same surf
 driving the folded surface on a substrate that had never driven it* — which is this arc's recurring
 theme and the reason §12.5 named S5 as the gate.
 
-### 13.1 §11.5.1 — a gate claim is scoped by its substrate `[2026-08-02, `55779b7`]`
+### 13.1 §11.5.1 — a gate claim is scoped by its substrate `[2026-08-02, (2026-08-02)]`
 
-**Source:** `entity-core-go`'s endpoint-binding rung (`6d01afe`).
+**Source:** `entity-core-go`'s endpoint-binding rung (2026-08-02).
 
 A **purpose-built violating peer** — one that advertises one endpoint and punches from another, a real
 §6.7.3 violation — was run against two substrates with identical flags:
@@ -622,7 +622,7 @@ arrives regardless of which socket sent it.
 **This is the same family as `GUIDE-CONFORMANCE` §5.2c** (a surface reached only by accident) seen from
 the other end: not a check that passes by luck, but a *substrate* on which no check could fail.
 
-### 13.2 NETWORK §10.3 obligation 5 — single-flight establishment per peer `[2026-08-06, `4c0803c`]`
+### 13.2 NETWORK §10.3 obligation 5 — single-flight establishment per peer `[2026-08-06, (2026-08-06)]`
 
 **Source:** `entity-browser-rust`, the first implementation to drive the WebRTC leg.
 
@@ -643,9 +643,9 @@ in-flight establishment; the **observable** requirement is a bounded deposit cou
 **mechanism is implementation-idiomatic**. `SIGNALING` §11.5's S5 gate gained teeth in the same change:
 a peer that opens a channel by depositing N and getting lucky **FAILS**, even though a channel opened.
 
-### 13.3 §11.5 deposit-bound counting semantics `[2026-08-06, `78fdd13`]`
+### 13.3 §11.5 deposit-bound counting semantics `[2026-08-06, (2026-08-06)]`
 
-browser-rust landed and validated the fix (core-rust `e17c2ad`, gate teeth `a7dc456`): **~470 → 4 per
+browser-rust landed and validated the fix (core-rust (2026-08-06), gate teeth (2026-08-06)): **~470 → 4 per
 side, channel at t=1s where it had been 29s**, with no non-WebRTC regression.
 
 **Their open question was answered against arch's own text and arch was the party corrected.** They
@@ -671,4 +671,4 @@ they do not alter the reciprocal-grant model, the carriage correction (§12.6), 
 
 **Build state is deliberately not restated here.** The figures in 13.2/13.3 are `entity-browser-rust`'s
 measurements as reported at the time and pinned to the commits named; they are **dated observations,
-not standing facts** (D1/D8), and `entity-browser-rust` is at `c5f89b5` as of 2026-08-15.
+not standing facts** (D1/D8), and `entity-browser-rust` is at (2026-08-15) as of 2026-08-15.

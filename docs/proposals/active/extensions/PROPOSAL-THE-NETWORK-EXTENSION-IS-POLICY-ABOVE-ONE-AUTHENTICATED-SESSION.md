@@ -175,7 +175,7 @@ second arm:** this peer dials B, B sends a request back over that session and it
 
 ## Cell disclosure
 
-**Read from:** the conformance anchor's scope-cell table (134 live cells) at `0230f0c5` `2026-10-06` — the
+**Read from:** the conformance anchor's scope-cell table (134 live cells) at (2026-10-05) `2026-10-06` — the
 capability scope algebra (L1–L4) across the four grant dimensions.
 
 **No cell:** every item here is connection management, capability delivery or carriage. Who holds which capability

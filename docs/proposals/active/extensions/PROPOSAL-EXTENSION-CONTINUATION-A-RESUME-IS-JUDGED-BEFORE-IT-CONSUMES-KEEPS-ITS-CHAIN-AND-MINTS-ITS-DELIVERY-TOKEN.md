@@ -328,7 +328,7 @@ control. No row distinguishes a token minted per §3.6a from one minted otherwis
 
 ## §7 What moves, per peer
 
-Read in each kernel's source, on disk 2026-12-09, at go `e3990d90`, rust `ceb259fc` and py `a338624` (each worktree
+Read in each kernel's source, on disk 2026-12-09, at go (2026-12-09), rust (2026-12-09) and py (2026-12-09) (each worktree
 clean). **Read, not run:** no row above has been driven anywhere.
 
 | | go `ext/continuation/resume.go` `handleResume` | rust `extensions/continuation/src/lib.rs` `handle_resume` | py `entity_handlers/continuation.py` `_handle_resume` |

@@ -8,9 +8,9 @@ D9 new §6a.3a (enumeration: the walk is the authority, the listing is a menu) �
 (non-empty `transports`) · D11 §6a.9.2 · D12 §6a.9. `EXTENSION-REGISTRY` 1.6 → 1.7.
 **Tier:** extensions — `EXTENSION-REGISTRY` §3, §6a.3, §6a.4, §6a.6, §11.
 **Answers:** `entity-browser-rust` `ROUTING-2026-08-17-e` Findings 1 and 2 and the §4 design question
-(`dev` @ `ce19e9f`), with their core-go row corrected.
-**Read at:** arch `1e635f2` · browser-rust `ce19e9f` · core-rust `1a6955b` · core-go `41ecf0b` ·
-core-py `81f7d0d` · legacy `b42fd2e`
+(`dev` @ (2026-08-17)), with their core-go row corrected.
+**Read at:** arch (2026-08-17) · browser-rust (2026-08-17) · core-rust (2026-08-17) · core-go (2026-08-17) ·
+core-py (2026-08-17) · the legacy tree
 
 ---
 
@@ -90,7 +90,7 @@ Their §2 table reads `core-go`: *"no peer-issued resolve backend located. `by-n
 `cmd/internal/validate/` — go is the harness here. If go has a resolver we did not find, this row is
 wrong and we would like to be told."* **The row is wrong, and asking was right.**
 
-`entity-core-go` @ `41ecf0b` has `ext/registry/peerissued/` — `peerissued.go`, `register.go`,
+`entity-core-go` @ (2026-08-17) has `ext/registry/peerissued/` — `peerissued.go`, `register.go`,
 `manifest.go`, `httppoll.go` and five test files. `(*Backend).Resolve` implements the full §6a.4
 algorithm: normalize → manifest-or-pointer lookup → signature verify against the pinned key → decode
 body → revocation → TTL → surface. `by-name` also appears in `ext/registry/peerissued/peerissued_test.go`,
@@ -104,9 +104,9 @@ for, not just the surfacing line: there is no name check in `lookupBinding`, `ve
 
 | impl | pinned at | status |
 |---|---|---|
-| `entity-core-rust` | `1a6955b` | **affected** — code read (arch) + behaviour measured (browser-rust) |
-| `entity-core-py` | `81f7d0d` | **affected** — code read, two seats |
-| `entity-core-go` | `41ecf0b` | **affected** — code read (arch), `(*Backend).Resolve`, **row corrected** |
+| `entity-core-rust` | (2026-08-17) | **affected** — code read (arch) + behaviour measured (browser-rust) |
+| `entity-core-py` | (2026-08-17) | **affected** — code read, two seats |
+| `entity-core-go` | (2026-08-17) | **affected** — code read (arch), `(*Backend).Resolve`, **row corrected** |
 
 **One thing go has that the others do not**, and it matters for §4: go implements §6a.7's signed
 binding-manifest (`manifestLookup`, with `coverage: complete` handled as `authoritativeAbsent`). On
@@ -212,7 +212,7 @@ is an *addition* over the same tree, not a different tree. **B16 is unblocked.**
 **L11 discharge, because this is a ruling inside a design space.** The study that produced this
 space was read before ruling: `PROPOSAL-PEER-ISSUED-REGISTRY-BACKEND` §2.2 (the by-name index),
 §2.2a (the signed manifest, including the size-bound / delegated-sharding ladder), §2.3 (the P7
-by-target revocation ruling) and §5 (the security analysis), in the legacy tree at `b42fd2e`,
+by-target revocation ruling) and §5 (the security analysis), in the legacy tree,
 pulled into this corpus with this proposal (§6). The landscape documents it sits under —
 `PLAN-REGISTRY-AND-DISCOVERY-LANDSCAPE`, `EXPLORATION-REGISTRY-CRUX-SYNTHESIS-cgid-10-217` — are
 located and named; **they are not read, and this ruling is scoped so it does not need them**: it adds
@@ -240,7 +240,7 @@ patched in two codebases** — `entity-browser-rust`'s call.
 
 ## §5 A separate finding — `core-rust` scans where the spec says index
 
-`extensions/registry/src/peer_issued.rs` `is_revoked` (read at `1a6955b`):
+`extensions/registry/src/peer_issued.rs` `is_revoked` (read at (2026-08-17)):
 
 ```rust
 location_index.list(&revocation_prefix(registry)).into_iter().any(|entry| { … })
@@ -308,7 +308,7 @@ freshness mechanism · `EXTENSION-REGISTRY` §8.2 federation · any change to §
 | Seat | Owed |
 |---|---|
 | **`entity-core-rust`** | D1 (one comparison in `resolve_one`) · D3 (null-ttl refusal) · §5's by-target revocation lookup, replacing the prefix scan · correct the `RegistryTreeReader` doc-comment's soundness argument |
-| **`entity-core-go`** | ~~D1 · D3~~ **both landed `d948b4f`, verified.** Revocation lookup already conformant. **Its `manifestLookup` path is unaffected by F1** — a signed manifest commits the association — but the pointer path is not, so the check belongs after both. **Now owed: D11 + D12** (§12) — the issuer half they routed, ruled against their lean on where the error goes. |
+| **`entity-core-go`** | ~~D1 · D3~~ **both landed (2026-08-18), verified.** Revocation lookup already conformant. **Its `manifestLookup` path is unaffected by F1** — a signed manifest commits the association — but the pointer path is not, so the check belongs after both. **Now owed: D11 + D12** (§12) — the issuer half they routed, ruled against their lean on where the error goes. |
 | **`entity-core-py`** | D1 (`_peer_issued_resolve`) · D3 · correct `registry_peerissued.py`'s *"at worst … stale/older"* docstring. **The docstring is the priority** — a comment stating a wrong bound is how the next implementer reproduces the hole, and this one propagated from a proposal nobody could read. |
 | **`entity-browser-rust`** | Nothing blocking. **B16 is unblocked** (§4) — the emitter's artifacts do not change. Their `registry_static_resolve.rs` swap + withhold tests are the reference vectors for D5; we would rather adopt theirs than author new ones. |
 | **oracle / keystone** | D5's two vectors. No re-pin — this adds cases, changes no encoding. |

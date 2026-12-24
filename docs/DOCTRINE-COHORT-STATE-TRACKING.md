@@ -61,7 +61,7 @@ resulting spec text back to that same lineage as authority. **That is not adjudi
 - **RC2 — Present-tense claims with no fresh provenance.** The tracker's own header says states are "not
   re-verified against live sibling code; a state without a pin is design-status, not a fresh observation" —
   and then prose asserted "unbuilt everywhere" as current fact anyway.
-- **RC3 — Corrections by re-reading, not re-proving.** The flip fold-ready→"unbuilt" (`78a5d8b`) was made by
+- **RC3 — Corrections by re-reading, not re-proving.** The flip fold-ready→"unbuilt" was made by
   re-reading a **2026-07-14** proven-negative (proposal §B) and presenting it as a 07-28 correction. A
   proven-negative is a timestamped snapshot; re-asserting it two weeks later without re-proving is a
   fabrication of currency.
@@ -164,7 +164,7 @@ resulting spec text back to that same lineage as authority. **That is not adjudi
   mechanical check if the shape is checkable, (b) a change of *placement* so the fact lives where its format
   forces provenance, or (c) an honest retirement of the rule. **First payment on D10:** the
   `undefined-wire-referent` and `enum-value-not-declared` rules in `entity-system-arch-tools`
-  (`spec coherence`, arch-tools `e57e731`), which turn both of the above into gate failures and found a third
+  (`spec coherence`, in arch-tools), which turn both of the above into gate failures and found a third
   instance — `EXTENSION-REVISION`'s merge-strategy vocabulary disagreeing with itself in three places — on
   their first run.
 

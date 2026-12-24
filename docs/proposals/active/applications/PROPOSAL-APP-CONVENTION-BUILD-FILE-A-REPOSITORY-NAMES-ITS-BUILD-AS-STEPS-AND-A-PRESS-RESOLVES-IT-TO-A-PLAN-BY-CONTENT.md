@@ -105,7 +105,7 @@ build two hosts can agree on. An input names its content in one of three ways:
 repository = "a-library"
 tree    = "00ab…"        # the files' bundle name (FILE-BUNDLE §2.2): the portable pin
 version = "c3f1…"        # a version of that repository: exact, resolved at the press to its bundle name
-commit  = "680d2eb9"     # a git commit: a label, resolved through the repository's import record; never a pin alone
+commit  = "1a2b3c4d"     # a git commit: a label, resolved through the repository's import record; never a pin alone
 paths   = ["Cargo.lock"] # optional: only these paths, a tree of its own
 ```
 

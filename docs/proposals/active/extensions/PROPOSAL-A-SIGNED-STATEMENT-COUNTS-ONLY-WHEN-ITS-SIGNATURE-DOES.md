@@ -175,7 +175,7 @@ inputs, so peer-mode ciphertexts before and after it do not interoperate: no ins
 
 ## Cell disclosure
 
-**Read from:** the conformance anchor's scope-cell table at `0230f0c5` `2026-10-06` — the capability scope algebra
+**Read from:** the conformance anchor's scope-cell table at (2026-10-05) `2026-10-06` — the capability scope algebra
 (L1–L4) across the four grant dimensions.
 
 **No cell:** every item is the validity of a statement (attestation, key carrier, encrypted entity, clock, binding)

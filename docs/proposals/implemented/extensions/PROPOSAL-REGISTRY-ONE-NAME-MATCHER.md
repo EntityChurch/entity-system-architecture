@@ -3,7 +3,7 @@
 **Status:** IMPLEMENTED — folded at `EXTENSION-REGISTRY` **v1.16**. D1–D3 verified 2026-09-06: *"the registry's name matcher"* is §4's sentence, the `500`-arm removal is row 3 of `REG-NAME-CONSTRAINTS-GRAMMAR-1`, and that check carries the discriminating rows a `*.lab` example cannot reach.
 **Tier:** extensions — `EXTENSION-REGISTRY` §4, §6a.9.1, §11.1
 **Answers:** `entity-core-go` spec-issue `2026-08-18-e` · `entity-core-py` `SA-PY-14` — **filed independently, same finding, and the two seats already diverge in code**
-**Read at:** arch `a587ce0` · go `6ae71c4` · py `23e77ff`
+**Read at:** arch (2026-08-18) · go (2026-08-18) · py (2026-08-18)
 
 ---
 
@@ -25,8 +25,8 @@ than a cleanup:
 
 | | `name_format_dispatch` | `name_constraints` |
 |---|---|---|
-| `entity-core-go` (`6ae71c4`) | `matchDispatchName` (ruled) | **`path.Match`** — `?`/`[…]` are wildcards, `*` stops at `/`, and a malformed pattern is **`500 internal_error`** |
-| `entity-core-py` (`23e77ff`) | `name_glob_match` (ruled) | **`name_glob_match`** — interim, reported not converged |
+| `entity-core-go` (2026-08-18) | `matchDispatchName` (ruled) | **`path.Match`** — `?`/`[…]` are wildcards, `*` stops at `/`, and a malformed pattern is **`500 internal_error`** |
+| `entity-core-py` (2026-08-18) | `name_glob_match` (ruled) | **`name_glob_match`** — interim, reported not converged |
 
 **Ruled: `name_constraints` uses §4's grammar. There is one name matcher per registry.**
 

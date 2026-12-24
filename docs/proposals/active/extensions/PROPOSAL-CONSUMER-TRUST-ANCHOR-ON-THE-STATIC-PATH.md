@@ -4,10 +4,10 @@
 **Tier:** extensions — `EXTENSION-NETWORK` §6.5.3.1 / §6.5.5; `EXTENSION-REGISTRY` §5.1;
 `EXTENSION-TREE` §3.3a (cross-reference only)
 **Origin:** derived from the corpus while verifying `entity-browser-rust`
-`ROUTING-2026-08-20-a` (`7bc1ccf`). Their finding is about their own wiring; **this is about our
+`ROUTING-2026-08-20-a` (2026-08-20). Their finding is about their own wiring; **this is about our
 text**, and it is what their wiring is conformant to.
-**Read at:** arch `f3056dc` · browser-rust `7bc1ccf` · workbench-go `7492fe8` · go `5020e62` ·
-rust `302b7f4` · py `5205895` · keystone `77204eb`
+**Read at:** arch (2026-08-19) · browser-rust (2026-08-20) · workbench-go (2026-08-20) · go (2026-08-19) ·
+rust (2026-08-19) · py (2026-08-19) · keystone (2026-08-17)
 **Release scope:** **v2. It does not reopen `EXTENSION-REGISTRY` v1** — see §9.
 
 ---
@@ -137,13 +137,13 @@ section they landed in.
 Per **L18**, none of the following is an argument. They are evidence the reading is what
 practitioners reach for under the spec as written, and that the deltas describe something real.
 
-- **`entity-browser-rust` `7bc1ccf`.** Their Site Browser fetches foreign trees over the two-hop
+- **`entity-browser-rust` (2026-08-20).** Their Site Browser fetches foreign trees over the two-hop
   against deployment-seeded origins; `session_cache` / `signed_fetch` have no call site on that
   path; `resolve_name` has exactly one caller and it prints a preview. Re-run in their tree, not
   taken from their report. They filed it as their own sequencing problem and explicitly asked that
   it **not** be read as a defect report against the spec. **We disagree with them on that one point
   and this proposal is why** — their wiring is a correct implementation of §6.5.5 as it stands.
-- **`entity-workbench-go` `7492fe8`.** `fetch/layout.go` carries `SignedPointer` *"verbatim for the
+- **`entity-workbench-go` (2026-08-20).** `fetch/layout.go` carries `SignedPointer` *"verbatim for the
   caller's disposition"* with the comment *"`signed_pointer` present means the publisher claims to
   have shipped the §6.5.3 closure; **it is a claim, not a proof**"*, and `fetch.SignedRoot` is a
   separate call the caller may simply not make. An SDK reached the same posture independently.
@@ -157,12 +157,12 @@ Two seats, two tiers, no coordination, same shape. Under `AGENTS-STANDARD`'s own
 
 | Seat | Commit | Result |
 |---|---|---|
-| `entity-core-go` | `5020e62` | publisher/serving side only (`ext/httplive/closure_scope.go`) + `validate-peer` oracle. No consumer obligation |
-| `entity-core-rust` | `302b7f4` | `core/peer/src/transport_profile.rs`, `http_live/scope.rs` — serving side |
-| `entity-core-py` | `5205895` | type definitions only |
-| `entity-workbench-go` | `7492fe8` | consumer path present, verification caller-optional (§7) |
-| `entity-browser-rust` | `7bc1ccf` | verified path exists (`name` verb); the browse path does not use it (§7) |
-| `entity-core-keystone` | `77204eb` | `protocol-generator/shared/test-vectors/v0.8.0/type-registry-shapes.json` and per-language `CONFORMANCE-REPORT.json` — the generator's typestore and its reports, **no consumer path**. Searched whole tree, not by language extension (L8's first form was this exact file set) |
+| `entity-core-go` | (2026-08-19) | publisher/serving side only (`ext/httplive/closure_scope.go`) + `validate-peer` oracle. No consumer obligation |
+| `entity-core-rust` | (2026-08-19) | `core/peer/src/transport_profile.rs`, `http_live/scope.rs` — serving side |
+| `entity-core-py` | (2026-08-19) | type definitions only |
+| `entity-workbench-go` | (2026-08-20) | consumer path present, verification caller-optional (§7) |
+| `entity-browser-rust` | (2026-08-20) | verified path exists (`name` verb); the browse path does not use it (§7) |
+| `entity-core-keystone` | (2026-08-17) | `protocol-generator/shared/test-vectors/v0.8.0/type-registry-shapes.json` and per-language `CONFORMANCE-REPORT.json` — the generator's typestore and its reports, **no consumer path**. Searched whole tree, not by language extension (L8's first form was this exact file set) |
 
 **No seat conditions acceptance of a path→hash binding on signed-root verification.** That is a
 negative proved by a named search of every seat in `INDEX.md` §0's tier table, not by a partial grep.
@@ -240,7 +240,7 @@ feature rather than an improvement to it.
 >    rule is that a missing state is an arch gap to file rather than a string to invent, and vocabulary
 >    invented under deadline is how the third row loses its date.
 >
-> **Their evidence for D3's app-tier half shipping predates this proposal** — `d8e9e82`, *"say 'not
+> **Their evidence for D3's app-tier half shipping predates this proposal** — (2026-08-20), *"say 'not
 > verified', because neutral chrome reads as fine"*, three days before the delta was written. **They
 > explicitly do not claim D3 is discharged** (it binds all consumers; theirs is one implementation of
 > its app-tier half), and that scoping is correct and is adopted with it.

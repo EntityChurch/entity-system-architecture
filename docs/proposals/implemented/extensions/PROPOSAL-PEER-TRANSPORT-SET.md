@@ -1,7 +1,7 @@
 # PROPOSAL — a peer's statement of where it is: signed by the peer, servable by anyone
 
 **Status:** IMPLEMENTED 2026-09-09 — **FOLDED.** `EXTENSION-NETWORK` **1.8 → 1.9** (new §6.5.1c; §6.5.1a gains D6 and D7; §6.5.4 rewritten; §6.5.2d, §6.7, §12.1 and §13 updated) · `EXTENSION-REGISTRY` **1.25 → 1.26** (§2.3, §12) · `EXTENSION-TREE` §3.3a cross-reference. **D1–D7 and D9–D12 landed; D8/D8a/D8b were already folded at v1.21. §11's residue (T11 items 1 and 2) is NOT folded and stays open — see §12.** Ruled without the §10 cross-implementation round; §12.2 records exactly what that round would have answered.
-**Prior status:** DRAFT 2026-08-24 — **fourth pass, refined on `entity-browser-rust`'s answers (`8cd3010`).**
+**Prior status:** DRAFT 2026-08-24 — **fourth pass, refined on `entity-browser-rust`'s answers (2026-08-20).**
 Stress-tested, measured, then **corrected by the operator on the third pass's central premise**, then
 **corrected again by browser-rust on T11's reason.** All five open questions stand as decided; **R4 is
 restored**; and T11 generalizes — **one gap, three substrates**, which reframes what this record is
@@ -15,8 +15,8 @@ restored**; and T11 generalizes — **one gap, three substrates**, which reframe
 `EXTENSION-REGISTRY` §2.3 / §3 / §12 (scoping corrections only)
 **Origin:** operator, 2026-08-20, rejecting this repo's own scoping — twice. Derivation in
 `docs/research/explorations/EXPLORATION-NAMING-LANDSCAPE-AND-THE-DNS-MAPPING` §4.6–§4.10.
-**Read at:** arch `68f13a6` · go `5020e62` · rust `302b7f4` · py `5205895` · browser-rust `7bc1ccf` ·
-workbench-go `7492fe8`
+**Read at:** arch (2026-08-20) · go (2026-08-19) · rust (2026-08-19) · py (2026-08-19) · browser-rust (2026-08-20) ·
+workbench-go (2026-08-20)
 **Release scope:** **v2. Touches nothing on `EXTENSION-REGISTRY` v1's IN list.**
 
 ---
@@ -41,7 +41,7 @@ experience directly onto the set-vs-member question with an unambiguous answer.
 
 ### §0.1 What the third pass changed — `entity-browser-rust` measured it and two things moved
 
-`ROUTING-2026-08-20-d` (their `5c84154`), answering §10's two assignments to that seat. **Both
+`ROUTING-2026-08-20-d` (their (2026-08-20)), answering §10's two assignments to that seat. **Both
 answers changed the proposal.**
 
 1. **§9.2 is `inline`, and one of the two justifications the second pass gave for hashes is
@@ -98,8 +98,8 @@ is offline (they can't; rendezvous needs both present)."*
 | | Landed | What it is |
 |---|---|---|
 | open item #1 leans "publishes nothing" | **2026-08-02** | On "nobody is at the bucket" |
-| `entity-browser-rust` `bb27e64` `src/rendezvous.rs` | **2026-08-13** | `tag`/`secret`/`lobby` reach the app tier |
-| `entity-browser-rust` `c5e16ef` `src/reach_keeper.rs` | **2026-08-16** | *"the serving side attempts too, **so a peer that only serves is reachable**"* |
+| `entity-browser-rust` (2026-08-13) `src/rendezvous.rs` | **2026-08-13** | `tag`/`secret`/`lobby` reach the app tier |
+| `entity-browser-rust` (2026-08-16) `src/reach_keeper.rs` | **2026-08-16** | *"the serving side attempts too, **so a peer that only serves is reachable**"* |
 
 **The commit title is the refutation.** `reach_keeper` is a standing presence daemon — their own doc
 calls it *"the accept loop, spelled as presence at a rendezvous, because that is the only spelling the
@@ -326,7 +326,7 @@ record, reachable both ways.**
 | R4 | **Reachable-by-record for a peer with no listener** | §6.5.1a admits *"a browser peer that cannot self-host its tree"* | ✅ **RESTORED 4th pass (§0.2).** The storage half was always fine (§4.1's standalone path). The expressibility half is **discharged by §6.5.2d** — an endpoint-less profile declaring reachability-by-negotiation is a landed shape. *(The 3rd pass withdrew this on "no listener ⇒ no address ⇒ empty set." Listening is not the property — §6.5.2c pushes to a non-listening target by name.)* **The residue is not R4; it is T11** |
 | R5 | No IDENTITY, no REGISTRY, no name | §1 of the first pass | ✅ — with one honest exception, §6 T4 |
 | R6 | Does not weaken §2.3's fallback loop | The name carries the revocable binding | ✅ untouched |
-| **R7** | **The peer must be able to know what to sign** | **New — §6 T1** | 🟡 **a rule, not a dependency.** §6.7.2 `check-reachability` is the confirmation and it is **built** (go `5020e62`, py `5205895` responders; rust `302b7f4` client) — measured today, not quoted from the spec's stale note |
+| **R7** | **The peer must be able to know what to sign** | **New — §6 T1** | 🟡 **a rule, not a dependency.** §6.7.2 `check-reachability` is the confirmation and it is **built** (go (2026-08-19), py (2026-08-19) responders; rust (2026-08-19) client) — measured today, not quoted from the spec's stale note |
 
 ---
 
@@ -353,9 +353,9 @@ guess it replaces.
 >
 > | Seat | Commit | State |
 > |---|---|---|
-> | `entity-core-go` | `5020e62` | **responder built** — `ext/network/reachability.go` `handleCheckReachability`, with the §6.7.2 rate-limit (`429`) and the live-accepted-connection guard, plus `reachability_test.go` |
-> | `entity-core-py` | `5205895` | **responder built** — `entity_handlers/reachability.py` `handle_check_reachability`, same two guards |
-> | `entity-core-rust` | `302b7f4` | **client side built** — `core/peer/src/srflx.rs` dials a responder and checks the result type against §6.7.2. Responder side not confirmed by this search |
+> | `entity-core-go` | (2026-08-19) | **responder built** — `ext/network/reachability.go` `handleCheckReachability`, with the §6.7.2 rate-limit (`429`) and the live-accepted-connection guard, plus `reachability_test.go` |
+> | `entity-core-py` | (2026-08-19) | **responder built** — `entity_handlers/reachability.py` `handle_check_reachability`, same two guards |
+> | `entity-core-rust` | (2026-08-19) | **client side built** — `core/peer/src/srflx.rs` dials a responder and checks the result type against §6.7.2. Responder side not confirmed by this search |
 >
 > **This is exactly the failure mode `AGENTS.md` opens with, and I walked into it from inside our own
 > spec:** a dated measurement embedded in normative text, carried forward across thirteen days and
@@ -382,7 +382,7 @@ absent-vs-withheld, and the first one where the fix is already in the artifact r
 after.**
 
 > **Corroboration, cited last and labelled as such (L18) — and it is measured, which is rare for
-> this seam.** `entity-browser-rust` `ed36713` (2026-08-20, landed while this pass was being
+> this seam.** `entity-browser-rust` (2026-08-20) (2026-08-20, landed while this pass was being
 > written) built signed-root enumeration for the registry browse surface and rejected the obvious
 > implementation for precisely this reason: a walk that skips a missing `Entry::Link` *"returns a
 > BTreeMap with nowhere to report the miss — **measured next door as 1 name of 24 hidden with the
@@ -456,7 +456,7 @@ modes, and **not one of them can be derived by a party holding only P's `peer_id
 | `lobby` | a fixed constant, `lobby:default` | untargeted — *"connect me to anyone here"*, not *"connect me to P"* |
 
 > **The `pair` row's reason is corrected, and the correction strengthens the case.**
-> `[entity-browser-rust`, `8cd3010`, measured against all three upstream establishers]` The fourth
+> `[entity-browser-rust`, (2026-08-20), measured against all three upstream establishers]` The fourth
 > pass wrote *"P must already know the stranger to be standing at that bucket"* — which reads as a
 > **derivation** failure. It is not: `pair_key` **sorts its two arguments**, and §3.2 says outright
 > *"public — **identity *is* the key**."* A stranger holding P's id holds **both** inputs and derives
@@ -480,7 +480,7 @@ answer it for negotiated peers**, and the two are one gap on two substrates — 
 belongs in this record rather than in a second record type (§11).
 
 **Second half — and it is not the rendezvous's problem, it is every substrate's.**
-`[generalized from `entity-browser-rust` `8cd3010`, who found the third instance]`
+`[generalized from `entity-browser-rust` (2026-08-20), who found the third instance]`
 
 §3.4 carries a `MUST — same provider`: *"Both peers of a handshake meet at the same provider… A
 provider mismatch is a silent never-meet."* The pool comes from `EXTENSION-REGISTRY` §3b.1's
@@ -555,8 +555,8 @@ does** — and REGISTRY carries the lookup machinery. Same division, one field o
 | D8b **FOLDED v1.21** | `EXTENSION-REGISTRY` | §6a.3a | **The recommended publishing prefix is too narrow and a registry that follows it does not work.** §6a.3a says a browsable registry **SHOULD** publish at `prefix: "system/registry/binding/by-name/"`. A binding's signature lives at **`system/signature/{hex(binding_hash)}`** — V7 §5.2's invariant pointer, which §3 requires and §6a.4 step 3 fetches — and that path is **outside every `system/registry/…` prefix**. Follow the SHOULD and enumeration succeeds while **every resolve 404s at step 3**, which at a consumer is byte-identical to a withholding origin — the absent-vs-withheld collapse this charter has now recorded seven times. Widen to a prefix covering both, or state the pair explicitly. **Filed and measured by `entity-workbench-go`** (`publish/registry_roundtrip_test.go::TestNarrowRegistryPrefixOmitsTheSignatures`, with a control) and **confirmed by arch against §6a.3a's own text**. It is D8a's gap arriving one path over, which is why they land together |
 | D9 | `EXTENSION-TREE` | §3.3a | Cross-reference: `transport-set` uses the same signature carriage and the same `published_at`-is-not-freshness rule. One convention, stated once, cited twice |
 
-| D10 | `EXTENSION-NETWORK` | §6.5.2d | **The *"Who publishes it"* bullet carries an expired lean and should stop.** It records *"whether a **browser** peer publishes one… is open"* and points at `PROPOSAL-EXTENSION-WEBRTC-TRANSPORT` open item #1. That lean rested on *"they can't meet at a rendezvous when the browser is offline"*, and `entity-browser-rust` shipped the standing-presence half on **2026-08-16** (`c5e16ef`). **A browser peer MAY publish a `webrtc` profile**, and the residual precondition is T11's, not the profile's. Same `impl-team-ref` class as D5 — a dated cohort lean inside normative text, re-read as a rule (§0.2) |
-| **D12** | `EXTENSION-NETWORK` | §6.5.3 / §6.5.4 | **R-28 — a consumer MUST NOT synthesize a `content_layout` it was not given, and a surface whose inputs cannot build a URL refuses rather than guesses.** §6.5.3 pins `content_layout` as a closed enum (`flat` / `sharded-2-flat` / `sharded-2-4` / `sharded-2-2`) and §6.5.4 makes profile discovery **out-of-band in v1** — so a consumer holding only `(origin, peer_id)` has **no conformant basis to guess**, and the corpus never says so. **Measured cross-impl 2026-08-20:** `entity-core-go`'s live origin serves **flat** `content/{hex}`; `entity-browser-rust`'s `name pin <pid> <origin>` fallback assumes **`sharded-2-4`**; **every blob 404s** before the walk reaches the closure — **both seats conformant, both values legal.** The refusal clause is the load-bearing half: **a wrong layout guess and a withholding origin produce byte-identical observations at the consumer**, so a guess does not merely fail, it **fails as the wrong diagnosis** — the third time this corpus has paid for that indistinguishability (the phantom manifest; §6.5.6's quiet-publisher-vs-withholding-origin pair). *Filed by `entity-browser-rust` (`059f0e1` §3b) explicitly as **"not an ask"**; arch is taking it as one, because a `MAY` whose two readings diverge across a peer boundary is the class this corpus leans MUST on, and a seat scoping its own finding to the half it owns is how a cross-impl divergence gets filed as one seat's UI gap.* **Third consumer of this proposal's gap, not new architecture** — it joins §11's rendezvous / signaling-pool / inbox-relay set as a fourth thing a `peer_id` alone cannot reach |
+| D10 | `EXTENSION-NETWORK` | §6.5.2d | **The *"Who publishes it"* bullet carries an expired lean and should stop.** It records *"whether a **browser** peer publishes one… is open"* and points at `PROPOSAL-EXTENSION-WEBRTC-TRANSPORT` open item #1. That lean rested on *"they can't meet at a rendezvous when the browser is offline"*, and `entity-browser-rust` shipped the standing-presence half on **2026-08-16**. **A browser peer MAY publish a `webrtc` profile**, and the residual precondition is T11's, not the profile's. Same `impl-team-ref` class as D5 — a dated cohort lean inside normative text, re-read as a rule (§0.2) |
+| **D12** | `EXTENSION-NETWORK` | §6.5.3 / §6.5.4 | **R-28 — a consumer MUST NOT synthesize a `content_layout` it was not given, and a surface whose inputs cannot build a URL refuses rather than guesses.** §6.5.3 pins `content_layout` as a closed enum (`flat` / `sharded-2-flat` / `sharded-2-4` / `sharded-2-2`) and §6.5.4 makes profile discovery **out-of-band in v1** — so a consumer holding only `(origin, peer_id)` has **no conformant basis to guess**, and the corpus never says so. **Measured cross-impl 2026-08-20:** `entity-core-go`'s live origin serves **flat** `content/{hex}`; `entity-browser-rust`'s `name pin <pid> <origin>` fallback assumes **`sharded-2-4`**; **every blob 404s** before the walk reaches the closure — **both seats conformant, both values legal.** The refusal clause is the load-bearing half: **a wrong layout guess and a withholding origin produce byte-identical observations at the consumer**, so a guess does not merely fail, it **fails as the wrong diagnosis** — the third time this corpus has paid for that indistinguishability (the phantom manifest; §6.5.6's quiet-publisher-vs-withholding-origin pair). *Filed by `entity-browser-rust` (2026-08-20, §3b) explicitly as **"not an ask"**; arch is taking it as one, because a `MAY` whose two readings diverge across a peer boundary is the class this corpus leans MUST on, and a seat scoping its own finding to the half it owns is how a cross-impl divergence gets filed as one seat's UI gap.* **Third consumer of this proposal's gap, not new architecture** — it joins §11's rendezvous / signaling-pool / inbox-relay set as a fourth thing a `peer_id` alone cannot reach |
 | D11 | `EXTENSION-NETWORK` | §6.5.1a (D1, Self-publication) | **Split the two properties the sentence conflates.** *"A peer may be reachable only via REGISTRY / manifest / out-of-band (e.g. a browser peer that cannot self-host its tree)"* runs a **storage** fact and a **reachability** fact together in one parenthetical, and that conflation is exactly what the third pass reproduced. Tree-hosting and dialability are independent axes; a browser peer holds a full tree (open item #1 says so explicitly) and its reachability question is about **negotiation vs. dial**, not about hosting |
 
 **D6–D8 correct text that is wrong or loose today; D10–D11 correct text that actively teaches the
@@ -694,7 +694,7 @@ notice (**L8's fourteenth form**).
 
 **This is a design that has been stress-tested, not one that has been shown to work.**
 
-- ~~**`entity-browser-rust`**~~ — **ANSWERED, `5c84154`.** §9.2 inline, measured; R4 withdrawn as
+- ~~**`entity-browser-rust`**~~ — **ANSWERED, (2026-08-20).** §9.2 inline, measured; R4 withdrawn as
   not-discharged (§11); §9.1/§9.4/§9.5 answered from shipped implementations. Both §10 assignments
   discharged and both changed the proposal. Their gates at that commit: `make test` **1192/0/4**
   across 15 binaries · `make lint` clean · `make wasm` fresh · `make e2e-worker` **19/0** ·
@@ -708,7 +708,7 @@ notice (**L8's fourteenth form**).
   **is there any way today for a party holding only your peer-id to reach you**, or is `pair`-mode's
   both-ids requirement the hard floor we read it as? **Their finding stands and it improved the
   design; the inference drawn from it here was arch's, not theirs** (L10).
-  **— ANSWERED `8cd3010`, and both answers changed the proposal.** *Q2:* confirmed, **reason
+  **— ANSWERED (2026-08-20), and both answers changed the proposal.** *Q2:* confirmed, **reason
   corrected** — the failure is responder-side enumerability, not derivation (T11's note). *Q1:*
   exposed a live bug in their tree — `ReachKeeper::forget` had **zero production callers**, so a
   dismissed peer drew a probe every ~30s forever; fixed remote-scoped as `forget_remote`. **Their

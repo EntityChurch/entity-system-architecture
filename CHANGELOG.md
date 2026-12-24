@@ -11,8 +11,12 @@ Development lands on `dev`; `master` carries the last release.
 
 ### Added
 
-- **`specs/extra-extensions/EXTENSION-HOST-FILESYSTEM.md` v0.5 — the host filesystem at `host/filesystem/{root}/`.**
-  It carries `DOMAIN-LOCAL-FILES`' surface under the new prefix, reviewed. **Since v0.4:** a request naming a path that
+- **`specs/extra-extensions/EXTENSION-HOST-FILESYSTEM.md` v0.6 — the host filesystem at `host/filesystem/{root}/`.**
+  It carries `DOMAIN-LOCAL-FILES`' surface under the new prefix, reviewed. **Since v0.5:** an absence from an
+  enumeration is evidence only against an entity this peer saw on its own disk at that path, so a delivery a read-only
+  root never wrote is neither unbound nor counted toward a hold (§6.4). Unconfiguring a root unbinds nothing, and the
+  root answers `404 root_mapping_not_found` from the removal, not from a restart; what a peer may collect is declared
+  in the new §9a. Rows `HFS-23`, `HFS-24` (§10.5). **Since v0.4:** a request naming a path that
   is not NFC is `400 malformed_resource`, and one the disk cannot hold apart from another entry is `409 conflict`, never
   `404`; of two disk names that collide, the first in bytes order is bound (§8.5a). A pending reverse write runs once
   its bytes are admitted for its writer, signalled by whatever stores them; a pending entry restored after a restart
@@ -38,6 +42,30 @@ Development lands on `dev`; `master` carries the last release.
   and `include` filter listings and the watcher and refuse nothing (§2.5).
 
 ### Changed in ways that can break an existing caller
+
+- **`EXTENSION-TREE` 4.21: `put` answers the hash now bound at the path** (§2.2), `ZERO_HASH` after a removal, as a
+  `system/hash` (`ENTITY-CORE-PROTOCOL` 0.8.4.19 §6.3). The row read `→ ()`; an implementation that answered a map
+  carrying the hash answers the `system/hash` itself.
+
+- **`EXTENSION-TYPE` 1.5: `validate`'s request names its type in `type_name`, where it was `type_path`.** A caller that
+  sends `type_path` has it ignored, and the entity's own type is used. `system/type/validate-request`, `validate-result`
+  and `violation` are the core's types (`ENTITY-CORE-PROTOCOL` §3.10), and each section names that home (§8.3–§8.5).
+
+- **A stored token is verified at each use on the same peer too** (`EXTENSION-CONTINUATION` 1.34 §3.6,
+  `EXTENSION-INBOX` 5.17, `EXTENSION-SUBSCRIPTION` 3.24). A dispatch to a local target does not pass through the
+  receiving peer's request verification, so the handler verifies the stored token itself, from what was persisted: its
+  chain, every link's revocation and validity, and its root's issuance record. A revoked continuation, delivery or
+  subscription token is now refused on the same peer as it is across peers. Rests on `ENTITY-CORE-PROTOCOL` 0.8.4.10.
+
+- **`EXTENSION-ROLE` 2.11: a role mints only under a caller's capability, and refuses at issue what its holder could
+  not use.** A role definition or assignment written by `tree:put`, or arriving by sync, mints nothing and triggers no
+  cascade; the optional observer route is gone (§4, §8.2, §9.6). `delegate` refuses a delegation whose chain caveats
+  would refuse its recipient at every use, `403 capability_denied`, or `403 capability_expired` where the chain's ttl
+  leaves it no lifetime (§5.6 step 5a). A caveat on the caller's own chain that denies the mint refuses `define` and
+  `re-derive` whole, before anything is written (§5.5). `define` answers an unreadable grant, a `peers` template among
+  them, `400 invalid_request`, where it answered `403 scope_exceeds_authority` (§9.6). The handler declares the grant its
+  own writes need, and writes revocation markers through `system/capability:revoke` (§4.1, §6.1). Rests on
+  `ENTITY-CORE-PROTOCOL` 0.8.4.18's rule for a mint at a caller's request. `GUIDE-ROLE` 1.1 drops the observer route.
 
 - **`EXTENSION-REVISION` 4.0: each path is decided by its own writes, going in decides nothing, and a conflict
   travels in the version.** The merge no longer combines two heads against a common ancestor. A path's state is a
@@ -172,6 +200,23 @@ Development lands on `dev`; `master` carries the last release.
   guides' example configs drop the `system/*` exclude that excluded nothing on an application prefix.
 
 ### Changed
+
+- **Published documents cite a commit only where a reader can resolve it.** A short commit hash in a specification, a
+  guide, a proposal or an exploration that no published history holds is gone: in `specs/` and `guides/` the sentence
+  says what was built, and in the design record the hash is replaced by its commit date. Commits in other projects are
+  written `project@hash`, and a truncated content hash ends in `…`. `GUIDE-CONFORMANCE` 1.2.1 and `GUIDE-SHELL-FRAMING`
+  1.0.1 change no obligation.
+- **`EXTENSION-NETWORK` 1.24–1.26.** `minted_capability` names the latest handshake token, not every live one: a mint
+  revokes nothing, so overwriting the field ends nothing, and a withdrawal does not read it (1.24, §6.6). A dispatcher
+  mode that only took an existing connection (1.25) was withdrawn in 1.26; which of a peer's own dispatches may dial is
+  that host's choice.
+- **`EXTENSION-QUERY` 1.12** names the authorizing grant entry as the core does: the first entry, in `grants` order,
+  that passes the permission check.
+- **`APP-CONVENTION-SHARE` 0.3.1.** §3.1 step 2 points at the core for where a member's roots are found, and a naming
+  that reports itself incomplete leaves the withdrawal incomplete.
+- **`SDK-OPERATIONS` 1.18–1.19.** §2 names the `ext/` namespace; §11.3 follows `EXTENSION-COMPUTE` 3.41: an entity-native
+  handler is replaced by registering it again.
+- **`SYSTEM-ARCHITECTURE` 0.14** follows the move to `specs/extra-extensions/` (informative; no normative text moved).
 
 - **`EXTENSION-REVISION` 4.2: at a shallow boundary a walk answers only where the history it holds settles the
   state, and a merge handler's answer is one of three.** Of the history below a boundary a walk knows two things: every

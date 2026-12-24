@@ -1,6 +1,6 @@
 # PROPOSAL — `EXTENSION-HOST-FILESYSTEM`: the host's directories as roots the owner names, and the filesystem surface re-homed under `host/`
 
-**Status:** **Amendment 13 (2026-12-20, §24): a root's own state lives in `.host-filesystem/`, which no host serves at any depth (A13-1, folds as 0.7 on `HFS-25`); an unconfigured root answers `404` from its removal (A13-2, a reading, rides 0.6); candidate 1 measured, and the road it lacks (A13-3).** · **Amendment 12 (2026-12-20, §23): what a peer may collect (`GUIDE-GC` §9); unconfiguring a root unbinds nothing; folds with Amendment 11 as 0.6, which now waits on `HFS-23` and `HFS-24`.** · **Amendment 11 (2026-12-16, §22): an absence is evidence only against what this peer saw on its own disk; folds as 0.6.** · ⭐ **Amendment 10 folded 2026-12-15 as 0.5** (§21: A10-1…A10-5; `HFS-21`, `HFS-22`; `HFS-8` and `HFS-9` corrected), its condition met by A10-4 built at two kernels. **The proposal stays in `active/`** for what is still open here: §9 items 1 and 3, §12.3, §15.3 and §18.4 (DRAFT 2: the root record, the two views, folder sync). DRAFT 1 — 2026-12-05. ⭐ **Folded 2026-12-13 into `specs/extra-extensions/EXTENSION-HOST-FILESYSTEM.md` v0.1, at the owners' direction:** `DOMAIN-LOCAL-FILES` v1.6 copied and re-homed per §3, with §4.1–§4.4, §4.6, §12.1–§12.2, §13.1–§13.3 and the read-through draft's §11c (L-10) written in. **Removed at the fold, as §13.1 said:** §4.5, `HFS-3`, `HFS-6` (they managed a window of two prefixes, and there is none). **Not folded, still open here:** §9 items 1 and 3, §12.3 items 1–4 (DRAFT 2: the root record, the two views, subtree questions). **Decided at the fold:** a watcher's configuration sits at `system/config/host/filesystem/{root}/watcher`, beside its root's. ⭐ **Amendments 6–9 folded 2026-12-14 as 0.4**, fast-tracked at the owners' direction because §6.4 deleted data (§17.1, §18.1–§18.3, §18.5, §19, §20; `watch` on a changed root answers `409 conflict`, §20.3). **Not folded:** §18.4, a direction for DRAFT 2's folder-sync design. **Amendment 9 — 2026-12-14 (§20):** a re-hold of the same set, the same paths bound to the same entities, keeps its `hold`. **Amendment 8 — 2026-12-14 (§19):** a hold is released by naming the hold, not its count; a deleted entity this peer cannot read or compare keeps the file. ⛔ **Amendment 7 — 2026-12-14 (§18): §6.4's premise is false and it deletes data.** A mount point with nothing mounted is present and empty, not absent. An enumeration counts only for the root identity it was taken from; a mass unbind waits for the owner; a reverse delete moves to a trash and only when the disk holds what the tree deleted; deletion travels only as an explicit version. **Amendment 6 — 2026-12-14 (§17):** a rescan after lost events also unbinds what is gone, once it completes (§6.4's evidence). **Amendment 5 — 2026-12-13 (§16):** the text 0.1 inherited from `DOMAIN-LOCAL-FILES` v1.5, reviewed section by section; the read-through draft's safety rules fold as 0.3. **Amendment 4 — 2026-12-13 (§15):** this extension's tree is `host/filesystem/`, and nothing places a root anywhere else (no `prefix`, no `folder`); a folder and a root are linked by keeping two prefixes the same under grants; what does that is open, and its cost under many file changes decides it. **Amendment 3 — 2026-12-13 (§14):** the grant is read as the core reads it (§4.2 withdrawn), and what roots never serve is a configured exclusion list (L-10 withdrawn); root names lose the peer-id clause; `watch` names its root; root configuration and watcher state are separate subtrees. **Amendment 2 — 2026-12-13 (§13):** ⛔ **`DOMAIN-LOCAL-FILES` is frozen; every filesystem rule lands here.** The drafts written against it retarget to this extension and fold here, never there. L-10 is this extension's rule, with three clarifications, and `exclude` is not access control. **Amendment 1 — 2026-12-13 (§12):** a whole disk is a root like any other; knowing what is on a disk (`list`) is not bringing it in; the peer's own state is outside every root (`HFS-7`); DRAFT 2's additions. **Written by reference, on purpose.** The filesystem surface already exists and is
+**Status:** ⭐ **Amendments 11–12 and A13-2's sentence folded 2026-12-21 as 0.6** (§6.4's A11-1 paragraph; §9a *Lifecycle and retention*; `HFS-23`, `HFS-24`), the condition met: each row red under its mutation at go and rust, read in both trees (§27). **0.7 and 0.8 wait on two rust rows (§27).** · **Amendment 15 (2026-12-21, §26): what a peer last saw on its disk survives a start (A15-1); a directory holding the reserved one is not empty (A15-2, with 0.7); a missed deletion is applied as a reverse delete (A15-3); with A14-2 as 0.8, on `HFS-26`'s start arm and `HFS-28`.** · **Amendment 14 (2026-12-21, §25): the reserved unit is `.entity/host-filesystem/`, holding `recovery/` (A14-1; folds with A13-1 as 0.7 on `HFS-25` at its new name); a lost tree event is reconciled from state and admitted for nobody (A14-2, `HFS-26`); a directory's event is not evidence for each file (A14-3, `HFS-27`); both fold as 0.8.** · **Amendment 13 (2026-12-20, §24): a root's own state lives in `.host-filesystem/`, which no host serves at any depth (A13-1, folds as 0.7 on `HFS-25`); an unconfigured root answers `404` from its removal (A13-2, a reading, rides 0.6); candidate 1 measured, and the road it lacks (A13-3).** · **Amendment 12 (2026-12-20, §23): what a peer may collect (`GUIDE-GC` §9); unconfiguring a root unbinds nothing; folds with Amendment 11 as 0.6, which now waits on `HFS-23` and `HFS-24`.** · **Amendment 11 (2026-12-16, §22): an absence is evidence only against what this peer saw on its own disk; folds as 0.6.** · ⭐ **Amendment 10 folded 2026-12-15 as 0.5** (§21: A10-1…A10-5; `HFS-21`, `HFS-22`; `HFS-8` and `HFS-9` corrected), its condition met by A10-4 built at two kernels. **The proposal stays in `active/`** for what is still open here: §9 items 1 and 3, §12.3, §15.3 and §18.4 (DRAFT 2: the root record, the two views, folder sync). DRAFT 1 — 2026-12-05. ⭐ **Folded 2026-12-13 into `specs/extra-extensions/EXTENSION-HOST-FILESYSTEM.md` v0.1, at the owners' direction:** `DOMAIN-LOCAL-FILES` v1.6 copied and re-homed per §3, with §4.1–§4.4, §4.6, §12.1–§12.2, §13.1–§13.3 and the read-through draft's §11c (L-10) written in. **Removed at the fold, as §13.1 said:** §4.5, `HFS-3`, `HFS-6` (they managed a window of two prefixes, and there is none). **Not folded, still open here:** §9 items 1 and 3, §12.3 items 1–4 (DRAFT 2: the root record, the two views, subtree questions). **Decided at the fold:** a watcher's configuration sits at `system/config/host/filesystem/{root}/watcher`, beside its root's. ⭐ **Amendments 6–9 folded 2026-12-14 as 0.4**, fast-tracked at the owners' direction because §6.4 deleted data (§17.1, §18.1–§18.3, §18.5, §19, §20; `watch` on a changed root answers `409 conflict`, §20.3). **Not folded:** §18.4, a direction for DRAFT 2's folder-sync design. **Amendment 9 — 2026-12-14 (§20):** a re-hold of the same set, the same paths bound to the same entities, keeps its `hold`. **Amendment 8 — 2026-12-14 (§19):** a hold is released by naming the hold, not its count; a deleted entity this peer cannot read or compare keeps the file. ⛔ **Amendment 7 — 2026-12-14 (§18): §6.4's premise is false and it deletes data.** A mount point with nothing mounted is present and empty, not absent. An enumeration counts only for the root identity it was taken from; a mass unbind waits for the owner; a reverse delete moves to a trash and only when the disk holds what the tree deleted; deletion travels only as an explicit version. **Amendment 6 — 2026-12-14 (§17):** a rescan after lost events also unbinds what is gone, once it completes (§6.4's evidence). **Amendment 5 — 2026-12-13 (§16):** the text 0.1 inherited from `DOMAIN-LOCAL-FILES` v1.5, reviewed section by section; the read-through draft's safety rules fold as 0.3. **Amendment 4 — 2026-12-13 (§15):** this extension's tree is `host/filesystem/`, and nothing places a root anywhere else (no `prefix`, no `folder`); a folder and a root are linked by keeping two prefixes the same under grants; what does that is open, and its cost under many file changes decides it. **Amendment 3 — 2026-12-13 (§14):** the grant is read as the core reads it (§4.2 withdrawn), and what roots never serve is a configured exclusion list (L-10 withdrawn); root names lose the peer-id clause; `watch` names its root; root configuration and watcher state are separate subtrees. **Amendment 2 — 2026-12-13 (§13):** ⛔ **`DOMAIN-LOCAL-FILES` is frozen; every filesystem rule lands here.** The drafts written against it retarget to this extension and fold here, never there. L-10 is this extension's rule, with three clarifications, and `exclude` is not access control. **Amendment 1 — 2026-12-13 (§12):** a whole disk is a root like any other; knowing what is on a disk (`list`) is not bringing it in; the peer's own state is outside every root (`HFS-7`); DRAFT 2's additions. **Written by reference, on purpose.** The filesystem surface already exists and is
 being built: `DOMAIN-LOCAL-FILES` v1.5 is landed and its v1.6 draft (`PROPOSAL-A-READ-DOES-NOT-COPY-THE-FILE-…`) is the
 build target for file synchronization. This document does not restate that surface. It says where the same surface
 lives when it is named for what it is, and the few rules that change because of where it lives. A host may build
@@ -969,3 +969,198 @@ mutations at two kernels.**
 adds a fixed location to two things the text already requires, and a name to the exclusion list. A13-2 rests on §8.1
 as written. A13-3 rests on §5.3, A10-4, core `-L` Amendment 5, and `APP-CONVENTION-FILES` A5, A10-1 and A18. It designs
 nothing. **No operation, field or code. One reserved name.**
+
+## 25. Amendment 14 — 2026-12-21: a root's own state is under `.entity/host-filesystem/`, and what a deletion from elsewhere leaves is kept for recovery; a lost tree event is reconciled from state and written for nobody; one event for a directory is not evidence for each file
+
+**From** a review of where A13-1 put a root's state, and from the first measurement of candidate 1 at §15.3's case:
+300 files and a `.git` directory, at two kernels.
+
+### A14-1 The reserved unit is `.entity/host-filesystem/`, and it holds `recovery/` `[MUST]` (amends A13-1)
+
+**The rule.** A folder's entity-system state goes under the one `.entity/` directory the
+system already uses, not under a top-level name per extension. A person who finds a directory named for an extension
+in their own folder cannot tell what it is or who owns it. **And it is not called *trash*.** A trash holds what a
+person chose to discard. This directory holds what a deletion arriving from elsewhere would have destroyed (§5.4, 18.3):
+the person chose nothing, so the directory is a safeguard, and it is named for what it is used for.
+
+- **`[MUST]`** A13-1's first bullet reads: a handler keeps the state it holds per root on the disk in
+  **`.entity/host-filesystem/`** directly under the root's `filesystem_root`. What a reverse delete moves (§5.4) is
+  kept in **`.entity/host-filesystem/recovery/`**. An identity marker, where §2.5 permits one, is
+  **`.entity/host-filesystem/identity`**.
+- **`[MUST]`** A13-1's second bullet reads: **a path in which a segment `.entity` is immediately followed by a segment
+  `host-filesystem`**, under any root and at any depth, is treated as being on the exclusion list (§8.4), with every
+  consequence A13-1 states. **`.entity` alone is not reserved.** What else a `.entity/` directory holds is served as any
+  file is.
+- **Why the pair and not `.entity/`.** A13-1 refused `.entity/` because a repository's own content lives there: the
+  build file is `.entity/build.toml` (BUILD-FILE §1), and a sync must carry it. Reserving the pair keeps that true.
+  A13-1's *"Why this name"* bullet is withdrawn.
+- **At a root that is a home directory**, `.entity/` is also the SDK's default configuration directory
+  (`SDK-OPERATIONS` §15). Its layout (`identities/`, `peers/`) names no `host-filesystem`, so the two do not collide.
+  §8.5's advice to list the peer's own state on the exclusion list is unchanged, and listing `~/.entity/` excludes the
+  pair with it.
+- **The concept is renamed with the directory.** At the fold, §5.4's *"moves to a trash this peer keeps for the root"*
+  reads *"is kept for recovery in the directory A13-1 fixes"*, and its pseudocode's `move_to_trash` reads
+  `keep_for_recovery`. The other homes of the word, each changed in the same edit: §10.1's summary of the reverse delete
+  and `HFS-19`'s text (§10.5), A12-2's declaration (*Historical*, *Retention knobs*) as it becomes §9a, and 18.3 here.
+- **Old locations.** What a host wrote under a name of its own before this amendment is its own state (§5.4), and how
+  it moves is the host's. A13-1's third bullet stands: a reserved directory a handler finds and did not write is
+  neither served nor removed.
+
+*Row.* **`HFS-25`** reads at the new name: the planted file is under `.entity/host-filesystem/recovery/`, the nested
+one under `sub/.entity/host-filesystem/`, and a reverse delete lands in `.entity/host-filesystem/recovery/`. **One arm
+added: a `.entity/build.toml` beside the reserved directory is bound and listed.** **Red under each of three
+mutations:** *all of `.entity` reserved* (the new arm), *only at the root's top* (the nested arm), and *only a
+directory this handler wrote* (the planted arm).
+
+### A14-2 A lost tree event is reconciled from state, and the write it finds is admitted for nobody `[MUST]` (§5.3, §5.6, §10.2)
+
+**The defect.** The reverse write learns a tree change, and the writer whose authority admits its bytes (§5.3), only
+from the event. A consumer with a bounded buffer drops events under a large pull: at one kernel, a 300-file pull wrote
+163 files. A restart loses every event in flight the same way. **Nothing recovers the file, and worse, the next rescan
+finds a disk file that differs from the tree and indexes it as a local change: the incoming version is rolled back and
+the rollback is sent on**, the outcome §5.6 exists to prevent. The watcher already has this rule in the other
+direction: an overflow is detected and recovered by a rescan (§10.2). The reverse write has none.
+
+**From first principles.** A notification is a wake-up, never the record. What happened is in the tree, and what the
+disk held is in the disk-state record (§5.6, A11-1), so a lost event costs latency, never a file, once the handler
+reconciles the two. What a lost event takes with it is the writer, and **§5.6 already rules what a write with no writer
+does**: a pending entry restored after a restart *"is admitted for nobody and fails closed; persisting the admission
+would arm standing authority from a record."* A write found by reconciliation is the same write.
+
+- **`[MUST]`** A handler that cannot show it received every tree change under a root since it last reconciled it
+  **reconciles the root from state**: after a dropped event, a refused or failed delivery, and at every start. Where
+  delivery can drop, the drop is detected, as §10.2 requires of the watcher.
+- **`[MUST]`** Reconciling compares, for each path under the root, the entity bound in the tree with the disk-state
+  record. **A path where the tree changed and the disk still holds what this peer last saw there** is an incoming write
+  this peer missed. It is recorded pending (§5.6) with no writer, so it guards its path, and **no rescan, enumeration
+  or watcher flush indexes the old disk file over it.** It lands when the path is written again, as a restored entry
+  does. **A path where both changed** is a conflict (§5.6's last bullet), both kept.
+- **The three shapes go weighed** (`G-20j-1`), and why each is not the rule:
+  - *Admit through the writer HISTORY recorded.* That is a persisted admission, which §5.6 forbids, and a capability
+    kept past its request; it also makes HISTORY a requirement of an extension that does not depend on it.
+  - *The binding carries what admission needs.* A tree is `path → hash` (`EXTENSION-TREE` §1). A writer in the binding
+    breaks that and is a persisted admission too.
+  - *Delivery that cannot drop.* It cannot cover a restart, so it is not a fix. **A host SHOULD size its delivery so
+    that ordinary pulls do not drop**; that is a mitigation, and correctness never rests on it.
+- ⛔ **The owner's authority is never applied to a found write automatically.** A party that may bind a hash it cannot
+  read could otherwise force a drop, by flooding, and have the owner's authority write those bytes to a disk the party
+  can `read`. Admission stays the writer's, or nobody's.
+
+**Open, not ruled.** A road for a present caller to have a found write land under **that caller's** authority,
+re-checked at the call, without rewriting the path. Today it lands when the path is written again. Whether that is
+enough is the measurement's to show.
+
+*Row.* **`HFS-26`** two peers keep a root the same by `pull`. Delivery to the receiver's reverse write is dropped for
+some of a 300-file pull (forced, as `HFS-14` forces an overflow), then the receiver's watcher rescans. **No bound
+file's entity is replaced by the disk's older bytes, and no rollback reaches the sender. Each missed file is recorded
+pending with no writer.** A later write of one missed path at the sender lands at the receiver. **Mutation:** a
+reconciler that reads the dropped paths as local changes (the rescan rolls them back, and the sender receives the old
+bytes).
+
+### A14-3 Reading recorded: one event for a directory is not evidence for each file under it (18.2, §6.2)
+
+A directory renamed out of a root, or within it, is **one** event, and it names none of the files under it. 18.2's
+*"deletions the watcher observed one at a time … are not held"* covers events that each name their file. **An event
+for a directory is evidence that something under it changed. The handler reconciles that subtree as an enumeration
+would**, under 18.1's identity check, 18.2's hold and A11-1. One kernel ran it that way; both had first unbound only
+the directory's own path. At the fold, §6.2 gains: *"An event for a directory that leaves the root or moves within it
+removes what was bound under it as an enumeration would (§6.4)."*
+
+*Row.* **`HFS-27`** a directory of 30 files renamed out of the root: all 30 unbound. Renamed within the root: bound at
+the new paths and unbound at the old. A directory holding more than `max_unbind_fraction` of the root renamed out:
+held. **Mutation:** only the directory's own path unbound (its files stay bound, and the next rescan unbinds them
+outside the hold).
+
+**Folds.** A14-1 folds with A13-1 as **0.7**, when `HFS-25` at its new name is red under each of its three mutations at
+two kernels. A14-2 and A14-3 fold as **0.8**, on `HFS-26` and `HFS-27` at two kernels.
+
+**Realization.** A14-1 rests on A13-1 as amended, §8.4, §8.5 and `SDK-OPERATIONS` §15. A14-2 rests on §5.3, §5.6 (the
+restored entry, admitted for nobody), A11-1, §10.2 and `EXTENSION-TREE` §1. A14-3 rests on 18.1, 18.2, A11-1 and §6.4.
+**One reserved name moved; no operation, field or code.**
+
+## 26. Amendment 15 — 2026-12-21: what a peer last saw survives a start; a directory holding the reserved one is not empty; a missed deletion is applied as a reverse delete
+
+**From** building A14-1 and A14-2 at two kernels. Each item below was built the same way at both, or found at one and
+read the same way at the other. Nothing here moves a kernel that built A14 as written.
+
+### A15-1 What this peer last saw on its disk survives a start `[MUST]` (amends A14-2)
+
+A14-2 reconciles *"at every start"*, and compares the tree with what this peer last saw on its disk. **A start that
+holds no such record cannot tell a write it missed from a local change**: a pull bound while its events died with the
+process meets a disk still holding the old file, and the start's enumeration indexes it over the tree, which is the
+rollback A14-2 exists to prevent. It was measured at one kernel, where every such file rolled back before the record
+was kept.
+
+- **`[MUST]`** What this peer last saw on its disk at each path of a root is the root's own state (A13-1, as A14-1
+  places it), and it survives a start.
+- It is host state, never served and never synced, as A13-1 already says of everything there. How often it is written
+  is the host's. **A record older than the disk at a path is evidence that something changed there, and is read as
+  A14-2 reads a changed path: it never admits the disk's bytes as a local change over a tree that moved.**
+- A read-only root keeps none: nothing is reverse-written there.
+- With the record kept, A11-1 applies at a start too: a file deleted while the peer was down, whose entity this peer
+  had seen there, is unbound by the start's enumeration, under 18.1 and 18.2.
+
+### A15-2 A directory that holds the reserved directory is not empty `[MUST]` (amends A14-1)
+
+The reserved pair is skipped as excluded, so a `.entity/` holding nothing but `host-filesystem/` read as an empty
+directory at one kernel, and was bound as an empty-directory entry that every replica would then make. A remote
+deletion's cleanup of empty directories could then remove the host's own state with it.
+
+- **`[MUST]`** A directory that holds the reserved directory is not empty. It is never bound as an empty directory,
+  and never removed as one.
+
+### A15-3 A deletion this peer missed is applied as a reverse delete `[MUST]` (amends A14-2)
+
+A14-2 rules a found **write**. A found **deletion** is the same defect in the other direction: left alone, the next
+enumeration binds the file again and sends the deletion back undone.
+
+- **`[MUST]`** Reconciling, **a path this peer last saw that the tree no longer binds** is a deletion this peer
+  missed. It is applied as §5.4 and 18.3 apply a deletion that arrives: kept for recovery while the disk holds what
+  this peer last saw there, and otherwise a conflict, both kept. It writes no bytes and admits nothing.
+- **Reading confirmed:** a path the tree binds, that this peer never saw, with nothing on the disk, is a create this
+  peer missed. It is pending with no writer, as A14-2's found write is, and guards its path.
+
+### A15-4 A mutation an implementation has no code for (A14-1's row)
+
+`HFS-25`'s third mutation, *"only a directory this handler wrote"*, describes an implementation that records what it
+wrote and reserves only that. A kernel that reserves by name alone has nothing to mutate, and the planted arm passing
+there is the evidence that it does not have that shape. **The fold condition reads: each mutation red at two kernels
+where the kernel has code it applies to, and the arm it targets passing at every kernel.** No row form is added.
+
+*Rows.* **`HFS-26` gains a start arm:** the receiver stops with the pull's events undelivered and starts again. No
+bound file's entity is replaced by the disk's older bytes, and each missed file is pending with no writer.
+**Mutation:** the record of what was last seen kept in memory only. **`HFS-25` gains an arm:** a `.entity/` holding
+only `host-filesystem/` is never bound as an empty directory, and a remote deletion that empties its parent leaves it
+in place. **Mutation:** the reserved directory read as absent when deciding whether its parent is empty. **`HFS-28`:**
+two peers keep a root the same by `pull`; a deletion of some of the files at the sender reaches the receiver's tree
+with its events dropped (forced, as `HFS-26`), then the receiver reconciles. Each missed file is in
+`.entity/host-filesystem/recovery/` and unbound, and no file is re-bound or sent back to the sender. **Mutation:** a
+reconciler that leaves a missed deletion alone (the next rescan re-binds it, and the sender receives it back).
+
+**Folds.** A15-2 folds with A14-1 as **0.7**. A15-1 and A15-3 fold with A14-2 as **0.8**, on `HFS-26` with its start
+arm and `HFS-28` at two kernels.
+
+**Realization.** A15-1 rests on A13-1, A14-1, A14-2 and A11-1. A15-2 rests on A14-1 and §6.4. A15-3 rests on §5.4,
+18.3, A14-2 and §5.6. **No operation, field, code or reserved name.**
+
+## 27. Fold record — 2026-12-21: 0.6 folded; 0.7 and 0.8 each wait on one row at a second kernel
+
+Each row was read in go's and rust's trees against its fold condition: what the test asserts, and the mutation each
+kernel reports running red. A name in both trees proves nothing about what it drives, so every row below was opened.
+
+| row | go | rust |
+|---|---|---|
+| `HFS-23` | `TestHFS23_AReadOnlyRootsRescanNeverUnbindsADelivery`; mutation *every bound path absent is unbound*, red | `hfs_23_a_read_only_root_never_unbinds_a_delivery_it_never_saw`; the same mutation, red |
+| `HFS-24` | `TestHFS24_UnconfiguringARootUnbindsNothing`, both removal roads; mutations *the projection unbound on removal* (each road) and *no tree-driven removal*, red | `hfs_24_an_unconfigured_root_unbinds_nothing_and_answers_404_from_its_removal`, the tree road, every operation; mutations *the removal ignored* and *the projection unbound*, red |
+| `HFS-25` at A14-1's name | all three mutations red | *all of `.entity`* and *only at the top* red; *only a directory this handler wrote* has no code to mutate, and the planted arm passes (A15-4) |
+| `HFS-25`'s A15-2 arm | `TestHFS26_ADirectoryHoldingOnlyTheHostsStateIsNotAnEmptyDirectory` | **no row.** The code does not skip the reserved directory when deciding emptiness, so it holds by construction; nothing drives it |
+| `HFS-26` | in process and on the wire; mutation red | `hfs_26_a_lost_tree_change_is_pending_for_nobody_and_never_rolled_back`; mutation red |
+| `HFS-26` start arm | `TestHFS26_AWriteLostAtShutdownIsRecognizedAtTheNextStart` | `hfs_26_start_arm_a_write_missed_while_down_is_pending_and_never_rolled_back`, both start roads; mutation *the record in memory only*, red |
+| `HFS-27` | three gates at 30 files; mutation red | three rows; mutation red |
+| `HFS-28` | `TestHFS28_AMissedDeletionIsKeptForRecoveryAndNeverSentBack`; the row's mutation red | **at a start only**, inside the start-arm row. The missed-deletion branch it drives is the one a dropped event drives (one reconcile function), but **the row as written, events dropped while running, is not built, and its mutation, *a reconciler that leaves a missed deletion alone*, is not reported run** |
+
+**Folded as 0.6:** A11-1 (§6.4), A12-1 and A13-2's sentence (§9a.1), A12-2 (§9a.2), rows `HFS-23` and `HFS-24`.
+
+**Held:** 0.7 waits on rust's A15-2 arm, and 0.8 on rust's `HFS-28` as written, each red under its mutation. Both are
+evidence owed, not a disagreement: rust's code does what both rows assert, by a reading of it, and a reading is not a
+row.

@@ -12,7 +12,7 @@ Every row was verified against the tree before each version moved (L3). §5 is f
 **Source:** `entity-core-py` found it (SA-PY-13) and **declined to fix it unilaterally**, to avoid
 manufacturing a cohort split. `entity-core-go` confirmed the identical hole in their own tree, closed
 the MUST violation the safe way, and routed the disposition rather than picking it
-(`entity-core-go` `docs/validation/spec-issues/2026-08-18-c-*`, at `6ed6f95`).
+(`entity-core-go` `docs/validation/spec-issues/2026-08-18-c-*`, at (2026-08-18)).
 **Cohort review:** the *defect* is three-way confirmed. The *disposition* below is arch's and has not
 been reviewed by a seat — §8 is the ask.
 
@@ -198,9 +198,9 @@ Per L13, a row here is a record; the packet is the delivery. All three seats are
 
 | Seat | State at read | Owed |
 |---|---|---|
-| `entity-core-go` | `6ed6f95` | **One branch changes.** The refuse guard becomes step 3. Keep `TestRenew_NullResolvedTTL_FailsClosed` as the mutation control, re-pointed: no-`ttl` renew now → `200` with the inherited value, and deleting step 3 must make it mint null |
-| `entity-core-rust` | `a701e13` | Currently mints the null successor. Implement all three steps + `REG-RENEW-TTL-CASCADE-1` |
-| `entity-core-py` | `9ba439b` | Currently mints the null successor. Implement all three steps + `REG-RENEW-TTL-CASCADE-1`. **You found this** and were right to hold |
+| `entity-core-go` | (2026-08-18) | **One branch changes.** The refuse guard becomes step 3. Keep `TestRenew_NullResolvedTTL_FailsClosed` as the mutation control, re-pointed: no-`ttl` renew now → `200` with the inherited value, and deleting step 3 must make it mint null |
+| `entity-core-rust` | (2026-08-18) | Currently mints the null successor. Implement all three steps + `REG-RENEW-TTL-CASCADE-1` |
+| `entity-core-py` | (2026-08-18) | Currently mints the null successor. Implement all three steps + `REG-RENEW-TTL-CASCADE-1`. **You found this** and were right to hold |
 
 **Row (c) is the one that separates a correct implementation from a plausible one** — a seat that
 reads "inherit" as the fallback and wires it above the policy default passes (a) and (b) and fails
@@ -210,7 +210,7 @@ reads "inherit" as the fallback and wires it above the policy default passes (a)
 
 ## 9. Correction to §3 — the cascade was not total, and the defect was in this document first
 
-**`[2026-08-18, same day; folded v1.9 → v1.10]`** **Found in `entity-core-go` `5b86b2b` while reviewing
+**`[2026-08-18, same day; folded v1.9 → v1.10]`** **Found in `entity-core-go` (2026-08-18) while reviewing
 their implementation of §3, and the implementation was faithful.** The defect is upstream of it.
 
 §3 said step 3 *"cannot resolve null"* **because** §6a.3 requires a peer-issued binding to carry a
@@ -250,7 +250,7 @@ publish nothing** — plus the fail-closed clause and **`REG-RENEW-TTL-NULLPRED-
 (write a null-`ttl` binding directly to the tree, then renew it) with `REG-RENEW-TTL-CASCADE-1` row
 (b) as the required `200` control. **REGISTRY 1.9 → 1.10.**
 
-**Cohort impact:** `entity-core-go` `5b86b2b` restores the refusal as the final `else` (they had it at
-`93dbab9`; it becomes the terminal arm rather than the whole rule). `entity-core-rust` and
+**Cohort impact:** `entity-core-go` (2026-08-18) restores the refusal as the final `else` (they had it at
+(2026-08-18); it becomes the terminal arm rather than the whole rule). `entity-core-rust` and
 `entity-core-py` implement the cascade with the terminal refusal from the start — **they have not
 landed the v1.9 shape yet, so they should build v1.10 and skip the intermediate.**

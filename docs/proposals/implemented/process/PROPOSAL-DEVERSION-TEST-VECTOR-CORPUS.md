@@ -20,7 +20,7 @@ audit) + `docs/status/STATUS-2026-08-13-b-conformance-tooling-ownership.md` Find
 
 `GUIDE-CONFORMANCE` §5.1 makes the corpus version part of the conformance citation and
 requires a bump whenever a vector is added. **Every corpus change since the v0.8.0 release
-has violated it** — ECF went 69 → 71 vectors at `be54baf` (2026-07-12), crypto-agility
+has violated it** — ECF went 69 → 71 vectors at (2026-07-12), crypto-agility
 added the three Phase-2 matrix vectors, and both files are still named `-v1` in all four
 repos that carry them. There is no `-v2` anywhere in the polyrepo. So the rule is not
 merely unused; **it is normative text the corpus has been silently breaking for a month,
@@ -66,7 +66,7 @@ That two-copy structure has cost, measured, in one week:
 ### 1c. Nothing could see any of it
 
 `test-vectors` sits in `exclude_dirs` for every prose analyzer scope. The corpus was
-unreachable by the toolkit, not merely unchecked. **Fixed:** arch-tools `6bba52a` adds
+unreachable by the toolkit, not merely unchecked. **Fixed:** arch-tools (2026-08-13) adds
 `spec corpus`, which gates artifact naming, fixture widths, placeholders, pair agreement,
 and vendor drift. This proposal is what turns that gate green.
 
@@ -123,7 +123,7 @@ transform on the way in. Where a vendor needs local framing, it goes in the vend
 
 **This is the part that fixes the live keystone defect at the root.** Its `.diag` carries
 58-byte Ed448 seeds because the vendored copy was a hand-de-versioned derivative rather
-than a copy, so arch's `8d38e62` width correction had nothing to flow through. A byte copy
+than a copy, so arch's (2026-08-12) width correction had nothing to flow through. A byte copy
 has no such gap, and `spec corpus --vendor` checks it mechanically.
 
 ### 2e. Release snapshots are unaffected
@@ -240,10 +240,10 @@ whose absence cost two months. So:
 1. **`-check` MUST survive the rename and stay wired in PASS 0.** A rename that quietly
    drops it trades one invariant for none.
 2. **The rename MUST be provably byte-neutral.** Re-run `-verify-legacy` against the frozen
-   `56d4de4` pair afterwards and show the sha unchanged. **A path rename that moves a sha is
+   (2026-08-11) pair afterwards and show the sha unchanged. **A path rename that moves a sha is
    a defect nobody would find for months** — and this corpus has already demonstrated that a
    `.cbor`/`.diag` disagreement can sit unnoticed for seven weeks.
-3. **`spec corpus` (arch-tools `6bba52a`) is the third leg** and is independent of both — it
+3. **`spec corpus` (arch-tools (2026-08-13)) is the third leg** and is independent of both — it
    checks fixture widths, placeholders, and `.diag`/`.cbor` agreement without needing a
    second copy, which is precisely the protection the byte-identity invariant was standing in
    for.
@@ -252,7 +252,7 @@ whose absence cost two months. So:
 
 ## 4b. Two live conformance checks depend on the rule being retired
 
-The generated conformance register (core-go `01c86f1`) found, mechanically, that
+The generated conformance register (core-go (2026-08-13)) found, mechanically, that
 **`conformance.corpus_version_agreement` and `conformance.spec_version_agreement` both cite
 `GUIDE-CONFORMANCE §5.1`** — the exact rule §3 rewrites. Verified from this seat in their
 register at that commit; both rows are classified `NON_NORMATIVE` because §5.1 lives in a
@@ -274,7 +274,7 @@ which is what `corpus-verify` already computes.
 ## 5. Sequencing
 
 1. **Fold `hash-format-sha-384.2.rehash` first** (ruled 2026-08-12, still unfolded at
-   `da6baa8` — verified live: `kind` is still `content_hash_under_format`, pin still
+   (2026-08-13) — verified live: `kind` is still `content_hash_under_format`, pin still
    `012e64bbde…`). It is a `.diag` field change and it forces a rebuild. **Landing the
    rename before it means folding into paths that are about to move; landing it after
    means one rebuild instead of two.**

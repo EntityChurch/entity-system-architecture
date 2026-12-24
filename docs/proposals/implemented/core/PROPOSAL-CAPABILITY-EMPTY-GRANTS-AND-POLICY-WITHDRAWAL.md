@@ -1,6 +1,6 @@
 # PROPOSAL — an empty `grants` array: one glyph, three objects, and only one of them is defined
 
-**Status:** **FOLDED 2026-08-17** — landed as `0.8.1 CAP-1 / CAP-2 / CAP-3` in `entity-core-protocol` `30ca731`
+**Status:** **FOLDED 2026-08-17** — landed as `0.8.1 CAP-1 / CAP-2 / CAP-3` in `entity-core-protocol` (2026-08-17)
 (§6.1 dispatch step 1 · §6.2 writing-policy-entries · the `policy-entry` CDDL). Conformance is **not** yet
 proven: `GUIDE-CONFORMANCE` §9 checks **(r)** and **(s)** are the validating half and are unbuilt.
 **Target:** `entity-core-protocol` `specs/ENTITY-CORE-PROTOCOL.md` §6.1 · §6.8 · §6.2 · the
@@ -8,8 +8,8 @@ proven: `GUIDE-CONFORMANCE` §9 checks **(r)** and **(s)** are the validating ha
 **Filed by:** `entity-core-go` (B, restated after their own retraction) and `entity-browser-rust`
 (`ROUTING-2026-08-17-c` §1 / §3, A1 + A3, co-signed from `entity-workbench-go`'s N1). Verified here
 against all three cohort implementations.
-**Read at:** core-protocol `f83c256` (spec **Version: 0.8.0**) · core-go `cc537ea` · core-rust `f23fb3b` ·
-core-py `40d1df2` · browser-rust `588eb9c`. All four impl reads are **source reads taken here**, not
+**Read at:** core-protocol (2026-08-15) (spec **Version: 0.8.0**) · core-go (2026-08-17) · core-rust (2026-08-16) ·
+core-py (2026-08-17) · browser-rust (2026-08-17). All four impl reads are **source reads taken here**, not
 peer-reported.
 
 ---
@@ -79,7 +79,7 @@ This was filed as a documentation contradiction. **It is not — the cohort has 
 each side traced to a different sentence.
 
 **`entity-core-rust` dispatches, and resolved the contradiction explicitly in source.**
-`core/peer/src/connection.rs:2465` @ `f23fb3b` — the comment above the guard is a verbatim statement of
+`core/peer/src/connection.rs:2465` @ (2026-08-16) — the comment above the guard is a verbatim statement of
 the resolution this proposal asks for:
 
 ```rust
@@ -96,12 +96,12 @@ down why.** *(Nit for rust: `dispatch_entity_native`'s own doc comment four func
 "Caller already verified handler grant exists **and is non-empty** (§7.1)" — stale against the guard it
 describes.)*
 
-**`entity-core-go` also dispatches.** `loadValidatedGrant`, `core/protocol/execute.go:627` @ `cc537ea`
+**`entity-core-go` also dispatches.** `loadValidatedGrant`, `core/protocol/execute.go:627` @ (2026-08-17)
 checks presence, then `VerifyHandlerGrant` (authority · signature · temporal — the §6.8 checks). **No
 grant-count check anywhere on the path.**
 
 **`entity-core-py` rejects.** `make_entity_native_handler`,
-`packages/entity-handlers/src/entity_handlers/compute.py:3702` @ `40d1df2`:
+`packages/entity-handlers/src/entity_handlers/compute.py:3702` @ (2026-08-17):
 
 ```python
 # V7 §7.1 fail-closed: handler grant MUST be present and non-empty.
@@ -140,7 +140,7 @@ with:
 
 ### §2.1 The measurement
 
-**`entity-core-go` rejects** — `handleConfigure`, `ext/capability/handler.go:464` @ `cc537ea`:
+**`entity-core-go` rejects** — `handleConfigure`, `ext/capability/handler.go:464` @ (2026-08-17):
 
 ```go
 if len(pe.Grants) == 0 {
@@ -149,12 +149,12 @@ if len(pe.Grants) == 0 {
 }
 ```
 
-**`entity-core-rust` accepts** — `handle_configure`, `extensions/capability/src/lib.rs` @ `f23fb3b`
+**`entity-core-rust` accepts** — `handle_configure`, `extensions/capability/src/lib.rs` @ (2026-08-16)
 validates `entity_type` and `peer_pattern`, then writes. No grant-count guard. Its two `grants.is_empty()`
 guards sit on `handle_request` and `handle_delegate` — the two operations go also guards.
 
 **`entity-core-py` accepts** — `_handle_configure`,
-`packages/entity-handlers/src/entity_handlers/capability.py:706` @ `40d1df2`:
+`packages/entity-handlers/src/entity_handlers/capability.py:706` @ (2026-08-17):
 
 ```python
 grants = data.get("grants")

@@ -4,7 +4,7 @@
 **Target:** `entity-core-protocol` `specs/ENTITY-CORE-PROTOCOL.md` §4.2 + §4.7.
 **Filed by:** `entity-core-rust` (`ROUTING-2026-09-02-g` §1a and §4), both raised as *"ours to
 implement, yours to write"* and neither changed unrouted. Both re-derived here.
-**Read at:** core-protocol `d43d66d` (**0.8.2.5**) · rust `77916ed` · go `78a9f2d` · py `4c7a6bc`
+**Read at:** core-protocol (2026-09-02) (**0.8.2.5**) · rust (2026-09-02) · go (2026-09-02) · py (2026-09-02)
 
 ---
 
@@ -51,7 +51,7 @@ byte. Leg (a) is what decides it, and it does not depend on where the check happ
 
 **Corroboration, verified and cited last (L18):** go's `probeExecuteBeforeEstablished` targets the
 responder's **own** namespace *"so the §1.4 foreign-namespace gate cannot be the refusing
-mechanism"* — read at `78a9f2d`. That precaution is only necessary if the address gate wins, so go's
+mechanism"* — read at (2026-09-02). That precaution is only necessary if the address gate wins, so go's
 harness already assumes this order. If it did not, the argument above would not change.
 
 **Why it is worth a sentence rather than leaving it to converge:** rust's point that this row is *the

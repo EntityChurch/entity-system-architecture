@@ -9,8 +9,8 @@ pattern.
 
 > **Two corrections the fold produced, both worth keeping.**
 > **(1) The L9 pin fired and did its job.** The deferral was pinned to core-go's
-> `ext/compute/builtins.go` at `6fc0af3` with *"re-check when either moves; if a `concat` builtin
-> appears before this folds, the fold is **late**, not pending."* It moved (`61b431c`, 2026-08-16).
+> `ext/compute/builtins.go` at (2026-08-17) with *"re-check when either moves; if a `concat` builtin
+> appears before this folds, the fold is **late**, not pending."* It moved (2026-08-16, 2026-08-16).
 > **Re-checked: the builtins are still absent** — the set is `{arithmetic, compare, logic, field,
 > construct, map, filter, fold, store}`. So the fold was **pending**, and the pin is the reason that
 > was a measurement rather than an assumption. **This is L9 working in the forward direction**, four

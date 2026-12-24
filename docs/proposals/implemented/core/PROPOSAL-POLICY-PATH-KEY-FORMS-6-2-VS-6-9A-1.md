@@ -1,11 +1,11 @@
 # PROPOSAL — `system/capability/policy/{key}`: §6.2 and §6.9a.1 contradict, and the newer text removes a capability
 
-**Status:** **FOLDED 2026-08-17** — landed as `0.8.1 CAP-7` in `entity-core-protocol` `30ca731`
+**Status:** **FOLDED 2026-08-17** — landed as `0.8.1 CAP-7` in `entity-core-protocol` (2026-08-17)
 (§6.2 baseline policy surface: three key forms, resolution order, narrowed disambiguation note).
 Validating half — `GUIDE-CONFORMANCE` §9 check **(v)** — unbuilt.
 **Target:** `entity-core-protocol` `specs/ENTITY-CORE-PROTOCOL.md` §6.2 + §6.9a.1.
-**Filed by:** `entity-browser-rust` (F6, `REVIEW-THE-UNIVERSAL-NAMESPACE…` §7, `67057be`). Verified here.
-**Read at:** core-protocol `f83c256` (spec **Version: 0.8.0**) · core-rust `f23fb3b` · browser-rust `67057be`
+**Filed by:** `entity-browser-rust` (F6, `REVIEW-THE-UNIVERSAL-NAMESPACE…` §7, (2026-08-17)). Verified here.
+**Read at:** core-protocol (2026-08-15) (spec **Version: 0.8.0**) · core-rust (2026-08-16) · browser-rust (2026-08-17)
 
 ---
 
@@ -118,7 +118,7 @@ excluding partial prefixes only, which is what §3018's own reasoning supports.
 source.** `entity-browser-rust` supplied go (`ROUTING-2026-08-17-c` §4); it was re-derived here rather
 than adopted, and py — unmeasured by them — was read here.
 
-**`entity-core-go`** — `validatePeerPattern`, `ext/capability/handler.go:640` @ `cc537ea`:
+**`entity-core-go`** — `validatePeerPattern`, `ext/capability/handler.go:640` @ (2026-08-17):
 
 - accepts the literal `default`;
 - accepts hex at 66 / 98 chars (SHA-256 / SHA-384, format-relative — not a hardcoded 66);
@@ -131,7 +131,7 @@ rewritten to hex on first cap-match), with operator-facing debug logs on both br
 **§4 item 3**, the transitional-form discipline, not merely the acceptance.
 
 **`entity-core-py`** — `_valid_peer_pattern`,
-`packages/entity-handlers/src/entity_handlers/capability.py:387` @ `40d1df2`. Same three forms, and its
+`packages/entity-handlers/src/entity_handlers/capability.py:387` @ (2026-08-17). Same three forms, and its
 docstring names this proposal's target directly: *"Base58 PeerID (**pre-configuration affordance** per
 `PROPOSAL-V7-POLICY-DUAL-FORM-PRE-CONFIGURATION`)"*. Its hex branch is width-derived the same way
 (*"a hardcoded 66 would reject"* a SHA-384 home peer).

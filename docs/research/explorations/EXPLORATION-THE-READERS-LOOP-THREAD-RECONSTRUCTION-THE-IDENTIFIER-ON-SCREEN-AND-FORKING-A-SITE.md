@@ -410,8 +410,8 @@ server; the stated intent to become a permissioned consortium**) ·
 example) · [Scuttlebutt Protocol Guide](https://ssbc.github.io/scuttlebutt-protocol-guide/)
 (follow-graph replication — *carried from the first falsification test's read, not re-fetched*).
 
-**Measured this session:** `entity-browser-rust` `d30f906` — 1 file referencing `system/revision`, 0
-revision call sites · `entity-workbench-go` `64605f4` — 26 files, 12 call sites.
+**Measured this session:** `entity-browser-rust` (2026-09-05) — 1 file referencing `system/revision`, 0
+revision call sites · `entity-workbench-go` (2026-09-04) — 26 files, 12 call sites.
 
 **In-corpus, opened for this document:** `EXTENSION-QUERY` §2.1–§2.3 (**the backlink primitive**) ·
 `EXTENSION-INBOX` §1, §1.1 (**the grant-scoped delivery finding**) · `EXTENSION-REVISION` §6.3, §7.3 ·

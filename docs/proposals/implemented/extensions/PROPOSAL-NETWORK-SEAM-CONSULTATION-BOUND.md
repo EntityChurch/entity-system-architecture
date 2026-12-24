@@ -6,7 +6,7 @@
 **Provenance:** filed by `entity-core-rust`/`entity-browser-rust` as
 `PROPOSAL-ESTABLISH-CONSULTATION-BACKOFF` §7 (draft normative text, written to be ruled on rather
 than adopted verbatim), with a measured remedy; the cross-impl divergence read from
-`entity-core-go` `core/peer/remote.go` and re-verified by arch at `3d62604`.
+`entity-core-go` `core/peer/remote.go` and re-verified by arch at (2026-08-16).
 **Adjudicable:** **yes — N=2, divergent, landed surface.** This is the case the seam ruling exists
 for, and it is why this could be ruled while the NAT/WebRTC surface could not.
 
@@ -37,11 +37,11 @@ axis of a principle the spec already committed to.**
 **Two conformant implementations, three orders of magnitude apart, on one seam.** Verified by arch
 in both trees rather than taken from either party's report:
 
-- **`entity-core-go` `3d62604`, `core/peer/remote.go`.** Two arms in one switch. **`establishDispatch`
+- **`entity-core-go` (2026-08-16), `core/peer/remote.go`.** Two arms in one switch. **`establishDispatch`
   calls `tryEstablishLive` unconditionally** — no memo check, no bound. **`establishReconnect`**
   checks `prefersRelay`, makes one attempt, then `markPreferRelay` — *skip the seam for the rest of
   the session.*
-- **`entity-core-rust` `55cc507`.** A per-peer consultation bound at the ladder call site
+- **`entity-core-rust` (2026-08-15).** A per-peer consultation bound at the ladder call site
   (`RemoteState::note_establish_attempt`, `ESTABLISH_FREE_CONSULTATIONS`): grace window, then spacing.
   Measured 974/902 → **28/30** negotiations, healthy path **byte-identical**.
 

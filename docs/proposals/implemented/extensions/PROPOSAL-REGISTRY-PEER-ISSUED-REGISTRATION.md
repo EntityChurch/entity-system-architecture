@@ -35,13 +35,13 @@ records what was checked and against which document.
 
 | # | Ruling | Routed by | Landed |
 |---|---|---|---|
-| 1 | **Authorization** — all three write ops bind proof; operator authority is local-only | **py** found the unsigned-`revoke`/`renew` hole (08-10); **go** filed the separate *operator-proof-shape* ambiguity and supplied the interim reading (08-11) | `4dd07f5` |
-| 2 | **`401 signature_invalid`** — a check of a pinned row MUST assert the *code*, not the status | **go** (§2.4a audit, 08-11) | `58d7e35` |
-| 3 | **Status-only rows are corpus-wide**, not three named vectors | **go** (R-5's audit — it "found more than we named") | `bf88be0` |
-| 4 | **Q-3 — `register-result`**, an undeclared third outcome | **go** (spec-issue, 08-12) | `81e73ae` |
-| 5 | **§6a.9.3 manual approval** — so `pending_hash` names something (v1.3) | **arch**, from the three-way split (rust withheld, py built, go's oracle failed peers) | `f162953` |
-| 6 | **Four gaps the builds found** (v1.4) — three from go, the fourth from rust | **go** I1–I3 · **rust** R4 (independently recorded by **py**) | `4d664a3` |
-| 7 | **§3b.3.1 vector retracted** — arch does not author fixtures | **browser-rust** | `57c1ab6` |
+| 1 | **Authorization** — all three write ops bind proof; operator authority is local-only | **py** found the unsigned-`revoke`/`renew` hole (08-10); **go** filed the separate *operator-proof-shape* ambiguity and supplied the interim reading (08-11) | (2026-08-11) |
+| 2 | **`401 signature_invalid`** — a check of a pinned row MUST assert the *code*, not the status | **go** (§2.4a audit, 08-11) | (2026-08-12) |
+| 3 | **Status-only rows are corpus-wide**, not three named vectors | **go** (R-5's audit — it "found more than we named") | (2026-08-12) |
+| 4 | **Q-3 — `register-result`**, an undeclared third outcome | **go** (spec-issue, 08-12) | (2026-08-12) |
+| 5 | **§6a.9.3 manual approval** — so `pending_hash` names something (v1.3) | **arch**, from the three-way split (rust withheld, py built, go's oracle failed peers) | (2026-08-13) |
+| 6 | **Four gaps the builds found** (v1.4) — three from go, the fourth from rust | **go** I1–I3 · **rust** R4 (independently recorded by **py**) | (2026-08-14) |
+| 7 | **§3b.3.1 vector retracted** — arch does not author fixtures | **browser-rust** | (2026-08-14) |
 
 ## 2. Authorization — the hole two of three shipped
 
@@ -54,7 +54,7 @@ ops, was therefore *failed* by the shared conformance checks (which sent unsigne
 asserted `200`/`202`), declined to match, and filed it — `entity-core-py`
 `docs/status/HANDOFF-2026-08-10-catchup-inbox-cut-6a92-and-the-unsigned-revoke-python.md` §5,
 2026-08-10. Verified at source, not from the report: `_handle_revoke_request` / `_handle_renew_request`
-both gate on `_verify_proof_by(ctx, req_hash, target_peer_id)` at py `4cdf805` (2026-08-10), the
+both gate on `_verify_proof_by(ctx, req_hash, target_peer_id)` at py (2026-08-10), the
 commit preceding the filing.
 
 > **Correction, recorded because it is this reconstruction's own defect class.** The first pass wrote
@@ -103,7 +103,7 @@ on the **status**; the **code** diverged. The causal error is worth keeping: **p
 read as a *string* divergence (conformant, by our own new rule) when it is a *code* divergence
 (non-conformant) — the rule written to prevent drift is what made the drift look sanctioned.**
 
-**§3's scope was then found too narrow (`bf88be0`).** **`entity-core-go`'s own R-5 audit** — *"found
+**§3's scope was then found too narrow (2026-08-12).** **`entity-core-go`'s own R-5 audit** — *"found
 more than we named"* — turned up two further pinned rows asserting status-only, §6a.9
 `202 pending_review` and §6.5 `409 bind_already_exists`, so the code-assertion MUST is scoped to
 **every row of every pinned status table**, not the three named vectors.
@@ -167,8 +167,8 @@ Ruled:
 
 ## 6. The four gaps the builds found (v1.4)
 
-**Ruled 08-13; built by all three inside twenty-four hours** — go `7e0fb7c`, rust `4107c32`, py
-`808d9e6`, with go's oracle **27/27, 0F against each.** Three ground-up codebases converging on one
+**Ruled 08-13; built by all three inside twenty-four hours** — go (2026-08-13), rust (2026-08-13), py
+(2026-08-13), with go's oracle **27/27, 0F against each.** Three ground-up codebases converging on one
 ruling's shape is the strongest validation this method produces. **On three of the four, all three
 seats reached the same reading before anything was ruled** — the signal that the text was
 under-determined rather than misread. Ratified as built, not re-litigated.
@@ -202,7 +202,7 @@ under-determined rather than misread. Ratified as built, not re-litigated.
 *"the oracle in the spec."* **`entity-browser-rust` recomputed it on receipt and filed two defects.
 Both are the lesser problem.**
 
-> **Corrected 2026-08-15 against browser-rust's own routing.** The first pass — and arch's `57c1ab6`
+> **Corrected 2026-08-15 against browser-rust's own routing.** The first pass — and arch's (2026-08-14)
 > commit message before it — said browser-rust *"caught a wrong byte."* **browser-rust says the
 > opposite about the digests:** it recomputed both SHA-256 values and the winner independently and
 > found all three *"correct as published … Not a transcription slip — the digests are right."* The two
@@ -242,13 +242,13 @@ implementation cannot adjudicate its own operand.**
    driven remotely**:
 
    - go's `handleDecision` takes a `*handler.Request` and gates on `types.CapRegistryIssueBinding`
-     (`ext/registry/peerissued/register.go`, `entity-core-go` `2df96f8`, source-read 2026-08-15).
+     (`ext/registry/peerissued/register.go`, `entity-core-go` (2026-08-15), source-read 2026-08-15).
    - go's own oracle drives it over the wire — `issuerDispatchFull(ctx, client, uri, OpApproveRequest,
      …)` in `pending_approve_issues_and_leaves_head` (`cmd/internal/validate/registry_issuer.go`).
    - py removed its self-origin floor for exactly this reason and wrote down the rule: *"gating on
      origin means the operator must BE the registry process, so a capability whose whole purpose is
      handing operator authority to someone else could never be exercised by them … **Origin is not
-     authority**"* (`entity-core-py` `808d9e6`).
+     authority**"* (`entity-core-py` (2026-08-13)).
 
    So `registry-issue-binding` is, as built and as ratified, a **delegable capability exercisable
    across the wire**. **The narrowing is still the right call** — `revoke` is unrecoverable and
@@ -299,14 +299,14 @@ in a live worktree.
 
 | Seat | Document |
 |---|---|
-| `entity-core-py` | `docs/status/HANDOFF-2026-08-10-catchup-inbox-cut-6a92-and-the-unsigned-revoke-python.md` §5 · commit message `808d9e6` · `packages/entity-handlers/src/entity_handlers/registry.py` @ `4cdf805`, `9ac97bb`, `f33526f` |
+| `entity-core-py` | `docs/status/HANDOFF-2026-08-10-catchup-inbox-cut-6a92-and-the-unsigned-revoke-python.md` §5 · commit message (2026-08-13) · `packages/entity-handlers/src/entity_handlers/registry.py` @ (2026-08-10), (2026-08-11), (2026-08-14) |
 | `entity-core-go` | `docs/validation/spec-issues/2026-08-11-revoke-names-an-operator-with-no-proof-shape.md` · `.../2026-08-13-d-6a-9-3-three-gaps-found-by-building-it.md` · `docs/validation/reports/2026-08-11-2-4a-audit-*.md` · `.../2026-08-15-cohort-status-all-three-peers-green.md` · `ext/registry/peerissued/register.go` · `cmd/internal/validate/registry_issuer.go` |
 | `entity-core-rust` | `docs/status/ROUTING-2026-08-11-b-*.md` · `docs/status/ROUTING-2026-08-13-q-*.md` (asks 1–4) |
 | `entity-browser-rust` | `docs/status/ROUTING-2026-08-15-the-3b31-oracle-does-not-discriminate-and-its-k-is-not-a-key.md` |
 
 **Build state re-pinned 2026-08-15** (D1/D8 — the first-pass pins were read the same day and expire
-when a HEAD moves): go `2df96f8`, rust `462f2c2`, py `f33526f`, browser-rust `c5f89b5`, all clean.
-**go moved from the `d0ed41f` this arc's pins cite; the move is docs-only** (its own cohort-status
+when a HEAD moves): go (2026-08-15), rust (2026-08-15), py (2026-08-14), browser-rust (2026-08-15), all clean.
+**go moved from the (2026-08-15) this arc's pins cite; the move is docs-only** (its own cohort-status
 report, two files, no source) — verified by diff, so the source-level claims here survive the move
 rather than being carried across it.
 
@@ -314,7 +314,7 @@ rather than being carried across it.
 
 | # | Axis | Finding | Disposition |
 |---|---|---|---|
-| **R1** | A | §2's *"all three implementations shipped `revoke`/`renew` with no verification"* is **false** — **two of three**. py enforced layer-1 (`_verify_proof_by`, py `4cdf805`, source-verified) | **§2 rewritten** |
+| **R1** | A | §2's *"all three implementations shipped `revoke`/`renew` with no verification"* is **false** — **two of three**. py enforced layer-1 (`_verify_proof_by`, py (2026-08-10), source-verified) | **§2 rewritten** |
 | **R2** | A | The hole was **found and filed by py** (08-10), a day before go's spec-issue; the proposal credited the arc to go. **go itself credited py; arch dropped it** | **§1 + §2 corrected** |
 | **R3** | A | The fourth v1.4 item is **rust's ask 4**, not a go "I4" — go's spec-issue has exactly three items. py recorded the same point independently | **§1 + §6 corrected** |
 | **R4** | A | §7's *"browser-rust caught a wrong byte"* misstates their finding — **the digests are right, by their own recomputation**; they filed a false property claim (A) and a non-floor key tag (B) | **§7 rewritten** |
@@ -324,12 +324,12 @@ rather than being carried across it.
 ### What the review confirmed as correct
 
 - **§3 stands as written.** py did answer `proof_failed` at **all three** layer-1 sites on the ruling
-  date — verified at py `9ac97bb` (2026-08-11), where all three sites return `401 proof_failed`. An
-  earlier snapshot (`4cdf805`) has revoke/renew at `403 not_entitled`, which would have made the
+  date — verified at py (2026-08-11), where all three sites return `401 proof_failed`. An
+  earlier snapshot (2026-08-10) has revoke/renew at `403 not_entitled`, which would have made the
   sentence wrong; it is right for the date it describes. **Checked before it was reported, which is
   the discipline that stopped this from becoming a seventh finding.**
 - **§6's *"on three of the four, all three seats reached the same reading"* is accurate** — go
-  (I1–I3), rust (asks 1–3) and py (`808d9e6`) each reached the `denied`-undeclared, untyped-decision-op
+  (I1–I3), rust (asks 1–3) and py (2026-08-13) each reached the `denied`-undeclared, untyped-decision-op
   and superseded-head-404 readings independently, before anything was ruled.
 - **§4, §5 and the §7 retraction rationale are unchanged.** No defect found.
 
