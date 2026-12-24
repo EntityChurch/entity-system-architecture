@@ -1,6 +1,6 @@
 # PROPOSAL — `EXTENSION-BRIDGE-PROCESS`: a host's processes and terminals, reached by grant, and a working directory is never a boundary
 
-**Status:** **Amendment 11 — 2026-12-19 (§22): a terminal has one screen, kept by the bridge; a resize is an item in the log; the bridge answers the program's questions and a client answers none; 32 live checks.** **Amendment 10 — 2026-12-16 (§21): the live checks (28) and the fold condition.** DRAFT 1 — 2026-11-20 · PLACEHOLDER (DRAFT 0) 2026-11-20. **DRAFT 1's evidence is an earlier
+**Status:** **Amendment 14 — 2026-12-20 (§25): 22.4's promise is made to a reader that implements the set; `PROC-31`'s reader implements every function its program writes; 24.2's last sentence withdrawn; 24.7 corrected, and the GC declaration is met.** **Amendment 13 — 2026-12-20 (§24): a cut character or sequence ends the screen's bytes; new-line mode joins the set; the bytes leave no fill to the reader; `PROC-31` reads a drop as a held range and checks every screen against the set; 23.5 corrected.** **Amendment 12 — 2026-12-20 (§23): a screen's bytes use a named set of control functions in their 7-bit form; an erase fills with the background alone; `PROC-31` rebuilds in a terminal other than the bridge's own and compares cells as seen; a screen carries the pending wrap and the saved cursor.** **Amendment 11 — 2026-12-19 (§22): a terminal has one screen, kept by the bridge; a resize is an item in the log; the bridge answers the program's questions and a client answers none; 32 live checks.** **Amendment 10 — 2026-12-16 (§21): the live checks (28) and the fold condition.** DRAFT 1 — 2026-11-20 · PLACEHOLDER (DRAFT 0) 2026-11-20. **DRAFT 1's evidence is an earlier
 implementation:** the pre-split design shipped a handler that ran programs, an interactive-shell handler and a
 full-screen remote terminal over them, and its source was read against this design (§9). Every rule DRAFT 1 adds
 answers a defect that implementation had.
@@ -1150,3 +1150,191 @@ The client half (22.3's last bullets, 22.6) is checked at the client that builds
 no caller's grant is asked for it. 22.4 rests on the append log's rules 6, 8 and 9, core tree `put`, and 19.1's layout. 22.6 rests on §5.2 and the
 append log's rule 9. 22.7 rests on 19.1, 19.2 and core §5.4. 22.8 rests on 17.3. **No new operation, no landed
 change:** one item kind, one entity and one tag in this extension's own namespace.
+
+## 23. Amendment 12 — 2026-12-20: a screen's bytes are a named set, and one reading `[MUST]` (22.4, 22.5, `PROC-31`)
+
+**Origin.** The first build of §22 (R-20c-1 to R-20c-3). Its screen rebuilt a fresh copy of its own emulator, and
+failed in another terminal four ways that an emulator-to-itself check passes: a cursor placed by a sequence most
+terminals drop, an alternate buffer by a mode only one terminal has, tab stops by a sequence most lack, and a character
+a read had cut. Each was rewritten from sequences every terminal reads. Two more things a rebuild can lose were found:
+a pending wrap and the saved cursor.
+
+**Why this is a rule and not a build note.** *"VT bytes that rebuild the screen in a fresh terminal"* is met by two
+bridges each faithful to its own emulator, and each fails the other's reader. The screen is read by terminals the
+bridge never sees, so what the bytes may contain has to be fixed where both ends read it.
+
+### 23.1 What a screen's bytes may contain `[MUST]` — amends 22.4's `bytes`
+
+A screen's `bytes` are **text in UTF-8, and control functions in their 7-bit form only** (introduced by `ESC`, never
+the C1 bytes `0x80`–`0x9F`), drawn from this set and no other:
+
+| kind | functions |
+|---|---|
+| C0 | CR, LF |
+| `ESC` | SCS (designate G0 or G1), SI, SO, HTS, DECSC (`ESC 7`), DECKPAM (`ESC =`) |
+| `CSI` | CUP, DECSTBM, SGR (parameters separated by `;`), SM and RM of mode 4 (insert), TBC, REP, and DECSET and DECRST of modes 1, 6, 7, 25, 1049 and 2004 and the mouse modes 9, 1000 to 1003, 1005, 1006, 1015 and 1016 |
+| `OSC` | 2 (the title), ended by ST written as `ESC \` |
+
+- **A character a read cut** is not written: the bytes end on a whole character, and the cut bytes of the log follow
+  the screen as the items after it.
+- **A cursor waiting to wrap** is made by printing its row's last cell again, never by a sequence that places a cursor
+  past the last column.
+- A bridge whose emulator keeps state this set cannot rebuild names that item in `omitted` (22.5).
+
+### 23.2 One reading of an erase `[MUST]` — amends 22.4
+
+**A screen rebuilds what a terminal given every byte shows, read as erasing, scrolling in and switching buffers fill
+with the background colour alone**, never the rest of the pen. Terminals differ here. That reading is the one the
+terminals readers use share, and a screen written under another shows an underline or an inverse on blanks that the
+same terminal, given every byte, does not show. A bridge whose emulator reads otherwise writes the screen in this
+reading. It is not an `omitted` item: the cells are carried, in the floor's reading.
+
+### 23.3 22.5's list — two items
+
+- **`cursor`** is position, visibility **and a pending wrap** (a cursor past the last column, so the next character
+  wraps first).
+- **`saved-cursor`** is added: what DECSC saves (position, pen, charsets, origin mode), which leaving the alternate
+  screen restores.
+
+### 23.4 `PROC-31`, restated
+
+**`PROC-31`:** a terminal with a small `retain` switches to the alternate screen, turns on bracketed paste, then
+writes past the bound. Once `oldest` is above 0, a screen is bound and its `page` is at or above `oldest`. **In a
+terminal emulator other than the bridge's own**, a fresh terminal given the screen's bytes and then the items after
+its position shows the same cells, cursor and modes as one given every byte from the start, save what `omitted` names.
+**Cells are compared as seen:** a character by its glyph, colours and attributes; a blank by its background and
+whatever is drawn across it. **Mutations:** the screen written in its own emulator's private sequences; an erase
+carried with the whole pen; a pending wrap dropped.
+
+*Why another emulator:* a check that rebuilds in the bridge's own emulator measures that emulator against itself, and
+passes every sequence the readers drop.
+
+### 23.5 What moves
+
+At the first build, 23.2 only: its emulator carries the whole pen, so its screen writer writes the floor's reading.
+Its `PROC-31` already rebuilds in another emulator, and 23.1 and 23.3 are what it built. At the second build:
+build to this text. The live checks stay 32; the fold condition is 21's.
+
+**Realization.** 23.1 to 23.3 constrain the bytes of 22.4's entity, and add no operation, field or item kind. The set
+is ECMA-48's and DEC's, as the terminals that read a screen implement them.
+
+## 24. Amendment 13 — 2026-12-20: a cut character ends the screen's bytes, new-line mode joins the set, and the bytes leave no fill to the reader `[MUST]` (23.1, 23.2, 23.4, 23.5, 22.5)
+
+**Origin.** The second build of §22, to §23's text, and the first build's rebuild to it. Each kernel's screen is now
+rebuilt by the other kernel's rows, in a terminal neither bridge uses, and read green both ways. Building it found one
+sentence of 23.1 that contradicts 22.4, one mode the set cannot write, one claim of 23.2 a common reader does not
+bear out, a race in `PROC-31`'s wording, and that 23.5 recorded a build that was not yet the text.
+
+### 24.1 A cut character or sequence ends the bytes `[MUST]` — replaces 23.1's first bullet
+
+> **A character or control sequence a read cut ends the bytes**, so the items after the screen's position complete
+> it. The cells never hold part of one. Everything before it is text and functions from the set.
+
+*Why.* A screen is the state after an item (22.4), and the bytes that start a cut character are in that item, before
+the screen's position. The items after it hold only the bytes that complete it. 23.1's sentence (*"the bytes end on a
+whole character"*) dropped the lead bytes, so a reader starting from the screen got continuation bytes with nothing
+to continue, against 22.4's *"a reader who starts from it misses nothing"* and `PROC-31`'s *"the same cells"*. Both
+builds reached this reading independently, from 22.4, and each rows it for a cut character, a cut `CSI` and a cut
+`OSC`. A set check over the bytes allows the cut prefix only last.
+
+### 24.2 New-line mode joins the set `[MUST]` — amends 23.1's `CSI` row and 22.5's `modes`
+
+23.1's `CSI` row adds **SM and RM of mode 20** (LNM), and 22.5's `modes` adds **new-line**. LNM moves a cell (under
+it, LF also returns the carriage), so a program that sets it before the screen is read differently by a reader
+starting from the screen than by one given every byte. Without it in the set a bridge can only name the whole `modes`
+item in `omitted`, which gives up every other mode for one. A reader that does not implement LNM ignores it in both
+streams alike.
+
+### 24.3 23.2's reading is the text's, and the bytes leave no fill to the reader `[MUST]` — amends 23.2
+
+23.2's sentence *"That reading is the one the terminals readers use share"* is withdrawn. **Measured:** a common
+terminal multiplexer clears the alternate buffer on entering it with the default background, whatever the pen. The
+reading stays as 23.2 states it, and is fixed by this text, not by what readers share. **23.2 gains:**
+
+> **The bytes leave no fill to the reader.** A cell an erase, a scroll or a buffer switch filled under a background is
+> written as a blank under that background, so the screen shows 23.2's reading in a reader whose own reading differs.
+
+Both builds already write so: one repaints each filled cell, the other writes every row of a buffer whole.
+
+### 24.4 `PROC-31`: a drop is a held range, and every screen is read against the set — amends 23.4
+
+- *"Once `oldest` is above 0"* reads **once the log has dropped a page: `oldest` above 0 and at or below `current`.**
+  The append log's empty head (`current: 0, oldest: 1`, its rule 10) holds no page and owes no screen. A poll that read
+  it as a drop asked for a screen 22.4 does not promise, and failed intermittently at both kernels.
+- **Every screen `PROC-31` and `PROC-32` take is read back against 23.1's set** by a checker that knows only the set.
+  **Mutation:** a function outside the set written (a tab stop placed by CHA, an erase after 1049, LNM written by its
+  private form).
+- **A final-state comparison sees only what survives the replay.** The row's program writes, after the cells it
+  compares, more than `retain` without scrolling them away, or keeps them in a scroll region the replay scrolls
+  beneath, so an error in the screen's bytes is still on the screen when it is compared.
+
+### 24.5 23.5 corrected
+
+23.5 said 23.1 and 23.3 are what the first build built. **They were not:** its bytes held CHA (tab stops), ED (after
+1049) and could hold LNM, all outside the set. Its list came from what it believed its bytes held, never from reading
+them back. Each is gone, and a set check (24.4) reads every screen. That is why 24.4's second bullet is a requirement
+of the row and not a build note.
+
+### 24.6 Noted, no change
+
+- **A cursor waiting to wrap is read two ways** by emulators: past the last column, or on it with a flag. ECH and
+  `ED 1` at a waiting cursor then erase nothing in one and the last cell in the other. 23.3 makes the pending wrap part
+  of the cursor, and 23.1 rebuilds it by reprinting the cell, so the screen carries it. What a later ECH does there is
+  the reader's. No program is known to depend on it, and no row drives it.
+
+### 24.7 What moves
+
+| | |
+|---|---|
+| 24.1 | nothing: both builds write the cut bytes last |
+| 24.2 | each bridge, one line: write `SM 20` while new-line mode is on (one names `modes` in `omitted` today, the other writes nothing) |
+| 24.3 | nothing: both builds paint the fills |
+| 24.4 | each kernel's `PROC-31` poll, if it still reads `oldest > 0` alone; both rows' set checks exist |
+
+The live checks stay 32. **The fold condition is 21's:** `PROC-8` at both kernels, `PROC-17` and `PROC-27` once a kernel
+hosts `host/workload`, and the GC declaration (backlog B-560).
+
+**Realization.** Constrains 22.4's bytes and 23.4's check. No operation, field or item kind is added; one mode joins a
+set.
+
+## 25. Amendment 14 — 2026-12-20: a screen's promise is made to a reader that implements the set, and a rebuild row reads with one that implements what its program writes `[MUST]` (24.2, 24.7, 23.4)
+
+**Origin.** Both kernels built §24, and each now reads every screen its wire rows take against 23.1's set. Two
+sentences of §24 were wrong.
+
+### 25.1 24.2's last sentence is withdrawn, and 22.4's promise is scoped
+
+24.2's *"A reader that does not implement LNM ignores it in both streams alike"* is withdrawn. **Measured:** given
+`one`, `CSI 20 h`, LF and `two`, a common terminal multiplexer without LNM draws `two` at column 3 from every byte
+and at column 0 from the screen. It ignores the mode's own bytes in both streams, but the screen's bytes place each
+cell where the bridge, which applied the mode, put it. The same holds for every mode of the set that moves a cell:
+insert, origin, wraparound and the alternate buffer as much as new-line.
+
+> **22.4's promise, that a reader who starts from the screen misses nothing, is made to a reader that implements every
+> function of 23.1's set the stream writes.** A reader that lacks one is shown the bridge's layout by the screen and
+> its own by every byte, and the two can differ.
+
+This asks nothing new of a client. The set is what a reader implements to be owed the promise.
+
+### 25.2 A rebuild row's reader `[MUST]` — amends 23.4
+
+> **The terminal `PROC-31` rebuilds in implements every function of 23.1's set that the row's program writes.**
+
+It is stated for every mode, not new-line alone: a rule naming one mode leaves the same gap open for the next mode a
+reader lacks. A row whose reader lacks a mode does not set it, or reads in a terminal that has it.
+
+### 25.3 24.7 corrected
+
+- *"Both rows' set checks exist"* was not so when it was written. One kernel's checker read the screens its in-process
+  rows took, and its wire `PROC-31` and `PROC-32` took screens unchecked. The sentence came from that kernel's account
+  of what its check covered, not from the rows. This is 24.5's error again, in the amendment that recorded the first.
+  Both kernels' wire rows now read every screen against the set, and 24.4's named mutations are red there through it.
+- *"And the GC declaration"* is met: 17.3 and 22.8 are the extension's `GUIDE-GC` §9 declaration. **The fold condition
+  is 21's rows:** `PROC-8` at both kernels, and `PROC-17` and `PROC-27` once a kernel hosts `host/workload`.
+
+### 25.4 What moves
+
+Nothing at either kernel. One kernel's `PROC-31` sets new-line mode and rebuilds in a terminal that implements it. The
+other's rows set no mode its reader lacks. The live checks stay 32.
+
+**Realization.** Scopes 22.4's promise and constrains 23.4's check. No operation, field or item kind is added.

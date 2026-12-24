@@ -1,6 +1,6 @@
 # PROPOSAL — the build record (`APP-CONVENTION-BUILDS`; filed as EXTENSION-PACKAGE): which builds agree, which should, and how many builders stand behind an output
 
-**Status:** DRAFT 6 (2026-12-04, amended the same day, **2026-12-05: Amendment 1, §13-A1, 2026-12-06: Amendment 2, §13-A2, and 2026-12-08: Amendment 3, §13-A3, and Amendment 4, §13-A4 (every run is evidence; canonical is a publisher's act), and 2026-12-09: Amendment 5, §13-A5 (tools show every record; a request introduced here is an entity), and 2026-12-15: Amendment 6, §13-A6 (a format's statement fixes what runs; a run is found from its inputs; the record carries `isolation` and `instance`), each read over the body**; DRAFTs 2–5 the same day; DRAFT 1 2026-07-24; what changed: §13). **A prototype
+**Status:** DRAFT 6 (2026-12-04, amended the same day, **2026-12-05: Amendment 1, §13-A1, 2026-12-06: Amendment 2, §13-A2, and 2026-12-08: Amendment 3, §13-A3, and Amendment 4, §13-A4 (every run is evidence; canonical is a publisher's act), and 2026-12-09: Amendment 5, §13-A5 (tools show every record; a request introduced here is an entity), 2026-12-15: Amendment 6, §13-A6 (a format's statement fixes what runs; a run is found from its inputs; the record carries `isolation` and `instance`), and 2026-12-20: Amendment 7, §13-A7 (what a peer may collect; a key's evidence is removed whole or not at all, and never while its output is held), each read over the body**; DRAFTs 2–5 the same day; DRAFT 1 2026-07-24; what changed: §13). **A prototype
 specification: build against it, and it is refined by amendment as builders build.** It folds when two independent
 builders attest one artifact through it and a consumer counts them (§10). *The file keeps its first stem because
 routed packets cite it by that stem; what it proposes is the convention named in the title.*
@@ -451,6 +451,61 @@ For Lane-B builds (the field's hard-won lessons → MUSTs):
 source, environment, recipe, and manifest, distributed by the existing substituter and release manifest — so the
 only genuinely-new surface is one attestation kind plus a hermetic-build contract, and reproducibility is proven,
 for entity-native artifacts, by the re-derivation gate almost no other supply chain can offer.*
+
+## 13-A7. Amendment 7 to DRAFT 6 — 2026-12-20: what a peer may collect (`GUIDE-GC` §9), and the unit it removes is a key's evidence
+
+**From** the GC sweep (backlog B-575): every run is kept (A4-1), each is bound again under each input (A6-2), and
+nothing said what a builder may reclaim. **Read with WORKLOAD §25**, which declares the run's own bindings, so that
+the two say one thing. At the fold, A7-2 becomes the convention's *Lifecycle and retention* section.
+
+**A7-1 — a peer removes a key's evidence whole, or none of it `[MUST NOT]`.** A4-2 reads the records under one key
+against a prediction, and A4-3 shows a summary with every other output under the key. **A retention that removes some
+of them and keeps the rest changes what they say**: remove the runs that produced a second output, and a build that is
+not deterministic reads as one that is. That is the hidden record A4-1 and A5-1 forbid a tool, hidden at the store
+instead. So the unit is fixed by the key, not by what its members contain:
+
+- **The unit** is everything a builder holds under one request (`format` and `hash`), one `target` and one input set,
+  as §2.5 compares them: every run, and every record for every `output` name. A run that produced several outputs is
+  in exactly one unit.
+- **[MUST NOT]** A builder removes some of a unit's runs and records and keeps others. It removes the unit whole, or
+  nothing of it.
+- **[MUST NOT]** A builder removes anything of a unit while it holds an output a record in that unit attests: bound at
+  any path in its tree (core §6.2), whoever bound it. This is §8's *referrers-aware GC* bullet, said as a peer's act (a
+  guide reclaims nothing), and widened from the one record to its unit for the reason above.
+- Records a peer fetched from other builders are cached content (`GUIDE-GC` §3.3). A7-1 governs a builder's own.
+
+**A7-2 — the declaration (`GUIDE-GC` §9).**
+
+- **Entities.** A `build-provenance` record at `app/builds/provenance/{attested_hex}/{attestation_hex}` (§2). A plan
+  at `app/builds/plans/{plan_hex}` and a run at `app/builds/runs/{run_hex}` (A3-3), bound again at
+  `app/builds/inputs/{input_hex}/{run_hex}` for each input (A6-2). A run a workload hands on is bound at both paths
+  under `app/builds/{group}/` instead (WORKLOAD 23.4); A3-3's and A6-2's paths read that way for such a run. A log is a
+  blob a run names (§2a).
+- **Roots and reachability.** Every binding is a root. A run bound at several paths is one entity, held while any of
+  them is bound. A plan is kept while a run that names it is kept.
+- **Removing a run** unbinds its index entries first and its `runs/` binding last, so that every run listed by input
+  is a run listed by run.
+- **Functional or historical.** Evidence: historical for the builder, which runs nothing from it, and load-bearing for
+  every consumer that counts it (§2.4, A4-3). A record removed is a witness fewer in every later count, so `GUIDE-GC`
+  §4.7's caution for attestations applies. The floor is A7-1.
+- **What removing a unit does not remove.** The bytes. Outputs and logs are held by the bindings their own documents
+  give them: a workload run's under its run (WORKLOAD 23.3, 21.1), an output published as a held bundle by that act
+  (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.3). **The evidence may outlive the bytes it describes; while the bytes
+  are held, the evidence stays** (A7-1).
+- **Retention knobs.** None. Which units a builder keeps, and for how long, is its policy, applied to units.
+- **Cross-peer.** Records and runs are read by other peers by path (by output, §2; by input, A6-2). Removing them here
+  does not reach what another peer fetched.
+- **Cross-extension.** `EXTENSION-ATTESTATION` (the record is an attestation), WORKLOAD §25 (removing a workload run
+  removes none of these bindings), `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.3.
+- **Conformance impact.** None that a check can drive: when a peer collects is local. A7-1 is observable only as a
+  key whose evidence is complete or absent.
+- **Signatures kept after the request.** The record's own, as `EXTENSION-ATTESTATION` declares it: kept over the
+  record, lasting while the record is held. Nothing else.
+
+**Rests on:** §2, §2.4, §2.5, §2a, §8, A3-3, A4-1, A4-2, A4-3, A5-1, A6-2 · core §6.2 (bound is held) ·
+`EXTENSION-ATTESTATION` (its signature declaration) · WORKLOAD 21.1, 23.3, 23.4, §25 · `GUIDE-GC` §3.3, §4.7, §9.
+**Realization:** a declaration and two prohibitions on what a builder removes, at rung 4 on core tree bindings. **No
+new kind, no new operation, no wire form.**
 
 ## 13-A6. Amendment 6 to DRAFT 6 — 2026-12-15: a format's statement fixes what runs; a run is found from its inputs; the record carries `isolation` and `instance`
 

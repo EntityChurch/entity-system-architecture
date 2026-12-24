@@ -1,6 +1,6 @@
 # PROPOSAL — `APP-CONVENTION-THEME`, and a site that carries its look: blocks label the content, a theme is values first and sheets after, and the plain page is the floor
 
-**Status:** **Amendment 1 — 2026-12-18 (§11): a family name has a form; the generic position takes the system fonts; a `text/css` sheet sits over the user agent's defaults alone, with the theme's values a layer beneath every sheet; twelve findings of the first build are open item 8, and its intensity evidence is in item 2.** · DRAFT 1 — 2026-12-18. **A prototype specification: build against it.** Every renderer reads it at the
+**Status:** **Amendment 3 — 2026-12-20 (§13): a look the reader chose may be a whole theme, read as a site's own is; the draft names no text form, and a record's is diagnostic notation.** **Amendment 2 — 2026-12-20 (§12): the frame is two things, the site's navigation and the renderer's own controls; values may reach the first, and the second only as §5.3 allows; the sheet reaches neither (open item 4 closed); open item 3 has its first renderer's evidence.** **Amendment 1 — 2026-12-18 (§11): a family name has a form; the generic position takes the system fonts; a `text/css` sheet sits over the user agent's defaults alone, with the theme's values a layer beneath every sheet; twelve findings of the first build are open item 8, and its intensity evidence is in item 2.** · DRAFT 1 — 2026-12-18. **A prototype specification: build against it.** Every renderer reads it at the
 depth it can reach, and what building it finds comes back as amendments.
 **Kind**: proposal · **Authority**: non-binding until folded · **Governed-by**: `SPECIFICATION-FORMAT.md`
 **Audience**: whoever writes a site's pages or its theme; whoever renders a site (a web client, a static export, a
@@ -369,7 +369,7 @@ The container directive leaves §10's deferred list. The inline-flow directive s
 | 1 | **A format-neutral rule form** (selectors over block names and CommonMark element kinds, declarations in §3.2's forms), so that a renderer with native controls can apply more than values. The early design study's style entity is its shape; a publishing pipeline already renders one theme dictionary into two formats | a later sheet format, designed when a second renderer wants more than §3.4 gives |
 | 2 | **Intensity.** The prototype found that a calmer reading is a move on every ordered dimension (more space, less containment, a flatter type scale, fewer colours, then fewer effects) holding the style's signature, not a second theme. In CSS it builds this as a level the renderer sets on the page root, a rule layer shared by every style, and a *signature* layer each style declares, which no level removes. Open: whether the level is part of §4.3's document, whether a theme declares calmer value sets as it declares schemes, and what the signature is outside CSS **The first build's evidence (§11.4):** it splits in two. A values half is portable (a level is a set of moves on ordered values: space, type scale, line height, page width) and a CSS half is not (effects, cards to rows, one accent); a signature outside CSS can be the value names no level moves; the level sits as an attribute on the page root, which §4.3 has no place for. Who picks the level (site, reader, both), and levels as value sets like schemes, are untried. **Held open at the owner's word** | the prototype, then a web renderer |
 | 3 | **The core value set.** §3.2's sixteen names are a first cut. They converge against a web client's palette families, a desktop renderer's brushes and a game engine's theme resource | the first three renderers that build §3 |
-| 4 | **The frame.** §5.1 lets values colour the frame. Whether a sheet may style the site's own navigation, which a renderer draws, through a fixed projection like §4.3's | a web renderer building §4.3 |
+| 4 | **The frame.** §5.1 lets values colour the frame. Whether a sheet may style the site's own navigation, which a renderer draws, through a fixed projection like §4.3's | ✅ **closed, §12.2**: the sheet stays in the page |
 | 5 | **Blocks inside list items and block quotes; attributes on a block** (a column count, an anchor id) | after the top-level form is built twice |
 | 6 | **`html` pages**: whether a theme's values and sheet apply to an `html` page, under G2 | G2's audit |
 | 7 | **A page choosing its scheme or its blocks' look** from its frontmatter | after §3.3 is built |
@@ -469,3 +469,65 @@ what it found.
 **Rests on:** §3.2's form rule (a value that misses its form is ignored) · §4.3 item 3 · CSS cascade layers (`@layer`,
 an ordered list declared before use) and the CSS `font-family` grammar. **No new record, field or value name.**
 
+## §12 Amendment 2 — 2026-12-20: the frame is two things, and the sheet reaches neither `[MUST]` (§5.1, §5.3, §7 items 3 and 4)
+
+**Origin.** The first web renderer built §5.1 and found its frame holds two different things that §5.1 names as one:
+what it draws **for the site** (the site's navigation, its title, its breadcrumbs), and **its own controls** (its list
+of sites, its switches). Reading *the frame* as both, it coloured its own controls from every site's palette.
+
+### 12.1 §5.1 names the two parts
+
+**§5.1's second sentence is replaced by:**
+
+> A renderer draws two things around a site's pages. **What it draws for the site** (the site's navigation, its title)
+> shows this site, and the site's values MAY colour it. **Its own controls** show the renderer, not the site, and a
+> site's values reach them only as §5.3 allows: by the renderer's choice, while the reader has chosen the site's look.
+> The sheet reaches neither (§4.2).
+
+**Why not a MUST NOT on the renderer's controls**, as the build proposed. §5.3 already lets a renderer tint its own
+surfaces with a site's values, so that a domain looks like one product from edge to edge; that is the reader's choice
+and the renderer's, and it is the practice web browsers already ship for a page's theme colour. What the build hit is
+that §5.1 did not say the renderer's controls are a second thing. A renderer that does not want a site's colours on
+its controls does not choose §5.3's MAY. **Values only, never the sheet**: a value is a colour or a font in §3.2's
+forms, so it can change how the renderer's controls look and never what they say or where they are.
+
+### 12.2 Open item 4 is closed: a sheet stays in the page
+
+A `text/css` sheet addresses §4.3's document and nothing else. What a renderer draws for the site is not that
+document, so a sheet's selectors never run against it. Letting them would run an author's selectors outside the
+document boundary §4.3 item 3 fixes. **A site that wants its navigation styled by its sheet puts the navigation in
+the page.** No row is added: §4.2 and §4.3 already confine the sheet.
+
+### 12.3 Open item 3: one renderer's evidence
+
+The first web renderer maps 7 of §3.2's 8 colours and `font_body` onto what it draws for the site, and needs no new
+core name. `on_accent` has no use there, and the type and spacing values stay the renderer's, since what it draws for
+the site is control-sized. **That is one renderer of the three item 3 converges against**, so the item stays open.
+
+**Rests on:** §4.2, §4.3, §5.3. **No new record, field or value name.**
+
+## §13 Amendment 3 — 2026-12-20: a look the reader chose may be a whole theme, read as the site's would be (§5.3)
+
+**Origin.** The first web renderer (AR-20c-2) offers the reader a choice §5.3 already admits, *"a particular look for
+every site"*, in its fullest form: a theme record of the reader's choosing, drawn in place of every site's own, its
+values and its sheet.
+
+### 13.1 §5.3 gains a sentence
+
+> A look the reader chose MAY be a theme record. It is read exactly as a site's own theme is (§3, §4.2–§4.4), against
+> the same document, and its sheets are found where that theme is held. It changes no site: an export still carries the
+> site's own theme (§5.2), and the site's own theme applies again when the reader's choice is withdrawn.
+
+**Why a sentence and not a new rule.** §5.3 already lets the reader's choice outrank the site's. What it did not say is
+that a reader's theme reaches no further than a site's would: the confinement is §4.2 and §4.3's, unchanged, so a
+reader's sheet runs no selector outside the document a site's sheet addresses. The renderer built it so.
+
+### 13.2 The text form of a theme (AR-20c-1): nothing to change here
+
+This draft names no text form and no file. `theme.json` is not in it. A theme is an `app/theme` record, and the
+corpus's one text form for a record is CBOR diagnostic notation (`ENTITY-CBOR-ENCODING` §8). What a site's source
+directory calls the file an author edits is the publishing tool's choice, and is no protocol object. A tool that reads
+a JSON form reads what the record cannot say (no integer and float distinction, no byte strings), and nothing in §3
+asks for one.
+
+**Rests on:** §3, §4.2–§4.4, §5.2, §5.3; `ENTITY-CBOR-ENCODING` §8. **No new record, field or value name.**

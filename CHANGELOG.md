@@ -173,6 +173,17 @@ Development lands on `dev`; `master` carries the last release.
 
 ### Changed
 
+- **`EXTENSION-REVISION` 4.2: at a shallow boundary a walk answers only where the history it holds settles the
+  state, and a merge handler's answer is one of three.** Of the history below a boundary a walk knows two things: every
+  version there is the boundary's ancestor, and where the boundary binds a path, the writes to it at or below the
+  boundary are one write binding that, or several. A descent test across a boundary answers yes, no or nothing, and an
+  unanswered test is never no. A walk finds a path's state in three cases only; elsewhere it answers
+  `409 shallow_history`, naming a boundary chosen from the history alone, so a shallow peer's answer is a deep peer's or
+  none (§3.4, §3.5, §8.6). In a peer's own resolution, a handler's `resolved: false` hands the path to the next
+  configured entry; any other answer that is not a resolution the peer holds, including a handler the peer does not
+  serve, ends the cascade there (§5.1). Rows `REV-SHALLOW-BASE-AT-A-BOUNDARY`, `-DESCENT-UNKNOWN`,
+  `-FRONTIER-CUT-AT-A-BOUNDARY`, `-MAXIMAL-PAST-ITS-LAST-MEMBER`, `REV-OWN-RESOLUTION-WHICH-CONFIG`;
+  `REV-SHALLOW-RELATION-3` restated.
 - **`EXTENSION-REVISION` 4.1: a merge with nothing coming in writes nothing, and an open `.merge-rule` gives no rule to
   any reader.** 4.0 said in one place that the next `merge` keeps the live tree's conflict records in step whether or
   not it moves the head, and in two others that a merge answering `already_in_sync` or `already_ahead` changes nothing.

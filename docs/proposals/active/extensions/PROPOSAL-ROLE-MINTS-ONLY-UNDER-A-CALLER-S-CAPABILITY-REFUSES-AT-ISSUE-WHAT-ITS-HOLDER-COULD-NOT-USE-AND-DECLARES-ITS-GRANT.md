@@ -1,12 +1,12 @@
 # PROPOSAL — `EXTENSION-ROLE`: a role mints only under a caller's capability, refuses at issue what its holder could not use, and declares its grant
 
-**Status:** DRAFT 1 — 2026-12-10. ⛔ **R1 is a security fix to landed text.** For build. **Amendment 1 — 2026-12-10 (§8): R1's second rule scoped to what landed §1.3 says role data is, §4.7's policy named administration, R4's signature keep stated, and three readings confirmed.** **Amendment 2 — 2026-12-11 (§9): R3's refusal is `403 capability_expired`.** R1 and R4 are behaviour at a
+**Status:** DRAFT 1 — 2026-12-10. ⛔ **R1 is a security fix to landed text.** For build. **Amendment 1 — 2026-12-10 (§8): R1's second rule scoped to what landed §1.3 says role data is, §4.7's policy named administration, R4's signature keep stated, and three readings confirmed.** **Amendment 2 — 2026-12-11 (§9): R3's refusal is `403 capability_expired`.** **Amendment 3 — 2026-12-20 (§10): `peers` takes no template, and `define` judges a grant readable before RL2 measures it (`400`, as the core's mint does).** R1 and R4 are behaviour at a
 peer that installs ROLE, and R2 and R3 move the code a caller receives. It folds when two implementations have built
 R1–R3 and the rows of §5 agree at them. R2 and R3 rest on `PROPOSAL-POST-0.8.4-N-A-MINT-AT-A-CALLER-S-REQUEST-PASSES-ON-NO-MORE-THAN-THE-CAPABILITY-COULD`
 (`entity-core-protocol`) and fold with it or after it.
 **Kind**: proposal · **Authority**: non-binding · **Governed-by**: `SPECIFICATION-FORMAT.md`
 **Tier:** extension.
-**Target:** `EXTENSION-ROLE` 2.10 → 2.11: §4 (its observer paragraph), §4.1 (the manifest), §5.5, §5.6, §8.2, §9.6; `GUIDE-ROLE` (the two
+**Target:** `EXTENSION-ROLE` 2.10 → 2.11: §4 (its observer paragraph), §4.1 (the manifest), §5.5, §5.6, §8.2, §9.6 (with Am. 3's readability step); `GUIDE-ROLE` (the two
 paragraphs that offer the observer route).
 **Requirement:** every token ROLE mints stands under a capability a caller presented to a ROLE operation; a caller is
 told at the operation what the chain walk would refuse to the token's holder; and ROLE's own code declares the grant
@@ -339,3 +339,62 @@ the caveat comes first, as `-N` §2 item 8 orders them. The same code holds at `
 **Proposed text.** §8.4's first bullet, *"so it is a denial read from the caller's chain"*, becomes *"so it is refused
 from the caller's chain, `403 capability_expired` (core §6.2 rule 2)"*. Nothing else moves. Both kernels that built it
 already answer so.
+
+## §10 Amendment 3 — 2026-12-20: `peers` takes no template, and `define` reads a grant before it measures it
+
+**Origin.** Two questions. Can a role scope its grant to a named peer, or a list of peers (*this peer may only
+call that one*)? And a kernel's question (G-18i-1): a definition naming
+`peers: ["{peer_id}"]` derives a capability that authorizes nothing, because §5.2 does not substitute into `peers` and
+core §3.6 makes the grant unreadable. The kernel offered three answers. (a) Substitute. (b) `define` refuses it. (c)
+Withdraw the arm. Three kernels answer (b) today, with `403 scope_exceeds_authority`.
+
+### 10.1 A literal peer-id, or a list of them, is admitted, and nothing changes for it
+
+`peers` names the peer under test, the peer whose handler the request reaches (core §3.6, `extract_peer`). A role
+grant whose `peers` is `["{P}"]` or `["{P}", "{Q}"]` for peer-ids `P` and `Q` scopes each assignee's token to those
+peers, as written. That answers the first question, and it is landed text.
+
+### 10.2 `peers` takes no template `[MUST]` (G-18i-1 (a), declined)
+
+From what `peers` means, not from what is convenient to build:
+
+1. **A template there scopes each assignee to its own peer, and the assignee already holds that.** A peer is the root
+   of its own namespace (core §5.5). Whatever a role's grant authorizes at the assignee's own peer, the assignee can
+   mint for itself. A delegated copy reaches nothing the assignee could not grant directly. The template would add no
+   authority, so it has no use to design for.
+2. **The variable has no peer-id to give.** §5.2 substitutes `{peer_id}` as the lowercase hex of the assignee's
+   identity-entity hash (§1.3a.1), not a Base58 peer-id. An assignee may be an identity with several agent peers
+   (`EXTENSION-IDENTITY`), so no single peer-id is its value.
+
+§5.2's *"not `peers`"* stands. A `peers` value is `*` or a peer-id (core §3.6), and a role definition is held to that
+when it is written (10.3).
+
+### 10.3 `define` reads each grant before RL2 measures it `[MUST]` (G-18i-1 (b), with the core's order)
+
+**Proposed text**, in §9.6's first bullet, before *"performs RL2"*: *"first judges each proposed grant readable as
+`ENTITY-CORE-PROTOCOL` §3.6 *A grant the verifier cannot read grants nothing* states it, else **`400
+invalid_request`**, or **`400 unsupported_key_type`** where the only defect is a `peers` value that decodes as a
+peer-id in a form §1.5 does not admit. Nothing is written. Then it"*.
+
+**Why the code moves.** The core runs the readability test *before the subset bound, so `403
+scope_exceeds_authority` is reserved for real excess* (§3.6, at mint). A definer whose capability is `*` has the
+authority, and a `403` tells them they lack it. A role definition is where a mint's grants are written down, and
+everything derived from it is minted under core §3.6. So the bytes are judged at the same point in both places.
+**Three kernels move from `403` to `400` at `define`.** One wire row asserted the `403`: the template arm of `ROLE-TEMPLATE-DIMENSIONS` (`peers: ["{peer_id}"]`). It restates to `400 invalid_request`, as do the in-process rows that assert it (one kernel's `define_refuses_a_peers_template_from_every_definer`), with their controls unchanged. *(Corrected the same day: the first text said no wire row drove it.)*
+
+### 10.4 Row
+
+| row | input | expected | control |
+|---|---|---|---|
+| **ROLE-DEFINE-READABLE-1** (10.3) | `system/role:define` of a definition with one grant whose `peers` is `["{peer_id}"]`, by a caller whose capability covers `*` on every dimension | **`400 invalid_request`**. No definition is written, and no assignee's token changes | the same definition with `peers: ["{P}"]` for a literal peer-id `P` → `200`. The assignee's re-derived token's grant carries `peers: ["{P}"]` as written |
+
+**Satisfaction mode:** on the wire at a peer that installs `EXTENSION-ROLE`, as §5's rows.
+
+**Rests on:** core §3.6 (`peers`; *A grant the verifier cannot read grants nothing*, at mint), §5.5 (a peer roots its
+own chain) · ROLE §1.3a.1, §5.2, §9.6 (RL2). Adds no type, field, operation or code: both codes are the core's.
+**Configuration space:** none. **Folds** with this proposal (two implementations, the rows agreeing).
+
+**Built at two kernels, 2026-12-20:** `ROLE-DEFINE-READABLE-1` and the restated `ROLE-TEMPLATE-DIMENSIONS` arm agree
+on the wire at both, each red when RL2 runs first. Amendment 3's part of the fold condition is met. The proposal still
+folds with core `PROPOSAL-POST-0.8.4-N-A-MINT-AT-A-CALLER-S-REQUEST-PASSES-ON-NO-MORE-THAN-THE-CAPABILITY-COULD`,
+which waits on formalization's model of its open item.

@@ -1,6 +1,6 @@
 # Revision Extension: Auto-Version User Guide (Exploratory)
 
-**Version**: 2.1
+**Version**: 2.2
 **Status**: Draft
 
 **Audience:** Application developers integrating the revision extension. Not a spec. The spec (EXTENSION-REVISION.md + SYSTEM-COMPOSITION.md + EXTENSION-TREE.md) is normative; this guide is descriptive.
@@ -63,97 +63,91 @@ Your peer's own merge configuration and handlers never enter going in. If you wa
 
 ## 4. Following another peer's versions
 
-> **Read EXTENSION-REVISION §6.3 first.** Since EXTENSION-REVISION 3.18, following is `fetch` in client mode and going in is `merge`; `pull` does both. The content-mirror recipe below (`revision:fetch-diff` applied with `tree:merge`) carries no delete and moves no version, so it is not a follow. This section is due a rewrite.
+> **The normative text is EXTENSION-REVISION §6.3.** This section shows one way to wire it, and changes nothing in it.
 
-The revision extension doesn't manage cross-peer sync. It provides the primitives; **subscription + continuation** orchestrate when they fire. If you want Peer B to follow Peer A's `/project/` versions, the model is: B subscribes to A's revision head, and on each head advance B pulls the **content delta** from A and applies it locally.
+Following and going in are two acts (EXTENSION-REVISION §6.3):
 
-The content-transfer primitive is **`revision:fetch-diff`** (EXTENSION-REVISION §4.4.19): given a `base` version that B already has, A returns the closure of everything that changed between `base` and A's current head — O(diff) bandwidth, one round trip. The follower applies it with `tree:merge`.
+- **Following** a prefix of another peer is `revision:fetch` with `remote` (client mode, §4.4.6), then `fetch-entities`
+  until every entity the fetched versions name is held. It writes the content store and one remote pointer,
+  `system/revision/{H}/remotes/{peer_id}`, and **nothing else**. The live tree and `head` do not move.
+- **Going in** is `revision:merge` of that remote pointer's version into your prefix, when you choose (§4.4.4).
+- **`revision:pull` is both in one call** (§4.4.8). This is what most followers want.
 
-**Two distinct things you might mean by "follow" — keep them separate:**
+Nothing on the remote's side can make you go in. No field of its history, grant or notification causes a merge on the
+follower. Whether a follower goes in automatically is its own choice.
 
-- **Content mirror** (this section): B wants A's *files/content* mirrored locally. `revision:fetch-diff → tree:merge`. B's local tree under `/{B}/project/...` ends up matching A's content. B does **not** necessarily grow a version DAG. This is the common case.
-- **DAG mirror**: B also wants A's *version history* (the commit DAG) integrated into B's own revision DAG. That is `revision:merge` (or the `RevisionConverge` composition), a separate, heavier concern. Don't reach for it unless B genuinely needs to branch/merge/log A's history locally.
+### 4.1 What to do next: the four answers
 
-This section is about the content mirror. The two are independent on purpose — entangling them is what made an earlier `tree:extract`-based design go wrong.
+A follower decides its next act from the relationship between its head and the remote pointer. **That table is
+§6.3's, and a keep-current loop cites it rather than restating it.** In short: `in_sync` and `ahead` mean nothing to
+do; `behind` and `diverged` mean go in when you choose. At a shallow boundary the relationship may have no answer.
+Then you deepen first (4.4).
 
-### 4.1 The one correctness rule: `base` is the *follower's* current head
+### 4.2 The standing chain
 
-`revision:fetch-diff(prefix, base)` computes the diff from **`base`** to A's current head and bundles only that closure. For B to converge correctly, **`base` MUST be the version whose content B actually has right now** — i.e., B's current local head for the prefix. The diff fills the gap between what B has and what A has; if `base` is *ahead* of what B actually has, the diff is **incomplete** and the merge leaves B in a corrupt mixed state (some paths at A's latest, others stale at B's real position). This is a silent data-correctness bug, not a performance one — get `base` right.
-
-This rule drives everything below. The two ways to supply `base`:
-
-1. **Notification `previous_hash` — the reliable-delivery shortcut.** A head-advance notification carries `previous_hash` (A's head *before* this change). **When B has missed no notifications, A's prior head equals B's current head**, so `base = $notification.previous_hash` is correct — and it is a single dynamic field, so the whole thing is expressible as a pure continuation chain (no custom handler). This is the recipe the cross-impl POC validated.
-2. **B's own local head — the robust form.** When notifications can be dropped, reordered, or rate-limited (the general case across an unreliable link), `previous_hash` may be *ahead* of B's real position, so it is **not** a safe `base`. The robust `base` is B's actual local revision head, read at fire time. The continuation transform vocab cannot read B's local mutable state mid-chain, so the robust form uses a **thin custom handler** on B's inbox that reads B's head and dispatches `fetch-diff(base = that)`. (This is the same "read receiver-local state" gap that deferred `revision:diff-since-local-head`; for a standing follow it is the legitimate handler off-ramp.)
-
-Pick form 1 when delivery is reliable and ordered (LAN, single writer, B keeps up). Pick form 2 when drops are possible and silent corruption is unacceptable.
-
-### 4.2 The canonical chain (reliable delivery)
-
-The two-step standing chain, form 1:
+B wants to follow A's `/project/` versions and go in automatically:
 
 ```
-; B subscribes to A's revision head
+; B subscribes to A's revision head for the prefix ({H} = the prefix hash of A's project prefix)
 system/subscription @ Peer A:
-  pattern:    "system/revision/head/project"
-  deliver_to: {uri: "system/inbox/follow-a"}        ; on B
+  pattern:    "system/revision/{H}/head"
+  deliver_to: {uri: "system/inbox/follow-a-project"}     ; on B
 
-; Step 1 — continuation on B's inbox: fetch the content delta from A.
-;          base = previous_hash (single dynamic field → inject mode); prefix static.
-system/continuation @ system/inbox/follow-a:
-  target:           "system/revision"               ; dispatched cross-peer to A
-  operation:        "fetch-diff"
-  params:           {prefix: "project/"}            ; static scaffold
-  result_transform: {extract: "previous_hash"}      ; navigate to the notification's prior head
-  result_field:     "base"                          ; inject it as fetch-diff's `base`
-  deliver_to:       {uri: "system/inbox/follow-a-merge"}   ; chain to step 2
-
-; Step 2 — continuation on B's merge inbox: apply the returned envelope locally.
-;          fetch-diff returns a system/envelope; inject it as tree:merge's source_envelope.
-system/continuation @ system/inbox/follow-a-merge:
-  target:       "system/tree"
-  operation:    "merge"
-  params:       {}                                  ; no static fields needed
-  result_field: "source_envelope"                   ; inject the fetch-diff envelope (pass-through-ish inject)
+; One continuation on B's inbox, in trigger mode (static params, the notification ignored;
+; EXTENSION-CONTINUATION §2.1's dispatch modes). pull runs on B and names A as its remote.
+system/continuation @ system/inbox/follow-a-project:
+  target:    "system/revision"                            ; B's own revision handler
+  operation: "pull"
+  params:    {prefix: "project/", remote: "{A}"}
 ```
 
-One cross-peer round trip per advance (step 1), O(diff) bytes; step 2 is local. `tree:merge` writes the mirrored content under B's own namespace (`/{B}/project/...`) — this is content mirroring, not DAG advancement. (Note: step 1 uses **inject** mode — a single dynamic field. An op needing *two* dynamic fields, e.g. an explicit `(base, target)`, would use **merge** mode, `result_merge: true` — EXTENSION-CONTINUATION §2.1.)
+The notification only wakes B. It carries nothing the pull reads. **`pull` works out what B is missing from B's own
+history:** with no `since` given, it passes its remote pointer's cover for A as `since` (§4.4.8, *Where to start*),
+so it asks A only for versions B does not have. To follow without going in, dispatch `fetch` with the same `remote`
+instead, and `merge` later, when you choose.
 
-### 4.3 Initial sync / bootstrap (first subscribe, no prior state)
+### 4.3 The first pull
 
-Subscription fires on *changes*, not current state, and a fresh follower has no `base`. Bootstrap with a full closure: call `revision:fetch-diff(prefix, base = <zero hash>)` — `base = zero` means "diff against the empty trie," i.e. the entire current closure (EXTENSION-REVISION §4.4.19). Then install the standing chain.
+A subscription fires on changes, not on current state. A fresh follower has nothing yet, so its first `pull` holds no
+remote pointer for A and passes no `since`. It fetches A's history from the head (or `depth` versions of it). Run that
+first `pull` when you install the chain, or B follows nothing until A's next commit.
 
-```
-1. B writes the subscription entity (no notifications yet).
-2. B calls revision:fetch-diff(prefix, base=ZERO) on A → full closure → tree:merge. B now mirrors A's current state.
-3. The standing chain (§4.2) keeps B current from here.
-```
+### 4.4 Bursts, drops, reconnect and shallow history
 
-Skip step 2 and B mirrors nothing until A's next commit. Easy to forget; do it in setup.
+- **Bursts.** Several notifications queued is several `pull`s. The first fetches the whole gap, and the rest answer
+  `in_sync`, with nothing to do. No timers are needed.
+- **Drops, reordering and reconnect.** These cost nothing. A dropped notification is a `pull` that did not happen,
+  and the next one starts from B's remote pointer, not from anything the notification said. There is no `base` to get
+  wrong.
+- **Shallow history.** A `pull` with `depth` makes its oldest version a shallow boundary. Where B's merge needs history
+  below it, the merge answers `409 shallow_history`. `pull` then deepens past that boundary by itself, once per
+  boundary (§4.4.8, *Deepening*). A shallow peer's result is a deep peer's, or none, and never a different one.
+- **A failed `pull`** says whose leg failed: no answer, the remote's refusal (`502 remote_refused`), or a remote that
+  did not serve its own history (`502 incomplete_walk`) (§4.4.8's table). A refused merge half leaves the remote
+  pointer standing, so the next `pull` does not fetch again.
 
-### 4.4 Bursts, drops, and reconnect
+### 4.5 What not to build
 
-**Bursts** (A commits V2→V3→V4→V5 faster than B processes): content addressing debounces naturally. If B is on form 1 and processes notifications in order, each fetch-diff is the small per-commit delta. If several notifications queue, processing them in order still converges; an already-applied delta re-applies as a content-addressed no-op. No timers needed.
-
-**Drops / reordering** are where the §4.1 rule bites. If B misses the V3 and V4 notifications and only sees V5's (`previous_hash = V4`), form 1 would diff `V4 → V5` and **miss the V2→V4 deltas B never got** — corrupt merge. Form 2 (base = B's actual head = V2) diffs `V2 → V5`, transferring the full gap: bigger envelope, **correct** convergence. So: **if your transport can drop or reorder notifications, use form 2.** Bandwidth degrades gracefully toward a full closure as the gap grows; correctness holds.
-
-**Reconnect after offline** (EXTENSION-NETWORK replays buffered notifications): same distinction. Form 2 catches up correctly on the first post-reconnect fire (one `fetch-diff` from B's real head to A's current). Form 1 is only safe if every buffered notification is delivered and processed in order — which post-outage replay does not guarantee. Another reason form 2 is the safer default across real networks.
-
-**GC interaction:** if A has garbage-collected the version B passes as `base`, `fetch-diff` returns `404 base_not_found`. B's recovery is to re-bootstrap (§4.3, `base=ZERO`) — a full closure — or pass a more recent `base` it shares with A. Handle the 404 in the follow handler; don't let it silently stall the chain.
-
-### 4.5 What NOT to build
-
-- Don't push versions on commit, don't maintain a "remotes" list, don't invent an auto-sync flag — subscription already does the "who's watching" fan-out with better guarantees.
-- Don't use `base = $notification.previous_hash` on an unreliable link (§4.1 / §4.4) — it silently corrupts under drops.
-- Don't reach for `revision:merge` / DAG mirroring when you only need content (§4). It's heavier and couples two concerns the system deliberately separates.
-- Don't build a follow into a reactive cycle (B follows A while A follows B *on the same prefix* with no convergence guard). Content addressing makes re-merge a no-op, so simple bidirectional content mirroring is fine; but see EXPLORATION-PEER-COMPOSITIONS on no-reactive-cycle topology discipline before wiring anything more intricate.
+- Do not push versions on commit, keep a remotes list, or add an auto-sync flag. The subscription already does the
+  fan-out to whoever is watching.
+- Do not use `revision:fetch-diff` applied with `tree:merge` as a follow. It mirrors content, but it carries no delete
+  and moves no version, so the follower has no history to merge from. It is a content transfer and not a follow.
+- **Bidirectional follow is fine.** Two peers that go in over the same writes compute the same version, and a derived
+  version writes nothing, so the loop ends (§6.3, *Bidirectional sync*).
 
 ### 4.6 Capability note
 
-Cross-peer follow requires A to have granted B: the right to subscribe to `system/revision/head/{prefix}`, and the right to call `revision:fetch-diff` on the prefix (revision-read scope). The `tree:merge` step is local to B and uses B's own authority. None of this is follow-specific — it's the standard capability model (EXTENSION-ROLE). Implementations that skip the grants pass single-user testing and fail the first time a real unauthorized peer is involved.
+A must have granted B what `fetch` and `fetch-entities` read on A's prefix, and the right to subscribe to
+`system/revision/{H}/head`. Going in is local to B and uses B's own authority. None of this is specific to following.
+It is the standard capability model (EXTENSION-ROLE). Code that skips the grants passes single-user testing and fails
+the first time a real peer is involved.
 
 ---
 
-> **Historical note.** Earlier drafts of this section described a `revision/fetch` + `revision/merge` recipe. That recipe transferred DAG metadata (depth-1 trie nodes), not content, and silently left content unmaterialized for trees deeper than one level — it conflated content mirroring with DAG fetching. A brief `tree:extract.since` design (EXTENSION-TREE v3.14) then placed the content-diff in the tree layer and was withdrawn (v3.15) for the layering violation. The current recipe — `revision:fetch-diff → tree:merge`, with `base` = the follower's head — is the corrected, layer-clean form. See `proposals/implemented/PROPOSAL-TREE-EXTRACT-SINCE.md` (Amendment 1) for the full history.
+> **Historical note.** Before EXTENSION-REVISION 3.18 this section taught a content mirror: `revision:fetch-diff`
+> from the follower's head, applied with `tree:merge`. That recipe moved content without moving any version, and it
+> put a correctness burden on the follower (a `base` ahead of what it held left a mixed tree). Since 3.18, following
+> is `fetch` with `remote` and the remote pointer is the cursor, so the burden is gone.
 
 ---
 
@@ -217,9 +211,9 @@ auto_version: true
 exclude: ["cursors/*"]   # exclude cursor positions, etc. (relative to the prefix)
 ```
 
-Every keystroke (assuming your editor debounces to tree writes) produces a version. Each collaborator subscribes to the others' `system/revision/head/docs/{doc_id}` paths; a continuation on the subscription inbox dispatches **`revision:pull`** (`fetch` + incremental `fetch-entities` content walk + `merge` in one op — EXTENSION-REVISION §4.4.8) — this is the **DAG-mirror** case, since collaborators want each other's version history integrated, not just content. Collaborators converge. DAG is fine-grained; your UI collapses adjacent intermediates. (If a collaborator only needs the latest *content* and not the others' DAGs, the lighter content-mirror recipe — `revision:fetch-diff → tree:merge`, §4 — applies instead. It carries no delete and moves no version: it is not a follow, EXTENSION-REVISION §4.4.19.)
+Every keystroke (assuming your editor debounces to tree writes) produces a version. Each collaborator follows the others as §4.2 wires it: a subscription to each other's `system/revision/{H}/head`, and a continuation on the inbox that dispatches **`revision:pull`** (EXTENSION-REVISION §4.4.8). Collaborators who go in over the same writes compute the same version, so they converge. The DAG is fine-grained, and your UI collapses adjacent intermediates.
 
-> **Implementation status.** `revision:pull` is a **convenience** op (§4.2): spec'd at §4.4.8 but not guaranteed implemented on every peer — it MAY be exposed through an alternative interface or not yet built. core-go currently uses a custom `RevisionConvergeHandler` in its place. Before relying on `revision:pull` as a chain step, confirm your target peer implements it; otherwise use the handler-based DAG-convergence path. This is an implementation gap (build the spec'd op), **not** a missing-spec gap — no ratification is needed.
+> **`revision:pull` is a convenience operation** (EXTENSION-REVISION §4.2): an implementation SHOULD support it and MAY expose it through another interface. Before you use it as a chain step, confirm the target peer serves it. Otherwise dispatch `fetch` with `remote`, and `merge` the remote pointer's version, which is what `pull` composes.
 
 ### 8.2 Project workspace with CI
 
@@ -284,7 +278,7 @@ This guide is exploratory because the following are still in motion:
 - **Version-scoped tree reads.** There's no `tree.get(@version)` or `tree.snapshot(@version)` operation today. To inspect an old version, use `revision/fetch` + manual trie walk. A future EXTENSION-TREE amendment may add a read-at-version convenience.
 - **Multi-head data model.** The current spec uses a single-head pointer per prefix. Multi-head (set-of-concurrent-heads) is possible but not yet spec'd. If you hit contention on head advance, you're using the single-head model with CAS+retry or single-writer serialization.
 - **Checkout under auto-version policy.** The `checkout_under_auto_version: "allow" | "warn" | "deny"` config field exists but isn't required for implementations. Don't rely on `"deny"` for safety; treat checkout as always mutating under auto-version.
-- **Cross-peer follow recipe (`revision:fetch-diff`).** §4's content-mirror recipe is new (EXTENSION-REVISION v3.4 / EXTENSION-CONTINUATION v1.16) and validated by one cross-impl POC (no-drop tight-leader-follower). Two areas want field experience: (a) the **drop-tolerant form** (§4.1 form 2 — `base` = follower's own head via a custom handler), which the chain-expressible form does not cover and which is the correctness-critical path under unreliable delivery; (b) **GC/`base_not_found` re-bootstrap** behavior under long divergence. Expect refinements as application teams report back, especially on the form-1-vs-form-2 boundary.
+- **Following at scale.** §4's chain is one subscription and one `pull` per followed peer. How a follower pages a long history (`depth`, then deepening) and how many pages it asks for are its own resource policy (EXTENSION-REVISION §4.4.8). Expect guidance here as application teams report back.
 
 ---
 

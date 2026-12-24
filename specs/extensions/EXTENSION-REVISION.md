@@ -1,6 +1,6 @@
 # System Revision Extension
 
-**Version**: 4.1
+**Version**: 4.2
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (0.8.4.15+), EXTENSION-TREE.md (v3.3+), SYSTEM-COMPOSITION.md (v1.5+)
 **Optional**: EXTENSION-HISTORY.md (v1.0+) — enriches versioning with per-path detail
@@ -731,8 +731,8 @@ under(v):
   if not is_derived(v): return {v}                     ; §2.1: reads the mark
   return maximal(⋃ under(p) for p in v.data.parents)   ; a parent not held: SHALLOW
 maximal(S):
-  ; the members of S no other member descends from (§3.2's walk;
-  ; a shallow boundary answers SHALLOW, as check_relationship does)
+  ; the members of S no other member descends from (descends, below;
+  ; a test with no answer answers SHALLOW, as check_relationship does)
   return {m in S : no n in S with n != m and descends_from(n, m)}
 at_or_behind(v, h):
   return every u in under(v) has u == h or is_ancestor(u, h)
@@ -776,6 +776,25 @@ is_ancestor(potential_ancestor, descendant):
   return false
 ```
 
+```
+descends(u, t):
+  ; yes, no or UNKNOWN (§3.5, At a shallow boundary). Never no for unknown.
+  if u == t: return yes
+  queue = [u]; seen = {}; unknown = false
+  while queue:
+    v = queue.pop_front()
+    if v in seen: continue
+    seen.add(v)
+    if v == t: return yes
+    if some parent of v is not held:
+      if held_path(t, v): continue          ; t descends from v: t lies nowhere below v
+      unknown = true                        ; t may lie beyond v; its held parents are still walked
+    queue.extend(the held parents of v)
+  return UNKNOWN if unknown else no
+```
+
+`held_path(t, v)` is `is_ancestor(v, t)` through held versions only.
+
 **At a shallow boundary the relationship may have no answer `[MUST]`.** `in_sync`, `behind` and `ahead` are found: the walks reach every member of the cover of the version placed, and nothing they did not reach can undo that. `diverged` is an absence, and an absence is an answer only when the walk was complete. So `check_relationship` answers `diverged` only when every version either walk reached whose parents are not all held was reached by both walks: a boundary both walks reached is an ancestor of both heads, and neither head can lie behind it. **Otherwise it has no answer, and an operation that acts on it** (`merge`, and `pull`'s choice of act) **answers `409 shallow_history`**, with `version` the smallest boundary reached by exactly one walk, compared as unsigned bytes. `pull` deepens and asks again (§4.4.8). An answer of `diverged` is true of the whole DAG, so a peer holding more history gives the same answer, or gives one where this peer has none; never a different one. **Two heads with no common ancestor are `diverged`.** `status` walks nothing and does not answer a relationship (§4.4.3).
 
 
@@ -801,7 +820,24 @@ is_ancestor(potential_ancestor, descendant):
 
 **Where the state at `p` is a delete, the root binds the canonical deletion marker at `p`**, and the live tree unbinds it (§4.4.4). An empty frontier binds nothing.
 
-**A walk that meets a shallow boundary before it decides** answers `409 shallow_history`, whose `version` is the boundary, and `pull` deepens (§4.4.8). The deciding members are found by reachability from the frontier, which reads nothing below it.
+**At a shallow boundary `[MUST]`.** A boundary (§3.3) stands for the history below it. Of that history a walk knows two things, and nothing else:
+
+1. **Every version in it is an ancestor of the boundary.** So a write that descends from the boundary supersedes every write in it, and a member of the cover that descends from the boundary holds every write in it.
+2. **Where the boundary binds `p`** (an entity, or the canonical deletion marker), **the writes to `p` at or below it that no other there descends from are either one write binding what the boundary binds, or several.** The boundary either wrote `p`, or binds what its base state gives there. The walk does not know which, or which writes they are: the base state is below the boundary.
+
+**A descent test has three answers** (`descends`, §3.4). Walking down from `u` for `t`, a line that reaches a version whose parents are not all held ends there. It ends with *no* where `t` descends from that version through held versions, since `t` is then no ancestor of it. Otherwise it ends with no answer. The test answers *yes* where a line finds `t`, and *no* where every line ends without finding `t` and none ends with no answer. Otherwise it has no answer. **An unanswered descent is never *no*.**
+
+**A walk never asks whether a boundary writes `p`.** It finds the state at `p` in three cases, and only in them:
+
+| case | the state at `p` |
+|---|---|
+| **every boundary the frontier walk reaches is superseded** by a write it finds (fact 1); where the rule reads the per-path base, every boundary its walk reaches is superseded by a write common to the frontier | the table above, over held writes |
+| a boundary is not superseded, and **every member of the cover descends from it** and holds every write the walk found | where every member binds one entity at `p` and none binds a record at `.conflicts/{p}`, that binding (*the deciding members*, above). Otherwise there is no answer |
+| the frontier is found, the rule reads the per-path base (§5.2's field merge, under `three-way` or `keep-both`; a handler's `base`, §5.1), every write in the frontier descends from **one writing boundary that binds `p`**, and the walk down from the frontier finds no write to `p` and reaches no other boundary before it | decided with the boundary's binding as a base of one member (fact 2). **Where that leaves `p` open, it is the state**, since a base of several members leaves it open too (§5.2). Where it resolves, there is no answer |
+
+**Elsewhere**, and wherever a descent test the state needs has no answer, the walk answers `409 shallow_history`, and `pull` deepens (§4.4.8). A derived boundary is never a base: its tree is unchecked (§3.7). **So a shallow peer's state at `p` is a deep peer's, or none, and never a different one**, as §3.4's relationship is.
+
+**Which boundary it names.** `version` is a boundary a failing case stood on: one not superseded, one the third case could not decide from, or one where an unanswered descent test's line ended. Where several qualify, it is the smallest of them at the first path that fails, compared as unsigned bytes, taking `.merge-rule` first and then every other path in byte order (§3.6). As in §3.3 and §3.4, the name is a function of the history, never of the order a walk met the boundaries. The deciding members are found by reachability from the frontier, which reads nothing below it.
 
 ### 3.6 The Sync Merge `[MUST]`
 
@@ -2897,6 +2933,7 @@ A frontier of several writes holding more than one entity (§3.5) is decided in 
 - **Which configuration.** The per-type entry for the frontier's entities (each entity's type, in content order, until one decides), then the most specific per-path entry (`pattern_specificity`, below): a built-in strategy, or `handler` (§5.3).
 - **A configuration never answers a resolution.** It resolves an open frontier at `p` only where **no member of the frontier is a resolution** (§3.5); otherwise `p` stays open at that peer for a person. A configuration's own write is a resolution, so each peer's configuration writes at most once per frontier of non-resolutions, and two configurations that disagree end with one open conflict naming both resolutions. A person's resolution and a configuration's are not told apart: a configuration never overrides two people who disagree.
 - **What it is handed.** A handler is dispatched only where `F` holds exactly two entities and `B` has at most one member: `local` is the entity whose floor-format content hash is lower, `remote` the other, and `base` is `B`'s member or absent (§5.3). Two peers with one configuration then mint one write. A frontier holding a delete is decided by the peer's own `deletion_resolution` and is never handed to a handler. `source-wins`, `target-wins` and a configured side order leave the path open: a going-in has no caller-chosen side.
+- **A handler's answer is one of three `[MUST]`.** A `system/revision/merge-response` with `resolved: true` naming an entity the peer holds **decides**. One with `resolved: false` is **none**: the handler decided from its input that it resolves nothing, every peer serving it decides alike, and the next entry is tried. **Anything else ends the cascade at that entry, and no later entry is tried for that path**: a handler the peer does not serve, a dispatch refused or failed with any status, a response that is not a well-formed `merge-response`, or `resolved: true` naming no entity or one the peer does not hold. Each depends on the peer, never only on the handler's input: a peer that fell through on one would write a resolution that a peer whose handler answered does not, and the person would inherit a conflict between the two. A handler that is handed nothing is not dispatched, and the next entry is tried.
 - **A missing handler stops nothing.** A peer without the handler shows that one path open, every other path keeps syncing, and the conflict closes there when a resolution from a peer that has the handler arrives, since it descends from the whole frontier.
 - **Authority.** The version entry and head are written under the revision handler's own grant; every binding under the caller's capability, or as the peer's own act when the peer goes in on its own (§9.5).
 
@@ -3428,7 +3465,7 @@ The resolve operation (§4.4.5) modifies the live tree (binds the chosen entity,
 
 - **cuts by ancestry only.** It never removes a member of a retained version's closure, and a member shared with a retained version is retained however old the version that introduced it;
 - **never rewrites a version and never moves a pointer.** Changing an entry's `parents` changes its hash and every descendant's (§2.1). A bound is a retention floor, not a truncation instruction (cf. `EXTENSION-HISTORY` §3.3);
-- **never cuts a merge base.** For every remote pointer this prefix holds, the merge base of the head with that pointer, and every version from it to the head, is retained, so every write a going-in finds in a frontier where the cover's members differ is held (§3.5). A per-path base below it may lie beyond the bound, and that walk then answers `409 shallow_history`, never a guess. §4.4.4's deletion-marker test reads the target version's own trie, where markers carry forward (§6.1), so it needs nothing older than the merge base;
+- **never cuts a merge base.** For every remote pointer this prefix holds, the merge base of the head with that pointer, and every version from it to the head, is retained, so every write a going-in finds in a frontier where the cover's members differ is held (§3.5). A per-path base below it may lie beyond the bound, and that walk then answers `409 shallow_history`, never a guess: what a walk may read at a boundary is §3.5's *At a shallow boundary*. §4.4.4's deletion-marker test reads the target version's own trie, where markers carry forward (§6.1), so it needs nothing older than the merge base;
 - **defaults to none.** With no bound, every ancestor of every pointer is retained.
 
 Versions reachable from no pointer, such as a deleted branch's tip or a superseded merge attempt, MAY be collected together with every closure member no retained version shares. Storage pressure is otherwise addressed by shallow sync (§4.4.6) and by the bound above. How a peer chooses and configures a bound is outside this extension.
@@ -3655,6 +3692,8 @@ The revision handler interface MUST declare which conformance level is implement
 | A config `delete` names its prefix (§4.4.17) | MUST |
 | A configured prefix versions in whatever namespace it names (§6.1) | MUST |
 | A peer's own handler is handed exactly two entities in content order, with at most one base (§5.1, §5.3) | MUST |
+| A peer's own configuration is read per-type, then per-path; a handler's well-formed none hands the path on, and any answer but that or a held resolution ends the cascade (§5.1) | MUST |
+| At a shallow boundary a descent test has three answers and an unanswered one is never *no*; a walk finds the state only in §3.5's three cases, and a `409` names its boundary as a function of the history (§3.4, §3.5) | MUST |
 | Support `dry_run` on merge | SHOULD |
 | Support `depth` parameter on fetch | SHOULD |
 | Validate `fetch-entities` hashes against version trie | MUST |
@@ -3680,7 +3719,11 @@ The revision handler interface MUST declare which conformance level is implement
 | `REV-SHALLOW-COMMON-1` | heads `a → {B, P}`, `b → {B, Q}`, `B → Y1 → (not held) → z`, `P → z`, `Q → z`, built so `z` sorts before `B`: `find-ancestor` answers `409 shallow_history`, `version` = `Y1`. Control: `Y1`'s parent held → `B`. Second control: a boundary below `B` only → `B`. *The `merge` arm retired in 4.0: no merge reads a merge base (§3.3)* |
 | `REV-SHALLOW-RELATION-1` | a follower two versions behind fetches at depth 1 and `merge`s the remote pointer: `409 shallow_history`, `version` the boundary; `status` answers `200`. Control: full depth → `fast_forward` |
 | `REV-SHALLOW-RELATION-2` | a follower whose head descends from the remote pointer, its history below the pointer not held: `merge` answers `already_ahead` |
-| `REV-SHALLOW-RELATION-3` | two diverged heads over a common `X` whose parent is not held, `X` the only held maximal common ancestor: `merge` completes, the deciding members found by reachability and nothing below the frontier read (§3.5). Control: a boundary only one walk reaches → `409` naming it |
+| `REV-SHALLOW-RELATION-3` | two diverged heads `a`, `b` over a common `X` whose parent is not held, `X` the only held maximal common ancestor. `p` both wrote, one field changed two ways: the merge completes, `p` open, its record naming the two writes, nothing below `X` read. A path one head wrote: that write. A path neither wrote: the members' binding (§3.5). Control: a boundary only one walk reaches → `409` naming it |
+| `REV-SHALLOW-BASE-AT-A-BOUNDARY` | the same heads, each changing a different field of `p` (maps of one type): `409 shallow_history`, `version` = `X`, in two DAGs a deep peer tells apart. In the first, `X` wrote `p` (deep: resolved). In the second, `X` binds what a sync merge below it field-merged from two writes, with no record (deep: open, a base of two members). After `pull` deepens, each gives the deep peer's version. **Mutation:** the boundary's binding read as the base (the second DAG resolves at the shallow peer) |
+| `REV-SHALLOW-DESCENT-UNKNOWN` | *in process.* `b → u → a` with `u` not held: `descends(b, a)` has no answer, never *no*; with `u` held, *yes*. Control: `x → u` with `u` not held, and `t` a descendant of `x`: `descends(x, t)` is *no*. **Mutation:** a parent not held read as no parent. *In process because §3.4's relationship and a merge version's own base state refuse first on every wire DAG shown* |
+| `REV-SHALLOW-FRONTIER-CUT-AT-A-BOUNDARY` | *in process.* `Z ← u ← Y ← W ← a`, `Y ← Y′`, `Z ← Z2`, `b` derived over `{Z2, Y′}`, `u` not held, `W` and `Z` writing `q`. `descends(W, Z)` ends at `Y` with no answer, so the frontier at `q` has no answer: `409`, `version` = `Y`. A deep peer's frontier is `{W}`. **Mutation:** no descent test between found writes (the frontier `{W, Z}`) |
+| `REV-SHALLOW-MAXIMAL-PAST-ITS-LAST-MEMBER` | *in process.* Members `{B, z}`, `z ← … ← X ← Y1 ← B`, `X` not held, `z` held to its root. `maximal({B, z})` has no answer (`descends(B, z)` ends at `Y1`), never `{B, z}`: `409` naming `Y1`. Deep: `{B}`. **Mutation:** a walk ordered by generation that stops once every member has popped. A generation counted over history not held to its roots is no order |
 | `REV-SHALLOW-DEEPEN-2` | a remote that serves the deepen page: the merge completes. A remote that serves it without the boundary's parents: `502 incomplete_walk`, `declared_by` the boundary |
 | `REV-FETCH-BUDGET-1` | a history larger than one frame, fetched with no `depth`: the first page fits, `has_more` is true, and repeating with `frontier` returns the rest with nothing twice. **The history has merges**, so a breadth-first cut that returns an ancestor before an unreturned descendant shows a repeat (§4.4.6's order) |
 | `REV-FETCH-SINCE-MERGE` | a history with a merge whose second parent descends from `since`'s ancestor returns none of `since`'s ancestors |
@@ -3773,6 +3816,7 @@ The revision handler interface MUST declare which conformance level is implement
 | `REV-CONFLICTS-RESERVED` | a file named `.conflicts` at a folder's top level is refused by the files convention; `notes/.conflicts` is an ordinary file |
 | `REV-OWN-HANDLERS-DISAGREE-ENDS` | three concurrent edits `a`, `b`, `c` at `p`; `P` meets `a`, `b` and `Q` meets `a`, `c`, each configured to resolve `p` differently: `p` ends open naming the two resolutions, and neither is overridden. **Mutation:** a configuration that answers a resolution (three resolutions, not two) |
 | `REV-OWN-HANDLER-REQUEST` | a peer-local handler that returns its `local` entity, at two peers with one configuration: one resolution hash. A frontier of three entities: open at both, the handler never called. **Mutation:** `local` as the peer's own side (two hashes) |
+| `REV-OWN-RESOLUTION-WHICH-CONFIG` | a peer whose own configuration holds a per-type entry for `p`'s type and per-path entries `*` and `p`, each naming a handler that resolves `p`'s open conflict to a different entity: its write on top of the derived version is the per-type handler's. Arm: the per-type handler answers `resolved: false` → the `p` entry's, not `*`'s (`pattern_specificity`). Arm: the frontier's two entities are of two types, each with a per-type entry → the entry for the type of the entity first in content order. **No-answer arms:** the per-type handler is not served, answers a 500 or a 403, answers another type, answers `resolved: true` with no entity, or names an entity the peer does not hold: the head is the derived version and `p`'s record names both writes; no later entry is asked. **Wire arm:** the per-type entry names a handler the peer does not serve, `*` is `manual` and `p` is `three-way` over writes to two fields: `p` open, the field merge not written. **Mutations:** path before type; an unserved handler read as none; a refusal read as none; an entity not held read as none; a well-formed none read as no answer |
 | `REV-DERIVED-NOT-A-COVER` | a version marked `derived: true` with parents `{A, B}`, `A` under `B`: `409 derived_mismatch` naming the version |
 | `REV-DERIVED-SHALLOW-UNCHECKED` | a depth-1 fetch of a history whose head is a derived version: the fast-forward proceeds and the version is unchecked; the deepen that brings its parents checks it |
 | `REV-DELETE-IS-THE-MARKER` | one peer deletes `p`, another receives: the derived root binds the canonical marker at `p` at both kernels (one hash); the live tree has no `p`; a version that omits `p` while its base binds it leaves `p` as it was. **Ended-display arm:** under `keep-both`, `p` open with a copy beside it; a commit elsewhere carries the copy; the other writer then saves `p`: the derived root binds nothing at the copy, one hash at both. **Mutations:** an omitted path read as a delete; the marker bound where a writing member binds the path |
@@ -3899,6 +3943,8 @@ Chain-error markers bound on `revision:fetch-diff` chain-dispatch failures per �
 ---
 
 ## Document History
+
+**v4.2 — at a shallow boundary a walk knows two things of the history below it, and a handler's answer is one of three.** Of the history below a boundary a walk knows that every version there is the boundary's ancestor, and that where the boundary binds `p`, the writes to `p` at or below it are one write binding that, or several. A descent test across a boundary answers *yes*, *no* or nothing, and an unanswered one is never *no* (`descends`, §3.4). A walk finds the state at `p` in three cases only, and elsewhere answers `409 shallow_history`, naming the smallest qualifying boundary at the first failing path, so a shallow peer's state is a deep peer's or none (§3.5, §8.6). In a peer's own resolution, a handler's well-formed `resolved: false` hands the path to the next entry; any other answer that is not a resolution the peer holds, a handler the peer does not serve included, ends the cascade at its entry (§5.1). Rows: `REV-SHALLOW-RELATION-3` restated; `REV-SHALLOW-BASE-AT-A-BOUNDARY`, `REV-SHALLOW-DESCENT-UNKNOWN`, `REV-SHALLOW-FRONTIER-CUT-AT-A-BOUNDARY`, `REV-SHALLOW-MAXIMAL-PAST-ITS-LAST-MEMBER`, `REV-OWN-RESOLUTION-WHICH-CONFIG` (§11.2a).
 
 **v4.1 — a merge with nothing coming in writes nothing, and an open `.merge-rule` gives no rule to any reader.** A `merge` that answers `already_in_sync` or `already_ahead` writes nothing, the live tree's records under `.conflicts/` included: its answer names no version, and going in answers it on most follows. The next `commit` or `checkout` keeps the live tree in step whether or not it moves the head, and so does the next `merge` that moves it (§2.2, §4.4.4, §5.1, §6.1). While the state holds `.merge-rule` open, no reader takes a rule record from it: the sync merge, a merge a person asks for and a peer's own resolution each take the default rule (§2.3a). Row: `REV-NOTHING-COMING-IN-WRITES-NOTHING`; `REV-AUTO-VERSION-KEEPS-NOTHING-IN-STEP` restated (§11.2a).
 

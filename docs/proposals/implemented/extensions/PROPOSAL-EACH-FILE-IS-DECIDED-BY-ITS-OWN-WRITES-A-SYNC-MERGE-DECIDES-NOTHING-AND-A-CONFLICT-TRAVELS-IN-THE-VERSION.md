@@ -1,6 +1,6 @@
 # PROPOSAL — each file is decided by its own writes, a sync merge decides nothing, and a conflict travels in the version
 
-**Status:** ⭐ **Amendment 13 FOLDED 2026-12-19 as `EXTENSION-REVISION` 4.1 (§22): a merge with nothing coming in writes nothing; an open `.merge-rule` gives no rule to any reader.** · ⭐ **FOLDED 2026-12-19 as `EXTENSION-REVISION` 4.0**, with `GUIDE-REVISION` 2.0, `GUIDE-REVISION-AUTO-VERSION` 2.0 and FILES Amendment 20, from DRAFT 13 and all twelve amendments. Deferred by the owner: moves and declared units (§14.5; backlog B-582, B-583). Open after the fold: indirect conflicts (§7 item 2, B-604), `.conflicts/` on a disk (§7 item 3, B-605), a conflict at `.merge-rule` itself (B-607). · **DRAFT 13 — 2026-12-19 (Amendment 12, §21): a commit keeps the live tree in step with the version it answers, whether or not it moved the head; the fold condition is met.** · **DRAFT 12 — 2026-12-19 (Amendment 11, §20): an edited copy stands in the live tree, and a version holds none beside an open unit; auto-version binds nothing under `.conflicts/`; §19 and a peer's own resolution are met at two kernels.** · **DRAFT 11 — 2026-12-18 (Amendment 10, §19): a pick is judged by what the head binds, never drops a person's write, ends what it closes, names only what its caller reads, and mints nothing where nothing changes.** · **DRAFT 10 — 2026-12-18 (Amendment 9, §18): `resolve` reads the record and ends displays only, so an edited copy stands; a merge a person asks for with nothing coming in decides nothing; a pick is a person's write, decided by its caller or not made.** · 2026-12-18 (§17, no rule changed): §5 is met at a second kernel; §16.1's word is not yet the second kernel's, and the wire score of its per-file build is unblocked. · **DRAFT 9 — 2026-12-17 (Amendment 8, §16): a merge that leaves a conflict open says so; §15.1 needs no history below the frontier; a merge a person asks for is stated as the second kernel built it; the second kernel's harness is received.** · DRAFT 8 — 2026-12-17 (Amendment 7, §15): a path is decided by the cover members that hold its whole frontier; under `.conflicts/` a marker is no record and is carried; a member-only write holds what its version shows at `p`. (§15.4 withdrawn the same day: the history already keeps every save.)** · DRAFT 7 — 2026-12-17 (Amendment 6, §14): the red run is the harness's, and the many-peer condition is met; `declared_by` is the node that declares; a version's place is `EXTENSION-REVISION` 3.21 §3.4's definition; moves and declared units stay out; a second kernel, with its own many-peer harness, is the condition left.** · DRAFT 6 — 2026-12-17 (Amendment 5, §13): a receiver computes in order, and a read it cannot make is no answer; in a version the accept is the marker; §12.4's rule lands first for cross-links (FOLLOWING §26); the many-peer condition waits on one red run.** · DRAFT 5 — 2026-12-16 (Amendment 4, §12): the cost is carried; a sync merge leaves a path its inputs agree on; a writing version's records are its base state's; a derived version's place in history is its cover, at fetch, `since` and the relationship.** · DRAFT 4 — 2026-12-16 (Amendment 3, §11): the merge `EXTENSION-REVISION` carries, at its fold condition; nothing displayed is a write; a display that ended is unbound; two histories with no common write go in by §3. · DRAFT 3 — 2026-12-16 (Amendment 2, §10): a configuration never answers a resolution; a delete is the marker; the record is computed; a handler is handed two entities in content order. · DRAFT 2 — 2026-12-16 (Amendment 1, §9): a sync merge reads only what every holder of the writes holds; a derived version is marked and checked; a peer's own handler writes. §2.4 is replaced. · DRAFT 1 — 2026-12-16 (§1 corrected the same day: rationale only, no rule changed). **For review and an in-process spike, before any kernel builds it.** Opened at the
+**Status:** ⭐ **Amendment 14 FOLDED 2026-12-20 as `EXTENSION-REVISION` 4.2 (§23; 23.9)**, with 23.7 as 23.8 widens it (a handler's answer is one of three; anything but a well-formed none or a held resolution ends the cascade): at a shallow boundary a walk knows two things of the history below it, and answers only where they settle the state; the boundary a 409 names; a row for a peer's own configuration order. B-610 closes. · ⭐ **Amendment 13 FOLDED 2026-12-19 as `EXTENSION-REVISION` 4.1 (§22): a merge with nothing coming in writes nothing; an open `.merge-rule` gives no rule to any reader.** · ⭐ **FOLDED 2026-12-19 as `EXTENSION-REVISION` 4.0**, with `GUIDE-REVISION` 2.0, `GUIDE-REVISION-AUTO-VERSION` 2.0 and FILES Amendment 20, from DRAFT 13 and all twelve amendments. Deferred by the owner: moves and declared units (§14.5; backlog B-582, B-583). Open after the fold: indirect conflicts (§7 item 2, B-604), `.conflicts/` on a disk (§7 item 3, B-605), a conflict at `.merge-rule` itself (B-607). · **DRAFT 13 — 2026-12-19 (Amendment 12, §21): a commit keeps the live tree in step with the version it answers, whether or not it moved the head; the fold condition is met.** · **DRAFT 12 — 2026-12-19 (Amendment 11, §20): an edited copy stands in the live tree, and a version holds none beside an open unit; auto-version binds nothing under `.conflicts/`; §19 and a peer's own resolution are met at two kernels.** · **DRAFT 11 — 2026-12-18 (Amendment 10, §19): a pick is judged by what the head binds, never drops a person's write, ends what it closes, names only what its caller reads, and mints nothing where nothing changes.** · **DRAFT 10 — 2026-12-18 (Amendment 9, §18): `resolve` reads the record and ends displays only, so an edited copy stands; a merge a person asks for with nothing coming in decides nothing; a pick is a person's write, decided by its caller or not made.** · 2026-12-18 (§17, no rule changed): §5 is met at a second kernel; §16.1's word is not yet the second kernel's, and the wire score of its per-file build is unblocked. · **DRAFT 9 — 2026-12-17 (Amendment 8, §16): a merge that leaves a conflict open says so; §15.1 needs no history below the frontier; a merge a person asks for is stated as the second kernel built it; the second kernel's harness is received.** · DRAFT 8 — 2026-12-17 (Amendment 7, §15): a path is decided by the cover members that hold its whole frontier; under `.conflicts/` a marker is no record and is carried; a member-only write holds what its version shows at `p`. (§15.4 withdrawn the same day: the history already keeps every save.)** · DRAFT 7 — 2026-12-17 (Amendment 6, §14): the red run is the harness's, and the many-peer condition is met; `declared_by` is the node that declares; a version's place is `EXTENSION-REVISION` 3.21 §3.4's definition; moves and declared units stay out; a second kernel, with its own many-peer harness, is the condition left.** · DRAFT 6 — 2026-12-17 (Amendment 5, §13): a receiver computes in order, and a read it cannot make is no answer; in a version the accept is the marker; §12.4's rule lands first for cross-links (FOLLOWING §26); the many-peer condition waits on one red run.** · DRAFT 5 — 2026-12-16 (Amendment 4, §12): the cost is carried; a sync merge leaves a path its inputs agree on; a writing version's records are its base state's; a derived version's place in history is its cover, at fetch, `since` and the relationship.** · DRAFT 4 — 2026-12-16 (Amendment 3, §11): the merge `EXTENSION-REVISION` carries, at its fold condition; nothing displayed is a write; a display that ended is unbound; two histories with no common write go in by §3. · DRAFT 3 — 2026-12-16 (Amendment 2, §10): a configuration never answers a resolution; a delete is the marker; the record is computed; a handler is handed two entities in content order. · DRAFT 2 — 2026-12-16 (Amendment 1, §9): a sync merge reads only what every holder of the writes holds; a derived version is marked and checked; a peer's own handler writes. §2.4 is replaced. · DRAFT 1 — 2026-12-16 (§1 corrected the same day: rationale only, no rule changed). **For review and an in-process spike, before any kernel builds it.** Opened at the
 owner's direction (backlog B-580). It replaces how a merge decides a shared prefix's state. It does not change the
 version entry, the trie, `fetch`, the remote pointer or the rule record.
 
@@ -1736,3 +1736,235 @@ The first kernel's `rev_pf_merge_nothing_in_keeps_records` is this row, a measur
 
 **Rests on:** §2.2, §2.3a, §4.4.4, §4.5 (`version` absent for `already_in_sync`, `already_ahead`), §5.1, §6.1, §6.3's
 table, §4.4.12. Adds no record, field, operation or status word.
+
+## §23 Amendment 14 — DRAFT (2026-12-20, after the fold): at a shallow boundary a walk knows two things of the history below it, and answers only where they settle the state `[MUST]` (`EXTENSION-REVISION` 4.1 §3.3, §3.5, §5.1, §5.2, §8.6, §11.2a)
+
+**From the first kernel's sweep to 4.0** (G-19e-1, G-19e-2). **Not built as ruled at two kernels, so it does not fold
+when written.** It folds as `EXTENSION-REVISION` 4.2 when 23.6's condition is met.
+
+### 23.1 The case (G-19e-1)
+
+**Measured** (the first kernel's validator, one author's rows): every per-file kernel answered `409 shallow_history` on
+`REV-SHALLOW-RELATION-3` and on `REV-SHALLOW-COMMON-1`'s second control, which the 3.21 builds pass. This is the
+row's **second bite**. The first was §16.2 (the deciding members, read by reachability). This one is the same sentence
+of §3.5 in another shape: *"A walk that meets a shallow boundary before it decides answers `409`"* says neither when a
+walk has decided nor what it may read at the boundary. Three kernels filled the gap three ways.
+
+**The first kernel traced two causes and fixed both.**
+
+1. **A descent walk ran to the start of history.** Its first fix read a parent not held as no parent. For one commit,
+   that turned an unknown into *does not descend*. Its second fix ends a line at a version whose parents are not all
+   held, with *no* only where the target descends from that version. **That is sound:** a target that descends from
+   `v` is no ancestor of `v`, since the history is a DAG. 23.2 states it.
+2. **The per-path base asked whether `X` wrote `p`**, which only `X`'s parent answers. The fix: a boundary writes what
+   it binds, as a root does, where it is a writing version, binds no record at `.conflicts/{p}`, and every version the
+   walk read descends from it. **That is not sound.** Below `X`, let two concurrent writes `w1`, `w2` to `p` be
+   field-merged by a sync merge. That decides without a write and leaves no record, so `X` binds the merged entity `m`
+   and writes nothing at `p`. Above `X`, heads `a` and `b` each change a different field of `m`. A deep peer's per-path
+   base is `{w1, w2}`, two members, and the field merge leaves `p` open (§5.2: *"a `B` with more than one member leaves
+   the conflict open"*). With the fix, a shallow peer's base is `{X}`, and it resolves. **Two peers mint two
+   versions.** Two identical concurrent saves below `X` do the same. §8.6 already says *"a per-path base below it may
+   lie beyond the bound, and that walk then answers `409 shallow_history`, never a guess."* The text never said what
+   a guess is.
+
+The fix's condition has a second defect: *every version the walk read* is the set a kernel happens to load. A
+cross-peer answer cannot depend on it.
+
+**The first kernel's wire row stands as written.** Its fixture changes one field of `p` two ways, so the field merge
+leaves `p` open over any base: 23.2's third case completes it. **Its in-process arm that field-merges `f` to a
+resolved entity over `X` is the arm 23.2 refuses.**
+
+### 23.2 What a walk knows at a boundary `[MUST]`
+
+**[MUST]**, in `EXTENSION-REVISION` §3.5: the last paragraph (*"A walk that meets a shallow boundary…"*) is replaced by:
+
+> **At a shallow boundary `[MUST]`.** A boundary (§3.3) stands for the history below it. Of that history a walk knows
+> two things, and nothing else:
+>
+> 1. **Every version in it is an ancestor of the boundary.** So a write that descends from the boundary supersedes
+>    every write in it, and a member of the cover that descends from the boundary holds every write in it.
+> 2. **Where the boundary binds `p`** (an entity, or the canonical deletion marker), **the writes to `p` at or below
+>    it that no other there descends from are either one write binding what the boundary binds, or several.** The
+>    boundary either wrote `p`, or binds what its base state gives there. The walk does not know which, or which
+>    writes they are: the base state is below the boundary.
+>
+> **A descent test has three answers.** Walking down from `u` for `t`, a line that reaches a version whose parents
+> are not all held ends there. It ends with *no* where `t` descends from that version through held versions, since
+> `t` is then no ancestor of it. Otherwise it ends with no answer. The test answers *yes* where a line finds `t`, and
+> *no* where every line ends without finding `t` and none ends with no answer. Otherwise it has no answer.
+> **An unanswered descent is never *no*.**
+>
+> **A walk never asks whether a boundary writes `p`.** It finds the state at `p` in three cases, and only in them:
+>
+> | case | the state at `p` |
+> |---|---|
+> | **every boundary the frontier walk reaches is superseded** by a write it finds (fact 1); where the rule reads the per-path base, every boundary its walk reaches is superseded by a write common to the frontier | §3.5's table, over held writes |
+> | a boundary is not superseded, and **every member of the cover descends from it** and holds every write the walk found | where every member binds one entity at `p` and none binds a record at `.conflicts/{p}`, that binding (*the deciding members*, above). Otherwise there is no answer |
+> | the frontier is found, the rule reads the per-path base (§5.2's field merge, under `three-way` or `keep-both`; a handler's `base`, §5.1), every write in the frontier descends from **one writing boundary that binds `p`**, and the walk down from the frontier finds no write to `p` and reaches no other boundary before it | decided with the boundary's binding as a base of one member (fact 2). **Where that leaves `p` open, it is the state**, since a base of several members leaves it open too (§5.2). Where it resolves, there is no answer |
+>
+> **Elsewhere**, and wherever a descent test the state needs has no answer, the walk answers `409 shallow_history`,
+> and `pull` deepens (§4.4.8). A derived boundary is never a base: its tree is unchecked (§3.7). **So a shallow
+> peer's state at `p` is a deep peer's, or none, and never a different one**, as §3.4's relationship is.
+
+And in §3.4, beside `is_ancestor`, the test as pseudocode:
+
+```
+descends(u, t):
+  ; yes, no or UNKNOWN (§3.5, At a shallow boundary). Never no for unknown.
+  if u == t: return yes
+  queue = [u]; seen = {}; unknown = false
+  while queue:
+    v = queue.pop_front()
+    if v in seen: continue
+    seen.add(v)
+    if v == t: return yes
+    if some parent of v is not held:
+      if held_path(t, v): continue          ; t descends from v: t lies nowhere below v
+      unknown = true                        ; t may lie beyond v; its held parents are still walked
+    queue.extend(the held parents of v)
+  return UNKNOWN if unknown else no
+```
+
+`held_path(t, v)` is §3.4's `is_ancestor(v, t)` through held versions only.
+
+**Rests on:** §2.1 (a root version writes what it binds), §3.3 (a boundary; *never guessed across*), §3.5 (a write; the
+frontier; the per-path base; the deciding members), §3.7 (an unchecked derived version), §5.2 (*a `B` with more than
+one member leaves the conflict open*), §8.6. Adds no record, field, operation or status word. Fact 2 follows from
+§3.5's definition of a write: a boundary that binds `p` either wrote it, or binds its base state's binding there.
+
+### 23.3 The boundary a 409 names `[MUST]`
+
+§3.5 says *"whose `version` is the boundary"*, in the singular, where several can fail. §3.3 and §3.4 each pin
+theirs: the smallest, as unsigned bytes. The first kernel built a preference of its own, *one some head does not
+descend from first*. **Under 23.2 it is not needed:** a boundary is a candidate only where a case failed on it, and
+in the first kernel's control only `Y` fails. `X2` is superseded on the line that reaches it.
+
+**[MUST]**, in §3.5, after 23.2's text: *"**Which boundary it names.** `version` is a boundary a failing case stood
+on: one not superseded, one the third case could not decide from, or one where an unanswered descent test's line
+ended. Where several qualify, it is the smallest of them at the first path that fails, compared as unsigned bytes,
+taking `.merge-rule` first and then every other path in byte order (§3.6). As in §3.3 and §3.4, the name is a
+function of the history, never of the order a walk met the boundaries."*
+
+**Where it bites, and where it cannot.** `merge` reads the relationship first (§3.4). A boundary only one head's walk
+reaches is named there, by §3.4's rule, before any frontier walk runs. 23.3 therefore names only among boundaries
+both walks reach.
+
+### 23.4 Which configuration gets a row (G-19e-2)
+
+§5.1's *Which configuration* (the per-type entry for the frontier's entities, in content order until one decides,
+then the most specific per-path entry) is `[MUST]` and is driven by no row. The first kernel retired the 3.21 cascade
+rows that drove it inside a sync merge, rightly, since §5.1 rules that out. The order still decides a peer's own
+write, and two peers with one configuration mint one write only if they read it alike. A `[MUST]` that
+chooses between configurations needs a check that drives the choice: `REV-OWN-RESOLUTION-WHICH-CONFIG` (23.5).
+
+### 23.5 Rows
+
+| id | drive |
+|---|---|
+| `REV-SHALLOW-RELATION-3` (restated) | two diverged heads `a`, `b` over a common `X` whose parent is not held, `X` the only held maximal common ancestor. `p` both wrote, one field changed two ways: the merge completes, `p` open, its record naming the two writes, nothing below `X` read. A path one head wrote: that write. A path neither wrote: the members' binding. Control: a boundary only one walk reaches → `409` naming it |
+| `REV-SHALLOW-BASE-AT-A-BOUNDARY` | the same heads, each changing a different field of `p` (maps of one type): `409 shallow_history`, `version` = `X`, in two DAGs a deep peer tells apart. In the first, `X` wrote `p` (deep: resolved). In the second, `X` binds what a sync merge below it field-merged from two writes, with no record (deep: open, a base of two members). After `pull` deepens, each gives the deep peer's version. **Mutation:** the boundary's binding read as the base (the second DAG resolves at the shallow peer) |
+| `REV-SHALLOW-DESCENT-UNKNOWN` | *in process.* `b → u → a` with `u` not held: `descends(b, a)` has no answer, never *no*; with `u` held, *yes*. Control: `x → u` with `u` not held, and `t` a descendant of `x`: `descends(x, t)` is *no*, since the line ends at `x` and `t` descends from `x`. **Mutation:** a parent not held read as no parent. *In process because no wire DAG is shown that reaches the test ahead of §3.4's relationship and of a merge version's own base state, both of which refuse first. A wire arm is the first kernel's to propose, if it finds one* |
+| `REV-SHALLOW-FRONTIER-CUT-AT-A-BOUNDARY` | *in process* (from the second kernel, R-20b-1). `Z ← u ← Y ← W ← a`, `Y ← Y′`, `Z ← Z2`, `b` derived over `{Z2, Y′}`, `u` not held, `W` and `Z` writing `q`. `W` supersedes `Y` (fact 1), and `Z` is found from `b` with no write above it. `descends(W, Z)` ends at `Y` with no answer, so the frontier at `q` has no answer: `409`, `version` = `Y`. A deep peer's frontier is `{W}`, since `Z` lies below `Y`. **Mutation:** no descent test between found writes (the frontier `{W, Z}`, an open conflict a deep peer does not have). *In process because on the wire the cover's `maximal` refuses first (`a` against `Z2`, unanswered at `Y`)* |
+| `REV-SHALLOW-MAXIMAL-PAST-ITS-LAST-MEMBER` | *in process* (R-20b-1). Members `{B, z}`, `z ← … ← X ← Y1 ← B`, `X` not held, `z` held to its root and so of a higher generation than `B`'s held one. `maximal({B, z})` has no answer (`descends(B, z)` ends at `Y1`), never `{B, z}`: `409` naming `Y1`. Deep: `{B}`. **Mutation:** a walk ordered by generation that stops once every member has popped (it never meets `Y1`). A generation counted over history not held to its roots is no order (23.2's pseudocode prunes only on one that is) |
+| `REV-OWN-RESOLUTION-WHICH-CONFIG` | a peer whose own configuration holds a per-type entry for `p`'s type and per-path entries `*` and `p`, each naming a handler that resolves `p`'s open conflict to a different entity. Its write on top of the derived version is the per-type handler's. Arm: the per-type handler returns none → the `p` entry's, not `*`'s (`pattern_specificity`). Arm: the frontier's two entities are of two types, each with a per-type entry → the entry for the type of the entity first in content order. **Mutation:** path before type |
+
+### 23.6 The fold
+
+| part | built as ruled at |
+|---|---|
+| 23.2, the descent test | the first kernel (`5eef93f9`) · the second (`e0324c03`, read in source 2026-12-20: `PfWalk::descends`) |
+| 23.2, the three cases | **the second kernel** (`e0324c03`: `frontier_walk`, `state_over`, `base_or_boundary`). The first kernel's base fix (`cfa1daf7`) takes the boundary's binding as the base where the field merge resolves, and its condition reads the versions the walk loaded |
+| 23.3 | the second kernel (smallest as unsigned bytes, `.merge-rule` first). The first kernel's preference agrees on its control |
+| 23.5 | the second kernel: every row but `REV-OWN-RESOLUTION-WHICH-CONFIG`, each red under its mutation, and the two it proposed (its own measurement, one author's rows: `revision` 131 P / 0 W / 0 F / 0 S). The first kernel holds the restated row's fixture and `REV-SHALLOW-DESCENT-UNKNOWN` (`TestPerFile_ADescentThroughAVersionNotHeldIsUnknown`) |
+
+**Folds as `EXTENSION-REVISION` 4.2 when two kernels build 23.2 and 23.3 with 23.5's rows**, each red under its
+mutation.
+
+**2026-12-20 (later), the first kernel's build read** (go `-20-a`, code `0deee97a`): 23.2, 23.3 and every row of 23.5
+are built at the first kernel, each red under its mutation, and the first kernel's base fix is replaced by 23.2's third
+case. **The second kernel now holds `REV-OWN-RESOLUTION-WHICH-CONFIG` too** (rust `-20-d`), in process and on the
+wire. Both built one reading of an unserved handler that §23.7 declines, so **the fold waits on §23.7's arm at both
+kernels**, and on nothing else.
+
+### 23.7 A handler the peer does not serve ends the cascade (G-20c-1, declined) `[MUST]`
+
+**The question.** §5.1 tries the per-type entries *"until one decides"*, then the most specific per-path entry. Both
+kernels read a handler the peer does not serve as one that returns none, and try the next entry. The first kernel's
+wire arm rests on that reading, because its validator serves no handler.
+
+**Declined: not serving a handler and the handler returning none are two facts.** A handler that returns none has
+decided, in its input alone, that it resolves nothing, and every peer that serves it decides alike. A peer that does
+not serve it knows nothing of what it would decide. Read as one, they collapse at the seam between peers: under one
+configuration, the peer serving the handler writes the handler's resolution, and the peer without it falls through and
+writes the per-path entry's. Two automatic resolutions of one frontier are two writes, and the person inherits an open
+conflict between them (§4), where §5.1's *"the conflict closes there when a resolution from a peer that has the handler
+arrives"* says the peer without the handler waits. **That sentence is only true if the peer without the handler writes
+nothing**, so the landed text already reads this way, and §9.3's *"or one without the handler, mint … none"* agrees.
+
+**`EXTENSION-REVISION` §5.1, *A missing handler stops nothing*, gains a first sentence:**
+
+> **A handler the peer does not serve is not a handler that returns none:** the cascade ends at its entry, and no
+> later entry is tried for that path.
+
+**`REV-OWN-RESOLUTION-WHICH-CONFIG` (23.5) gains an arm, which is the wire arm:** the per-type entry names a handler
+the peer does not serve, and the `p` entry names a built-in that would decide (the first kernel's `wc/*` manual,
+`wc/doc` three-way): the peer writes nothing on top of the derived version, and `p` stays open with the sync merge's
+record. **Mutation:** an unserved handler read as one that returns none (the `p` entry's field merge is written). The
+arm *the per-type handler returns none → the `p` entry's* stays, in process, where a test handler can return none.
+
+**What moves.** At both kernels, the unserved arm: the first kernel's wire arm expects the open path, not the field
+merge; the second kernel's in-process arm *a per-type handler not served → `doc`'s* becomes *→ open*. Nothing else.
+
+**Noted, no change** (go `-20-a`). G-20c-2: 23.2's third case refuses a shape a shallow peer could answer (a write
+under one head only, in no common set). It refuses where it could answer, never the reverse, and stays as written.
+G-20c-3: the first kernel finds the deciding members by descent from every write in `F`, which in a deep history is
+the same as *`m`'s own frontier is `F`*. Either construction is the text's.
+
+### 23.8 A handler's answer is one of three (G-20d-1, R-20f-1; taken) `[MUST]` — widens 23.7
+
+**The question.** 23.7's sentence names *"a handler the peer does not serve"*. Both kernels built 23.7 from its reason,
+not its words, and the reason reaches further: a dispatch can come back without a resolution in more ways than one,
+and only one of them is the handler's own decision. Both proposed the same reading independently, and the second kernel recommends the words follow
+it.
+
+**Taken.** 23.7's reason is that a fall-through must rest on something every peer serving the handler reads alike. A
+well-formed `merge-response` with `resolved: false` is that: the handler decided from its input. Every other way a
+dispatch comes back depends on the peer: what it serves, what the caller may reach there, what it holds. A peer
+falling through on any of them writes a later entry's resolution that a peer whose handler answered does not, which
+is 23.7's collapse again, at a different status code. Stopping errs toward writing nothing, which §5.1 already treats
+as harmless. **A handler handed nothing** (§5.1 *What it is handed*: not exactly two entities, or a base of more than
+one member) is not dispatched, and the next entry is tried, since every peer reads one frontier alike.
+
+**[MUST]**, `EXTENSION-REVISION` §5.1: 23.7's sentence is replaced by a bullet before *A missing handler stops nothing*:
+
+> **A handler's answer is one of three `[MUST]`.** A `system/revision/merge-response` with `resolved: true` naming an
+> entity the peer holds **decides**. One with `resolved: false` is **none**: the handler decided from its input that
+> it resolves nothing, every peer serving it decides alike, and the next entry is tried. **Anything else ends the
+> cascade at that entry, and no later entry is tried for that path**: a handler the peer does not serve, a dispatch
+> refused or failed with any status, a response that is not a well-formed `merge-response`, or `resolved: true` naming
+> no entity or one the peer does not hold. Each depends on the peer, never only on the handler's input. A handler
+> that is handed nothing is not dispatched, and the next entry is tried.
+
+**Rows.** `REV-OWN-RESOLUTION-WHICH-CONFIG`'s no-answer arms, as the second kernel built them in process: not served,
+a 500, a 403, a response of another type, `resolved: true` with no entity, an entity not held. In each, the head is the
+derived version and the record names both writes. **Mutations:** an unserved handler read as none; a refusal read as
+none; an entity not held read as none; a well-formed none read as no answer. The wire arm is 23.7's.
+
+**What moves.** Nothing: both kernels built this reading.
+
+### 23.9 The fold — 2026-12-20
+
+| part | built as ruled at |
+|---|---|
+| 23.2, 23.3, 23.5 | both kernels (23.6) |
+| 23.7, 23.8 | the first kernel (the wire arm red under its mutation, and an in-process row over eight outcomes) · the second (six no-answer arms and the wire shape in process) |
+
+**Measured on one validator** (the first kernel's), `revision_perfile` @ `check_set_digest
+sha256:0555f6e67e270bb41427e6230ce82b242d384a480b2b713832b57f46325316a9`: the first kernel 34 P / 0 W / 0 F / 0 S; the
+second kernel's ruled build 34/0/0/0, and its previous build (the declined reading) 33/0/1/0, the which-config row
+alone. The rows are one author's: the scores show the two kernels agree with each other, and nothing beyond that.
+
+**So `EXTENSION-REVISION` 4.2 folds** from 23.2, 23.3, 23.5, 23.7 as 23.8 words it, and 23.8's rows. **Kept in the
+fold:** §3.5's sentence *"The deciding members are found by reachability from the frontier, which reads nothing below
+it"* (Amendment 8, §16.2). 23.2 replaces the paragraph that carried it and withdraws nothing it says, so it stays as
+the paragraph's last sentence. Backlog B-610 closes.

@@ -1,7 +1,7 @@
 # PROPOSAL — `host/workload`: what a peer runs — a description by hash, an instance under a supervisor, a job that hands back its outputs, and deploying is replacing it
 
 **Status:** DRAFT 1 — 2026-12-08. **A prototype specification: build against it; operation names and fields are
-settled by the first two builds of it.** What changed from DRAFT 0: §9. **Amendment 16 — 2026-12-19 (§24):** a group is never a name `app/builds/` binds beside its groups (`provenance`), because a grant over that name would read the group; `WL-41`. **Amendment 15 — 2026-12-18 (§23), B-578:** an input is admitted at a path the apply names (a tree path, or a versioned prefix and a version), never by its name alone; an output is bound under its run; an instance may be grouped, and a run's records go to its group, so a grant writer scopes several principals apart; `WL-37`–`WL-40`. **Amendment 14 — 2026-12-17 (§22):** a run whose payload has exited while its supervisor keeps the outputs is `ending`, never `running`; `starting` already covers laying out inputs; nothing the supervisor does is written into the payload's log; `WL-36`. **Amendment 13 — 2026-12-16 (§21):** a run's live log moves to `host/workload-log/{name}/{id}/log`, so listing runs reads no log; its tags and end record are recorded as the first build chose them; `WL-34`, `WL-35`. **Amendment 12 — 2026-12-16 (§20):** reach is an allowance, `allowances.reach`, absent admits none; `WL-33`. **Amendment 11 — 2026-12-16 (§19):** the live checks (28), the target `EXTENSION-HOST-WORKLOAD` v0.1, and the fold condition. **Amendment 10 — 2026-12-16 (§18):** `apply` admits by *supplied* alone until a member names a path (the readable road is B-578's); a stack names no environment entity. **Amendment 9 — 2026-12-15 (§17):** a caller supplies the description and its stack in `apply`; nothing of the caller's is written to the runner's tree first. **Amendment 8 — 2026-12-15 (§16):** a build step under the stack's own format names no request input; a run carries `isolation` and `instance` into its records and is bound under each input. **Amendment 7 — 2026-12-14 (§15):** what `apply` asks of a grant entry under core `-P` DRAFT 2: the description's payload kind and devices; an entry that admits neither never hides one that does. **Amendment 6 — 2026-12-13 (§14):** an allowance is the grant writer's to fill (`"*"` admits every kind and device; the consent reason is withdrawn); a run's outputs are read under the grants over their paths; `owner` is `author`. **Amendment 2 — 2026-12-10 (§10):** a third lifecycle, `attended`; a grant names the lifecycles it admits; a caller's withdrawal of an attended run ends its request, not the run. **Amendment 3 — 2026-12-11 (§11):** an attended run is seen and heard through the runner that attaches the person, so no port; a port is a binding through the tree; the run record's limit, `given` and `ended_by: "limit"`; Q8's units. **Amendment 4 — 2026-12-11 (§12):** `attended` is retired; two lifecycles; a person reaches a run through a device bound at `apply` (`terminal`, `display`, `input`, `audio`, `picker`); a grant names the devices; detaching is not ending; a native terminal is a spawned process. **Amendment 5 — 2026-12-13 (§13), from the first build (the `job` lifecycle on rootless podman):** payload kinds and devices are `allowances`; the runner half of `offered` lives at `host/workload/offered/{kind}`; a build step names its request and source at `apply`; two refusals get their own code; a terminal on any runner is a process record. PLACEHOLDER (DRAFT 0) 2026-11-20.
+settled by the first two builds of it.** What changed from DRAFT 0: §9. **Amendment 17 — 2026-12-20 (§25), B-575:** what a peer may collect (`GUIDE-GC` §9): an instance is never collected; an ended run is removed whole, its record last; removing a run removes none of PACKAGE's bindings; 19.3's declaration is written. **Amendment 16 — 2026-12-19 (§24):** a group is never a name `app/builds/` binds beside its groups (`provenance`), because a grant over that name would read the group; `WL-41`. **Amendment 15 — 2026-12-18 (§23), B-578:** an input is admitted at a path the apply names (a tree path, or a versioned prefix and a version), never by its name alone; an output is bound under its run; an instance may be grouped, and a run's records go to its group, so a grant writer scopes several principals apart; `WL-37`–`WL-40`. **Amendment 14 — 2026-12-17 (§22):** a run whose payload has exited while its supervisor keeps the outputs is `ending`, never `running`; `starting` already covers laying out inputs; nothing the supervisor does is written into the payload's log; `WL-36`. **Amendment 13 — 2026-12-16 (§21):** a run's live log moves to `host/workload-log/{name}/{id}/log`, so listing runs reads no log; its tags and end record are recorded as the first build chose them; `WL-34`, `WL-35`. **Amendment 12 — 2026-12-16 (§20):** reach is an allowance, `allowances.reach`, absent admits none; `WL-33`. **Amendment 11 — 2026-12-16 (§19):** the live checks (28), the target `EXTENSION-HOST-WORKLOAD` v0.1, and the fold condition. **Amendment 10 — 2026-12-16 (§18):** `apply` admits by *supplied* alone until a member names a path (the readable road is B-578's); a stack names no environment entity. **Amendment 9 — 2026-12-15 (§17):** a caller supplies the description and its stack in `apply`; nothing of the caller's is written to the runner's tree first. **Amendment 8 — 2026-12-15 (§16):** a build step under the stack's own format names no request input; a run carries `isolation` and `instance` into its records and is bound under each input. **Amendment 7 — 2026-12-14 (§15):** what `apply` asks of a grant entry under core `-P` DRAFT 2: the description's payload kind and devices; an entry that admits neither never hides one that does. **Amendment 6 — 2026-12-13 (§14):** an allowance is the grant writer's to fill (`"*"` admits every kind and device; the consent reason is withdrawn); a run's outputs are read under the grants over their paths; `owner` is `author`. **Amendment 2 — 2026-12-10 (§10):** a third lifecycle, `attended`; a grant names the lifecycles it admits; a caller's withdrawal of an attended run ends its request, not the run. **Amendment 3 — 2026-12-11 (§11):** an attended run is seen and heard through the runner that attaches the person, so no port; a port is a binding through the tree; the run record's limit, `given` and `ended_by: "limit"`; Q8's units. **Amendment 4 — 2026-12-11 (§12):** `attended` is retired; two lifecycles; a person reaches a run through a device bound at `apply` (`terminal`, `display`, `input`, `audio`, `picker`); a grant names the devices; detaching is not ending; a native terminal is a spawned process. **Amendment 5 — 2026-12-13 (§13), from the first build (the `job` lifecycle on rootless podman):** payload kinds and devices are `allowances`; the runner half of `offered` lives at `host/workload/offered/{kind}`; a build step names its request and source at `apply`; two refusals get their own code; a terminal on any runner is a process record. PLACEHOLDER (DRAFT 0) 2026-11-20.
 **Amendment 1 — 2026-12-05 — placement:** the namespace is **`host/workload/`**, not `system/workload/`
 (`GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.1a; register `NS-8`). A workload is a foreign program that acts with the host
 account's authority; it fails every one of the guide's §4.0 questions for `system/`, and placing it there would hide
@@ -1130,3 +1130,56 @@ this is about authority, not storage.
 
 **Realization.** Rests on core §5.4 (whole-segment patterns) · 23.1, 23.4 · PACKAGE §2, P10. **Reserves one name. No
 operation, record or field.**
+
+## 25. Amendment 17 — 2026-12-20: what a peer may collect (`GUIDE-GC` §9)
+
+**From** the GC sweep (backlog B-575, and B-560's A-13m-3): every run is kept, with its log and outputs, and nothing
+said what a peer may reclaim. 19.3 makes this declaration part of the fold condition. At the fold it becomes the
+extension's *Lifecycle and retention* section. **Read with PACKAGE §13-A7**, which declares the records a run hands
+on, so that the two say one thing.
+
+### 25.1 The declaration
+
+- **Entities.** The instance at `host/workload/{name}` (23.1: or `{group}/{name}`), its ports (§3.4) and a service's
+  `state` prefix (§3.5). The run record at `…/runs/{id}` (§3.6), its live log at `host/workload-log/{name}/{id}/log`
+  (21.1), the `log` blob it names at the end, and its outputs bound at `…/runs/{id}/outputs/{io-name}` (23.3). The
+  description, the stack and the environment entity `apply` admitted (17.1). The terminals a run binds, which are
+  process records at `host/process/workload/{name}/{id}` (the process proposal 13.2, 19.3).
+- **Retained as declared effects** (core §6.2): the description an instance names in `description` or `previous`, with
+  the stack and environment entity it was admitted with, is held while the instance is bound. `rollback` reads
+  `previous`.
+- **Functional state.** An instance, whatever its `status`, with its `state` prefix, its ports and its slots' folders:
+  a stopped service starts again from them (§4.1 `start`), and `state` is the service's own data. **A peer does not
+  collect them.** Nothing in this extension removes an instance; removing one is its owner's tree removal. A run that
+  is `starting`, `running` or `ending`, with its log, its terminals and the reservation it counts (§4.1).
+- **Historical.** A run that is `ended`, `failed-to-start` or `lost`. A peer may remove one **whole: each terminal as
+  the process proposal removes a process (22.8), then the log's head, then the log's pages, then the outputs, then the
+  record.** The record goes last because it says how the run ended, so a reader who finds it knows that what is
+  missing was removed rather than lost. 21.1's collection bullet reads this way.
+- **The two couplings.**
+  - **Idempotency.** A run record carries the `idempotency_key` of the apply that caused it, and is what answers a
+    repeat (§4.1). Once a peer removes an apply's runs, a repeat of that key starts a new run. How long a peer keeps
+    ended runs is how long a repeat is recognized, and the choice is the peer's (the process proposal's 17.3, the same
+    coupling).
+  - **Outputs by path.** An output is held by its binding under its run (23.3), and a later `apply` names it by that
+    path (23.2). Removing the run unbinds the output, and an `apply` naming it there is then refused as 23.2 refuses a source that does not bind its `bundle`.
+- **What removing a run does not remove.** The same run entity bound under `app/builds/{group}/` (23.4), and the
+  `build-provenance` records about its outputs (PACKAGE §2), are PACKAGE's bindings and follow PACKAGE §13-A7. A peer
+  removing a run here removes neither. **The evidence that a run happened may outlive the bytes it produced.**
+- **Retention knobs.** None in this extension. Retention of ended runs is the peer's policy, as the process proposal's
+  §4.5 leaves a process's.
+- **Cross-peer.** A requester that read an output or received a result by `deliver_to` (§4.2) holds what it fetched.
+  Removing a run here does not reach it, and nothing here requires that it should.
+- **Cross-extension.** The append log's 10.2 (the live log), the process proposal's 17.3 and 22.8 (terminals), PACKAGE
+  §13-A7 (the records a run hands on), `EXTENSION-INBOX` (a delivered result is the inbox's), and
+  `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.3 (an output a host publishes as a held bundle is held by that act, not by
+  the run).
+- **Conformance impact.** None. When a peer collects is local; what a repeat does after a run is removed follows from
+  §4.1 and is not a separate check.
+- **Signatures kept after the request.** The capability chain the instance names in `capability`, and any capability
+  delegated to the workload at `apply` (§4.2), are stored authority, kept by the supervisor's peer while the instance
+  is bound and released when it is not (core §6.2). No reader other than the supervisor relies on them.
+
+**Realization.** Rests on core §6.2 (bound is held; a retention ends when its authority is no longer bound) · §3.5,
+§3.6, §4.1, §4.2, 17.1, 21.1, 23.2–23.4 · the process proposal 13.2, 17.3, 19.3, 22.8 · the append log's 10.2 · PACKAGE
+§13-A7 · `GUIDE-GC` §2, §3.6, §9. **A declaration; no operation, field or code.**

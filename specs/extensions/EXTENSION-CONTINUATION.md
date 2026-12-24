@@ -944,8 +944,7 @@ Distinct from the durable marker, a stale-slot drop **also** returns a wire body
 `{advanced: false, dropped: "stale_round", slot, targeted_round, current_round}` — all five keys
 present, status `200`, `dropped` the value `stale_round` (snake — not re-cased to kebab). Note
 `stale_round` is the **drop-body** value; the durable marker for the same event carries reason
-`join_late`. (These reason strings + the drop-body shape are source-verified converged three-way at
-Go `1ccdd51` / Rust `aec13b1` / Python `1590d8a`.)
+`join_late`.
 
 ### 3.6 Execute Dispatch
 

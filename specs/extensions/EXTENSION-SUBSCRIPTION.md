@@ -155,14 +155,6 @@ The params type for a notification inbox EXECUTE:
 > > (`AGENTS.md`: no back-compat, no migration windows), and a peer holding undelivered mail at cut time MUST
 > > drain it first — a notification written under the old string is not matched by an upgraded handler and
 > > stalls its continuation **silently** (the §3.2 silent-drop class, no loud error).
->
-> **Correcting the record, because the sequencing was ours.** `EXTENSION-INBOX.md` §2.1 and the 2026-08-10
-> release-catchup both reasoned *from* this re-home as already settled while this banner still read "not
-> ratified" — the ratification edited INBOX and never came back here, and this file went untouched from
-> `4fe5348` (2026-08-04) through both 08-10 packets. core-go read the two correctly as contradictory, cut
-> `delivery` alone, and declined to cut a string the canonical spec marked unratified. **That was the right
-> call on our text**, and the half-cut cohort it risked is exactly what §2.1's own argument invokes against
-> leaving a sibling behind.
 
 ```
 ; CANONICAL — owned here by EXTENSION-SUBSCRIPTION (re-homed 2026-08-02 from

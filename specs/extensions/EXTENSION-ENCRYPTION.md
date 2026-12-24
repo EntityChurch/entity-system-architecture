@@ -554,7 +554,7 @@ system/encrypted [mode = "self"] additional fields: {
 }
 ```
 
-The `kdf_params` sub-shape is a **named type** (R4 — anonymous inline `{fields:…}` is not registrable in the type system; the cohort confirmed this when Rust declined to fabricate an internal name without sign-off, while Go (`0a1351f`) + Python pragma-named it):
+The `kdf_params` sub-shape is a **named type** (R4 — anonymous inline `{fields:…}` is not registrable in the type system, so an implementation would otherwise have to invent an internal name for it):
 ```
 system/encryption/kdf-params := {
   fields: {
@@ -687,7 +687,7 @@ The cipher suite is determined by the recipient's encryption-cert / pubkey entry
 
    > **Its length follows its own format byte, and MUST NOT be fixed `[MUST; corrected 2026-08-10]`.** This is the recipient's *authored* `system/encryption-pubkey` entity, read from the recipient's tree — so it carries the **recipient's home `content_hash_format`**: 33 bytes under `0x00`/SHA-256, **49 under `0x01`/SHA-384** (`SPECIFICATION-FORMAT.md` §8.4.5, §8.4.6 *hold-and-fetch*). The `info` concatenation stays unambiguous with no length prefix because **the variable-length component is last** (`utf8("entity-core/peer/") ‖ hash`).
    >
-   > **Why this one mattered most of the nine.** This is not descriptive text — it is HKDF `info`, so it **determines the derived key**. As written it named `0x00` explicitly and fixed the width at 33, so a peer whose recipient is SHA-384-home would derive `info` from a 49-byte hash while a conformant reader of this line derived it from 33 — **two different keys, and the decryption failure gives no hint why.** `entity-core-go` already binds the full hash whatever its length (`peerDeriveAEADKey`, `ext/encryption/peer.go`, go `2d6c993`, `ENC-ROUNDTRIP-FORMAT-1` green with a SHA-384-home recipient); the spec was trailing the implementation, and a reader following the spec would have been entitled to diverge.
+   > **Why this one mattered most of the nine.** This is not descriptive text — it is HKDF `info`, so it **determines the derived key**. As written it named `0x00` explicitly and fixed the width at 33, so a peer whose recipient is SHA-384-home would derive `info` from a 49-byte hash while a conformant reader of this line derived it from 33 — **two different keys, and the decryption failure gives no hint why.** An implementation already bound the full hash whatever its length, round-tripping with a SHA-384-home recipient; the spec was trailing the implementation, and a reader following the spec would have been entitled to diverge.
 5. Compute AAD per §5.2 (peer-mode 7-key shape; `recipient_key` = `recipient_pubkey_hash`; `ephemeral_key` = `eph_pub`).
 6. `ciphertext = AEAD_encrypt(aead_key, nonce, AAD, inner_entity_ecf)`.
 7. Construct the `system/encrypted` outer entity from steps 1–6.
@@ -761,7 +761,7 @@ system/encrypted [mode = "group"] additional fields: {
 }
 ```
 
-The `wrapped_keys` element is a **named type** (R4, same rationale as `kdf-params` — Go `0a1351f` is the reference):
+The `wrapped_keys` element is a **named type** (R4, same rationale as `kdf-params`):
 ```
 system/encryption/wrapped-key := {
   fields: {

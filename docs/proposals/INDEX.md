@@ -239,7 +239,7 @@ from *"nobody has looked at this one."*
 | `DEFAULT-NAME-FORMAT-DISPATCH` | pin the default dispatch globs, before two app tiers ship two of them | IMPLEMENTED | ✓ |
 | `DISCOVERY-RENDEZVOUS-BACKEND` | `rendezvous` as a DISCOVERY backend on the SIGNALING carrier | IMPLEMENTED | ✓ |
 | `DISPATCH-AUTHORIZATION-FRAME` | the resource check follows the field, not the door; and a stored capability is still its granter's | IMPLEMENTED | ✓ |
-| `EACH-FILE-IS-DECIDED-BY-ITS-OWN-WRITES-A-SYNC-MERGE-DECIDES-NOTHING-AND-A-CONFLICT-TRAVELS-IN-THE-VERSION` | REVISION 4.0: each path decided by its own writes, going in decides nothing, a conflict travels in the version; Am. 13 → 4.1: a merge with nothing coming in writes nothing, an open `.merge-rule` gives no rule to any reader | FOLDED | ✓ |
+| `EACH-FILE-IS-DECIDED-BY-ITS-OWN-WRITES-A-SYNC-MERGE-DECIDES-NOTHING-AND-A-CONFLICT-TRAVELS-IN-THE-VERSION` | REVISION 4.0: each path decided by its own writes, going in decides nothing, a conflict travels in the version; Am. 13 → 4.1: a merge with nothing coming in writes nothing, an open `.merge-rule` gives no rule to any reader; **Am. 14 DRAFT** (→ 4.2 at two kernels): at a shallow boundary a walk knows two things of the history below it | FOLDED | ✓ |
 | `ENCRYPTION-NAMESPACE-AND-RECIPIENT-RESOLUTION` | ENCRYPTION: namespace ownership at Tier C, and §4.4 recipient resolution | DRAFT | ✓ |
 | `EXTENSION-ENCRYPTION` | EXTENSION-ENCRYPTION v1.0: the three-mode entity encryption layer | IMPLEMENTED | ✓ |
 | `EXTENSION-SIGNALING-COORDINATION-ENVELOPE` | SIGNALING §6.3 self-contained coordination envelope | ✅ |  |
@@ -574,7 +574,9 @@ prefix rename **is** the fold)* · `MATURITY-MODEL-AND-ROADMAP-COMMUNICATION`
 several are deliberately parked — but it is not visible anywhere else, which is why it is stated
 here.
 
-## 2. Implemented — 114 (moved this cycle)
+## 2. Implemented — 115 (moved this cycle)
+
+**`A-PUBLISHED-SPECIFICATION-CITES-NO-COMMIT-AND-THE-BUILD-NOTES-IN-TEN-DOCUMENTS-ARE-REMOVED` — FILED AND FOLDED 2026-12-20** (`process/`). 32 commit citations, and the build-state clauses they anchored, removed from NETWORK, REGISTRY, CONTINUATION, ENCRYPTION, SIGNALING, DISCOVERY, SUBSCRIPTION, SUBSTITUTE, SEMANTIC-CONTENT-SITE and EMBED. No rule and no version moved (B-267's `specs/` part).
 
 **`EVERY-HANDLER-SAYS-WHAT-A-REQUEST-ASKS-OF-A-GRANT-ENTRY-AND-A-QUERY-NAMES-ITS-SCOPE` — FOLDED 2026-12-15** (`extensions/`), with core `-P` at `0.8.4.16`. It went into EXTENSION-QUERY 1.13 (a query names its `scope`; the content store is admitted by `content_store_types`; four new codes), EXTENSION-COMPUTE 3.42 (`max_depth` and `content_store_access` are asks; `compute_entry` selects for `eval`, `install` and re-evaluation; a limit above the default reads as the default), EXTENSION-SUBSTITUTE 1.6 (each source is its own access), `SDK-EXTENSION-OPERATIONS` 0.18 and `GUIDE-COMPUTE` 1.2.
 

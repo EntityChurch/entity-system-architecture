@@ -1,6 +1,6 @@
 # PROPOSAL — APP-CONVENTION-CHAT — conversational messaging as an L5 format convention (the proof-point app)
 
-**Status:** DRAFT 3 (2026-12-19: the lobby room, §6a) · DRAFT 2 2026-11-11 · DRAFT 1 2026-07-22
+**Status:** DRAFT 5 (2026-12-20, later: the signature grant excludes its listing address, since `p/*` admits the listing at `p/`, §6a.4) · DRAFT 4 (2026-12-20: a holder keeps each entry's signature at its author's pointer, and the read grant reaches it, §6a.3, §6a.4) · DRAFT 3 (2026-12-19: the lobby room, §6a) · DRAFT 2 2026-11-11 · DRAFT 1 2026-07-22
 **Target:** `specs/applications/APP-CONVENTION-CHAT.md` (new), governed by `guides/GUIDE-APPLICATION-DEVELOPMENT.md`.
 DRAFT 1 named a `CHARTER.md` Members-table row; no such file exists.
 **Rests on:** §13 (the Realization section). In short:
@@ -339,7 +339,10 @@ conversation's read (§6a.4), a member:
    `/*/app/chat/{conversation_id}/membership/*`. One pattern per kind covers every author, including members it has
    not yet heard of (core §5.4: `/*/rest` matches any peer's subtree; `EXTENSION-SUBSCRIPTION` §4.3);
 3. **checks each entry it receives (§9) and stores it at its author's path, by create only** (core §6.3's `put` with
-   an empty `expected_hash`), and binds each membership-op it stores into its own roster binding. It does not drop a
+   an empty `expected_hash`), and binds each membership-op it stores into its own roster binding. **[MUST]** It keeps the
+   entry's signature at the author's own pointer, `/{author}/system/signature/{hex(content_hash(entry))}`, unchanged, in
+   its own view (`system/signature` `keep`; `SYSTEM-DATA-EXCHANGE` §2.2: the pointer is rooted at the signer, never
+   re-qualified under the holder or the conversation). A holder that serves an entry serves its signature at that path. It does not drop a
    checked message because its author's add has not arrived: the two subscriptions are not ordered with each other
    (`EXTENSION-SUBSCRIPTION` §5.2), and a reader shows only the roster's members (§4) whatever it holds.
 
@@ -375,7 +378,13 @@ conversation, whatever the actor, at `/{holder}/app/chat/{conversation_id}/roste
 
 **Forwarding is a pull, so a conversation reaches exactly as far as its members grant each other read.**
 - **The grant.** A holder grants a reader `get` over `/*/app/chat/{conversation_id}/*` and `subscribe` with that
-  pattern. A resource path under another peer's id names the holder's cached copy (core §6.3, *Peers vs
+  pattern, **and `get` over `/*/system/signature/*` excluding `/*/system/signature/`**, so the reader can fetch each
+  entry's signature where §6a.3 step 3 keeps it, and cannot list them. **[MUST]** A listing is a `get` addressed at the
+  prefix with its trailing `/` (core §1.4), and core §5.4's `p/*` matches `p/`: the include alone admits it, and a
+  listing there names every signature the holder keeps under that author, in every conversation and outside chat. The
+  exclude has no `*`, so it matches the listing address exactly and no signature path below it (core §5.4, *Exact
+  match*); a listing there is refused `403`. The reader reaches a signature only by its exact path, which it forms from
+  an entry it already holds, and learns only whether the holder holds a signature over a hash the reader names. A resource path under another peer's id names the holder's cached copy (core §6.3, *Peers vs
   resources*). Who gets the grant is each holder's choice, made per peer, and **it is the only place a conversation is
   bounded.**
 - **The lobby room's default, which is the demo's bound.** A host grants the lobby room's read to the peers it has admitted
@@ -484,6 +493,13 @@ harness can run it against the first:
 - **CHAT-LOBBY-NEWCOMER** — D connects to B only, after the others have spoken: D's catch-up through B's roster
   binding finds every member and message B holds.
 - **CHAT-LOBBY-BOUND** — a peer B has not granted the lobby room's read receives nothing from B.
+- **CHAT-LOBBY-SIGNED-AT-A-HOLDER** — peers A–B–C, A and C never connecting. C reads A's message from B and verifies it
+  under A's key, with the signature fetched from B at `/{A}/system/signature/{hex}`. B then binds an entry at
+  `/{A}/app/chat/{conversation_id}/messages/…` naming `author` A that A never signed: C does not show it. Control: the
+  same read with B holding A's signature shows A's message. **Listing arm:** C, holding only the lobby grant from B,
+  lists `/{A}/system/signature/` and `/{B}/system/signature/` at B: `403`, while `get` of A's signature by its exact
+  path still answers. **Mutations:** a reader that shows an entry whose signature it could not fetch (an entry a peer in
+  the middle wrote in a member's name is shown); the grant without its exclude (the listings answer).
 
 ## 11. Open / deferred + `[ASK-ARCH]`
 
@@ -538,6 +554,7 @@ harness can run it against the first:
 | confidentiality, rung 2 | `EXTENSION-ENCRYPTION` §7 (`peer` mode) |
 | live signals (§7a) | the live connection the peers hold; no operation and no record |
 | keeping history current (§6a.3) | the data-exchange entry point with the connected peers as sources, each answering for every member; the conversation is `shared` (many writers, convergence required) — `PROPOSAL-KEEPING-A-COPY-CURRENT-IS-ONE-MECHANISM-AND-THE-ABSENCE-IT-MUST-EXPLAIN-IS-WHAT-SHAPES-IT` §6.0 (the one entry point), §6.5 (the authority class) · who carries a message to a member offline while its author was too: any member holding it (§6a.3) |
+| verifying an entry read at a holder (§6a.3, §6a.4) | `system/signature` `keep` at the author's pointer (`ENTITY-CORE-PROTOCOL` §3.5; `SYSTEM-DATA-EXCHANGE` §2.2) · core tree `get` of that exact path at the holder, under `/*/system/signature/*` with the listing address `/*/system/signature/` excluded (§1.4, §5.4) |
 | a named conversation's id (§6a.1) | the content hash (`ENTITY-CORE-PROTOCOL` §1.2) of a fixed genesis · no operation |
 | joining the lobby room (§6a.2) | core tree `put` · `system/signature` `keep` · the fold (§6), with no grant |
 | catching up from a holder (§6a.3 step 1) | core tree `get` on `/{holder}/app/chat/{conversation_id}/roster/` and on each member's `messages/` prefix at the holder, each returning a listing (§6.3) |

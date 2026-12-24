@@ -479,8 +479,8 @@ they are markdown, covered by the CommonMark/GFM conformance suite (§1.1), not 
 - `[OPEN]` `renderer_hint` as a `content-hash` renderer-policy pointer — only if a real need surfaces (§3).
 
 ## 11. Provenance
-- Synthesis / v1 lock: the content-site v1-lock synthesis (`e8a33c5`) §2 (output lock), §4 (pins), §5 (strains), §7 (G1).
-- Arch first pass: the L5 semantic-content-site arch-first-pass review (`4351f73`).
+- Synthesis / v1 lock: the content-site v1-lock synthesis §2 (output lock), §4 (pins), §5 (strains), §7 (G1).
+- Arch first pass: the L5 semantic-content-site arch-first-pass review.
 - Cross-team passes: entity-browser-rust, workbench-go (`G-PIN-1..4`, `S-1..11`), godot (`[ASK-ARCH-OUTPUT-SHAPE]`).
 - Substrate grounding: `expression_path` core-stable (V7 §3.7/§6.6, EXTENSION-COMPUTE); `system/handler/*`
   dispatch; self-describing `content-hash` `(format_code,digest)` (V7 §1.2/§1.4). Charter: `guides/GUIDE-APPLICATION-DEVELOPMENT.md`.

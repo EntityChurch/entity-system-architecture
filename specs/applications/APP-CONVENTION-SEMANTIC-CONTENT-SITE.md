@@ -326,7 +326,7 @@ number.
 **Discovery is lazy, one-level-at-a-time `.list` over the site namespace** — the scalable v1 default. A renderer
 walks the tree namespace level by level (like a filesystem) and **never requires downloading a full index to
 render the first page.** This avoids the "download the index" anti-pattern at scale (huge-index →
-index-of-indexes, our SCALE landscape; entity-browser-rust `discovery.rs`, `cd283a5`). **Paging belongs to `.list`** — it is
+index-of-indexes, our SCALE landscape). **Paging belongs to `.list`** — it is
 inherently incremental — never to a manifest field.
 
 **The manifest carries identity + one optional human menu (`nav`) — and NO page-collection field.** v0.4 sketched
@@ -610,11 +610,11 @@ other parties is social convergence (cf. `GUIDE-APPLICATION-DEVELOPMENT` framing
 non-format axes); the convention is here to be analyzed and adopted on merit, not joined.
 
 ## 12. Provenance
-- Arch first pass: the L5 semantic-content-site arch-first-pass review (`4351f73`) — closure
+- Arch first pass: the L5 semantic-content-site arch-first-pass review — closure
   rulings (§1), `[ASK-ARCH]` point rulings (§2), gates (§4), domain (§5).
-- Cross-team v1 lock: the content-site v1-lock synthesis (`e8a33c5`) — the output lock (§2,
+- Cross-team v1 lock: the content-site v1-lock synthesis — the output lock (§2,
   now relocated into EMBED), format pins (§4), strain dispositions (§5), G1 conditions (§7).
-- Consumed convention: `applications/APP-CONVENTION-EMBED.md` v0.2.2 (`6f29909`) — node, `EmbedOutput`, registry,
+- Consumed convention: `applications/APP-CONVENTION-EMBED.md` v0.2.2 — node, `EmbedOutput`, registry,
   ladder, reserved kinds. Charter: `guides/GUIDE-APPLICATION-DEVELOPMENT.md`.
 - Substrate grounding: `tree:snapshot`/`tree:extract` (EXTENSION-TREE v4.0.2 §3/§6); `content:ensure_closure`
   (SDK-EXTENSION-OPERATIONS §11 Amendment A); `expression_path` core-stable (V7 §3.7/§6.6, EXTENSION-COMPUTE

@@ -440,3 +440,10 @@ internal = true
 [[living]]
 path     = "docs/LEGACY-ARCHIVE-INDEX.md"
 internal = true
+
+# Provenance files: what `spec hygiene --record` moves out of a spec (version stamps,
+# history), one file per spec at `docs/provenance/<SPEC>.provenance.md`. Durable and
+# NEVER published: they carry seat history; an outside reader gets the clean spec and git.
+[[living]]
+glob     = "docs/provenance/*.md"
+internal = true

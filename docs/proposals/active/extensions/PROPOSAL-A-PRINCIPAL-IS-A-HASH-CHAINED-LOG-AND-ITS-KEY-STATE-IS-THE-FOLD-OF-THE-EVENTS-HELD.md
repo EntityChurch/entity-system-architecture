@@ -635,6 +635,8 @@ The defects in the cluster's known-defects notices, and those found in review, b
 | **Q8** | **Anchoring at scale**: one anchor per statement grows P's log with every statement | batch under a Merkle root when a consumer anchors at volume |
 | **Q9** | **Confinement and tier placement**: which agent may act where | orthogonal to the log. It is policy over agents, and it belongs to IDENTITY's convention, not to the primitive |
 | **Q10** | **Weighted thresholds** | not needed. Strict majorities over equal keys cover the shapes in §10 and §11. Reopen if a consumer needs unequal members |
+| **Q11** | **A bare peer key under an algorithm break.** §10.3 protects an identity that is a principal. A peer whose identity is its key alone has no committed successor, and its upgrade to a principal (§12.2) is signed by that key, so after a break anyone can forge the upgrade. Does a bare peer key need a key-level successor commitment (a key type that commits to its successor's `system/peer` hash), or is the rule *an identity meant to outlive its algorithm is a principal, created before the break*? | open. The second needs no core change and matches §10.3; the first protects identities that never upgrade. Research: `EXPLORATION-POST-QUANTUM-WHERE-THE-PROTOCOL-STANDS-WHAT-THE-FIELD-CONVERGED-ON-AND-THE-ORDER-TO-MOVE-IN` §3.3, register SE-14 |
+| **Q12** | **What type the next keys and recovery sets use.** A `next` entry is only useful once its `key_type` verifies (core §7.3), and no post-quantum type does yet | lean: SLH-DSA-SHA2-128s for `next` and recovery sets: they sign rarely, its public key keeps identity form, and it rests on a different family from the keys it recovers (OD-7). Depends on the core stating its exact verification (the exploration's step 3) |
 
 ## §17 Rationale — the landscape, checked at source
 
@@ -675,6 +677,10 @@ extension drives at least:
 ---
 
 ## Document history
+
+- **2026-12-20 — two open questions added, no rule moved.** Q11 (a bare peer key under an algorithm break) and Q12 (the
+  next keys' type), from the post-quantum exploration. The successor commitment that register SE-14 proposed as a key
+  type is this draft's §10.3 for every key type; Q11 is what §10.3 does not reach.
 
 - **DRAFT 2 — 2026-11-12.** §9 rewritten onto the core's one mint: this extension is the alias source, and its
   minted set (DRAFT 1's M1–M6) is the core's issued record and loss marking, except the freeze rule (A2) and onward

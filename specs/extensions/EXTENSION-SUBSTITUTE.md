@@ -312,11 +312,9 @@ because it names another convention"* from *"refused because the entry was garba
 branches on the two needs them distinguishable. Recorded because **this section shipped the defect it is
 warning about, one day old**: v1.1 pinned `wrong_substitute_type` and the reference check gated on
 `status != 400` alone, so the pinned code was a value nothing asserted — `GUIDE-CONFORMANCE` §5.2b.2's
-shape exactly, and the third member of the family §6a.9 opened. Live divergence it was hiding, source-read
-2026-08-14: `entity-core-py` `14775ce` refuses correctly and **before any fetch** (its test asserts the
-fetcher was never called, which is the load-bearing half) but answers **`invalid_entry`**, the generic
-code it uses for three different refusals. **Python's behaviour conforms; its code does not, and nothing
-could see that.** A dated observation — re-read the tree before citing it (D8).
+shape exactly, and the third member of the family §6a.9 opened. **A handler can refuse correctly, and
+before any fetch, while answering a generic code it uses for other refusals too.** Its behaviour conforms
+and its code does not, and only a vector that reads the `code` can see that.
 
 ---
 

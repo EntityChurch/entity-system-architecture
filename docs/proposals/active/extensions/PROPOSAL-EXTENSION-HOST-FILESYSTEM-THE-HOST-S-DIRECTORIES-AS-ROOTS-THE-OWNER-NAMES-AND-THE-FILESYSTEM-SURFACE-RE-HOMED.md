@@ -1,6 +1,6 @@
 # PROPOSAL — `EXTENSION-HOST-FILESYSTEM`: the host's directories as roots the owner names, and the filesystem surface re-homed under `host/`
 
-**Status:** **Amendment 11 (2026-12-16, §22): an absence is evidence only against what this peer saw on its own disk; folds as 0.6.** · ⭐ **Amendment 10 folded 2026-12-15 as 0.5** (§21: A10-1…A10-5; `HFS-21`, `HFS-22`; `HFS-8` and `HFS-9` corrected), its condition met by A10-4 built at two kernels. **The proposal stays in `active/`** for what is still open here: §9 items 1 and 3, §12.3, §15.3 and §18.4 (DRAFT 2: the root record, the two views, folder sync). DRAFT 1 — 2026-12-05. ⭐ **Folded 2026-12-13 into `specs/extra-extensions/EXTENSION-HOST-FILESYSTEM.md` v0.1, at the owners' direction:** `DOMAIN-LOCAL-FILES` v1.6 copied and re-homed per §3, with §4.1–§4.4, §4.6, §12.1–§12.2, §13.1–§13.3 and the read-through draft's §11c (L-10) written in. **Removed at the fold, as §13.1 said:** §4.5, `HFS-3`, `HFS-6` (they managed a window of two prefixes, and there is none). **Not folded, still open here:** §9 items 1 and 3, §12.3 items 1–4 (DRAFT 2: the root record, the two views, subtree questions). **Decided at the fold:** a watcher's configuration sits at `system/config/host/filesystem/{root}/watcher`, beside its root's. ⭐ **Amendments 6–9 folded 2026-12-14 as 0.4**, fast-tracked at the owners' direction because §6.4 deleted data (§17.1, §18.1–§18.3, §18.5, §19, §20; `watch` on a changed root answers `409 conflict`, §20.3). **Not folded:** §18.4, a direction for DRAFT 2's folder-sync design. **Amendment 9 — 2026-12-14 (§20):** a re-hold of the same set, the same paths bound to the same entities, keeps its `hold`. **Amendment 8 — 2026-12-14 (§19):** a hold is released by naming the hold, not its count; a deleted entity this peer cannot read or compare keeps the file. ⛔ **Amendment 7 — 2026-12-14 (§18): §6.4's premise is false and it deletes data.** A mount point with nothing mounted is present and empty, not absent. An enumeration counts only for the root identity it was taken from; a mass unbind waits for the owner; a reverse delete moves to a trash and only when the disk holds what the tree deleted; deletion travels only as an explicit version. **Amendment 6 — 2026-12-14 (§17):** a rescan after lost events also unbinds what is gone, once it completes (§6.4's evidence). **Amendment 5 — 2026-12-13 (§16):** the text 0.1 inherited from `DOMAIN-LOCAL-FILES` v1.5, reviewed section by section; the read-through draft's safety rules fold as 0.3. **Amendment 4 — 2026-12-13 (§15):** this extension's tree is `host/filesystem/`, and nothing places a root anywhere else (no `prefix`, no `folder`); a folder and a root are linked by keeping two prefixes the same under grants; what does that is open, and its cost under many file changes decides it. **Amendment 3 — 2026-12-13 (§14):** the grant is read as the core reads it (§4.2 withdrawn), and what roots never serve is a configured exclusion list (L-10 withdrawn); root names lose the peer-id clause; `watch` names its root; root configuration and watcher state are separate subtrees. **Amendment 2 — 2026-12-13 (§13):** ⛔ **`DOMAIN-LOCAL-FILES` is frozen; every filesystem rule lands here.** The drafts written against it retarget to this extension and fold here, never there. L-10 is this extension's rule, with three clarifications, and `exclude` is not access control. **Amendment 1 — 2026-12-13 (§12):** a whole disk is a root like any other; knowing what is on a disk (`list`) is not bringing it in; the peer's own state is outside every root (`HFS-7`); DRAFT 2's additions. **Written by reference, on purpose.** The filesystem surface already exists and is
+**Status:** **Amendment 13 (2026-12-20, §24): a root's own state lives in `.host-filesystem/`, which no host serves at any depth (A13-1, folds as 0.7 on `HFS-25`); an unconfigured root answers `404` from its removal (A13-2, a reading, rides 0.6); candidate 1 measured, and the road it lacks (A13-3).** · **Amendment 12 (2026-12-20, §23): what a peer may collect (`GUIDE-GC` §9); unconfiguring a root unbinds nothing; folds with Amendment 11 as 0.6, which now waits on `HFS-23` and `HFS-24`.** · **Amendment 11 (2026-12-16, §22): an absence is evidence only against what this peer saw on its own disk; folds as 0.6.** · ⭐ **Amendment 10 folded 2026-12-15 as 0.5** (§21: A10-1…A10-5; `HFS-21`, `HFS-22`; `HFS-8` and `HFS-9` corrected), its condition met by A10-4 built at two kernels. **The proposal stays in `active/`** for what is still open here: §9 items 1 and 3, §12.3, §15.3 and §18.4 (DRAFT 2: the root record, the two views, folder sync). DRAFT 1 — 2026-12-05. ⭐ **Folded 2026-12-13 into `specs/extra-extensions/EXTENSION-HOST-FILESYSTEM.md` v0.1, at the owners' direction:** `DOMAIN-LOCAL-FILES` v1.6 copied and re-homed per §3, with §4.1–§4.4, §4.6, §12.1–§12.2, §13.1–§13.3 and the read-through draft's §11c (L-10) written in. **Removed at the fold, as §13.1 said:** §4.5, `HFS-3`, `HFS-6` (they managed a window of two prefixes, and there is none). **Not folded, still open here:** §9 items 1 and 3, §12.3 items 1–4 (DRAFT 2: the root record, the two views, subtree questions). **Decided at the fold:** a watcher's configuration sits at `system/config/host/filesystem/{root}/watcher`, beside its root's. ⭐ **Amendments 6–9 folded 2026-12-14 as 0.4**, fast-tracked at the owners' direction because §6.4 deleted data (§17.1, §18.1–§18.3, §18.5, §19, §20; `watch` on a changed root answers `409 conflict`, §20.3). **Not folded:** §18.4, a direction for DRAFT 2's folder-sync design. **Amendment 9 — 2026-12-14 (§20):** a re-hold of the same set, the same paths bound to the same entities, keeps its `hold`. **Amendment 8 — 2026-12-14 (§19):** a hold is released by naming the hold, not its count; a deleted entity this peer cannot read or compare keeps the file. ⛔ **Amendment 7 — 2026-12-14 (§18): §6.4's premise is false and it deletes data.** A mount point with nothing mounted is present and empty, not absent. An enumeration counts only for the root identity it was taken from; a mass unbind waits for the owner; a reverse delete moves to a trash and only when the disk holds what the tree deleted; deletion travels only as an explicit version. **Amendment 6 — 2026-12-14 (§17):** a rescan after lost events also unbinds what is gone, once it completes (§6.4's evidence). **Amendment 5 — 2026-12-13 (§16):** the text 0.1 inherited from `DOMAIN-LOCAL-FILES` v1.5, reviewed section by section; the read-through draft's safety rules fold as 0.3. **Amendment 4 — 2026-12-13 (§15):** this extension's tree is `host/filesystem/`, and nothing places a root anywhere else (no `prefix`, no `folder`); a folder and a root are linked by keeping two prefixes the same under grants; what does that is open, and its cost under many file changes decides it. **Amendment 3 — 2026-12-13 (§14):** the grant is read as the core reads it (§4.2 withdrawn), and what roots never serve is a configured exclusion list (L-10 withdrawn); root names lose the peer-id clause; `watch` names its root; root configuration and watcher state are separate subtrees. **Amendment 2 — 2026-12-13 (§13):** ⛔ **`DOMAIN-LOCAL-FILES` is frozen; every filesystem rule lands here.** The drafts written against it retarget to this extension and fold here, never there. L-10 is this extension's rule, with three clarifications, and `exclude` is not access control. **Amendment 1 — 2026-12-13 (§12):** a whole disk is a root like any other; knowing what is on a disk (`list`) is not bringing it in; the peer's own state is outside every root (`HFS-7`); DRAFT 2's additions. **Written by reference, on purpose.** The filesystem surface already exists and is
 being built: `DOMAIN-LOCAL-FILES` v1.5 is landed and its v1.6 draft (`PROPOSAL-A-READ-DOES-NOT-COPY-THE-FILE-…`) is the
 build target for file synchronization. This document does not restate that surface. It says where the same surface
 lives when it is named for what it is, and the few rules that change because of where it lives. A host may build
@@ -825,3 +825,147 @@ the delivery stays bound, nothing is held, and the first file is still unbound i
 
 **Realization.** Rests on §5.2, §5.6 and §6.4 as 0.5 states them, and on the disk-state record (§5.6) as where *this
 peer saw it* is kept. No new operation, field or code.
+
+## 23. Amendment 12 — 2026-12-20: what a peer may collect (`GUIDE-GC` §9), and unconfiguring a root unbinds nothing
+
+**From** the GC sweep (backlog B-560, A-13m-3): *nothing says what happens to a root's projection when the root is no
+longer configured.* Folds as `EXTENSION-HOST-FILESYSTEM` 0.6, with Amendment 11, as a new §9a *Lifecycle and
+retention* placed before §10. The fold condition becomes: **`HFS-23` and `HFS-24` each run red under their mutation at
+two kernels.**
+
+### A12-1 Unconfiguring a root unbinds nothing `[MUST NOT]`
+
+**From first principles.** An unbind under a root is a deletion: §5.4 carries it to the disk at every replica whose
+root is configured, and a sync carries it to every peer that shares the prefix. A root's configuration is removed for
+reasons that say nothing about the files (the owner moves the directory, narrows a grant, retires a disk). Reading the
+removal as *every file is gone* is §6.4's failure, an absence taken as evidence, reached through the configuration
+instead of the disk.
+
+**[MUST NOT]** The handler unbinds an entity under `host/filesystem/{root}/` because the root's configuration was
+removed. The projection stays bound, and with no configured root, nothing under it reaches the disk (§8.1). Removing
+it is the owner's tree removal, a deletion like any other, carried wherever the prefix is shared.
+
+Its watcher brings nothing in either way: no path under a root that is not configured reaches anything (§8.1).
+
+*Row.* **`HFS-24`** a root holding one file that was read; its configuration is removed: the file entity is still bound
+at its tree path, no tree-change event removes it, and every handler operation under the root answers `404
+root_mapping_not_found`. Red under *the projection is unbound when its root is removed*.
+
+### A12-2 The declaration (`GUIDE-GC` §9) — becomes §9a
+
+- **Entities.** The file entity (§2.1), bound at `host/filesystem/{root}/{path}`, and the blob and chunks its `content`
+  names. A descriptor `read` publishes (§2.5 `publish_descriptors`) is `EXTENSION-CONTENT`'s, about the blob. The
+  root and watcher configurations (§2.5, §2.6). The disk-state record (§5.6) and the trash (§5.4) are the peer's own
+  state, outside the tree. `list`, `write` and `delete` answer `directory`, `file` and `deleted` entities and store
+  none of them.
+- **Roots and reachability.** A bound file entity is a root (`GUIDE-GC` §2), and its blob and chunks are reachable from
+  it. **A file entity is never collected while bound**: unbinding it is a deletion (A12-1), never housekeeping. When a
+  file changes, the blob it named before is referenced by nothing here, and is ordinary unreferenced content unless
+  `EXTENSION-REVISION` retains a version that names it (`GUIDE-GC` §3.4).
+- **Functional state.** The bound projection; a root's configuration and its watcher's while the root is configured;
+  the disk-state record while its root is configured (§5.6: a full record never evicts).
+- **Historical.** The trash. Its retention is bounded and the owner's to configure (§5.4); a file removed from it is
+  gone from this peer.
+- **After a root is unconfigured.** The projection stays (A12-1). The disk-state record is the host's to keep or drop.
+  A host that drops it and later configures the same root again unbinds nothing on the first enumeration, because no
+  entity is recorded as seen on the disk (Amendment 11, A11-1).
+- **Retention knobs.** None in this extension. The trash's bound is the host's (§5.4).
+- **Cross-peer.** A shared prefix's projection is a replica's like any other: a peer that removes it removes it for
+  every peer the prefix is shared with. A peer that wants only its own copy gone stops sharing the prefix first.
+  Blobs other peers fetched are theirs.
+- **Cross-extension.** `EXTENSION-CONTENT` (the blob; a descriptor is its sidecar, `GUIDE-GC` §3.7),
+  `EXTENSION-REVISION` (versions of the prefix retain earlier file entities by its own rules), and
+  `EXTENSION-SUBSCRIPTION` (the reverse-write subscription is runtime state, `GUIDE-GC` §3.6).
+- **Conformance impact.** `HFS-24`. Everything else is local.
+- **Signatures kept after the request.** None.
+
+**Realization.** A12-1 rests on §5.4, §6.4 and §8.1 as 0.5 states them, A11-1, and core tree `put` (an unbind is a
+change every subscriber and sync sees). A12-2 rests on §2, §5.4, §5.6, `GUIDE-GC` §2, §3.4, §3.6, §3.7 and §9. **One
+prohibition and one section; no operation, field or code.**
+
+## 24. Amendment 13 — 2026-12-20: one reserved directory holds a root's own state, at every depth, for every host; a removal takes effect when it is made; and what candidate 1 was measured to take
+
+**From** two kernels serving real directories, each kept the same by `pull` (§15.3's candidate 1). The harness and the
+seven legs are one implementation's. The finding in A13-1 is in the text, not in either build.
+
+### A13-1 A root's own state lives in `.host-filesystem/`, and no host serves that name at any depth `[MUST]` (§5.4, §2.5, §8.4)
+
+**The defect.** §5.4 leaves *where* the trash is to the host, and §2.5 lets a handler write an identity marker file
+at the root under a name it chooses. Two kernels put the trash in the root under two different names, and each kept
+only its own off the root. When one directory is served first by one host and then by another, as when a person
+changes apps, each host binds the other's trash as ordinary files. A sync then carries every deleted file to every
+replica as a live one. A marker file under a name of the host's own choosing is carried the same way, and to a second
+host it is just a file. **A host can exclude only a name it knows, so a location each host chooses cannot be excluded
+by any other host.**
+
+**From first principles.** What a trash and a marker must never be is a file of the root. That invariant has to hold
+for every host that may ever serve the directory, and a host cannot know which hosts came before it or which roots they
+configured. A host that serves `/x` cannot know that another once served `/x/y`. So the location is one name, fixed by
+this specification, and refused at any depth. The trash stays inside the root's directory because it is moved into, and
+a move within one filesystem is a rename. That is why both kernels chose an in-root trash, and it is kept.
+
+- **`[MUST]`** A handler keeps the state it holds per root on the disk, and nothing else, in a directory named
+  **`.host-filesystem`** directly under the root's `filesystem_root`. The trash (§5.4) is **`.host-filesystem/trash/`**.
+  An identity marker, where §2.5 permits one, is **`.host-filesystem/identity`**. What each holds, how it is laid out,
+  and how a file is restored stay the host's (§5.4).
+- **`[MUST]`** **A path any segment of which is `.host-filesystem`**, under any root and at any depth, **is treated as
+  being on the exclusion list (§8.4)**, whether or not this handler wrote it and whether or not that segment sits at
+  this root's top. Every operation refuses it `403 path_traversal_rejected`. A listing omits it and a `total` does not
+  count it. The watcher neither binds nor reports it. The reverse write writes nothing to it.
+- **`[MUST]`** A trash or marker that a handler finds and did not write is left alone. It is neither served nor
+  removed.
+- §8.5a's names apply. `.host-filesystem` is matched exactly, byte for byte, after the NFC check, and `.Host-Filesystem`
+  is not it. A disk that folds case therefore holds one directory for both names, and that directory is excluded.
+- **Why this name.** It is named for this extension's namespace (`host/filesystem`). It does not use `.entity/`, which
+  an open question in the build-file draft would reserve for a repository's own content, content a sync must carry.
+
+*Row.* **`HFS-25`** a root whose directory holds, put there on the disk and never by this peer, a file under
+`.host-filesystem/trash/` and a file under `sub/.host-filesystem/`, beside `a.txt`. After the root is configured and
+enumerated, and after a rescan: only `a.txt` is bound. `list` of the root and of `sub/` names neither reserved path, and
+`total` counts neither. `read` of each reserved path answers `403 path_traversal_rejected`. A tree `put` under
+`host/filesystem/{root}/.host-filesystem/` writes nothing to the disk. A file a reverse delete moves lands under
+`.host-filesystem/trash/`. **Red under each of two mutations:** *only the reserved directory at the root's top is
+excluded* (the nested arm), and *only a trash this handler wrote is excluded* (the planted arm).
+
+### A13-2 Reading recorded: an unconfigured root answers `404` from its removal, never only after a restart (§8.1)
+
+One kernel served a root whose configuration was unbound in the tree, and ran its watcher, until a restart. A second
+kernel unmaps a root only when mounting it is refused. The text already decides this. §8.1's `find_root_mapping` reads
+the configuration from the tree at every resolution. So a configuration unbound by any writer, the owner's operation or
+a tree unbind of `system/config/host/filesystem/root/{root}`, answers `404 root_mapping_not_found` from that moment.
+The watcher brings nothing in either way (A12-1). A handler that caches its mappings drops one when its configuration
+is unbound, and stops that root's watcher. Events it saw while the root was configured may still go out in the
+watcher's last flush, and none after. **No text changes.** When 0.6 folds, §9a carries one sentence: *"from the
+removal, not from a restart (§8.1)."* `HFS-24`'s tree-unbind arm drives it.
+
+### A13-3 §15.3's candidate 1, measured: what a pull carries, and the road it lacks `[recorded, not ruled]`
+
+- **Time.** Each step was timed at two kernels, in both directions. The watcher's debounce, about two seconds, is
+  nearly all of it. The commit, the pull, carrying 4 MiB and the reverse write each take at most a tenth of a second.
+- **A pull carries entries, never bytes.** At the receiver, the reverse write waits for a blob it does not hold
+  (§5.3), and no kernel fetches one (A10-4). Something above the kernel carries the bytes, as `APP-CONVENTION-FILES`
+  A10-1 says of a folder.
+- **A root has no road to a file's bytes as of a version.** A watcher's blob is held and bound at no path. A hash
+  inside an entity admits nothing on its own (core `-L` Amendment 5 item 4), so `system/content` `get` does not serve
+  the blob to a remote. `get-request` serves chunks. `read` serves the blob, but it reads the disk, not the version. If
+  the file changed after the commit, the blob the receiver needs is gone. **A design that picks candidate 1 therefore
+  owes a road to a file's bytes as of a version.** The analogue is a folder's, reading through the folder at that
+  version (`APP-CONVENTION-FILES` A5, A18). That road is the design to draft at this hole, and nothing is chosen here.
+- **A merge between two default builds.** One kernel's default merge of an edit made at both ends records no
+  `.conflicts/` entry, and the other kernel refuses that version (REVISION 4.2 §2.2) and, after it, every version
+  above it. The per-file build agrees at both, record hash included. This is the case the order of that kernel's
+  per-file flip already covers. Nothing changes here.
+- **Still owed before §15.3 can decide.** For candidate 1, the case §15.3 names: hundreds of file changes, files copied
+  in and out, and a `.git` directory inside a root. For that case the measure is the entities written and what grows,
+  as well as the time. Candidates 2 and 3 are not yet measured at all. A measurement of one candidate cannot choose
+  between three.
+
+**Folds.** A13-2 is a reading, and its sentence folds with 0.6, whose condition is unchanged: `HFS-23` and `HFS-24`
+each red under their mutations at two kernels. **A13-1 folds as 0.7 when `HFS-25` runs red under each of its two
+mutations at two kernels.**
+
+**Realization.** A13-1 rests on §5.4 (the trash is the peer's own, and no root serves it), §2.5 (the marker), §8.3 and
+§8.4 (the exclusion list's refusal and its code), §8.5a (names), and §6 (the watcher binds only what is admitted). It
+adds a fixed location to two things the text already requires, and a name to the exclusion list. A13-2 rests on §8.1
+as written. A13-3 rests on §5.3, A10-4, core `-L` Amendment 5, and `APP-CONVENTION-FILES` A5, A10-1 and A18. It designs
+nothing. **No operation, field or code. One reserved name.**

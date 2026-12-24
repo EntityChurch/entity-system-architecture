@@ -49,7 +49,7 @@ categories / fixture corpus / GUIDE-CONFORMANCE §9). These are the shippable v1
 | `EXTENSION-TREE` | 4.20 | snapshot / diff / merge / extract, the HAMT trie, tracked roots, the published root. **Extends core's `system/tree` handler rather than registering its own** — see the note under Stage A |
 | `EXTENSION-CONTENT` | 3.10 | content-hash address space, one chunker, chunk sizes in the blob, closure materialization, partial-sync |
 | `EXTENSION-TYPE` | 1.5 | runtime type registration |
-| `EXTENSION-REVISION` | 4.1 | revision chains, diff/merge-config, deletion markers; following is `fetch`, going in is `merge`; each path decided by its own writes, so going in decides nothing and peers holding the same writes hold one version; a conflict is recorded in the version and closed by a person's write; a stale transcription applies nothing |
+| `EXTENSION-REVISION` | 4.2 | revision chains, diff/merge-config, deletion markers; following is `fetch`, going in is `merge`; each path decided by its own writes, so going in decides nothing and peers holding the same writes hold one version; a conflict is recorded in the version and closed by a person's write; a stale transcription applies nothing |
 | `EXTENSION-SUBSCRIPTION` | 3.24 | reactive subscriptions, cross-peer mirror |
 | `EXTENSION-CONTINUATION` | 1.34 | forward continuations, structural-transform chains |
 | `EXTENSION-INBOX` | 5.17 | message inbox, delivery |

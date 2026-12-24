@@ -441,17 +441,17 @@ Irreducible add-ons — a peer fundamentally needs these to run. Together with T
 
 | Member | Status | Role |
 |---|---|---|
-| `EXTENSION-TREE` | Draft v4.20 | Snapshots / diffs / merges / view-trees over the core-protocol tree. (Top-level in `specs/`, not nested under `extensions/` — a placement choice reflecting its tight coupling to V7's tree handler.) |
-| `EXTENSION-CONTENT` | Draft v3.10 | Content store ingestion. |
-| `EXTENSION-INBOX` | Draft v5.17 | Async delivery handler. |
-| `EXTENSION-SUBSCRIPTION` | Draft v3.24 | Publish-subscribe / cross-peer reactivity. |
-| `EXTENSION-CONTINUATION` | Draft v1.34 | Chained execution / cross-peer dispatch. |
-| `EXTENSION-COMPUTE` | Draft v3.41 | Embedded expression language; programs-as-entities; the standard-IR floor (nav primitives, MUST collection stdlib, pinned integer model). Foundational for entity-native compute. |
-| `EXTENSION-QUERY` | Draft v1.12 | Query operations over the tree. |
-| `EXTENSION-REVISION` | Draft v4.1 | Versioning; each path decided by its own writes, so going in decides nothing and converges by construction. |
-| `EXTENSION-HISTORY` | Draft v1.13 | Path-level transition recording. |
-| `EXTENSION-TYPE` | Draft v1.5 | Value-level constraints layered above the Tier 0 type system. Currently deferred in implementation because the team is close enough to the ground to enforce manually; the proper-form-of-types in the system needs it. |
-| `EXTENSION-CLOCK` | Draft v1.3 | System time — wall-clock primarily; logical / vector / HLC sub-pieces are reference research, kept in the spec. |
+| `EXTENSION-TREE` | Draft | Snapshots / diffs / merges / view-trees over the core-protocol tree. (Top-level in `specs/`, not nested under `extensions/` — a placement choice reflecting its tight coupling to V7's tree handler.) |
+| `EXTENSION-CONTENT` | Draft | Content store ingestion. |
+| `EXTENSION-INBOX` | Draft | Async delivery handler. |
+| `EXTENSION-SUBSCRIPTION` | Draft | Publish-subscribe / cross-peer reactivity. |
+| `EXTENSION-CONTINUATION` | Draft | Chained execution / cross-peer dispatch. |
+| `EXTENSION-COMPUTE` | Draft | Embedded expression language; programs-as-entities; the standard-IR floor (nav primitives, MUST collection stdlib, pinned integer model). Foundational for entity-native compute. |
+| `EXTENSION-QUERY` | Draft | Query operations over the tree. |
+| `EXTENSION-REVISION` | Draft | Versioning; each path decided by its own writes, so going in decides nothing and converges by construction. |
+| `EXTENSION-HISTORY` | Draft | Path-level transition recording. |
+| `EXTENSION-TYPE` | Draft | Value-level constraints layered above the Tier 0 type system. Currently deferred in implementation because the team is close enough to the ground to enforce manually; the proper-form-of-types in the system needs it. |
+| `EXTENSION-CLOCK` | Draft | System time — wall-clock primarily; logical / vector / HLC sub-pieces are reference research, kept in the spec. |
 
 These freeze in the first wave alongside V7 and Tier 0 (§13.4).
 
@@ -465,11 +465,11 @@ How identity, authority, and membership are managed above raw key-pair identity.
 
 | Member | Status | Role |
 |---|---|---|
-| `EXTENSION-IDENTITY` | Draft v3.15 — known security defects, under redesign | Peer identity, controllers, rotation. |
-| `EXTENSION-ATTESTATION` | Draft v1.10 — known security defects | Substrate primitive *within the operational tier* — generic attestation graph consumed by IDENTITY, QUORUM, ROLE, GROUP. |
-| `EXTENSION-QUORUM` | Draft v1.6 — known security defects | K-of-N node primitive within the operational tier. |
-| `EXTENSION-ROLE` | Draft v2.10 | Role-based authority. |
-| `EXTENSION-GROUP` | Draft v1.6 — known security defects | Membership / registries. |
+| `EXTENSION-IDENTITY` | Draft — known security defects, under redesign | Peer identity, controllers, rotation. |
+| `EXTENSION-ATTESTATION` | Draft — known security defects | Substrate primitive *within the operational tier* — generic attestation graph consumed by IDENTITY, QUORUM, ROLE, GROUP. |
+| `EXTENSION-QUORUM` | Draft — known security defects | K-of-N node primitive within the operational tier. |
+| `EXTENSION-ROLE` | Draft | Role-based authority. |
+| `EXTENSION-GROUP` | Draft — known security defects | Membership / registries. |
 
 ##### Tier 2b — Operational network
 
@@ -477,13 +477,13 @@ Cross-peer connection, sync, discovery, relay. Architecturally established for s
 
 | Member | Status | Role |
 |---|---|---|
-| `EXTENSION-NETWORK` | Draft v1.26 | Sync, peer connection, bootstrap conventions. |
-| `EXTENSION-DISCOVERY` | Active v1.2 | Peer discovery beyond ad-hoc connection (mDNS / local + registry-assisted resolution). Authored as a normative extension. |
-| `EXTENSION-RELAY` | Active v1.9 | Peer-to-peer message relay through intermediaries — four canonical modes (Forward / Store-and-poll ship in v1; Aggregate / Circuit named-but-deferred). Reauthored against the v7-substrate model. |
-| `EXTENSION-REGISTRY` | Active v1.29 | Name → target bindings, the peer-local resolver chain and its backend vocabulary, supersession and revocation. **Placement is the spec's own declaration.** |
-| `EXTENSION-ROUTE` | Active v1.1 | The next-hop *decision* — a tree-bound, cap-scoped routing table. **Relay forwards one hop; routing decides the hop, and the algorithm is never relay's.** Placement and sibling set are the spec's own declaration. |
-| `EXTENSION-SUBSTITUTE` | Active v1.5 | Ordered substitute-source chain consulted on CONTENT's local-miss path, plus the HTTP-as-storage-transport convention. **Placed here by this tier's own criterion:** a single peer runs without it — not installing it leaves CONTENT's 404 unchanged — and what it is needed for is a production content-distribution deployment, which is what Tier 2 means. It fetches from remote sources over HTTP, so it is network rather than management. *(It sat in Tier 1 on the strength of its own header's "Tier 1, CDN release v1 critical path", which was naming a build priority.)* |
-| `EXTENSION-SIGNALING` | Draft v1.5 | Connectivity establishment — candidates, observed addresses, punch coordination — composed through NETWORK's live-establishment seam. Placed here by dependency; the spec declares no tier of its own. |
+| `EXTENSION-NETWORK` | Draft | Sync, peer connection, bootstrap conventions. |
+| `EXTENSION-DISCOVERY` | Active | Peer discovery beyond ad-hoc connection (mDNS / local + registry-assisted resolution). Authored as a normative extension. |
+| `EXTENSION-RELAY` | Active | Peer-to-peer message relay through intermediaries — four canonical modes (Forward / Store-and-poll ship in v1; Aggregate / Circuit named-but-deferred). Reauthored against the v7-substrate model. |
+| `EXTENSION-REGISTRY` | Active | Name → target bindings, the peer-local resolver chain and its backend vocabulary, supersession and revocation. **Placement is the spec's own declaration.** |
+| `EXTENSION-ROUTE` | Active | The next-hop *decision* — a tree-bound, cap-scoped routing table. **Relay forwards one hop; routing decides the hop, and the algorithm is never relay's.** Placement and sibling set are the spec's own declaration. |
+| `EXTENSION-SUBSTITUTE` | Active | Ordered substitute-source chain consulted on CONTENT's local-miss path, plus the HTTP-as-storage-transport convention. **Placed here by this tier's own criterion:** a single peer runs without it — not installing it leaves CONTENT's 404 unchanged — and what it is needed for is a production content-distribution deployment, which is what Tier 2 means. It fetches from remote sources over HTTP, so it is network rather than management. *(It sat in Tier 1 on the strength of its own header's "Tier 1, CDN release v1 critical path", which was naming a build priority.)* |
+| `EXTENSION-SIGNALING` | Draft | Connectivity establishment — candidates, observed addresses, punch coordination — composed through NETWORK's live-establishment seam. Placed here by dependency; the spec declares no tier of its own. |
 
 ##### Tier 2c — Operational management
 
@@ -493,7 +493,7 @@ Operational concerns above networking. Currently mostly gaps; this is where the 
 |---|---|---|
 | **GC (garbage collection)** | Spec gap; nature unsettled. | Operational storage management. **Borderline question:** is this an extension or implementation-management guidance? Theoretically with unbounded storage a peer never needs GC, so it's optional in a strict sense. The architecture team plans to outline it either way to set expectations; whether it lands as an extension or as a guide is a downstream decision. |
 | **Persistence** | Partial — `GUIDE-PERSISTENCE.md` covers the SDK side (configuration directory / per-peer state / runtime state in tree). No core-protocol-domain extension. | Local-storage substrate. SDK-side guidance exists; core-protocol-domain treatment is the gap. Overlap with GC is real and to be resolved when either lands. |
-| `EXTENSION-ENCRYPTION` | **Active v1.3** | At-rest and in-transit confidentiality, peer and group key-agreement modes, key backup. **Landed, and this row is the one placement in the section that is a judgment rather than a transcription** — the spec declares no tier, its only unconditional dependency is the core protocol, and its tiered internal structure (Tier A…) is its own and unrelated to this classification's tiers. Placed in operational management because a deployment chooses it; revisit if it earns its own sub-group. |
+| `EXTENSION-ENCRYPTION` | **Active** | At-rest and in-transit confidentiality, peer and group key-agreement modes, key backup. **Landed, and this row is the one placement in the section that is a judgment rather than a transcription** — the spec declares no tier, its only unconditional dependency is the core protocol, and its tiered internal structure (Tier A…) is its own and unrelated to this classification's tiers. Placed in operational management because a deployment chooses it; revisit if it earns its own sub-group. |
 
 These sub-tiers freeze in the second wave (§13.4), after substrate stabilizes in cross-impl.
 
@@ -515,8 +515,8 @@ Major CS concepts the community will expect. May converge or diverge as the comm
 
 | Member | Status | Role |
 |---|---|---|
-| `EXTENSION-TRANSACTION` | Draft v0.3 (pre-review) | Atomic multi-binding writes + observation boundary. The isolation-level apparatus (`snapshot` / `serializable`) is RDBMS pattern-matching and is a narrow-candidate; the extension itself is real anti-fragmentation work that bridges toward the eventual Raft / consensus roadmap. |
-| `EXTENSION-ONCE` | Draft v0.1 | At-most-once execution of a signed request, keyed on its author's `request_id`. Required by nothing; the core's floor is idempotency and the signed deadline. |
+| `EXTENSION-TRANSACTION` | Draft (pre-review) | Atomic multi-binding writes + observation boundary. The isolation-level apparatus (`snapshot` / `serializable`) is RDBMS pattern-matching and is a narrow-candidate; the extension itself is real anti-fragmentation work that bridges toward the eventual Raft / consensus roadmap. |
+| `EXTENSION-ONCE` | Draft | At-most-once execution of a signed request, keyed on its author's `request_id`. Required by nothing; the core's floor is idempotency and the signed deadline. |
 | Future extras may emerge | — | If a major CS concept surfaces with expected community demand and no existing-extension coverage, it lands here. |
 
 May never freeze in this repo — converge through community use.
