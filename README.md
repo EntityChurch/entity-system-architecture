@@ -5,6 +5,9 @@
 (L5) conventions, and the developer guides. The model is **"agree with us → you interoperate"** —
 each extension is a contract you opt into; divergence is allowed, convergence is offered.
 
+**This README describes release 0.11.0**, written against Entity Core Protocol 0.8.5. What changed
+in it is in `CHANGELOG.md`; where the project stands is in `docs/STATUS.md`.
+
 The mandatory protocol floor lives separately in the `entity-core-protocol`
 repository; the publishable tooling in `entity-system-arch-tools`.
 
