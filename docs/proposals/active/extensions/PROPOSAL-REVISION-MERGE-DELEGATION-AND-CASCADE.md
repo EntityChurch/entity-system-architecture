@@ -9,7 +9,7 @@ capability, one new error-code *use* (an existing code on an existing op).
 **Source:** the 2026-08-14/15 cohort round, plus the v3.9/v3.10 back-fill. Every item below arrived from an
 implementation seat or the corpus coherence gate; none was
 invented here.
-**Cohort review:** NOT YET HELD for R4–R10. R1–R3 were folded without one — that is the deviation in §0.
+**Cohort review:** NOT YET HELD for R4–R10. **Amendment 2026-12-04:** R16–R18 filed (§16), from designing a type family's merge; open. R1–R3 were folded without one — that is the deviation in §0.
 **Diligence pass run 2026-08-15 — see §11.** Two items carried claims their filing seat had retracted or
 that were narrower than the defect; corrections are folded into the body.
 
@@ -75,6 +75,9 @@ Items outside this proposal's target are listed with their real owner rather tha
 | **R11** | Strip implementation provenance out of v3.11's spec text | this document §0 | ✅ **FOLDED** `1f210f4` — **v3.11 only; the arc's v3.9/v3.10 text still carries it, see §12** |
 | **R12** | §2.3/§5.1 — the merge-strategy vocabulary disagreed with itself three ways (v3.9) | corpus coherence gate | **FOLDED** `b91a4e8` — §8a |
 | **R13** | §2.3/§5.1 — `lww` is offered by the table and resolvable by nothing (v3.10) | go, while building R12 | **FOLDED** `a1832df` — §8b |
+| **R16** | §5.1 — `null` from `apply_strategy` means *conflict* at every arm, and *no opinion* to the cascade that calls it, so `manual`, `lww` and a declining handler fall through to the default three-way | arch, designing a type family's merge (§16) | **OPEN** |
+| **R17** | §5.2 — a field absent on one side is written into the merged entity as `null`; absent on both sides, as `null` with no conflict | arch, same (§16) | **OPEN** |
+| **R18** | §4.4.4/§6.1 — which parent a version with several parents computes its deletion markers against is unstated | arch, same (§16) | **OPEN** |
 
 ### 1b. Returned this cycle, owned elsewhere — tracked, not folded here
 
@@ -527,3 +530,61 @@ was found underneath it and is the live divergence.
 equal score written in both orders, which no existing vector sets up. **`MERGE-SPEC-ORDER-2` is the
 row `entity-core-rust` fails on scoring alone** — `*` and `a` tie at length 1 there and do not tie
 under literal-count.
+
+## 16. R16 / R17 / R18 — found designing a type family's merge `[2026-12-04, OPEN]`
+
+Found while giving the software-tree entry types (`PROPOSAL-EXTENSION-SOFTWARE-TREE` §4) a merge rule of their own.
+Each is a defect in this document's target text, read at `EXTENSION-REVISION` 3.17; **how each implementation behaves is
+not read here.**
+
+### R16 — the cascade cannot end in a conflict once a config has been consulted
+
+`resolve_leaf_conflict` (§5.1) treats a `null` from `apply_strategy` as *this config did not apply*: it moves to the
+next type, then to the per-path configs, then to the default `three_way_merge`, and only a `null` from that last step
+reaches the conflict entity. But `apply_strategy` returns `null` to mean *conflict* at four arms, three of which say so
+in their own comments:
+
+| arm | what the text says it does | what the cascade does with it |
+|---|---|---|
+| `manual` | *"always a conflict entity, even when auto-resolvable (§2.3)"* | falls through to the default three-way, which auto-resolves any change to disjoint fields |
+| `lww` | §2.3: *"MUST degrade to a conflict entity … MUST NOT auto-resolve on an unspecified basis"* | the same fall-through; the MUST is not met by the pseudocode that states it |
+| `handler`, `resolved: false` | §5.1: *"the handler decides what it can resolve"* | the same: a type's handler that refuses a pair cannot stop the default merge from joining it |
+| `three-way`, unresolved | — | falls to the next config and again to the default three-way, which reaches the same answer |
+
+**Why it matters beyond tidiness.** A per-type config is the only place a type can state its own merge rule (§5.1
+step 1), and the rule a type most needs is a refusal: *these two cannot be joined*. Under the cascade as written no
+type can refuse, so the type-agnostic field merge (§5.1, *"two entities with different types but overlapping fields
+can still merge"*) has the last word on every type. **The two readings are cross-peer observable:** one peer writes a
+conflict entity, the other a merged entity, and their version roots diverge.
+
+**Proposed:** `apply_strategy` returns one of three results: *resolved*, *conflict* (terminal: the caller writes the
+conflict entity), or *not applicable* (the cascade continues). `manual`, `lww`, an unresolved `three-way` and a handler
+answering `resolved: false` are *conflict*. *Not applicable* is reached only when no config matches. **Open for
+review:** whether a handler needs a way to say *not applicable* as well as *conflict* (a `merge-response` field), or
+whether a handler that wants the default should configure none.
+
+### R17 — an absent field becomes `null`
+
+§5.2 builds `merged_data` from `local.data.get(key)` and the like over the union of all three sides' keys. A key the
+ancestor had and one side removed is written as `merged_data[key] = null` when the other side did not change it; a key
+both sides removed is written as `null` through the `local_val == remote_val` arm, with no conflict. A `null` is a
+value, so the merged entity hashes differently from the same entity with the key omitted, and **a peer that omits
+diverges from a peer that follows the pseudocode**, at every type with an optional field. `ENTITY-NATIVE-TYPE-SYSTEM` §2.4's
+*null vs absent* rule (an optional field SHOULD be absent; *"absent and null produce different CBOR bytes and therefore
+different content hashes"*) is the corpus's existing statement of which is meant. **Proposed:** a key whose merged value is
+absent is omitted.
+
+### R18 — deletion markers of a version with several parents
+
+§6.1 computes markers from the trie diff between *"the parent version's trie root and the current live-tree trie
+root"*; §4.4.4 says *"mere absence is not deletion."* Neither says what a version with **several** parents is marked
+against. A producer that writes such a version directly (an importer of another system's merge commits, which has no
+live tree to diff) has no rule. Computed against the first parent only, a path present in a second parent and absent
+from the result carries no marker, and the next merge with a descendant of that second parent reads the absence as
+*no opinion* and restores the path. **Proposed:** a version marks deleted every path bound to a non-marker entity in
+**any** parent and unbound in the version, and carries forward every parent's marker at a path the version does not
+bind.
+
+**Fold:** with R4–R10, by the plan in §10; R16 and R17 each need a vector a seat can drive (a `manual` per-type
+config on two disjoint field edits; a one-sided field removal), R18 one fixture (a two-parent version written
+directly).

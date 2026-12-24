@@ -1,6 +1,6 @@
 # PROPOSAL — `EXTENSION-BRIDGE-GIT`: the version-control bridge, both directions, and the determinism that makes a re-emitted commit id checkable
 
-**Status:** DRAFT 1 — 2026-11-28. **Preliminary** — authored so the
+**Status:** DRAFT 3 — 2026-12-04 (DRAFT 2 the same day; DRAFT 1 — 2026-11-28; what changed: §10). **Preliminary** — authored so the
 connection to `entity-repo` and `entity-builds` is designed rather than sketched. **It folds when a peer
 imports a repository and a second peer re-emits it to the same commit id.**
 
@@ -19,9 +19,16 @@ bridge specification authored settles the namespace.**
 `review REVIEW-2026-11-28-A-GIT-CLONE-OFF-A-CDN-IS-TWO-STATIC-MECHANISMS-THE-NIX-GRAFT-POINT-IS-A-SHA1-AND-A-GIT-READER-IS-A-SEPARATE-CONSUMER`
 (`SC-21`…`SC-23`).
 
-**Depends on:** `EXTENSION-REVISION` §2.1, §3.1, §10.1 (the DAG, the refs, the mapping table) ·
-`EXTENSION-TREE` · `EXTENSION-CONTENT` · `PROPOSAL-APP-CONVENTION-REPOS` §3.3 (where commit metadata binds)
-· git's own `gitprotocol-http`, `bundle-uri`, `git-init` documents, each fetched and grepped first-hand.
+**Depends on:** `EXTENSION-REVISION` §2.1, §3.1, §4.4.4, §6.1, §10.1 (the DAG, the refs, deletion markers, the
+mapping table) and `PROPOSAL-REVISION-MERGE-DELEGATION-AND-CASCADE` R18 (markers of a version with several parents) ·
+`EXTENSION-TREE` · `EXTENSION-CONTENT` · `PROPOSAL-EXTENSION-SOFTWARE-TREE` §2, §2.1, §2.2, §3, §3.2, §4 (what a git
+tree lowers to, when it is well-formed, its name, the report, a lossless lowering, markers on every version) ·
+`PROPOSAL-EXTENSION-PACKAGE` §3 (an input is a tree name) · git's own `gitprotocol-http`, `bundle-uri`, `git-init`
+documents, each fetched and grepped first-hand. **It depends on no application convention**: it lowers to revision
+versions and software-tree entries, keeps git's metadata in its own records, and takes what egress needs in the
+request to emit.
+
+**Namespaces:** `bridge/git/` (§3.3).
 
 **Configuration space:** adds the install mode (`ingress-only` · `egress-only` · `both`) and, on egress,
 the object format (§4.4). A header line is owed on fold.
@@ -38,8 +45,8 @@ it, and a deployment without it is complete. ⇒ `GUIDE-BRIDGE-EXTENSION-DEVELOP
 
 **Three things this is not**, stated because each has been conflated in this corpus already:
 
-1. ⛔ **Not a repository convention.** What a repository *is* in this system is
-   `PROPOSAL-APP-CONVENTION-REPOS`. **This bridge translates; it does not define the noun.**
+1. ⛔ **Not a repository convention.** What a repository *is* is a convention's to say. **This bridge lowers to
+   revision versions holding software trees and raises them back; it does not define the noun.**
 2. ⛔ **Not a reader's view.** A git reader — in a browser, a tool, anywhere — is **an additional,
    separate consumer** of a foreign form. **How any consumer presents it is not this specification's
    business**, and nothing here constrains it.
@@ -61,17 +68,19 @@ threat models, opposite capability flow and different idempotency, and they are 
 ### 3.1 Authority assignment
 
 **[MUST]** An import is attributed to **the peer that performed it**, never to the git author. The git
-author's name and email are **data** carried into a commit record; they are not a principal in this system
-and **[MUST NOT]** be treated as one.
+author's name and email are **data the bridge keeps**, verbatim, in the retained commit object (§4.2) and the
+ingress record (§4.2); they are not a principal in this system and **[MUST NOT]** be treated as one, or written into
+any record that attributes them to anyone.
 
 **[MUST]** Egress acts as whatever identity the deployment configures toward the git remote (an SSH key, a
 token, or nothing at all for a static publication). **[MUST NOT]** A protocol capability be inferred from
 the ability to push, or the reverse.
 
-⛔ **The asymmetry to state plainly:** git commits carry an author field that **anyone can write**. A
-commit record in this system is attributed by a **detached signature at the invariant pointer**
-(`APP-CONVENTION-REPOS` §3.3.1). ⇒ **an imported commit is UNATTRIBUTED in our sense**, with the git author
-recorded as a claim. **[MUST NOT]** An imported git author field be presented as an attributed authorship.
+⛔ **The asymmetry to state plainly:** git commits carry an author field that **anyone can write**. Authorship
+in this system is established by a **detached signature at the invariant pointer**, never by a field. ⇒ **an
+imported commit is UNATTRIBUTED in our sense**, with the git author
+recorded as a claim the importer carries. **[MUST NOT]** An imported git author field be presented as an attributed
+authorship.
 
 ### 3.2 Capability translation, both directions
 
@@ -92,16 +101,19 @@ prefix from `GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.1's reservation.
 |---|---|
 | `bridge/git/remotes/{remote_id}` | a remote's descriptor: its URL, its object format, its mode |
 | `bridge/git/remotes/{remote_id}/sync` | **sync state** (§3.4), one record, mutable |
-| `bridge/git/correspondence/{git_oid_hex}` | the correspondence (model §1.2) for one git object |
-| `bridge/git/witness/{git_oid_hex}` | the git witness bytes (§5.2), when retained |
-| `bridge/git/equivalence/{version_hash_hex}` | the signed version↔commit equivalence (§5.1) |
+| `bridge/git/correspondence/{entity_hex}/{correspondence_hex}` | the correspondences (model §1.2) for one of our names — found from our name |
+| `bridge/git/by-oid/{git_oid_hex}/{correspondence_hex}` | the same correspondences, found from a git object id |
+| `bridge/git/witness/{git_oid_hex}` | the git witness bytes: **every imported commit, tag and tree object** (§4.2) |
+| `bridge/git/ingress/{version_hash_hex}` | **the ingress record** (§4.2): every git commit id imported as this version |
+| `bridge/git/equivalence/{version_hash_hex}` | the signed version↔commit equivalence **on egress** (§5.1) — never written by ingress |
 
 **[MUST]** `remote_id` matches `[a-z0-9]+(-[a-z0-9]+)*` and is unique within the peer. **A reader holding a
-git oid can construct the correspondence path without being told it** — derive-to-meet, the same property
-the repository convention's commit records have.
+git oid, or one of our names, can construct the path without being told it.** `{git_oid_hex}` is the foreign id,
+verbatim; `{entity_hex}` has the disposition of the correspondence's `entity` (model §1.2: a tree name is
+derive-to-meet, floor); `{version_hash_hex}` and `{correspondence_hex}` are hold-and-fetch.
 
-⛔ **The imported CONTENT does not live here.** It lands as ordinary entities: trees, content, and version
-entries at the repository convention's own paths. **`bridge/git/` holds only the bridge's own bookkeeping**
+⛔ **The imported CONTENT does not live here.** It lands as ordinary entities: software-tree entries, content, and
+version entries in whatever revision-versioned prefix the import targets. **`bridge/git/` holds only the bridge's own bookkeeping**
 — which is what keeps a repository that happens to have been imported indistinguishable, in use, from one
 authored natively.
 
@@ -147,7 +159,16 @@ asks for the trigger, not for the existence of one.
 `foreign` carried **verbatim in hex**, and `foreign_kind` one of `commit` / `tree` / `blob` / `tag`.
 
 **[MUST NOT]** A git object id be used as a name in the chain, as a build input, or as the identity of a
-version. ⇒ **model §4.2's rule, and the reason is the hash:** git's default object format is **sha1**, and
+version.
+
+**[MUST]** Each kind of git object corresponds to one kind of our name (model §1.2):
+
+| git object | `entity_kind` | `recomputable` |
+|---|---|---|
+| tree | `software-tree` — its tree name (`PROPOSAL-EXTENSION-SOFTWARE-TREE` §2.2) | **true iff its lowering was lossless** (that proposal §3.2): a consumer holding the entries raises them (§4.1a) and compares. A tree with a non-canonical spelling or a gitlink is **false** |
+| commit | `version` | **false**: checked against the retained object (§4.2) |
+| tag | `version` | **false**, likewise |
+| blob | `content` | **true**: a blob id is git's hash over the blob's bytes, which we hold | ⇒ **model §4.2's rule, and the reason is the hash:** git's default object format is **sha1**, and
 this system names content by sha256. **A git name is correspondence. Never the name.**
 
 **[MUST]** A ref is recorded with `mutable: true` and **[MUST NOT]** be cited as a stage input until
@@ -179,16 +200,71 @@ git tree (flattened) → `system/tree/snapshot`, git blob → a content-store en
 `parents` (**mapped, then sorted by hash**, per §2.1's determinism rule), git ref → the revision extension's
 refs, **the git commit's tree hash → `root`**.
 
-### 4.2 ⛔ Where commit metadata goes, and the correction §10.1 needs
+**[MUST]** Each git tree is lowered to **software-tree entries** (`PROPOSAL-EXTENSION-SOFTWARE-TREE` §2), checked
+well-formed (§2.1 there), with the report §3.2 there requires:
 
-**[MUST]** Author, committer, message and timestamps bind at
-`app/repos/{repo_id}/commits/{version_hash_hex}` per `PROPOSAL-APP-CONVENTION-REPOS` §3.3 — **beside the
-versioned prefix, never inside it.**
+| in git's tree object | entry |
+|---|---|
+| `100644` | `file` |
+| `100755` | `file` with `executable` |
+| `120000` | `symlink`, the blob's bytes as `target` |
+| `40000` pointing at the empty tree | `directory` |
+| `40000` pointing at any other tree | nothing: inferred from the paths below |
+| `160000` (a gitlink) | refused or reported per item (O3) |
+| a non-canonical spelling — a legacy `100664`, a zero-padded `040000`, unsorted or duplicate entries | the canonical entry, **reported**; the original object retained (§4.2), so the lowering is not lossless |
+| a name `ENTITY-CORE-PROTOCOL` §1.4 does not admit | refused or reported per item |
 
-⛔ **`EXTENSION-REVISION` §10.1 step 4 says *"at application convention paths (e.g.
-`.meta/{version_hash}/{peer_id}/`)"* and does not say in-tree or sibling. Read as in-tree it is circular**
-— the record for version *N* lands in the tree *N* names, producing *N+1*. **[MUST]** It be read as a
-sibling prefix. **A one-sentence hygiene fix to §10.1 is owed and is tracked separately.**
+*Git's object bytes spell a subtree's mode `40000`; `git ls-tree` displays it zero-padded. A zero-padded mode inside
+an object is the non-canonical spelling.*
+
+**[MUST] An imported version carries deletion markers like any version** (`PROPOSAL-EXTENSION-SOFTWARE-TREE` §4;
+`EXTENSION-REVISION` §4.4.4: *"mere absence is not deletion"*). An importer writes versions directly, with no live
+tree to diff, so it marks what §6.1 would: against **each** mapped parent, every path bound there and absent from this
+commit's tree is marked deleted, and each parent's markers at paths this tree does not bind are carried forward
+(`PROPOSAL-REVISION-MERGE-DELEGATION-AND-CASCADE` R18). ⛔ *Without them, merging an imported commit that deleted a
+file with any descendant of its parent restores the file.* **So an imported version's root is its tree name only when
+its history deleted nothing; the tree name is what meets a native commit of the same files.**
+
+### 4.1a Raising a software tree to git
+
+**[MUST]** `file` → `100644`, or `100755` with `executable`; `symlink` → `120000`, its `target` bytes as the blob;
+`directory` → `40000` pointing at the empty tree, **reported** (O4); entries in git's tree order. Modes are spelled as
+git's object bytes spell them.
+
+⚠ **`EXTENSION-REVISION` §10.1's *"Version hash ↔ Commit SHA"* row is not one-to-one**: two git commits with one tree
+and one set of parents and different messages are one version. §4.2's ingress record keeps every commit id.
+
+### 4.2 ⛔ Where commit metadata goes: with the bridge, verbatim
+
+**[MUST] Ingress retains the bytes of every commit, tag and tree object it imports** at
+`bridge/git/witness/{git_oid_hex}`. Blobs need no witness: their bytes are our content. *This is what makes Form W
+(§5.2) exact, and what a `recomputable: false` correspondence is checked against.*
+
+**[MUST]** An imported commit's author, committer, message, timestamps and signature stay **with the bridge**: in the
+retained commit object and in the **ingress record**:
+
+```cddl
+ingress = { type: "bridge/git/ingress", data: {
+  version:  hash,                         ; the system/revision/entry, hold-and-fetch
+  commits:  [+ { git_oid: tstr,           ; verbatim hex
+                 object_format: "sha1" / "sha256",
+                 remote: tstr }],         ; the remote_id it was fetched from
+  lossless: bool,                         ; whether this version's tree lowered with an empty report
+  ? report: hash,                         ; the lowering report (PROPOSAL-EXTENSION-SOFTWARE-TREE §3.2), when not lossless
+} }
+```
+
+at `bridge/git/ingress/{version_hash_hex}`, listing **every** git commit id imported as that version. **[MUST NOT]**
+Ingress write the egress equivalence (§5.1): that record is a publisher's claim about a commit it emitted, and an
+import is not one.
+
+**A reader showing an imported version** shows its git author line as a claim the importer carries, read from the
+ingress record or the witness.
+
+⚠ `EXTENSION-REVISION` §10.1 step 4 points imported commit metadata at *"application convention paths (e.g.
+`.meta/{version_hash}/{peer_id}/`)"*. **This bridge writes none there**: imported metadata is the bridge's, at its own
+paths. A one-sentence fix to §10.1 is owed, phrased without naming any application convention
+(`PROPOSAL-EXTENSION-SOFTWARE-TREE` §7).
 
 ### 4.3 **[MUST]** An import declares its lane
 
@@ -242,9 +318,9 @@ silently dies:
 
 | what git hashes | where it lives here |
 |---|---|
-| the tree's entry **modes** — `100644`, `100755`, `120000`, **`160000` gitlinks** | ⛔ **nowhere.** `tree = path → hash` has no mode. **Must be carried, or a round-trip is lossy** |
+| the tree's entry **modes** — `100644`, `100755`, `120000`, **`160000` gitlinks** | **the software-tree entry** (`PROPOSAL-EXTENSION-SOFTWARE-TREE` §2): `executable`, `symlink`, `directory`. A gitlink has none and is refused or reported (§5.4) |
 | entry **ordering** in a tree object | derivable — git's own sort order, stated in §10.1's *"expand trie root bindings into Git tree objects"* |
-| the commit header's **exact field order and encoding** — `tree`, `parents` in original order, `author`/`committer` lines with timezone spelling, optional `encoding`, gpg headers | partly in the commit record; **the exact spelling is not** |
+| the commit header's **exact field order and encoding** — `tree`, `parents` in original order, `author`/`committer` lines with timezone spelling, optional `encoding`, gpg headers | **nowhere in the entity records** — for Form C it arrives in the emit request (below) |
 | **parent ORDER** | ⛔ **lost by construction** — §2.1 **sorts parents by hash** so two peers performing one merge agree. **Git's parent order is semantic** (first parent is the mainline) |
 
 ⇒ **[MUST]** The bridge offers **two egress forms, and they make different claims:**
@@ -262,10 +338,11 @@ silently dies:
 of Form C. "The published repository is byte-identical to the one we imported" is true only of Form W.**
 Presenting one as the other is the equivalence-collapse shape this corpus already keeps in the foreground.
 
-⚠ **First-parent and mode carriage are therefore OWED to `APP-CONVENTION-REPOS` or to this document before
-Form C can be specified.** They are one field each; **they are not designed here because the repository
-convention is held for its first implementer's review**, and adding fields to a held draft from a second
-document is how two sources of truth start.
+**Modes are carried** (the software-tree entries), **so a tree's id is now computable from entries alone** — Form C
+holds for trees. **For commits, Form C takes the header fields and the parent order from the emit request** (§5.3's
+descriptor), supplied by whoever asks to publish. **[MUST NOT]** The bridge read them from any application's records:
+a convention that wants its repositories published hands them over, and whether its records carry enough to do so is
+that convention's question. ⚠ **The descriptor's fields are owed** before Form C is specified for commits.
 
 ### 5.3 The static layouts — two, and both need no server
 
@@ -304,9 +381,9 @@ represent · an entity whose type has no blob form. **[MUST]** The loss be enume
 
 | | |
 |---|---|
-| **`entity-repo`** | The bridge **populates** the repository convention's own records on ingress (§4) and **reads** them on egress (§5). ⛔ **It adds no repository semantics.** The only field it wants in that convention is §5.2's mode/first-parent carriage, and that is routed as an ask rather than written here |
-| **`entity-builds`** | A git-sourced build input is a `source_ref` with `subgraph_type: "git"` — **already specified** (`PROPOSAL-EXTENSION-PACKAGE` §3), and the model's §4.2 governs it: **the git oid rides as correspondence, the chain is keyed on the entity name, and the stage declares Lane B** (§4.3) |
-| **the chain** | A git import is a **root** of a chain, and **[MUST]** be a *declared external root* (model §4.3) when the imported bytes have no attestation behind them. **An undeclared one is a chain claiming more than it has** |
+| **`entity-repo`** | The bridge **populates** a revision-versioned prefix with software-tree entries and version entries on ingress (§4), and **reads** them on egress (§5). ⛔ **It adds no repository semantics, and reads no repository record**: a publisher hands §5.2's header fields over in the emit request |
+| **`entity-builds`** | A git-sourced build input is the version's **tree name** (`PROPOSAL-EXTENSION-PACKAGE` §3). **The git oid is a correspondence found from that name** (model §1.2), recomputable when the lowering was lossless (§3.6), **and the stage declares Lane B** (§4.3) |
+| **the chain** | A git import is a **source** of a chain: its tree name is the root (model §4.3), Lane B (§4.3) |
 
 ## §7 Conformance — what a check must discriminate
 
@@ -324,6 +401,13 @@ represent · an entity whose type has no blob form. **[MUST]** The loss be enume
 | C10 | an emitted `objects` layout cloned by **stock git**, with the alternates keys present and empty (§5.3) |
 | C11 | a gitlink raised into a target with no analog — **refused or reported per item** (§5.4) |
 | C12 | a remote ref update where the remote moved underneath — **refused**, never forced (§3.7) |
+| C13 | ⭐ a git import and a native commit of the same files: **one tree name**, two version hashes (§4.1) |
+| C14 | an import writes the ingress record with **every** commit id mapping to the version, and **no** commit record and **no** egress equivalence (§4.2) |
+| C15 | a tree correspondence **recomputed** from the entries matches the git tree id, for a fixture with an executable file, a symlink and an empty directory; a fixture with a `100664` entry says `recomputable: false` (§3.6) |
+| C16 | ⭐ an imported commit that deletes a file carries a deletion marker against its parent, and merging it with another descendant of that parent **does not restore the file** (§4.1) |
+| C17 | an imported two-parent commit that drops a path present only in its second parent marks it deleted (§4.1) |
+| C18 | emitted tree objects spell a subtree `40000`; an imported tree spelling `040000` is lowered, reported as non-canonical, and re-emitted exactly by Form W (§4.1, §5.2) |
+| C19 | after an import, every commit, tag and tree object is retained at `bridge/git/witness/…`, and the ingress record says whether the lowering was lossless (§4.2) |
 
 ⛔ **Not ratifiable on prose.** C7, C8 and C10 are claims about what bytes a mechanism produces and what a
 foreign client accepts. **The honest state of this draft is: authored; not yet exercised.** C10 in
@@ -331,7 +415,7 @@ particular needs a real git client against a real origin, and nobody has run one
 
 ## §8 Out of DRAFT 1, deliberately
 
-- ⛔ **Form C's canonical emission** — blocked on §5.2's two owed fields. **Form W is complete.**
+- ⛔ **Form C's canonical emission for commits** — blocked on the emit descriptor's fields (§5.2: header spelling, parent order). **Form C for trees and Form W are complete.**
 - **Smart protocol, push over HTTP, shallow/partial clone, `git gc` policy, pack generation strategy.**
   Implementation, not specification — except that §5.3's `objects` layout **requires** packs or loose
   objects to be present, and says nothing about which.
@@ -349,3 +433,35 @@ particular needs a real git client against a real origin, and nobody has run one
   shipped deployment; **nothing of ours has been exercised by a client.**
 - **The sha256-object-format option is read from `git-init`'s documentation**, not tried.
 - **No claim about any sibling's build state**, and no work order on any seat.
+
+### Open questions
+
+| # | question | settled by |
+|---|---|---|
+| O3 | A gitlink: refused (as drafted), or an entry naming another repository's version (`PROPOSAL-EXTENSION-SOFTWARE-TREE` O3)? | a repository that needs one |
+| O4 | **An empty directory raised to git.** The object model holds it (`40000` → the empty tree), but git never writes one from a working directory and a checkout may not create it, so a git user's recommit drops it and its tree id moves. Raised and reported (as drafted), or refused? | the first native repository with an empty directory published to git |
+
+## §10 What DRAFT 3 changed, and why
+
+| finding | DRAFT 3 |
+|---|---|
+| ⛔ **imports skipped deletion markers**, so a file an imported commit deleted came back on merge (REVISION §4.4.4) | §4.1: markers against each mapped parent, carried forward. C16, C17 |
+| ⛔ **the bridge depended on the repository convention** — two bridges and the conventions sit side by side (`SYSTEM-ARCHITECTURE` §2) | lowers to revision versions and software-tree entries; no `app/repos/` rule here; Form C's commit header fields arrive in the emit request |
+| ⛔ **"recomputable" was claimed for every tree correspondence** | §3.6: true only over a lossless lowering; per object kind |
+| git's object bytes spell a subtree `40000` | §4.1's table and note. C18 |
+| object retention was a MUST in another document | §4.2: ingress retains every commit, tag and tree object. C19 |
+| the ingress record had no shape; namespaces undeclared | §4.2's CDDL with `lossless` and the report; a **Namespaces** header line; correspondences found from our name and from a git oid (§3.3) |
+| the git lowering and raising tables lived in the tree model's document | §4.1 and §4.1a |
+| an empty directory raised to git is a tree git never writes | reported; O4 |
+
+## §10a What DRAFT 2 changed, and why
+
+| change | why |
+|---|---|
+| **§4.1: a git tree lowers to software-tree entries**; an import carries no deletion markers, so its root is its tree name | the model git converged on is adopted at L5 (`PROPOSAL-EXTENSION-SOFTWARE-TREE`); a native commit of the same files must meet the import |
+| **§3.1, §4.2: imported metadata stays with the bridge**, in the witness and a new **ingress record** at `bridge/git/ingress/{version_hash_hex}`; no `app/repos/commit` by the importer; the egress equivalence is never written by ingress | a commit record's `author` must be its signer; DRAFT 1 carried the git author into one and placed it at a path REPOS DRAFT 2 no longer uses |
+| §4.1: REVISION §10.1's version↔commit row is not one-to-one | two commits differing only in message are one version |
+| **§3.6: a tree correspondence is recomputable; a commit's only from the witness** | a correspondence is confirmable only if both sides can be recomputed from bytes held |
+| **§5.2: modes are carried**; Form C holds for trees; first parent and header spelling still owed | the software-tree entries carry exactly git's tree modes |
+| **§6: a build input is a tree name**; `subgraph_type: "git"` removed | DRAFT 1 cited a PACKAGE rule PACKAGE had already removed |
+| C13–C15 | each new rule has a check |

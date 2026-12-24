@@ -1,6 +1,6 @@
 # PROPOSAL — `EXTENSION-BRIDGE-NIX`: the package-store bridge, four foreign names for one artifact, and the one that is not a name at all
 
-**Status:** DRAFT 1 — 2026-11-28. **Preliminary** — authored so the
+**Status:** DRAFT 3 — 2026-12-04 (DRAFT 2 the same day; DRAFT 1 — 2026-11-28; what changed: §12). **Preliminary** — authored so the
 graft onto a foreign package store is designed rather than sketched. **It folds when a peer consumes a
 foreign store artifact into a chain and a second peer re-derives the same content hash.**
 **Amendment 2 — 2026-11-29:** §3.1a (⛔ **§3.1 over-assigns Lane B** — a fixed-output fetch against an
@@ -12,7 +12,9 @@ independently-obtained digest is Mechanism A, and the cache is a **transport**, 
 `review REVIEW-2026-11-29-THE-BUILD-SYSTEM-BRIEF-MAPPED-EIGHT-PARTS-ARE-ALREADY-SPECIFIED-AND-SIX-FINDINGS-BITE`
 (`F-4`; `SC-39`). **Also: the mount path a foreign binary needs is still not a stage input** — §3.6's
 `C1` already says so, and an ingest performed through a NEW canonicalizer destroys the ability to check
-the foreign cache's signature, which is over the **NAR** hash (model §2's two digests, collapsed to one).
+the foreign cache's signature, which is over a fingerprint holding the **NAR** hash (model §2's two digests,
+collapsed to one). *Corrected in DRAFT 3: the fingerprint also holds the store path, the size and the references
+(§3.6).*
 
 **Kind**: proposal · **Authority**: non-binding until folded · **Governed-by**: `SPECIFICATION-FORMAT.md`
 **Audience**: whoever builds on top of foreign package artifacts, or serves them.
@@ -27,13 +29,18 @@ lossiness lattice, **and the sibling-store test this draft is written to pass**)
 `GUIDE-BRIDGE-EXTENSION-DEVELOPMENT` §4 · `review REVIEW-2026-11-28-A-GIT-CLONE-OFF-A-CDN-IS-TWO-STATIC-MECHANISMS-THE-NIX-GRAFT-POINT-IS-A-SHA1-AND-A-GIT-READER-IS-A-SEPARATE-CONSUMER`
 (`SC-26`, `SC-27`, `PA-16`).
 
-**Depends on:** `PROPOSAL-EXTENSION-PACKAGE` §2–§3 · `EXTENSION-SUBSTITUTE` §2.2, §6, §7.1 ·
+**Depends on:** `PROPOSAL-EXTENSION-SOFTWARE-TREE` §2, §2.1, §2.2, §3, §3.2 (what a NAR lowers to; its name; a
+lossless lowering) · `PROPOSAL-EXTENSION-PACKAGE` §2, §2.1, §2.4, §2.5, §3 (the build record, one per output; the
+witness count; which builds should agree; inputs) · the bridge model §1.2 (`entity_kind`, `recomputable`, where a
+correspondence is found) · `EXTENSION-SUBSTITUTE` §1, §2.2, §6, §7.1 ·
 `EXTENSION-CONTENT` · `EXTENSION-TREE` · the Nix reference manual (store/file-system-object content
 addressing, the 2.36.0 experimental-features list), the nixpkgs manual's image builders, and the Guix
 manual, each fetched and grepped first-hand.
 
 **Configuration space:** adds the install mode, the set of trusted foreign cache keys on ingress, and the
 signing identity on egress. A header line is owed on fold.
+
+**Namespaces:** `bridge/nix/` (§3.3).
 
 **Terms:** store object — one foreign store entry (a path and its contents)
 **Terms:** NAR — the foreign store's normalized archive serialization
@@ -85,25 +92,25 @@ obtained elsewhere**, and a substituting or tampering cache is **detected, not t
 project states this outright: ***"Since the derivation is fixed-output, the contents can be verified
 against the hash in nixpkgs and there's no need to trust the cache."***
 
-⇒ ⭐ **That is `EXTENSION-SUBSTITUTE` §7.1's Mechanism A, exactly** — a bare-hash fetch whose answer is
-verified against the hash that was asked for. **The foreign cache used this way is one more source of
-bytes for a hash we already hold**, which is what a substituter is and why this system never had to
-trust one.
+⇒ ⭐ **That is verify-on-arrival against an independent digest** — the trust shape `EXTENSION-SUBSTITUTE` rests on
+(§1: bytes are trustworthy *"when the returned bytes hash-match the requested content hash — regardless of who served
+them"*). **It is not Mechanism A itself:** the digest is the foreign store's fixed-output hash, in its spelling, and
+the fetch is from the foreign cache by store path, not by one of our content hashes. **The foreign cache used this way
+is one more source of bytes for a digest we already hold**, which is why it need not be trusted.
 
 **[MUST]** The two cases are recorded **differently**:
 
 | what is fetched | what the receiver can check | record it as |
 |---|---|---|
-| a **build output** named by its **request** (a default store path) | only the cache's signature | **Lane B**, witness 1 (model §4.4a) |
-| a **fixed-output object** whose digest came from **somewhere other than the cache** | ⭐ **the bytes, against that digest** | **the ordinary content-addressed fetch** — ⛔ **[MUST NOT]** be downgraded to Lane B |
+| a **build output** named by its **request** (a default store path) | only the cache's signature | **Lane B**, witness 1 (`PROPOSAL-EXTENSION-PACKAGE` §2.4) |
+| a **fixed-output object** whose digest came from **somewhere other than the cache** | ⭐ **the bytes, against that digest** | **verified on arrival** — ⛔ **[MUST NOT]** be downgraded to Lane B |
 
 ⛔ **[MUST]** The digest be obtained from a source **other than the serving cache**, and **[MUST]** the
 record name where it came from. **[MUST NOT]** A deployment take the digest from the same cache that
 serves the bytes and still claim this case: **that is the authority case wearing the transport case's
 clothes**, and it is the one way to get this wrong.
 
-⇒ **[MUST]** `build_inputs` still cite the content-derived name (§3.6). **This rule changes the LANE, not
-the naming.**
+⇒ **[MUST]** `build_inputs` still cite the tree name (§3.6). **This rule changes the LANE, not the naming.**
 
 ### 3.1b ⭐ A fourth thing this bridge is for: source for a READER `[Am. 2]`
 
@@ -139,8 +146,14 @@ derived from reachability.
 |---|---|
 | `bridge/nix/caches/{cache_id}` | a foreign cache descriptor: its URL, its trusted keys, its mode |
 | `bridge/nix/caches/{cache_id}/sync` | sync state (§3.4) |
-| `bridge/nix/correspondence/{digest_hex}` | one correspondence per foreign name, keyed by its digest |
-| `bridge/nix/requests/{drv_digest_hex}` | a retained **request** descriptor (§4.2) |
+| `bridge/nix/correspondence/{entity_hex}/{correspondence_hex}` | the correspondences (model §1.2) for one of our names — found from our name |
+| `bridge/nix/observations/{store_path_hash}/{observation_hex}` | **every observation of one store path** (§3.5), from every cache or builder that answered for it |
+| `bridge/nix/requests/{drv_hex}` | a retained **request** descriptor (§4.2) |
+
+**Which half is which** (`SPECIFICATION-FORMAT` §8.4.6): `{entity_hex}` has the correspondence's `entity` disposition
+(a tree name is derive-to-meet, floor); `{store_path_hash}` is the store path's own hash part, verbatim, in the store's
+spelling; `{correspondence_hex}`, `{observation_hex}` and `{drv_hex}` are hold-and-fetch, our content hashes of what is
+held there.
 
 ⛔ **Imported content lands as ordinary entities**, not under this prefix. `bridge/nix/` holds bookkeeping
 only.
@@ -163,7 +176,23 @@ forever.
 ⛔ **[MUST NOT]** The same be assumed of a **store path**. See §3.6: a store path can be re-realised by a
 different builder with different bytes, legitimately. **[MUST]** A held path→content binding be treated as
 **one observation by one builder**, with the observer and the time recorded, and **[MUST NOT]** as the
-definition of that path.
+definition of that path. **[MUST]** Each is its own record, and a second never overwrites the first:
+
+```cddl
+observation = { type: "bridge/nix/observation", data: {
+  store_path:  tstr,              ; verbatim
+  nar_hash:    tstr,              ; verbatim, in the store's spelling
+  nar_size:    uint,
+  references:  [* tstr],          ; store paths, verbatim — the foreign claim (§4.1a)
+  source:      tstr,              ; the cache_id or builder that answered
+  ? signatures: [* tstr],         ; the signature lines, verbatim
+  ? tree:      hash,              ; our tree name for the bytes, once lowered (§4.1)
+  observed:    uint,
+} }
+```
+
+⇒ **two observations of one path with two NAR hashes are both held**, side by side, and the difference is a finding
+(§3.7, C2).
 
 ### 3.6 ⛔⭐⭐ Hash-identity translation — four foreign names, and one of them is not a name
 
@@ -188,8 +217,21 @@ independent builds of any given store item"* across servers and reports per-item
 file-level diff. **A tool whose entire purpose is finding two different byte-strings under one store path
 is proof that the path is not a content name.**
 
-⇒ **[MUST]** `build_inputs` cite the **NAR hash** (or our own content hash over the imported bytes), with
-the store path carried **beside** it as correspondence. ⭐ **This is `SC-9` in its sharpest form: key the
+⇒ **[MUST]** `build_inputs` cite the imported object's **tree name** (`PROPOSAL-EXTENSION-SOFTWARE-TREE` §2.2). Each
+foreign name is a correspondence (model §1.2) found from that name:
+
+| foreign name | `entity_kind` | `recomputable` |
+|---|---|---|
+| NAR hash | `software-tree` | **true iff the lowering was lossless** (that proposal §3.2) — every NAR node has an entry, so only a name §1.4 does not admit makes it false |
+| git-tree hash | `software-tree` | true iff lossless, likewise |
+| store path | `software-tree`, `mutable: true` | **false**: derived from the request, not the bytes |
+| derivation hash | `content` — the retained descriptor (§4.2) | **false**: the store computes it modulo its inputs' derivations |
+
+⚠ **The foreign cache's signature is not over the NAR hash alone.** It is over a **fingerprint**: the store path, the
+NAR hash, the NAR size and the references. **[MUST]** So the observation (§3.5) keeps the store path and the
+references verbatim, and a consumer re-checks a signature by recomputing the NAR hash and size from the entries and
+rebuilding the fingerprint from them and from the retained foreign claims. *What we recompute is the content; what we
+retain is the foreign store's statement about it, and the signature covers both.* ⭐ **This is `SC-9` in its sharpest form: key the
 REQUEST and the OUTPUT CONTENT separately, and then it does not matter which addressing mode the foreign
 store is using** — input-addressed, content-addressed, or the experimental build-trace form.
 
@@ -217,13 +259,24 @@ saying why: a NAR node is **exactly** a regular file (an **executable flag** plu
 target), or a directory (named entries) — **no mtime, no uid/gid, no permission bits beyond the executable
 flag.** ⇒ `entities → NAR → entities` round-trips exactly.
 
-⛔ **One field has nowhere to live, and it is the SAME gap the version-control bridge hits:** the
-**executable flag**. `tree = path → hash` carries no mode. ⇒ **[MUST]** The lowering carry it, and
-**[MUST NOT]** drop it.
+**[MUST]** A NAR is lowered to **software-tree entries** (`PROPOSAL-EXTENSION-SOFTWARE-TREE` §2), checked
+well-formed (§2.1 there), with the report §3.2 there requires:
 
-⭐ **Two independent bridges want one field** — a git tree's mode bits and a NAR's executable flag are the
-same need at different granularity. **That is the generalization payoff, and it is an ask on the tree or
-repository layer, not a thing either bridge should invent privately.** Routed, not written here.
+| NAR node | entry |
+|---|---|
+| regular, with the executable flag | `file` with `executable` |
+| regular | `file` |
+| symlink | `symlink`, its target as bytes |
+| directory, empty | `directory` — never at the root: an empty root directory is the empty tree |
+| directory, not empty | nothing: inferred from the paths below |
+| a root that is not a directory | the tree is that one entry, named by its hash (that proposal §2.2) |
+| a name `ENTITY-CORE-PROTOCOL` §1.4 does not admit | refused or reported per item |
+
+**[MUST NOT]** The flag be dropped. *The NAR records the flag itself, so ingress reads no mode; which bit the store
+tested when it wrote the NAR is that proposal's O6.*
+
+⭐ **The field this draft asked for now has a home.** A git tree's modes and a NAR's executable flag were the same need
+at two granularities. **It is the software-tree extension's** (L2.5), below both bridges; neither invents it.
 
 ### 4.1a ⛔⭐ The reference set arrives as a FOREIGN CLAIM, and this document was asymmetric about it `[Am. 1]`
 
@@ -240,9 +293,9 @@ imported artifact a closure rather than a loose blob.
 3. ⇒ **It is Lane B data by construction** — accepted on the producer's word, never checked.
 
 **[MUST]** An imported store object's reference set is recorded as **the foreign store's claim**, with
-the cache it was obtained from and the time of observation, and **[MUST]** the stage record carry
-**Lane B** for it (model §4.4, §4.4a — **witness count 1**, since one cache's `.narinfo` is one party's
-statement however many peers serve it). ⛔ **[MUST NOT]** An imported reference set be presented as a
+the cache it was obtained from and the time of observation (§3.5), and **[MUST]** the stage record carry
+**Lane B** for it (model §4.4; **witness count 1**, `PROPOSAL-EXTENSION-PACKAGE` §2.4, since one cache's
+`.narinfo` is one party's statement however many peers serve it). ⛔ **[MUST NOT]** An imported reference set be presented as a
 derived closure: **an unmarked foreign reference set is an undeclared external root wearing a derived
 closure's clothes** (model §4.3).
 
@@ -256,8 +309,15 @@ answer reachability.**
 ### 4.2 The request is retained, not just the result
 
 **[MUST]** When an artifact is consumed as a build input, the bridge retains the **request** — the
-derivation descriptor — at `bridge/nix/requests/{drv_digest_hex}`, and **[MUST]** the stage record name it
-in `build_recipe`.
+derivation descriptor — at `bridge/nix/requests/{drv_hex}`, and **[MUST]** a build record built from it name it
+in `request` (`PROPOSAL-EXTENSION-PACKAGE` §2.2): `format` the derivation vocabulary, `hash` the floor hash of the
+retained descriptor's bytes. **The toolchain the derivation names is an input; the evaluator that ran it is the
+runner** (that proposal §2.5).
+
+**[MUST] One record per output** (that proposal §2.1): a derivation's `out`, `dev`, `lib` … each get a record, with
+the derivation's output name in `output`. **[MUST]** The platform the derivation names is part of the request
+(`request.hash` covers it); the platform the output is for is `target`; where the builder actually ran — a remote
+builder, an emulator — is `environment.system`.
 
 ⇒ ⭐ **This is the recipe-as-a-request piece (`SC-10`) arriving from the foreign side: the foreign store has
 had a first-class "build this" object all along**, and retaining it is how a chain stops being a record of
@@ -268,28 +328,34 @@ have now.**
 ### 4.3 The source door, both ways
 
 **[MUST]** For a foreign build to consume **our** source, the bridge emits a **declared, canonical
-lowering** of a tree root and records **two digests** (model §2): the tree root, and the serialization
+lowering** of a software tree and records **two digests** (model §2): the tree name, and the serialization
 digest the foreign tool pins (for a fixed-output derivation).
 
 ⛔ **[MUST]** That serialization be canonical — byte-identical for one subgraph across implementations and
-across time. **This is the single open dependency of the entire graft** (model §9), and **[MUST NOT]** a
-stage claim a serialization digest as a name for a subgraph it cannot re-serialize identically.
+across time. **For a software tree it is: the NAR of its entries** (§4.1 in reverse). NAR is canonical by its own
+definition and one-to-one with the entries, so **the fixed-output digest a foreign build pins for our source is the
+NAR hash of the tree**, and any implementation holding the tree computes the same one. **[MUST NOT]** A stage claim a
+serialization digest as a name for a subgraph it cannot re-serialize identically — a subgraph that is not a software
+tree has no such serialization here.
 
 ## §5 Egress — serving a foreign client
 
 **[MUST]** Reached through `system/emit/nix:produce` with an opaque descriptor (model §3).
 
-**[MUST]** Two emissions are specified: a **content serialization** (a NAR of a subtree) and a **metadata
-record** carrying the content hash, the references, and **our** signature. ⇒ a peer that can reconstruct
+**[MUST]** Two emissions are specified: a **content serialization** (the NAR of a software tree) and a **metadata
+record** a foreign client reads — the store path, the NAR hash, the size, the references (stated from our declared
+`build_inputs`, model §3.2) — with **our** signature over the fingerprint those make. ⇒ a peer that can reconstruct
 the serialization can serve a foreign client, which is a capability the ecosystem's own planning already
 observed exists.
 
 **[MUST]** Our signature says what it is: *this peer asserts these bytes.* **[MUST NOT]** It be presented
 as the foreign project's signature, or as a claim that the foreign build was reproduced.
 
-**[MUST]** Refuse or report (model §3.1). The lossy instance on this edge, from the lattice: a git-sourced
-subtree **carrying mode bits or a gitlink** has no NAR analog — one executable bit, and no submodule
-pointer. **An emitter meeting a gitlink refuses or reports it per item; it does not drop it.**
+**[MUST]** Refuse or report (model §3.1). **Software-tree entries raise one-to-one**, so a git-sourced tree loses
+nothing on this edge: its modes are already the executable flag and links. The one lossy instance left is a **gitlink**,
+which has no NAR analog — and the git bridge already refuses or reports it on import. **An emitter meeting one refuses
+or reports it per item; it does not drop it.** What a software tree does not carry (owner, times, other permission
+bits) never reaches this edge.
 
 ## §6 The experimental features this does NOT rest on
 
@@ -334,20 +400,20 @@ decides §7 and it needs no ruling.
 
 | | |
 |---|---|
-| **`entity-repo`** | **Only as a source.** A repository version is lowered (§4.3) into something a foreign build can pin. **No repository semantics are added or read** |
-| **`entity-builds`** | ⭐ **This is the main connection.** A foreign store artifact enters a chain as a stage input **named by its NAR hash**, with store path and derivation as correspondence (§3.6), the request retained (§4.2), and the stage declaring **Lane B** when the artifact was admitted on a foreign signature (§3.1) |
+| **`entity-repo`** | **Only as a source.** A version's software tree is serialized as its NAR (§4.3) into something a foreign build can pin. **No repository semantics are added or read** |
+| **`entity-builds`** | ⭐ **This is the main connection.** A foreign store artifact enters a chain as a stage input **named by its tree name**, with the NAR hash, store path and derivation as correspondences found from it (§3.6), the request retained (§4.2), one record per output, and the stage declaring **Lane B** when the artifact was admitted on a foreign signature (§3.1) |
 | **the chain** | A foreign artifact with no attestation behind it is a **declared external root** (model §4.3). ⛔ **An undeclared one is a chain claiming more than it has** — and since a foreign cache's signature is *about the cache*, **a signed foreign artifact is still an external root** |
 
 ## §9 Conformance — what a check must discriminate
 
 | # | check |
 |---|---|
-| C1 | ⭐⭐ a **store path** cited as a stage input — **refused**; a **NAR hash** cited — **accepted** (§3.6) |
+| C1 | ⭐⭐ a **store path** or a **NAR hash** cited as a stage input — **refused**; the **tree name** cited with both as correspondences — **accepted** (§3.6) |
 | C2 | ⭐ two differing byte-strings observed under one store path — **both recorded as observations, neither as the path's definition**; the conflict is a **finding**, not an overwrite (§3.5, §3.7) |
 | C3 | `not-substitutable` vs *absent* vs *unreachable* — **three answers, never one** (§3.4) |
 | C4 | an artifact admitted on a foreign cache signature presented as **Lane A** — non-conformant (§3.1) |
 | C5 | an executable flag surviving `entities → NAR → entities` — **round-trips**; dropping it is non-conformant (§4.1) |
-| C6 | a gitlink or a mode bit raised into a NAR — **refused or reported per item** (§5) |
+| C6 | a gitlink raised into a NAR — **refused or reported per item**; an executable file and a symlink — **carried** (§5) |
 | C7 | ⭐ two implementations lowering one subgraph for a foreign fixed-output consumer produce **byte-identical** output (§4.3) |
 | C8 | an upload into a foreign cache where the existing entry differs — **refused**, never overwritten (§3.7) |
 | C9 | ⭐ **the sibling store added with no second lowering** — a descriptor and a key set only (§7) |
@@ -355,6 +421,13 @@ decides §7 and it needs no ruling.
 | C11 | ⭐ an imported store object's **reference set** presented as a derived closure — non-conformant; recorded as the foreign store's claim with its cache and observation time, at **Lane B** — conformant (§4.1a) `[Am. 1]` |
 | C12 | ⭐⭐ a **fixed-output** object fetched against a digest obtained **independently** — recorded as the ordinary content-addressed fetch, **NOT Lane B**; the **same** object with its digest taken from **the serving cache** — **Lane B**, and recording it otherwise is non-conformant (§3.1a) `[Am. 2]` |
 | C13 | a source tree served to a reader and presented as **history or a repository** — non-conformant (§3.1b) `[Am. 2]` |
+| C14 | ⭐ NAR → software tree → NAR reproduces the NAR hash, for a fixture with an executable file, a symlink, an empty directory and a single-file root (§4.1) |
+| C15 | the NAR-hash correspondence for an imported object **recomputed** from its entries matches, and the foreign cache's signature verifies against it (§3.6) |
+| C16 | ⭐ two implementations holding one software tree compute **one fixed-output digest** for it, and a foreign build pinning that digest accepts either's bytes (§4.3) |
+| C17 | two caches answering for one store path with two NAR hashes: **two observation records**, neither overwritten (§3.5) |
+| C18 | ⭐ a cache's signature re-checked from an observation: the fingerprint rebuilt from the retained store path and references and the NAR hash and size recomputed from the entries, and it verifies; with the references dropped it cannot be checked (§3.6) |
+| C19 | a derivation with three outputs: three records, each with its `output`, and no disagreement among them (§4.2) |
+| C20 | a fixed-output source verified on arrival against an independent digest, from a cache whose key is not trusted: accepted, not Lane B (§3.1a) |
 
 ⛔ **Not ratifiable on prose.** C2, C7 and C9 are the three prose cannot settle. **The honest state of this
 draft is: authored; not yet exercised** — and C9 is the one that decides whether the abstraction is real or
@@ -366,11 +439,11 @@ merely tidy.
 - **The recipe as OUR request form** (`SC-10`) — §4.2 retains the foreign one; **ours is unspecified**, and
   model §4.5 says what that costs: walkable and attested, never re-derivable end to end.
 - **Remote builders, cross-compilation, emulation, builder selection.** Scheduling. Not a bridge.
-  ⚠ **One fact that is nonetheless normative for the record shape:** the platform is an input of every
+  ⚠ **One fact that is nonetheless normative for the record shape:** the platform is part of every
   request, so **an aarch64 result and an x86_64 result are two different requests by design** — what is
-  comparable across platforms is the source and the request, **never the bytes**. ⇒ **[MUST]** A stage
-  record carry the platform, and **[MUST NOT]** two platforms' outputs be compared as a reproducibility
-  result.
+  comparable across platforms is the source and the request, **never the bytes**. ⇒ §4.2: the request
+  carries the platform it names, `target` the platform the output is for, and two `target`s are two artifacts
+  (`PROPOSAL-EXTENSION-PACKAGE` §2.5), never a reproducibility result.
 - **Image and container emission.** It is a *different* substrate with its own content-addressed names, and
   it deserves its own bridge rather than a corner of this one. **Named as the next candidate, not drafted.**
 - **Trust policy for foreign cache keys.** Configured; a deployment concern.
@@ -381,3 +454,27 @@ merely tidy.
 - **The experimental-feature plumbing claims (§6) are single-source.**
 - **The sibling store's byte-level serialization equivalence (§7) is explicitly not established.**
 - **Nothing about any sibling repository's build state**, and no work order on any seat.
+
+## §12 What DRAFT 3 changed, and why
+
+| finding | DRAFT 3 |
+|---|---|
+| ⛔ **§8 still named a stage input by its NAR hash** | by its tree name, the foreign names found from it (§8) |
+| ⛔ **a cache's signature was said to be over the NAR hash** — it is over a fingerprint: store path, NAR hash, size, references | §3.6: the observation keeps path and references verbatim, and a signature is re-checked by rebuilding the fingerprint. C18 |
+| one store path was held as one binding although several caches may answer for it differently | §3.5: one observation record each, at `observations/{store_path_hash}/…`. C17 |
+| §3.1a called a fixed-output fetch *"Mechanism A, exactly"* — Mechanism A fetches by our content hash; this fetches by store path against a foreign digest | restated as verify-on-arrival against an independent digest, the trust shape SUBSTITUTE rests on. C20 |
+| every hash's disposition was unstated | §3.3 |
+| multi-output derivations; where the platform goes | §4.2: one record per output; the platform the derivation names is in the request, `target` what the output is for, `environment.system` where it ran. C19 |
+| correspondences had no kind or recomputability | §3.6's table, per the bridge model DRAFT 2 |
+| the NAR lowering table lived in the tree model's document | §4.1 |
+
+## §12a What DRAFT 2 changed, and why
+
+| change | why |
+|---|---|
+| **§4.1: a NAR lowers to software-tree entries**; the executable flag's home is `PROPOSAL-EXTENSION-SOFTWARE-TREE` | DRAFT 1 asked the tree or repository layer for it; that convention answers |
+| **§3.6: `build_inputs` cite the tree name**; the NAR hash and store path are correspondences, the NAR one recomputable | the build record names inputs by entity name only (`PROPOSAL-EXTENSION-PACKAGE` §3); DRAFT 1 put a foreign name in an input position |
+| **§4.2: the retained derivation is named in the build record's `request`**; the toolchain is an input, the evaluator the runner | DRAFT 1 named a `build_recipe` field PACKAGE no longer has |
+| **§4.3: the canonical serialization of a software tree is its NAR**, so the fixed-output digest is computable by anyone holding the tree | the open dependency of the graft, closed for software trees |
+| **§5: only a gitlink is lossy on egress** | modes are carried by the entries |
+| C1, C6 revised; C14–C16 | each changed rule has a check |

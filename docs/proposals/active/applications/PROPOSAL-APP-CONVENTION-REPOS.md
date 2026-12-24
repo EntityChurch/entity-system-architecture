@@ -1,14 +1,10 @@
-# PROPOSAL — `APP-CONVENTION-REPOS`: a repository is a revision-versioned prefix, a signed head, and the commit metadata the revision extension defers
+# PROPOSAL — `APP-CONVENTION-REPOS`: a repository is a revision-versioned prefix and the commit metadata the revision extension defers
 
-**Status:** DRAFT 1 — 2026-11-28. **A prototype specification: build against it, and it is refined by
+**Status:** DRAFT 4 — 2026-12-04 (DRAFTs 2 and 3 the same day; DRAFT 1 — 2026-11-28; what changed: §12). **A prototype specification: build against it, and it is refined by
 amendment as hosts build.** It folds once two independent implementations exchange a repository through
 it.
 
-> **Under review (2026-12-04), read before building §2.1 and §3.2:** DRAFT 2 drops the head pin (§3.2). A reader
-> learns a repository's refs by asking its author (`EXTENSION-REVISION` §6.3, §4.4.6), in a response the author signs
-> (core §3.3); statically, the refs sit under the published root. §2.1's *circular* argument does not hold, but its
-> conclusion does, for another reason: commit records inside the versioned prefix break §7.2's convergence of
-> concurrent merges. See `EXPLORATION-REPOSITORIES-FORKS-AND-BUILDS-READ-FROM-SOURCE-WHAT-EXISTS-WHAT-THE-FIELD-LEARNED-AND-THE-SIX-DESIGN-QUESTIONS` §13.
+
 
 **Kind**: proposal · **Authority**: non-binding until folded; the MUSTs below bind the specification this
 proposes, not any shipped binary · **Governed-by**: `SPECIFICATION-FORMAT.md`
@@ -25,8 +21,7 @@ where the rest went: *"Metadata is tree content. Commit metadata (author, timest
 as entities at paths in the tree, **managed by application convention.**"* **No application convention
 was ever written.** An implementation reached the same hole independently and deferred it in those words
 — *"application-level metadata can be stored as a separate entity that references this version hash,
-**once we decide where to bind it**"* — and nobody decided. **This proposal decides it, and adds the one
-other thing a published repository needs: a head somebody signed.**
+**once we decide where to bind it**"* — and nobody decided. **This proposal decides it.**
 
 **Rests on:**
 `EXPLORATION-THE-SOURCE-DOOR-IS-A-BARE-HASH-FETCH-THE-REPO-NOUN-IS-FOUR-SEPARABLE-LAYERS-AND-A-THIRD-RADICLE-DISCLOSURE-IS-A-CONFORMANCE-RULE`
@@ -34,12 +29,15 @@ other thing a published repository needs: a head somebody signed.**
 `EXPLORATION-SPIKE-REPO-BUILD-ENVIRONMENT-SOURCE-TO-ARTIFACT-TO-RUNNING-MACHINE-AND-THE-VM-THAT-IS-ALREADY-A-TREE`
 §1 (the repo record's first sketch) ·
 `EXPLORATION-FEDERATED-REPOSITORIES-RADICLE-FORGEFED-AND-TWO-CVES-IN-OUR-OWN-DESIGN-SPACE` (the two
-signed-reference failures §4.2 is written against).
+signed-reference failures) ·
+`EXPLORATION-REPOSITORIES-FORKS-AND-BUILDS-READ-FROM-SOURCE-WHAT-EXISTS-WHAT-THE-FIELD-LEARNED-AND-THE-SIX-DESIGN-QUESTIONS`
+§13 (what DRAFT 2 changes, and why).
 
-**Depends on (each authoritative for its own rules):** `EXTENSION-REVISION` §2.1, §3.1 (the DAG and the
-refs) · `EXTENSION-TREE` (the snapshot a `root` names) · `EXTENSION-CONTENT` (the bytes) ·
+**Depends on (each authoritative for its own rules):** `PROPOSAL-EXTENSION-SOFTWARE-TREE` §2, §2.1, §2.2, §3, §4, §6 (what a version holds, when it is well-formed, its tree name, how it is produced, how it merges, its closure) · `ENTITY-CORE-PROTOCOL` §3.1.1 (the envelope a bundle is),
+§3.3 (every response is signed by its responder) · `EXTENSION-REVISION` §2.1, §3.1, §6.3, §7.2, §7.3 (the DAG, the
+refs, following, convergence, import) · `EXTENSION-TREE` §3, §6 (the snapshot a `root` names; extract) · `EXTENSION-CONTENT` (the bytes) ·
 `SYSTEM-DATA-EXCHANGE` v0.3 §1–§2 (closure, and the republication rules §6 rests on entirely) ·
-`APP-CONVENTION-SEMANTIC-CONTENT-SITE` §2, §6.0, §6.1 (the pin this generalizes, and `.entsite`) ·
+`APP-CONVENTION-SEMANTIC-CONTENT-SITE` §6.1 (canonical chunking) ·
 `APP-CONVENTION-FEED` §4, §5, §6 (the three set shapes) · `APP-CONVENTION-REFERENCE` §2.1 (`peer-id`,
 the reference atoms) · `EXTENSION-SUBSTITUTE` §7.1 (how a consumer that holds a hash gets the bytes) ·
 `PROPOSAL-EXTENSION-PACKAGE` §3 (`source_ref`, which §7 binds to).
@@ -48,7 +46,6 @@ the reference atoms) · `EXTENSION-SUBSTITUTE` §7.1 (how a consumer that holds 
 
 **Terms:** repository — a revision-versioned tree prefix, plus the records in §3 that say what it is
 **Terms:** commit record — the author, message and time for one version entry; §3.3. **Never a second DAG**
-**Terms:** head pin — a publisher's signed claim that one version is a named branch's current one; §3.2
 **Terms:** repo catalog — a publisher's list of the repositories it publishes; §3.4
 **Terms:** patch series — an ordered, bounded, complete set of version entries offered for merge; §6.2
 
@@ -56,10 +53,11 @@ the reference atoms) · `EXTENSION-SUBSTITUTE` §7.1 (how a consumer that holds 
 
 ## §0 What this is, and what it deliberately is not
 
-**It is three records and one rule.** The DAG, the merge, the refs, the bytes, the transfer and the
+**It is two records and one rule.** The DAG, the merge, the refs, the bytes, the transfer and the
 serialization are all specified elsewhere and are cited, never restated. **What is new here is only the
 part the substrate deliberately left to a convention**, which is: *who made this version, what did they
-say about it, which version is current, and what is this prefix called.*
+say about it, and what is this prefix called.* Which version is current is `EXTENSION-REVISION`'s branch and tag
+refs, and nothing here restates them (§3.2).
 
 **It is not a forge.** §6 states how third-party contributions work, because the mechanism is already
 specified and leaving it unsaid would invite a second answer — but **issues, reviews, labels and
@@ -68,6 +66,13 @@ comments are out of DRAFT 1** (§9.1), and nothing here blocks them.
 **It introduces no second history.** ⛔ **The version DAG is the only history.** A commit record is a
 *leaf annotation* on a version entry, never a link in a chain, and §3.3's rules exist to keep it that
 way. **Two DAGs that can disagree is the failure this section names in advance.**
+
+**What a version holds is a software tree** (`PROPOSAL-EXTENSION-SOFTWARE-TREE`): files with an executable flag,
+links and empty folders, the model git converged on. This convention adopts it rather than restating it (§2.2).
+
+**How a repository is kept current between peers is exchange, not this convention's subject.** §3.2's live and static
+routes, §4.1's clone and §6.3's gathered queue describe exchange and are carried here until the exchange documents take
+them (Q6). **The records and what a version holds are this convention.**
 
 ## §1 The three properties everything else follows from
 
@@ -86,9 +91,11 @@ second fetch"* and so **survives detachment from the author's root** (`SYSTEM-DA
 commit carried by a third party is still that author's commit, and one whose signature cannot be
 obtained is **unattributed**, never attributed to whoever served it (§2.3 rule 3 there).
 
-**3. A publisher's claim about *which* version is current is a separate, signed thing.** The DAG says
-what descends from what; it cannot say *what I am shipping*. That is the head pin (§3.2), and it is the
-only mutable record this convention has.
+**3. Which version is current is the author's answer, and the author already signs it.** A reader learns a
+repository's branches and tags by asking its author (`EXTENSION-REVISION` §6.3, §12), and every response is signed by
+the peer that gives it and verifies by its own bytes whatever carried it (`ENTITY-CORE-PROTOCOL` §3.3). Statically,
+the refs sit under the author's published root (`EXTENSION-TREE` §3.3a). ⇒ **[MUST NOT]** This convention defines a
+second signed record of a head.
 
 ## §2 Placement
 
@@ -102,31 +109,53 @@ convention states for its own.
 |---|---|---|
 | the repo catalog (§3.4) | `app/repos/catalog` | **yes** — the one mutable pointer |
 | a repository record (§3.1) | `app/repos/{repo_id}/repo` | yes, rarely |
-| a head pin (§3.2) | `app/repos/{repo_id}/heads/{branch}` | **yes**, and it is signed |
-| a commit record (§3.3) | `app/repos/{repo_id}/commits/{version_hash_hex}` | **no** — immutable once written |
+| a commit record (§3.3) | `app/repos/commits/{version_hash_hex}` | **no** — immutable once written |
 | the log index (§5.1) | `app/repos/{repo_id}/log`, pages at `…/log/{page}` | append-mostly |
 
-**[MUST]** `repo_id` matches `[a-z0-9]+(-[a-z0-9]+)*`, and is unique within the publisher. A
-repository's identity is `{publisher, repo_id}`, exactly as an app's is `{publisher, id}`.
+**[MUST]** `repo_id` matches `[a-z0-9]+(-[a-z0-9]+)*`, and is unique within the publisher. **A repository's
+identity is the path of its record, `/{publisher}/app/repos/{repo_id}/`**, whose first segment is the publisher.
+That segment names a peer, which is a device; attributing several devices' repositories to one person is
+`EXTENSION-IDENTITY`'s, as it is for every record. **Commit records are keyed by version alone** (§3.3), because
+a version entry is location-independent (`EXTENSION-REVISION` §2.1, §7.3): the same version in a fork is the same
+version, and its commit records apply to both.
 
-### 2.1 ⛔ The committed prefix and the records are DISJOINT, and this corrects a sketch in our own text
+### 2.1 ⛔ The committed prefix and the records are DISJOINT, because records inside it break convergence
 
 **[MUST NOT]** Any record in the table above is bound inside the tree prefix the repository versions.
 
-**`EXTENSION-REVISION` §10.1 sketches the opposite** and should be read as superseded for this purpose:
-it suggests storing author, timestamp and message *"as metadata entities at paths in the tree … e.g.
-`.meta/{version_hash}/{peer_id}/`."* **Read as a path inside the versioned prefix, that is circular and
-cannot work:** the record for version *N* describes *N*, so writing it into the versioned tree produces
-*N+1*, whose record produces *N+2*. The metadata never catches up, and every commit is followed by a
-commit about the previous commit.
+**The reason is `EXTENSION-REVISION` §7.2's convergence guarantee.** A record about version *N* written inside
+the versioned prefix makes a new version. Two peers that follow each other and merge the same inputs reach the
+same merge version, because a version entry carries nothing peer-dependent (§7.2). If each then records the merge
+it made inside the prefix, each produces a different version from it; they merge again, reach one version again,
+record again, and never come to rest. **The guarantee that the number of distinct heads does not grow holds only
+while nothing peer-dependent enters the versioned tree.** Beside the prefix, each author's records sit in that
+author's own namespace and the versioned tree stays the project's content and nothing else.
 
-⇒ **the records sit beside the versioned prefix, not inside it** — which is also what makes a version
-entry's determinism (§1.1) survive: the tree a version names is the project's content and nothing else.
+> DRAFT 1 argued this from a *circular* record (*"every commit is followed by a commit about the previous
+> commit"*). That argument does not hold: a record that lags its version by one is a lag, not a loop, and
+> nothing obliges the next version to carry a record. The convergence argument above replaces it.
 
-> **This is a finding against `EXTENSION-REVISION` §10.1, not a disagreement with it.** The sketch is
-> ambiguous rather than wrong — `.meta/` *could* be a sibling prefix — **and the ambiguity is load-bearing,
-> because it is precisely where the one implementation that reached this point stopped.** §10.1 should
-> say which, and that is a one-sentence hygiene change to that document, routed separately.
+**`EXTENSION-REVISION` §10.1 sketches metadata *"at paths in the tree … e.g. `.meta/{version_hash}/{peer_id}/`"*,
+which is ambiguous between inside and beside the prefix.** This convention takes *beside*; §10.1's wording is a
+one-sentence hygiene change to that document, routed separately.
+
+### 2.2 The versioned prefix holds a software tree
+
+**[MUST]** Every entity bound under a repository's versioned prefix is a software-tree entry
+(`PROPOSAL-EXTENSION-SOFTWARE-TREE` §2): `system/software-tree/file`, `…/symlink` or `…/directory`, and every version
+is a well-formed software tree (that proposal §2.1).
+
+- **A change that only makes a file executable is a version**, as it is in git.
+- **A version's tree name** (that proposal §2.2: the trie root with deletion markers removed) is the name a build or a
+  bridge uses for the version's files. **The version entry's hash stays the history's name**: two versions with the same
+  files and different deletion histories have one tree name and two version hashes. **Every version carries its
+  deletion markers, an imported one included** (that proposal §4).
+- **Committing from a working directory is producing a software tree** (that proposal §3): from the file system where
+  the host reads the files directly, else from the parent version's flags, else reported as unknown.
+- **Merging goes through the software-tree merge** (that proposal §4): a mode change on one side and a content change
+  on the other become one entry carrying both; a file against a link at one path does not merge; and the party that
+  merged checks the result is well-formed before anyone names it, which catches a file that the other side made a
+  directory of.
 
 ## §3 The records
 
@@ -134,8 +163,7 @@ entry's determinism (§1.1) survive: the tree a version names is the project's c
 
 ```cddl
 repo = {
-  publisher:        peer-id,            ; who signs the heads (§3.2)
-  id:               repo-id,
+  id:               repo-id,            ; the publisher is the first segment of this record's path (§2)
   name:             tstr,               ; human-facing
   ? description:    tstr,
   prefix:           tstr,               ; the versioned tree prefix, e.g. "wt/" — §3.1.1
@@ -159,52 +187,31 @@ open for non-vcs entities (capability grants, handler registrations, etc.) that 
 peer construction time."* **That reasoning is correct and generalizes**, so the prefix is declared rather
 than fixed. **[MUST]** A consumer reads `prefix` and never assumes one.
 
-### 3.2 `app/repos/head-pin` — which version is current, and who says so
+### 3.2 Which version is current: `EXTENSION-REVISION`'s refs, read from the author
 
-```cddl
-head-pin = {                            ; type = app/repos/head-pin
-  repo:      repo-id,
-  branch:    branch-name,
-  version:   content-hash,              ; a system/revision/entry hash — NOT a tree root
-  ? prior:   content-hash,              ; the head this one replaces; absent only on the first
-}
-```
+**This convention adds no head record.** A repository's current version is its author's branch or tag ref,
+`system/revision/{H}/branches/{name}` or `tags/{name}`, with `{H}` the hash of the versioned prefix
+(`EXTENSION-REVISION` §3.1), public by convention (§12 there).
 
-**[MUST]** The pin is signed by the publisher's identity-entity, and **[MUST]** the signature target is
-the canonical encoding of the pin entity's `(type, data)` — **the same canonical bytes its content hash
-is computed over.** *One signing surface*, and no ad-hoc concatenation. This is
-`APP-CONVENTION-SEMANTIC-CONTENT-SITE` §2's signing contract, unchanged, and that document is the
-authority for it.
+- **Live:** a reader follows by subscribing to the author's `system/revision/{H}/head` and calling
+  `revision/fetch` against the author (`EXTENSION-REVISION` §6.3, §4.4.6). The answer is a response the author
+  signs (`ENTITY-CORE-PROTOCOL` §3.3), so it remains the author's statement when relayed: authentic, though not
+  proven fresh.
+- **Static:** the refs sit under the author's published root, which carries `seq` and `predecessor`
+  (`EXTENSION-TREE` §3.3a). **[MUST]** A repository published statically binds its refs, its version entries and
+  the trie of each published version under that root, so that a reader that cannot ask can still walk history.
+- **[MUST]** `repo.default_branch` names a branch that exists in the author's refs.
 
-#### 3.2.1 ⭐ Why there is no `seq`, and why this is stronger than the site pin's
+#### 3.2.1 **[MUST]** Descent, not recency — *different, not newer*
 
-A signed assertion over a mutable coordinate must bind three things or it is portable to contexts where
-it is false: **the coordinate** (so it cannot be grafted into another repository), **the target**, and
-**a predecessor** (so an older valid assertion cannot be replayed). The site pin binds the first two and
-approximates the third with a monotonic `seq`, verifiers taking the highest valid one. **A deployed forge
-disclosed a replay vulnerability against exactly that shape, and its fix was a parent pointer, not a
-counter.**
-
-**Here the predecessor is free twice over**, which is why `seq` is absent:
-
-1. **`version` names a revision, and a revision carries its own ancestry in `parents`.** So *"is this
-   newer?"* is answerable from the DAG, structurally, with no counter to trust.
-2. `prior` makes the pin's *own* succession explicit, so a verifier holding pin *N* rejects a pin whose
-   `prior` is not the head it knows — without needing the DAG at all.
-
-**And the coordinate is bound by the path**, because a tree path is absolute and begins with the
-peer-id: a pin at `/{alice}/app/repos/{id}/heads/main` **cannot be grafted into another publisher's
-namespace**, and a verifier requires `signer == the path's first segment`.
-
-#### 3.2.2 **[MUST]** Descent, not recency — *different, not newer*
-
-**[MUST]** A consumer holding version *V* and offered a head *W* checks whether *W* descends from *V* in
+**[MUST]** A consumer holding version *V* and offered a head *W*, by any route, checks whether *W* descends from *V* in
 the version DAG. **If it does not, *W* is DIFFERENT, NOT NEWER**, and **[MUST NOT]** a consumer presents
 it as an update or takes it as one silently.
 
 **This is not new and is not this convention's invention.** It is `APP-CONVENTION-APPLICATION` §2.5's
 rule, which exists *"because a stale or withheld catalog must not be able to offer a silent rollback"* —
-**and a publication time is not evidence of freshness** (`EXTENSION-TREE` §3.3a). Here it is the same
+**and a publication time is not evidence of freshness** (`EXTENSION-TREE` §3.3a). Rollback needs no counter: an
+offered head that is an ancestor of *V* is already integrated (`EXTENSION-REVISION` §7.2). Here it is the same
 rule over a DAG that can actually answer the question, where the app convention's single-parent
 `replaces` chain could only answer it linearly.
 
@@ -216,19 +223,29 @@ commit = {                              ; type = app/repos/commit
   author:      peer-id,                 ; and MUST equal the signer — §3.3.1
   ? message:   tstr,
   ? authored_at: uint,                  ; ms since epoch, the AUTHOR's clock — §3.3.2
-  ? committer: peer-id,                 ; set only when it differs from `author`
 }
 ```
 
-**[MUST]** It is bound at `app/repos/{repo_id}/commits/{version_hash_hex}` **under the peer that wrote
-it**, where `version_hash_hex` is the lowercase hex of `version`. **The key is derived from the thing it
-describes**, so any reader holding a version hash constructs the path without being told it.
+**[MUST]** It is bound at `app/repos/commits/{version_hash_hex}` **under the peer that wrote it**, where
+`version_hash_hex` is the lowercase hex of `version`. **The key is derived from the thing it describes**, so any
+reader holding a version hash and an author constructs the path without being told it, in any repository that
+mounts the version.
+
+**[MUST]** A party other than the author with something to say about a version (whoever applied, relayed or
+reviewed it) writes its own record in its own namespace. There is no `committer` field: a second party's statement
+is a second record, signed by that party.
+
+**[MUST NOT]** A peer that imports a version from a foreign system writes a commit record for it: `author` must equal
+the signer (§3.3.1), and the importer is not the author. What the foreign system said about the version — its author
+line, message, signature — is not a record of this convention, and a reader that shows it shows it as a claim the
+importer carries. The imported version is valid with an unknown author (§3.3.3).
 
 #### 3.3.1 **[MUST]** Attribution is the signature, never the field
 
 **[MUST]** A commit record carries a detached signature at
 `/{author}/system/signature/{commit_hash_hex}`, and **[MUST]** a reader attributes the commit by
-verifying that signature against `author`. **[MUST NOT]** A reader attributes a commit record whose
+verifying that signature against `author`. Read from the author directly, the record also arrives in a response
+the author signs; the detached signature is what lets it travel apart, in a bundle or a third party's copy. **[MUST NOT]** A reader attributes a commit record whose
 signature it cannot obtain — it presents it as **unattributed**, and **[MUST NOT]** attributes it to the
 publisher, the repository owner, or whoever served it.
 
@@ -280,7 +297,7 @@ collections falls on:
 | collection | grows with | side |
 |---|---|---|
 | `catalog.entries` | **the publisher adding repositories** | **author-bounded** — a flat list is correct |
-| `repo` fields, `heads/` | the publisher | author-bounded |
+| `repo` fields | the publisher | author-bounded |
 | **the log (§5.1)** | **the history, forever** | ⛔ **unbounded — bounded head plus key-addressed pages** |
 | **a patch queue (§6.3)** | **how many parties contributed** | ⛔ **unbounded — paged** |
 
@@ -290,7 +307,9 @@ collections falls on:
 
 ### 4.1 Clone is a fetch, and the route is already specified
 
-A consumer that holds a head pin holds a version hash, and from there **a refs-walk reaches everything**:
+**Live, a clone is `revision/fetch` then `revision/fetch-entities` against the author** (`EXTENSION-REVISION`
+§4.4.6, §4.4.7), under the grants the author gives. **Statically**, a consumer that holds a version hash (from a ref
+read under the author's published root, or from any signed link) reaches everything by **a refs-walk**:
 version → `parents` → `root` → the trie → the leaves. Every step is a content-addressed fetch, and
 `EXTENSION-SUBSTITUTE` §7.1's **Mechanism A** is exactly that path — *"if a consumer already knows the
 hash it wants (from a prior conversation, a signed link, an out-of-band share, **or a refs-walk from a
@@ -300,21 +319,25 @@ known root**), it fetches via A without the publisher ever publishing a manifest
 ⇒ **a repository published as static objects at a content-addressed route is a Mechanism-A substitute
 source, and a clone is a refs-walk against it.** Nothing here is new.
 
-### 4.2 A bundle is `.entsite`'s shape with one constraint changed
+### 4.2 A bundle is the core's envelope, rooted at a version
 
-**[MUST]** A single-file repository bundle is the core's materialized envelope, packaged per
-`APP-CONVENTION-SEMANTIC-CONTENT-SITE` §6.0, with that section's three constraints and **one
-substitution** in the first:
+**[MUST]** A single-file repository bundle is the canonical encoding of a `system/envelope`
+(`ENTITY-CORE-PROTOCOL` §3.1.1) with these constraints:
 
-| §6.0 constraint | here |
-|---|---|
-| 1. `root` is a **site subtree root**, and MUST equal `pin.root` when a pin travels | **`root` is a `system/revision/entry` hash**, and **MUST** equal the head pin's `version` when a pin travels |
-| 2. `included` is **closure-complete** | unchanged — and for a repository the closure **[MUST]** include the version entries reachable through `parents` to the depth the bundle claims, every trie node, and every leaf blob with its chunk closure |
-| 3. **canonical encoding only**, so the same input is byte-identical across implementations | unchanged, and **this is the property the build track needs** |
+1. **`root` is the `system/revision/entry` the bundle carries**, as an entity.
+2. **`included` is closure-complete** to the depth the bundle claims (§4.2.1): the version entries reachable
+   through `parents`, and for each version its software tree's closure (`PROPOSAL-EXTENSION-SOFTWARE-TREE` §6):
+   every trie node, every entry, every file's blob and every blob's chunks. It **[MAY]** also carry
+   commit records (§3.3), the `repo` record, and their detached signatures.
+3. **Canonical encoding only, and one content hash format.** **[MUST]** Every hash in one bundle is in one
+   `content_hash_format`, and two bundles are compared only within one format: two correct peers on different
+   formats hold different hashes for the same content (`ENTITY-CORE-PROTOCOL` §1.2a; `EXTENSION-REVISION` §2.1).
 
-**[MUST]** §6.1's canonical chunker parameterization applies unchanged. **Its reproducible-publish
-check — one fixture, two publishers, an identical root — is this convention's too**, and §8 claims no
-conformance without it.
+**[MUST]** `APP-CONVENTION-SEMANTIC-CONTENT-SITE` §6.1's canonical chunker parameterization applies unchanged, and
+its reproducible-publish check — one fixture, two publishers, an identical bundle — is this convention's too.
+**A tree with no version** (a chosen subset of a version's paths, or a tree with no history) is bundled the same way,
+rooted at its tree name. `tree:extract` (`EXTENSION-TREE` §6, its `paths` filter for a subset) supplies the trie nodes
+and entries **but neither blobs nor chunks**; the holder adds those (`PROPOSAL-EXTENSION-SOFTWARE-TREE` §6).
 
 > ⭐ **A bundle that carries only the head version and its tree, with `parents` not followed, is a
 > SNAPSHOT and [MUST NOT] be called a repository bundle.** It is a legitimate and useful object — §7
@@ -324,18 +347,18 @@ conformance without it.
 #### 4.2.1 **[MUST]** A bundle states what it carries
 
 **[MUST]** A repository bundle declares `ancestry: "full"` or `ancestry: { depth: uint }`, and
-**[MUST NOT]** a consumer assumes full history from a bundle that does not say so. **A truncated
+**[MUST NOT]** a consumer assumes full history from a bundle that does not say so. *Where the declaration is carried
+is open (Q7): the core envelope's fields are fixed, and the root is the version entry.* **A truncated
 history is honest; a truncated history presented as complete is the omission `SYSTEM-DATA-EXCHANGE`
 §2.3 rule 4 forbids** — *"a republished set can OMIT but never SUBSTITUTE."*
 
-### 4.3 A fork names what it forked, and nothing is copied
+### 4.3 A fork is an import, and nothing is copied
 
-**A fork is a new repository whose `repo.upstream` names the one it came from**, and whose first head is
-a version that descends from an upstream version. **No bytes move:** the new repository's references bind
-the same content blobs, which the content store dedups — *"a fork of a held closure binds new references
-to the same blobs and signs a new release over them"* (`APP-CONVENTION-APPLICATION` Amendment 3, over its
-own noun). **[MUST NOT]** A fork is presented as the upstream, and **[MUST]** the fork's heads are signed
-by the fork's publisher.
+**A fork is `EXTENSION-REVISION` §7.3's cross-prefix import into the forker's own prefix**: the same version
+entries and the same DAG, mounted where the forker chooses, with commits on top. **No bytes move**: the content
+store dedups every shared blob. Its `repo.upstream` **[MAY]** name the repository it came from; nothing depends on
+it, because shared history is already visible as shared version hashes. **[MUST NOT]** A fork is presented as the
+upstream.
 
 ## §5 The log, and why it is an index rather than a walk
 
@@ -383,12 +406,12 @@ the authority and the rules below are its instance.
 | layer | closed? | here |
 |---|---|---|
 | **entry** — verify, attribute, render | **YES**, one code path | a **version entry** and a **commit record**: verified and attributed identically whoever served them |
-| **set** — how a reader finds them | **NO** | **a head pin is the publisher's and only the publisher may sign it**; a gathered patch queue is the gatherer's |
+| **set** — how a reader finds them | **NO** | **a repository's refs, record, catalog and log are its publisher's**; a gathered patch queue is the gatherer's |
 
-**[MUST NOT]** A peer publishes, under its own namespace, another publisher's **head pin** — *"MUST NOT
+**[MUST NOT]** A peer publishes, under its own namespace, another publisher's **refs, `repo` record, catalog or
+log** as its own — *"MUST NOT
 publish, under its own namespace, an author's own set-layer object over content that author did not place
-there."* **[MAY]** A peer publish a gathered queue of contributions (§6.3) and its own head pins for its
-own fork.
+there."* **[MAY]** A peer publish a gathered queue of contributions (§6.3) and its own refs for its own fork.
 
 ### 6.2 A patch series is a collection
 
@@ -425,19 +448,21 @@ subject is a no-op** rather than republishing a root.
 
 **This section is the reason the convention is wanted now, and it adds no record.**
 
-**[MUST]** A `source_ref` naming a repository version is
-`{ subgraph_type: "revision", hash: <version> }` per `PROPOSAL-EXTENSION-PACKAGE` §3. ⇒ **a build input
-is a version hash**, the bytes arrive by §4.1's route, and the build's record is that proposal's
-`build-provenance` attestation over the artifact, carrying this `source_ref`.
+**[MUST]** A build input taken from a repository is named by the version's **tree name**
+(`PROPOSAL-EXTENSION-SOFTWARE-TREE` §2.2); it **[MAY]** carry the version as provenance:
+`{ subgraph_type: "content", hash: <tree name>, ? version: <version hash> }` (`PROPOSAL-EXTENSION-PACKAGE` §3, whose
+convergence key ignores `version`). A subset of a version's paths is a tree of its own, named the same way. ⇒ **a
+builder handed a version and one handed the same files from a git import record one input**, and a verifier holding
+only a git commit whose tree lowers losslessly (that proposal §3.2) can compute the tree name from it and compare. *DRAFT 2 named the input by its version hash; a version hash depends on deletion
+history, so the two would have disagreed.*
 
 **[MUST NOT]** A build input is named by the hash of an archive of a tree. An archive's hash names **one
-serialization**: change one file and the name moves wholesale, every byte re-ships, and two versions
-sharing almost all their content **share nothing in the store** — against `tree = path → hash` and
-content-store dedup. **An archive is a lowering of a version (§4.2), never its name.**
+serialization**: change one file and the name moves wholesale, every byte re-ships, and two versions sharing almost all
+their content **share nothing in the store** — against `tree = path → hash` and content-store dedup. **An archive is a
+lowering of a version (§4.2), never its name.**
 
-**A foreign commit id travels as evidence, not as the name.** **[MAY]** A commit record or a bundle carry
-the upstream version-control identifier it was imported from; **[MUST]** it be checked against the
-imported bytes where the import format carries it, and **[MUST NOT]** it be used as the content name.
+**A foreign commit id is a bridge's statement about a version**, never a field here, never in a build record, and
+never the name.
 
 ## §5a Realization — what each rule rests on
 
@@ -445,17 +470,18 @@ imported bytes where the import format carries it, and **[MUST NOT]** it be used
 |---|---|---|
 | §1.1 | the DAG is the history; no field added | `EXTENSION-REVISION` §2.1 — `revision:commit`, `revision:log` |
 | §2 | placement under `app/repos/` | core tree put/get at a declared app namespace |
-| §3.2 | the head pin, signed, one signing surface | `APP-CONVENTION-SEMANTIC-CONTENT-SITE` §2; `EXTENSION-IDENTITY` |
-| §3.2.2 | descent, not recency | `EXTENSION-REVISION` §3.2 DAG traversal, §3.3 common ancestor |
+| §3.2 | refs read from the author | `EXTENSION-REVISION` §3.1, §6.3, §12 — `revision:fetch`; `ENTITY-CORE-PROTOCOL` §3.3; `EXTENSION-TREE` §3.3a |
+| §3.2.1 | descent, not recency | `EXTENSION-REVISION` §3.2 DAG traversal, §3.3 common ancestor |
 | §3.3.1 | attribution by detached signature | `SYSTEM-DATA-EXCHANGE` §2.2, §2.2.1; the invariant pointer |
 | §4.1 | clone | `EXTENSION-SUBSTITUTE` §7.1 Mechanism A; `EXTENSION-CONTENT` |
-| §4.2 | the bundle | `APP-CONVENTION-SEMANTIC-CONTENT-SITE` §6.0, §6.1; the core's materialized envelope |
-| §4.3 | fork | content-store dedup; nothing else |
+| §4.2 | the bundle | `ENTITY-CORE-PROTOCOL` §3.1.1; `EXTENSION-TREE` §6 `tree:extract`; `APP-CONVENTION-SEMANTIC-CONTENT-SITE` §6.1 |
+| §4.3 | fork | `EXTENSION-REVISION` §7.3 import; content-store dedup |
 | §5.1 | the paged log | `APP-CONVENTION-FEED` §4.2–§4.3; `SYSTEM-DATA-EXCHANGE` §2.5 |
 | §6 | contributions | `SYSTEM-DATA-EXCHANGE` §1.1–§1.2, §2.3; `APP-CONVENTION-FEED` §5, §6 |
-| §7 | the build input | `PROPOSAL-EXTENSION-PACKAGE` §3 |
+| §2.2 | the versioned prefix holds a software tree | `PROPOSAL-EXTENSION-SOFTWARE-TREE` §2, §2.1, §3, §4; `EXTENSION-REVISION` §5.1–§5.3 |
+| §7 | the build input is a tree name | `PROPOSAL-EXTENSION-SOFTWARE-TREE` §2.2; `PROPOSAL-EXTENSION-PACKAGE` §3 |
 
-**Nothing in this table is at rung 7 of `PROPOSAL-GUIDE-APPLICATION-COMPOSITION` §0.** §3.1, §3.2 and
+**Nothing in this table is at rung 7 of `PROPOSAL-GUIDE-APPLICATION-COMPOSITION` §0.** §3.1 and
 §3.3 are **rung 4** — *a record two hosts must agree on* — and every other row is rung 1 or rung 2.
 
 ## §8 Conformance — what a check must discriminate
@@ -464,10 +490,10 @@ imported bytes where the import format carries it, and **[MUST NOT]** it be used
 
 | # | check |
 |---|---|
-| C1 | a head pin whose signature verifies against the publisher **vs** one signed by anyone else — **refused** |
-| C2 | a head pin at one publisher's path **vs** the same bytes under another's — **the second is refused**, `signer == path's first segment` |
-| C3 | a pin whose `prior` is the held head **vs** one whose `prior` is older — **the second is a replay and is refused** |
-| C4 | an offered head that **descends** from the held version **vs** one that does not — *newer* vs ***different*** (§3.2.2) |
+| C1 | a commit record found at `/{author}/app/repos/commits/{version_hex}` from the version hash and the author alone, in the upstream and in a fork that mounts the same version |
+| C2 | a commit record bound inside the versioned prefix — **non-conformant** (§2.1) |
+| C3 | two peers that follow each other and merge the same inputs, each writing commit records — **they still reach one version** (§2.1; `EXTENSION-REVISION` §7.2) |
+| C4 | an offered head that **descends** from the held version **vs** one that does not — *newer* vs ***different*** (§3.2.1) |
 | C5 | a commit record with an obtainable signature **vs** without — **attributed vs UNATTRIBUTED**, never attributed to the server |
 | C6 | a commit record whose `author` ≠ its signer — **refused** |
 | C7 | a version entry with no commit record — **valid**, unknown author (§3.3.3) |
@@ -476,10 +502,15 @@ imported bytes where the import format carries it, and **[MUST NOT]** it be used
 | C10 | ⭐ **two publishers bundling one fixture repository produce an identical root** — §6.1's reproducible-publish check, over a revision root |
 | C11 | a patch series applied in its given order **vs** reordered — a carrier that reorders is **non-conformant** (§6.2) |
 | C12 | a re-gather of an unchanged patch queue **does not move the mirror head's hash** (§6.3) |
+| C13 | a version whose only change makes one file executable is a **new version with a new tree name** (§2.2) |
+| C14 | two versions of the same files with different deletion histories — one committed natively, one imported with its markers: **one tree name, two version hashes** (§2.2) |
+| C15 | an imported version: **no commit record** by the importer; the foreign author line is shown as the importer's claim (§3.3) |
+| C16 | a build input from a repository names the **tree name**; one carrying `version` and one not are one input (§7) |
+| C17 | a merge in which one side makes `a/` a file and the other adds `a/y`: the merging party reports a conflict and no build names that version (§2.2) |
 
 ⛔ **Not ratifiable on prose.** Per the corpus's own rule, **a normative claim about what bytes a route
 returns or what a name resolves to is not validated until a cross-implementation run exercises it.**
-C10 and C2 are the two that cannot be reviewed into correctness. **The honest state of this draft is:
+C10 and C3 are the two that cannot be reviewed into correctness. **The honest state of this draft is:
 authored; not yet exercised.**
 
 ## §9 Out of DRAFT 1, deliberately
@@ -495,11 +526,9 @@ ForgeFed vocabulary is the best available map of what that tier eventually needs
 gathers (§6.3) — *that is what push is for, with no write access to anyone else's tree.* **A write into
 another peer's namespace is not this convention's to invent**, and §6.1's prohibition is the reason.
 
-### 9.3 Branches beyond the declared set, tags, and `.gitignore` semantics
-`EXTENSION-REVISION` §3.1 already ships `{H}/branches/{name}` and `{H}/tags/{name}` as peer-local refs;
-**what this convention adds is only the *published, signed* head per branch** (§3.2). A published tag
-record is a one-field addition and is deferred until something needs it. Ignore semantics are the
-implementation's.
+### 9.3 Branches, tags, and `.gitignore` semantics
+Branches and tags are `EXTENSION-REVISION` §3.1's refs, read from the author (§3.2); this convention adds none.
+Ignore semantics are the implementation's.
 
 ### 9.4 The `bridge/` prefix for a Git bridge
 `EXTENSION-REVISION` §10.2 states that the bridge is *"planned — not yet authored"* and that **the first
@@ -511,16 +540,18 @@ not that specification** and does not settle it.
 | # | question | whose |
 |---|---|---|
 | Q1 | Should `repo.prefix` be allowed to be `""` (version the whole peer)? The one shipped implementation argues no, for a stated reason (§3.1.1). **Recommend: forbid it in DRAFT 1**, and revisit if a peer-per-repo deployment wants it | arch, on an implementation's report |
-| Q2 | A repository's identity is `{publisher, repo_id}`. **Should a repository have a content-addressed identity independent of its publisher**, so a fork can claim common ancestry with no shared publisher? `repo.upstream` covers the practical case; a RID-shaped identity is the alternative, and the archive holds a sketch of one | arch |
-| Q3 | Does a head pin need to cover **more than one branch at a time**, so a publisher's branches move atomically? One pin per branch is DRAFT 1's answer and is simpler | an implementation that ships branches |
-| Q4 | `committer` is in §3.3 for the rebase/relay case. **Is it earned?** No implementation has needed it. **Recommend: cut it in DRAFT 2 unless something asks** | arch |
+| ~~Q2~~ | **Closed in DRAFT 2: no.** Shared ancestry is visible as shared version hashes, and a fork is an import (§4.3). Original question: a repository's identity is `{publisher, repo_id}`. **Should a repository have a content-addressed identity independent of its publisher**, so a fork can claim common ancestry with no shared publisher? `repo.upstream` covers the practical case; a RID-shaped identity is the alternative, and the archive holds a sketch of one | arch |
+| ~~Q4~~ | **Closed in DRAFT 2: cut** (§3.3; a second party writes its own record). Original question: `committer` is in §3.3 for the rebase/relay case. **Is it earned?** No implementation has needed it. **Recommend: cut it in DRAFT 2 unless something asks** | arch |
+| Q6 | **The exchange rules** (§3.2's live and static routes, §4.1's clone, §6.3's gathered queue) are exchange, not this convention's subject. Where do they live once the exchange documents take them? Carried here until then | arch, in the communication phase of the build plan |
+| Q7 | **Where a bundle's `ancestry` declaration lives** (§4.2.1). A `system/envelope` has fixed fields and its `root` is the version entry, so the declaration needs a carrier: an entity in `included` the root does not reach, a wrapper, or the repo record | arch, before two implementations exchange a bundle |
+| Q8 | **Does a commit record carry what a git commit header needs** — a parent order (git's first parent) and the committer and time-zone fields DRAFT 2 cut — so a bridge can emit a commit from records alone (`PROPOSAL-EXTENSION-BRIDGE-GIT` Form C)? Without them Form C stays blocked on records, not on modes | arch, with the git bridge's egress |
 | Q5 | Where does a **signed substitute-entry** for a published repository come from? Mechanism A's trust contract requires the *source entry* be signed, and the one shipped publisher defers it | the publishing implementation · arch to confirm the shape |
 
 ## §11 What this does not establish
 
 - **No type here has been exchanged between two implementations.** Every record is authored, none is
   exercised; §8 says so and the draft is not ratifiable until it is.
-- **The three records are the only new design.** If a reviewer finds any of §4–§7 inventing a mechanism
+- **The two records are the only new design.** If a reviewer finds any of §4–§7 inventing a mechanism
   rather than citing one, that is a defect in this draft and not a feature.
 - **The repository-shaped reading of other conventions is a derivation, not a claim about their intent.**
   The site, feed and app conventions were written for sites, feeds and apps; that their shapes carry a
@@ -529,3 +560,38 @@ not that specification** and does not settle it.
 - **Nothing here is a build-state claim about any implementation.** Where a shipped binary is described,
   it is cited to the source read and to the commit it was read at, in the packet that accompanies this
   draft — not here.
+
+## §12 What DRAFT 4 changed, and why
+
+| change | why |
+|---|---|
+| **the software tree is a system extension now** (`PROPOSAL-EXTENSION-SOFTWARE-TREE` DRAFT 6): entries are `system/software-tree/*`, and every version is well-formed | the git and Nix bridges and this convention all need it, and the stack builds neither on the other |
+| **§2.2: merging goes through the software-tree merge**, not REVISION's type-agnostic one; imported versions carry markers | a field merge joined a file and a link into one entry; an import without markers resurrected deleted files on merge. C17 |
+| **§3.3, §7: nothing here depends on a bridge's records** | a convention and a bridge sit side by side; the foreign metadata is a claim a reader shows, wherever the bridge keeps it |
+| **§7: `version` is a MAY**, and the key ignores it; recomputing a tree name from a git commit needs a lossless lowering | B11 and B8 of the attack. C16 restated |
+| **Q7** (where `ancestry` lives) and **Q8** (what a commit record needs for git's Form C) | both had no home |
+
+## §12a What DRAFT 3 changed, and why
+
+| change | why |
+|---|---|
+| **§2.2: the versioned prefix holds a software tree** (`PROPOSAL-EXTENSION-SOFTWARE-TREE`); a mode-only change is a version; a version has a tree name beside its hash | the domain's model carries the executable flag; a version hash depends on deletion history |
+| **§3.3: an importer writes no commit record** | `author` must equal the signer; the foreign metadata is the bridge's |
+| **§4.2: a bundle's closure is the software tree's** — blobs and chunks included; `tree:extract` supplies neither, and the holder adds them | DRAFT 2 asked for the chunk closure and then built from `extract`, which carries none |
+| **§7: a build input is the version's tree name, the version as provenance**; the foreign commit id moves to the bridge | a git import and a native commit of the same files must name one input |
+| **Q6: the exchange rules are marked as exchange**, carried until the exchange documents take them | data model first; how copies are kept current is a separate concern |
+| C13–C16 | each new rule has a check |
+
+## §12b What DRAFT 2 changed, and why
+
+| change | why |
+|---|---|
+| **The head pin (DRAFT 1 §3.2) is removed**, with its conformance checks and Q3 | A reader learns refs by asking the author, in a response the author signs (`ENTITY-CORE-PROTOCOL` §3.3); statically they sit under the published root. A second signed head record restated both |
+| **§2.1's reason replaced** | The *circular* argument did not hold. Records inside the versioned prefix break `EXTENSION-REVISION` §7.2's convergence of concurrent merges, which is why they sit beside it |
+| **Commit records keyed by version alone**, `app/repos/commits/{version_hash_hex}` | A version entry is location-independent, so its records apply wherever it is mounted, forks included |
+| **`committer` cut** (Q4) | A second party's statement is a second record in its own namespace |
+| **`repo.publisher` removed** | The record's path names its publisher |
+| **The bundle is the core's `system/envelope`**, one hash format, rooted at a version; a versionless tree comes from `tree:extract` | DRAFT 1 built on `.entsite` §6.0, whose envelope shape matches no core version, and did not pin the hash format |
+| **A fork is a `EXTENSION-REVISION` §7.3 import**; `upstream` is optional | Shared history is visible as shared version hashes |
+| Q2 closed | as the fork row |
+
