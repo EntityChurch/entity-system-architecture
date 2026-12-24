@@ -405,7 +405,7 @@ For Lane-B builds (the field's hard-won lessons → MUSTs):
 - **Who signs a build whose runner holds no key** (a run inside a sandboxed application). `attesting` must be a party.
   If the party hosting the run signs, it attests to a run it hosted but did not perform. *Moved here from
   `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` DRAFT 5's O9.*
-- **How a base image is named as an input.** An image whose files the output is built on is an input (§2.5), and a
+- **How a base image is named as an input.** *Answered for an image held as an OCI image layout by `PROPOSAL-APP-CONVENTION-BUILD-FILE-A-REPOSITORY-NAMES-ITS-BUILD-AS-STEPS-AND-A-PRESS-RESOLVES-IT-TO-A-PLAN-BY-CONTENT` §5 (2026-12-16): the layout is plain files with a bundle name, and its layers carry owners and modes inside their own bytes. A registry, a platform index and signing stay the OCI bridge's.* An image whose files the output is built on is an input (§2.5), and a
   container image's root file system carries owners and modes a file bundle does not
   (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §1). Its name is a container bridge's to define; until one exists, such a build
   cannot name that input and is outside the key (§3). *Corrected by Amendment 4: it records `hermetic: false` and is

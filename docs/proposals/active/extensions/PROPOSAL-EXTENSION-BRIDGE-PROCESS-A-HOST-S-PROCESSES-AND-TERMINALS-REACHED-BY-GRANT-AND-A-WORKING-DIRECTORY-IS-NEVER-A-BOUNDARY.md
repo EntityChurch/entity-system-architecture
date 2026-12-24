@@ -1,6 +1,6 @@
 # PROPOSAL — `EXTENSION-BRIDGE-PROCESS`: a host's processes and terminals, reached by grant, and a working directory is never a boundary
 
-**Status:** DRAFT 1 — 2026-11-20 · PLACEHOLDER (DRAFT 0) 2026-11-20. **DRAFT 1's evidence is an earlier
+**Status:** **Amendment 10 — 2026-12-16 (§21): the live checks (28) and the fold condition.** DRAFT 1 — 2026-11-20 · PLACEHOLDER (DRAFT 0) 2026-11-20. **DRAFT 1's evidence is an earlier
 implementation:** the pre-split design shipped a handler that ran programs, an interactive-shell handler and a
 full-screen remote terminal over them, and its source was read against this design (§9). Every rule DRAFT 1 adds
 answers a defect that implementation had.
@@ -955,3 +955,22 @@ nothing said whether that is `{id}` or `{prefix}{id}`. Asked by an implementatio
   `host/process/bob/{id}`; `log` is `/{peer}/host/process-output/bob/{id}/output`.
 
 **Realization.** 20.1 rests on §3, §5.1, 15.7 and 18.2 here. No new field, operation or mechanism.
+
+## 21. Amendment 10 — 2026-12-16: the live checks and the fold condition
+
+**The live checks:** `PROC-1` to `PROC-28` and `PROC-2a`, as last amended, **except `PROC-19`** (withdrawn, §16);
+`PROC-17` reads as restated. **28 rows.**
+
+**The target** is unchanged: `specs/extra-extensions/EXTENSION-HOST-PROCESS.md`, v0.1.
+
+**The fold condition:** two kernels run every live row, each red under its mutation, and the extension's GC
+declaration (`GUIDE-GC` §9) is written (backlog B-560). Measured 2026-12-16, by the row ids cited in each kernel's
+tests: one kernel cites every live numbered row but `PROC-8`, `PROC-17` and `PROC-27`, the other every one but
+`PROC-8` and `PROC-17`. **This is the closest of the host drafts to its fold.**
+- **`PROC-8`** (an `egress-only` deployment, which is every deployment this draft specifies, refuses a delegation into
+  a process) is owed at both.
+- **`PROC-17` and `PROC-27`** need a workload with `terminal` bound, so a kernel runs them once it hosts
+  `host/workload`. This fold therefore comes **with or after** `EXTENSION-HOST-WORKLOAD`'s first two builds, not
+  before.
+
+**Realization.** Rests on §9 and every amendment's checks. No field, operation or code.

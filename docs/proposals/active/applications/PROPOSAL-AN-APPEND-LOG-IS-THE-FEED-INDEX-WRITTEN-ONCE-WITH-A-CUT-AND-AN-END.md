@@ -119,7 +119,7 @@ The **type tags are the instance's**, under its own namespace, as FEED's are `ap
 | instance | items | cut | retain | end record |
 |---|---|---|---|---|
 | a process's output — `EXTENSION-BRIDGE-PROCESS` DRAFT 1 | byte segments, each naming its channel | short: a terminal needs tens of milliseconds | declared per process: a terminal drops oldest, a build pauses | how the process ended |
-| a workload's console and log — `system/workload` (placeholder) | byte segments or log lines | the workload's | the workload's | the instance's final status |
+| a workload run's log — `host/workload`, WORKLOAD §3.6 and Amendment 13 (§21) | `{bytes}` | the writer's | the writer's; the whole log is the run's `log` at the end | the run's final status: `{state, ? exit_code, ? ended_by, ? log}` |
 | one participant's messages — `APP-CONVENTION-CHAT` | references to messages | one message per send | none | none: a conversation does not end for a participant |
 
 **The conversation convention is not changed by this proposal.** Its per-participant log is found by enumerating the

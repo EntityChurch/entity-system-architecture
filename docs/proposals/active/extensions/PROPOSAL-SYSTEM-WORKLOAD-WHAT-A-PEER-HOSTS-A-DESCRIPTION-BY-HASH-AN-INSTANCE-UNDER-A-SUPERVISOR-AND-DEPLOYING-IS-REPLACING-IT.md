@@ -1,7 +1,7 @@
 # PROPOSAL — `host/workload`: what a peer runs — a description by hash, an instance under a supervisor, a job that hands back its outputs, and deploying is replacing it
 
 **Status:** DRAFT 1 — 2026-12-08. **A prototype specification: build against it; operation names and fields are
-settled by the first two builds of it.** What changed from DRAFT 0: §9. **Amendment 9 — 2026-12-15 (§17):** a caller supplies the description and its stack in `apply`; nothing of the caller's is written to the runner's tree first. **Amendment 8 — 2026-12-15 (§16):** a build step under the stack's own format names no request input; a run carries `isolation` and `instance` into its records and is bound under each input. **Amendment 7 — 2026-12-14 (§15):** what `apply` asks of a grant entry under core `-P` DRAFT 2: the description's payload kind and devices; an entry that admits neither never hides one that does. **Amendment 6 — 2026-12-13 (§14):** an allowance is the grant writer's to fill (`"*"` admits every kind and device; the consent reason is withdrawn); a run's outputs are read under the grants over their paths; `owner` is `author`. **Amendment 2 — 2026-12-10 (§10):** a third lifecycle, `attended`; a grant names the lifecycles it admits; a caller's withdrawal of an attended run ends its request, not the run. **Amendment 3 — 2026-12-11 (§11):** an attended run is seen and heard through the runner that attaches the person, so no port; a port is a binding through the tree; the run record's limit, `given` and `ended_by: "limit"`; Q8's units. **Amendment 4 — 2026-12-11 (§12):** `attended` is retired; two lifecycles; a person reaches a run through a device bound at `apply` (`terminal`, `display`, `input`, `audio`, `picker`); a grant names the devices; detaching is not ending; a native terminal is a spawned process. **Amendment 5 — 2026-12-13 (§13), from the first build (the `job` lifecycle on rootless podman):** payload kinds and devices are `allowances`; the runner half of `offered` lives at `host/workload/offered/{kind}`; a build step names its request and source at `apply`; two refusals get their own code; a terminal on any runner is a process record. PLACEHOLDER (DRAFT 0) 2026-11-20.
+settled by the first two builds of it.** What changed from DRAFT 0: §9. **Amendment 13 — 2026-12-16 (§21):** a run's live log moves to `host/workload-log/{name}/{id}/log`, so listing runs reads no log; its tags and end record are recorded as the first build chose them; `WL-34`, `WL-35`. **Amendment 12 — 2026-12-16 (§20):** reach is an allowance, `allowances.reach`, absent admits none; `WL-33`. **Amendment 11 — 2026-12-16 (§19):** the live checks (28), the target `EXTENSION-HOST-WORKLOAD` v0.1, and the fold condition. **Amendment 10 — 2026-12-16 (§18):** `apply` admits by *supplied* alone until a member names a path (the readable road is B-578's); a stack names no environment entity. **Amendment 9 — 2026-12-15 (§17):** a caller supplies the description and its stack in `apply`; nothing of the caller's is written to the runner's tree first. **Amendment 8 — 2026-12-15 (§16):** a build step under the stack's own format names no request input; a run carries `isolation` and `instance` into its records and is bound under each input. **Amendment 7 — 2026-12-14 (§15):** what `apply` asks of a grant entry under core `-P` DRAFT 2: the description's payload kind and devices; an entry that admits neither never hides one that does. **Amendment 6 — 2026-12-13 (§14):** an allowance is the grant writer's to fill (`"*"` admits every kind and device; the consent reason is withdrawn); a run's outputs are read under the grants over their paths; `owner` is `author`. **Amendment 2 — 2026-12-10 (§10):** a third lifecycle, `attended`; a grant names the lifecycles it admits; a caller's withdrawal of an attended run ends its request, not the run. **Amendment 3 — 2026-12-11 (§11):** an attended run is seen and heard through the runner that attaches the person, so no port; a port is a binding through the tree; the run record's limit, `given` and `ended_by: "limit"`; Q8's units. **Amendment 4 — 2026-12-11 (§12):** `attended` is retired; two lifecycles; a person reaches a run through a device bound at `apply` (`terminal`, `display`, `input`, `audio`, `picker`); a grant names the devices; detaching is not ending; a native terminal is a spawned process. **Amendment 5 — 2026-12-13 (§13), from the first build (the `job` lifecycle on rootless podman):** payload kinds and devices are `allowances`; the runner half of `offered` lives at `host/workload/offered/{kind}`; a build step names its request and source at `apply`; two refusals get their own code; a terminal on any runner is a process record. PLACEHOLDER (DRAFT 0) 2026-11-20.
 **Amendment 1 — 2026-12-05 — placement:** the namespace is **`host/workload/`**, not `system/workload/`
 (`GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.1a; register `NS-8`). A workload is a foreign program that acts with the host
 account's authority; it fails every one of the guide's §4.0 questions for `system/`, and placing it there would hide
@@ -197,7 +197,7 @@ workload-run = {                     ; at host/workload/{name}/runs/{id}
   covers. Where a runner reads its own content (a VM's disks), its document says when that is an input (the
   VM draft §6). `sandbox` is the runner's isolation, derived for a VM (§6 there) and `false` under the
   native runner, where a working directory is never a boundary.
-- **The log** is an append log at `host/workload/{name}/runs/{id}/log` while the run runs, watched as a process's output
+- **The log** *(moved by Amendment 13, §21.1, to `host/workload-log/{name}/{id}/log`)* is an append log at `host/workload/{name}/runs/{id}/log` while the run runs, watched as a process's output
   is; at the end its retained bytes are named once as `log`.
 
 ## 4. Operations
@@ -765,7 +765,8 @@ from the principal**, and the peer computed its hash.
 
 - **[MUST]** `apply` admits the description, the stack its payload names (a stack set and each entry, §19 of the runner
   draft), and the environment entity the stack names (`host/workload/oci-image`, the runner draft 20.1) when each is
-  **supplied** in the request or **readable** by the caller at a path the request names. The supervisor computes each
+  **supplied** in the request or **readable** by the caller at a path the request names. *(Amendment 10, §18: the
+  readable road has no member yet, so `apply` admits by supplied alone; a stack names no environment entity.)* The supervisor computes each
   hash and stores what it admitted. **That the store already holds one admits it for no one**: a description the host
   holds for another caller is not this caller's to apply by naming its hash.
 - **The request input** of a non-stack format (16.1) is a one-file bundle, small, and is supplied the same way.
@@ -788,3 +789,163 @@ from the principal**, and the peer computed its hash.
 **Realization.** Rests on `ENTITY-CORE-PROTOCOL` §6.8 (*Supplied*, *Readable*, and *that the content store holds it
 admits it for no one*), §4.1 and §4.2 here, and the runner draft §3, 19.1, 20.1. No field, operation or code.
 **No landed change.**
+
+## 18. Amendment 10 — 2026-12-16: `apply` admits by *supplied* until a member names a path, and a stack names no environment entity
+
+**From the second build of 17.1** (rust `-16-d`, R-16d-1 and R-16d-2). Two sentences in 17.1 named things nothing on
+the wire can reach.
+
+### 18.1 `apply` admits by *supplied* alone `[MUST]` (R-16d-1)
+
+17.1 admits the description and its stack *"when each is **supplied** in the request or **readable** by the caller at a
+path the request names"*. §4.1's `apply` names `description` by hash and no path, and the core forbids the peer to
+search for one (`ENTITY-CORE-PROTOCOL` §6.8). **So the second road has no member, and today `apply` admits by
+*supplied* alone.** A build defined in a repository is still reachable: the caller reads the file (through
+`app/repos`, REPOS 13f) and supplies it.
+
+- **The readable road is wanted**: applying *"the build at this path in this
+  version"* without fetching and resending it. It needs a member naming a path, and for a repository the version,
+  whose read is judged in the caller's frame (`check_caller_path` under the handler owning the read). That read is the
+  caller's, so it is not the confused deputy 17.1's *Not taken* refuses: there the host read a file **as its own act**.
+- **It is the same road B-578 needs for inputs** on a host that builds for several principals, so it is designed once,
+  in the next WORKLOAD amendment that takes B-578. **Where in a repository the build file lives** is a convention two
+  hosts must agree on, and is filed separately (B-579).
+- **Until then the text says what is true.** 17.1's *"or readable … at a path the request names"* is struck for the
+  description and the stack. A kernel that built *supplied* alone has built 17.1.
+
+### 18.2 A stack names no environment entity (R-16d-2)
+
+17.1 listed *"the environment entity the stack names (`host/workload/oci-image`, the runner draft 20.1)"* among what
+`apply` admits. **That was an error.** 20.1 types the **run record's** `runner.container` value: the host mints
+`{oci}` from the digest when it runs. A stack carries `environment.container.oci`, a digest string, and names no
+entity by hash, so there is nothing to admit. **Rust's reading is the rule.** If a later stack names an environment
+by entity hash (12.6's file bundle), its admission is the stack's: supplied.
+
+**Realization.** Rests on `ENTITY-CORE-PROTOCOL` §6.8, §4.1 here, the runner draft 20.1. No field, operation or code.
+**No landed change.** WL-31 and WL-32 stand; no row is added.
+
+## 19. Amendment 11 — 2026-12-16: the live checks, the target, and the fold condition
+
+The status line has said *"operation names and fields are settled by the first two builds"* since DRAFT 1. No check
+reads that, so it is stated here as rows.
+
+### 19.1 The live checks
+
+Every `WL-` row from `WL-1` to `WL-32`, as last amended, **except:**
+- **`WL-13`**, superseded by `WL-23` (one description with and without a device bound, in place of `job` against
+  `attended`);
+- **`WL-14`**, withdrawn with `attended` (14.3);
+- **`WL-15`** and **`WL-16`**, withdrawn with `attended`. §12.1 refuses no run for having nobody attached, and `WL-21`
+  states how such a run ends.
+
+**`WL-17` stays.** `picker` is a device (12.2), so a payload asking for one that `apply` did not bind is not provided,
+and the run is not refused for it. `WL-18` and `WL-19` are read as 12.6 restates them. **28 live rows.**
+
+### 19.2 The target
+
+**`specs/extra-extensions/EXTENSION-HOST-WORKLOAD.md`, v0.1**, beside `EXTENSION-HOST-FILESYSTEM`. The runner draft
+folds into it as its runner section, replacing §3.2, as that draft's *Target* says. The two fold as one.
+
+### 19.3 The fold condition
+
+**Two kernels run every live row of 19.1 and every live row of the runner draft (its Amendment 12), each red under the
+mutation the row discriminates,** and each kernel publishes its row-to-test table. Measured 2026-12-16, by the row ids
+cited in each kernel's source (a lower bound: a test that names no id is not counted): one kernel cites 17 of the 28;
+the other has not built the extension. **And §9's GC declaration (`GUIDE-GC` §9) is written** (backlog B-575), since
+every extension owes one.
+
+**Realization.** Rests on §8 and every amendment's checks. No field, operation or code.
+
+## 20. Amendment 12 — 2026-12-16: reach is an allowance
+
+**Source:** the second builder served `requests.reach` for a peer's own `apply` and found no grant key for a caller's.
+§3's table puts reach in the description (`requests.reach`, APPLICATION §7's reach, reused whole), and §5's second
+question names it among what a grant carries (*"a grant naming payload kinds, slots, inputs, reach"*). 13.1 and 15
+defined only two allowances, so a grant writer had no way to name it, and a caller's apply asking for reach was refused
+for a key nobody could write.
+
+### 20.1 `allowances.reach` `[MUST]`
+
+**`allowances.reach: reach`**, APPLICATION §7's map, read as 14.1 reads every allowance: expanding, and absent is the
+most restricted mode, so an entry with no `allowances.reach` admits no reach. 15's table gains a row:
+
+| term | `apply` asks for | the entry admits it when | kind |
+|---|---|---|---|
+| `allowances.reach` | each reach kind the description's `requests.reach` names, at the origins it names | for each such kind, the entry's value is `"any"`, or holds every origin requested (after §7's normalization); `links` when the entry's `links` is `true` | refuses |
+
+- **A request for `"any"` is admitted only by `"any"`.** An origin list admits only the origins it holds.
+- **Refuses, never narrows**, as 15 says of every `apply` term. APPLICATION §7's *granted in part, kind by kind* is a
+  person's grant to an app they install. An entry either admits the request or the next entry is read.
+- **A peer applying under its own authority** needs no entry (13.1), and is provided what its description declares.
+- **What a runner cannot enforce it refuses by name** (`unsupported_mode`), as APPLICATION §7 forbids presenting reach
+  as enforced when it is not. A runner that passes the network or none serves `connect: "any"` and refuses a list.
+
+### 20.2 Check
+
+- **`WL-33`:** a grant entry with no `allowances.reach` refuses an `apply` whose description requests reach: `403`, no
+  run written. The same entry with `allowances.reach: {connect: "any"}` admits it. An entry naming one origin refuses a
+  request for `"any"`. **29 live rows** (19.1).
+
+**Realization.** Rests on core §3.6 and §5.6 `allowances`, 14.1, 15, and APPLICATION §7's `reach`. No core change, no
+new operation. **Configuration space:** adds the grant writer's choice of reach per entry.
+
+## 21. Amendment 13 — 2026-12-16: a run's live log is its own subtree, and its vocabulary is recorded
+
+**Source:** the first build of §3.6's live half. The reader landed in the SDK, and the supervisor's writer was built
+as a patch against the first kernel. A 462-second build had shown nothing for 462 seconds, because only the end half
+of §3.6 was built. The build chose the log's vocabulary. Its builder asked whether the log should move out from under
+the run, as the process bridge's output did (that proposal's Amendment 8, §19.1).
+
+### 21.1 The log moves out from under the run `[MUST]` (replaces §3.6's last bullet)
+
+**The reason is a grant's reach, not consistency with the process bridge.** A subtree grant covers every path below
+its prefix (core §5.4), and nothing in a grant subtracts a child. While the log sits at
+`host/workload/{name}/runs/{id}/log`, a grant that lists an instance's runs also reads what every run printed. A build
+prints what it was handed: a token in an environment variable, a URL with credentials, a private path. A list of runs
+(which step ran, whether it ended, what it produced) is a different thing to grant than their consoles.
+
+| path | holds | reached by |
+|---|---|---|
+| `host/workload/{name}/runs/{id}` | the run record (§3.6) | `system/tree` `get`: listing and inspecting |
+| `host/workload-log/{name}/{id}/log` | the live log's head (the append log's §2) | `system/tree` `get`, `system/subscription` `subscribe`: reading and watching |
+| `host/workload-log/{name}/{id}/log/N` | page N | the same |
+
+- **A reader handed a run finds its log by this rule**, from the instance's name and the run's `id`, with no field.
+  The writer binds the head **before** the inputs are laid out, so a reader handed a starting run finds one.
+- **At the end, the record's `log` names the retained bytes**, as §3.6 says. The end is written after the record and
+  its kept copy, so a reader told *ended* finds the run ended and the bytes served.
+- **The grants this makes expressible.** A grant over `host/workload/{name}/runs/*` lists runs and reads no log. A grant
+  over `host/workload-log/{name}/*` reads and watches every run of one instance. A grant over
+  `host/workload-log/{name}/{id}/*` reaches one run's log. Each read is two entries, one for `system/tree` with `get` and
+  one for `system/subscription` with `subscribe` (the process proposal's 19.4).
+- **Collection:** an ended run is removed whole, its log's head first, then its record, as the process proposal's 17.3
+  removes a process.
+
+### 21.2 The vocabulary, recorded as the first build chose it
+
+The append log's §2 leaves tags to the instance, and its §6 names this instance's end record as *the instance's final
+status*.
+
+| | |
+|---|---|
+| head and page tags | `host/workload/log-head`, `host/workload/log-page` |
+| a page item | `{bytes}`: what the run printed, in order |
+| the end record | `{state, ? exit_code, ? ended_by, ? log}`: §3.6's fields of the same names, copied from the ended record, with `log` naming the retained blob |
+| cut, retain | the writer's (§7); the first build cuts at 32 KiB or 500 ms and retains 2 MiB, dropping the oldest. Nothing is held only in the live log: the whole of it is `log` at the end |
+
+- **[MUST NOT]** A failed write to the live log ends the run. It ends the live log, and the end record is written
+  when the run ends.
+- **A host that writes no live log** serves the record and, at the end, `log`. A reader says the log can be read once
+  the run ends.
+
+### 21.3 Checks
+
+- **`WL-34`:** a run that prints, sleeps, and prints again: a reader holding a grant over
+  `host/workload-log/{name}/{id}/*` reads the first line during the sleep, and the ended log holds both lines.
+  **Mutation:** the log written only at the end (nothing read during the sleep).
+- **`WL-35`:** a grant of `get` over `host/workload/{name}/runs/*` lists the run and reads its record; a `get` of any
+  path under `host/workload-log/{name}/` is refused `403 capability_denied`. **31 live rows** (19.1).
+
+**Realization.** Rests on §3.6, the append log's §2 and §6, core §5.4 (a subtree pattern), the process proposal's 17.3,
+19.1 and 19.4, and `system/tree` `get` and `system/subscription` `subscribe`. No operation, field or code. **One path
+moves.**

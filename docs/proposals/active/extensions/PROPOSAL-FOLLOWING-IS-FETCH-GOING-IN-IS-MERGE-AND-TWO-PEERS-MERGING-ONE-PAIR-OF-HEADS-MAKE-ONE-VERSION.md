@@ -1,6 +1,6 @@
 # PROPOSAL — following is fetch, going in is merge, and two peers merging one pair of heads make one version
 
-**Status:** ⭐ **FOLDED 2026-12-14 as `EXTENSION-REVISION` 3.18; Amendments 8 and 9 FOLDED 2026-12-15 as 3.19 (§20); Amendment 10 FOLDED 2026-12-15 as 3.20 (§21)**, its condition met at go, rust and py (`-STALE` and `-KEEPS-LINEAGE` red under their mutations at two kernels; `-MUTUAL-FOLLOW-SETTLES` reported as a rate: red at go over ~450 rounds and at py under fixed one-round staleness, green 10/10 at rust under the pair mint and red 10/10 under `max`). It **stays in `active/`** for Q9, open until a build meets it. · **Amendment 11 (2026-12-15, §22): a merge decides from content, never from a version hash; a criss-cross merges against a recursive virtual base. Q4 answered.** · **Amendment 10 (2026-12-15, §21): two heads with one root go in by one cross-link, named by the content versions under them.** · **Amendment 9 (2026-12-15, §19): the head writers' serialization holds across nested prefixes.** · **Amendment 8 (2026-12-14, §18): seven corrections to the folded text from three kernels' per-row runs**, with `PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX` and the REVISION rows of `PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ`: R-1 to R-8 and Amendments 1–7, every row in 3.18 §11.2a. The glossary's *follow chain* is retired for *following*. **Still open here:** Q4 (a recursive merge base, when a real criss-cross shows the smallest-hash base is not enough) and Q9 (what `push` is under R-1; until a build needs it, R-8 holds and 3.18 §4.4.9 says so). DRAFT 2 — 2026-12-10. **For build.** **Amendment 7 (2026-12-13, §17): REVISION's outbound `fetch` entry declares `peers: ["*"]` in §9.4, and the two own-gate rows state their posture; for build.** **Amendment 6 (2026-12-12, §16): `status` returns no relationship and walks nothing; a boundary both walks reach hides neither head; for build.** **Amendment 1 (§11, same day): R-7, §5.2's field merge at its two
+**Status:** **Amendment 14 (2026-12-16, §25): the S5/5 lost write was an apply bound in two steps; the check and the binding are one step; the cost under `manual` is the newest save; 3.21 folds (§22, §23 less 23.2, §24, §25).** · **Amendment 13 (2026-12-16, §24): §23.2 is withdrawn on measurement; an inner merge decides nothing; keep-both never ranks a deletion marker; 3.21 waits on the trace of one lost write.** · **Amendment 12 (2026-12-16, §23): the virtual base is the inner merge's result; an open conflict against a delete binds the edit; an inner merge reads the rule an outer merge reads.** · ⭐ **FOLDED 2026-12-14 as `EXTENSION-REVISION` 3.18; Amendments 8 and 9 FOLDED 2026-12-15 as 3.19 (§20); Amendment 10 FOLDED 2026-12-15 as 3.20 (§21)**, its condition met at go, rust and py (`-STALE` and `-KEEPS-LINEAGE` red under their mutations at two kernels; `-MUTUAL-FOLLOW-SETTLES` reported as a rate: red at go over ~450 rounds and at py under fixed one-round staleness, green 10/10 at rust under the pair mint and red 10/10 under `max`). It **stays in `active/`** for Q9, open until a build meets it. · **Amendment 11 (2026-12-15, §22): a merge decides from content, never from a version hash; a criss-cross merges against a recursive virtual base. Q4 answered.** · **Amendment 10 (2026-12-15, §21): two heads with one root go in by one cross-link, named by the content versions under them.** · **Amendment 9 (2026-12-15, §19): the head writers' serialization holds across nested prefixes.** · **Amendment 8 (2026-12-14, §18): seven corrections to the folded text from three kernels' per-row runs**, with `PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX` and the REVISION rows of `PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ`: R-1 to R-8 and Amendments 1–7, every row in 3.18 §11.2a. The glossary's *follow chain* is retired for *following*. **Still open here:** Q4 (a recursive merge base, when a real criss-cross shows the smallest-hash base is not enough) and Q9 (what `push` is under R-1; until a build needs it, R-8 holds and 3.18 §4.4.9 says so). DRAFT 2 — 2026-12-10. **For build.** **Amendment 7 (2026-12-13, §17): REVISION's outbound `fetch` entry declares `peers: ["*"]` in §9.4, and the two own-gate rows state their posture; for build.** **Amendment 6 (2026-12-12, §16): `status` returns no relationship and walks nothing; a boundary both walks reach hides neither head; for build.** **Amendment 1 (§11, same day): R-7, §5.2's field merge at its two
 undefined edges, and the edges of R-1, R-3 and R-4 that a kernel planning the build found; for build.** **Amendment 2 (§12, same day): R-3's establishment cannot be fooled by a common shallow boundary; R-8, the remote pointer names only a version the remote holds; for build. `push` under R-1 is open (Q9).** **Amendment 5 (2026-12-11, §15): the rule record carries `keep_both_order` and `keep_both_order_beside`; for build.** **Amendment 4 (2026-12-11, §14): `check_relationship` answers `diverged` only from a complete walk, and otherwise `409 shallow_history`; `diverged` includes independent histories; for build.** **Amendment 3 (2026-12-11, §13): R-4's edges (an entry with no `deletion_resolution`; a deletion marker at `.merge-rule`), R-3's deepen, `fetch` at a prefix with no head, `fetch`'s frame budget, and a convention's default bound in the prefix's first version; for build.** DRAFT 1 (same day) went to implementers as questions; two application
 hosts answered it from their folder code, and §10 says what each answer changed. Q4 stays open until a real criss-cross
 is built. It folds with
@@ -1202,7 +1202,8 @@ different entities have two hashes, so the order is total; two equal entities ar
 - **`source-wins` takes `high`, `target-wins` takes `low`.** Under `deterministic` they never meant *incoming* or
   *mine*; they are a fixed pick, and now a pick from content. A deployment that means *incoming wins* uses
   `caller-perspective` with an authoritative peer (§2.4).
-- **`deletion_resolution` is unchanged**: it reads which side deleted, never the order.
+- **`deletion_resolution` is unchanged**: it reads which side deleted, never the order. *Corrected by Amendment 12
+  (23.3): `three-way-fallthrough` bound by order, and now binds the edit.*
 - `normalize_merge_sides` still orders the two heads, and that order now decides nothing at a path. It only sets
   `caller_side`.
 
@@ -1215,14 +1216,14 @@ different entities have two hashes, so the order is total; two equal entities ar
   with one root count once. Fold left: the first member is the running base; each next member is merged into it as
   §5 merges two heads, where the base of that inner merge is found by this same rule over the DAG, and the running
   base is the virtual version `{root, parents: sorted(the members folded so far)}`.
-- **An inner merge invents nothing `[MUST]`.** Where it would leave a conflict, or keep both, the virtual base binds the
+- *Replaced by Amendment 12 (23.2): the virtual base is the inner merge's result.* **An inner merge invents nothing `[MUST]`.** Where it would leave a conflict, or keep both, the virtual base binds the
   inner base's entity at that path, or nothing where the inner base binds nothing, and no binding beside it. *A
   binding the base had and a side lacks reads as that side's deletion, so a copy invented in a base would be deleted
   by the merge that uses it.*
 - **The rule record** for the outer merge is read from the virtual base's root (§5.1 step 0), and each inner merge reads
   its own base's.
 - **What names the base:** `{root: <the virtual base's root>, parents: sorted(M)}`, content-addressed, so every peer
-  computes one hash. `find-ancestor` answers it, and a conflict entity's `base` carries it. A peer **[MAY]** store it;
+  computes one hash. `find-ancestor` answers it. *(Struck by Amendment 12, 23.6: a conflict entity's `base` is the virtual base's entity at the path.)* A peer **[MAY]** store it;
   it **[MUST NOT]** become a head.
 - **It ends.** Every member of *M* is a proper ancestor of a head, and each inner merge's base is a proper ancestor of
   its members, so the recursion descends a finite DAG. A walk at any depth that meets a deciding shallow boundary
@@ -1273,3 +1274,318 @@ merge itself) and content hashes. No field, operation or code. **No stored versi
 root, and the rule decides only merges made after it. **Configuration space:** none. A peer cannot opt out, since a
 peer that ranks by version hash keeps the mesh from one root. **Folds as** `EXTENSION-REVISION` 3.21 once two kernels
 run the rows above, red under their mutations.
+
+## §23 Amendment 12 (2026-12-16): the virtual base is the inner merge's result, an open conflict against a delete binds the edit, and an inner merge reads the rule an outer merge reads `[MUST]` (§2.2, §2.3, §3.3, §5.1, §5.2)
+
+**From the first build of Amendment 11** (G-16a-1…5) **and a second kernel's reading of it** (R-16a-1). It corrects
+22.3's fifth bullet and replaces 22.4's third; nothing else in §22 moves.
+
+### 23.1 What was found
+
+- **G-16a-1.** `R` binds `doc` = `z`; `P` writes `x`, `Q` writes `y`; two heads each merge `P` and `Q` (with other
+  changes, so they are two versions) and both bind `low` at `doc`, `high` beside it. A later edit on one side writes
+  `x'`. *M* = {`P`, `Q`}; the inner merge conflicts at `doc`, so under 22.4 the virtual base binds `z`, and the outer
+  merge sees both sides changed from `z`: a new copy under `keep-both`, a conflict under `manual`. **On a path both
+  sides had already resolved alike.** The row 22.7 named for this case put `A` and `B` at two paths, so it passed.
+- **Go's repair** (bind `low`, nothing beside) gave `x'` cleanly, and in the mesh lost a write once in five runs (K5 at
+  S8) and missed K3 once in five (S5/5). Measured in a scratch tree, not committed, not traced.
+- **R-16a-1.** `deletion_resolution: three-way-fallthrough` leaves a delete against an edit open, and binds
+  *"local-by-deterministic-hash"*: `normalize_merge_sides`' version order. **22.2's fourth site**, and 22.3's fifth
+  bullet said there was none. Rust found it by reading; the many-peer harness writes no delete and runs no
+  fallthrough prefix, so it could not.
+- **G-16a-2…5.** A side that binds nothing; members with one root; the rule an inner merge reads; what a conflict
+  entity's `base` names.
+
+### 23.2 The virtual base is the inner merge's result `[MUST]` (replaces 22.4's third bullet)
+
+**An inner merge is a merge.** It is §5 applied to the running base and the next member, under its own base (22.4) and
+its rule (23.4), with 22.3's order, and **the virtual base binds every binding it makes**: a resolved entity, `low` at
+an unresolved conflict, the edit at an open delete against an edit (23.3), `low` at the path and `high` beside it under
+`keep-both`. It writes no conflict entity; that is peer-local working state, and a virtual base is a snapshot.
+
+**Why 22.4's reason does not hold.** *"A binding the base had and a side lacks reads as that side's deletion"* is true,
+and it guarded against a copy a side does not hold. Under 22.3, which entity keeps the path and which goes beside it,
+and the copy's name (`hex8` of `high`, §2.3), are functions of the two entities alone. So **every side that merged
+those two members under that rule holds exactly the inner merge's result**, and a side lacks a binding of it only
+because something after that merge changed it, which is a change the outer merge should take. The reason was sound
+under the version-hash order, where which copy existed depended on the order merges ran in. It was written beside
+22.3 and argued against the state 22.3 replaced.
+
+**What 22.4 as written costs, beyond G-16a-1:** a side that resolved the conflict (deleted the copy, or bound `high`
+and deleted the copy) has its resolution undone. The base binds `z` and no copy, so the resolution reads as one more
+concurrent change: a conflict at the path, and the copy kept because the other side *"added"* it.
+
+**Go's repair is between the two.** It binds `low` and drops the copy, so it removes G-16a-1's conflict and keeps the
+resurrected copy. **Its K5 red is not explained by this argument.** A binding both sides hold and the base lacks reads
+as both adding it, which keeps it and drops nothing. So the trace of that run is owed. If it shows a mechanism that
+also reaches this rule, this section is withdrawn before it is built (go `-16-a`, A-16a-2).
+
+### 23.3 An open conflict against a delete binds the edit `[MUST]` (G-16a-2, R-16a-1)
+
+Where a merge leaves a delete against an edit open (`three-way-fallthrough`, or a handler that answers unresolved),
+**the edit is bound at the path.** The conflict entity's `local` is the edit and `remote` is absent; `caller_side`
+says which side was the caller's, as at any conflict.
+
+- **Why the edit and not the marker's byte order** (rust's recommendation): §2.2's premise is that at an open conflict
+  *"the entity at the conflicting path is NOT replaced — the document stays visible."* An open conflict is a
+  question put to a person. The delete is a one-step answer to it (`resolve` with the deletion). Unbinding by byte
+  order would hide the document in about half the cases, on a basis §2.3 itself calls *"convergent but arbitrary."*
+  `deterministic` stays the value for a deployment that wants the byte order.
+- **It changes no meaning.** `three-way-fallthrough` means *explicit conflict signalling*, and it still signals. What
+  it bound was never part of its meaning: it was the version order, which is the defect.
+- **22.3's fifth bullet is corrected:** three of `deletion_resolution`'s values read which side deleted. The fourth
+  bound by order, and now binds the edit.
+- Go's reading (absence ranks after any entity) gives the same binding at every site where 22.3 orders two sides and
+  one is absent. Under 23.3, no such site is left outside `deletion_resolution`.
+
+### 23.4 An inner merge reads the rule an outer merge reads `[MUST]` (G-16a-4)
+
+An inner merge resolves its rule by §5.1's cascade, with step 0 reading **its own base's** rule record, and takes no
+per-call value. Go's reading is the rule.
+
+- **Not §2.3's default.** The virtual base must be the state the sides hold, and the sides merged under the cascade.
+  A base merged under another rule disagrees with both sides at every path the peer's own rule decides, and that is
+  G-16a-1's cost brought back by configuration.
+- **Two peers with different peer-local rules** at a prefix that binds no rule record name two virtual bases. Their
+  merges already differ there: §5.1's precedence says a peer-local config deciding such a path voids §7.2's guarantee.
+  The cross-peer promise is for a prefix whose rule travels with it (R-4), and there every peer names one base.
+
+### 23.5 Members with one root fold in together (G-16a-3)
+
+Go's reading is the rule. *M* is ordered by root; **the members sharing a root are one step**, folded in at once,
+and the running base's parents name all of them, so the next inner base is found over their joint ancestry. Picking
+one member of a root would need a rule for which, and every such rule reads a version hash.
+
+### 23.6 A conflict entity's `base` is an entity (G-16a-5)
+
+**§2.2's type block is right, and §5's pseudocode agrees with it.** The merge loop rebinds `ancestor_hash =
+ancestor_bindings.get(path)`, so `base: ancestor_hash` writes the base's entity at the path. The two readings come
+from the name being reused for the version. **22.4's *"a conflict entity's `base` carries it"* is struck.** Under a
+virtual base, the conflict entity's `base` is the virtual base's entity at that path. Where an inner merge minted that
+entity (a field merge), a merge that applies stores it, so the hash resolves. `find-ancestor` still answers the
+virtual base's name. Go changes nothing.
+
+### 23.7 Homes, added to 22.6
+
+| home | today | reads |
+|---|---|---|
+| §2.3 `three-way-fallthrough` row | *"local-by-deterministic-hash entity stays at the path (or path unbinds …)"* | the edit stays at the path (23.3) |
+| §2.2 type block, `local` | *"Absent when that side deleted the path"* | never absent at a delete against an edit; `remote` is |
+| §5.2's merge loop, the unresolved arm | *"Keep the local state at the path"* | `low` at an edit against an edit; the edit at a delete against an edit |
+| §5.2's merge loop, `ancestor_hash` | the name the version also has | `base_entity` (wording only; 23.6) |
+| `find_merge_base` and §3.3 | 22.4 | 22.4 with 23.2, 23.4, 23.5 |
+| 22.3, fifth bullet | *"`deletion_resolution` is unchanged"* | corrected by 23.3 |
+
+### 23.8 Rows, added to and replacing 22.7's
+
+| row | requirement |
+|---|---|
+| `REV-CRISS-CROSS-SAME-PATH` | G-16a-1's shape at **one** path. Under `keep-both`: `x'` at `doc`, `high` beside it unchanged, no new copy. Under `manual`: `x'` at `doc`, no conflict entity. Red under 22.4's inner-base entity and under `smallest-base` |
+| `REV-VIRTUAL-BASE-KEEPS-A-RESOLUTION` | the same criss-cross; one side deletes the copy after its merge, the other is unchanged: no copy and no conflict in the result. Red under 22.4's inner-base entity |
+| `REV-VIRTUAL-BASE-IS-THE-INNER-RESULT` | **replaces `REV-VIRTUAL-BASE-INVENTS-NOTHING`.** An inner merge with a `keep-both` conflict: the virtual base binds `low` at the path and `high` beside it |
+| `REV-FALLTHROUGH-EDIT-HOLDS` | a delete and an edit at one path under `three-way-fallthrough`, reached through two pairs of heads whose version order is opposite: the edit bound in both results, and a conflict entity at each whose `local` is the edit. Red under the version rank |
+
+`REV-KEEP-BOTH-BY-CONTENT`, `REV-CONFLICT-SIDE-BY-CONTENT`, `REV-CRISS-CROSS-VIRTUAL-BASE` (two paths) and
+`REV-VIRTUAL-BASE-ORDER` stand.
+
+**Many-peer.** K3 **and K5** at S5 (N = 3, 5), S8, S14 and a new S16 (S14's two writers, one of them deleting, under a
+`three-way-fallthrough` prefix), as rates, each red under `version-rank` and `smallest-base`. Run with the 22.4
+inner-base entity as a third mutation, so the two bases are compared on one harness. **S10 leaves 22.5's claim.** A
+star merges at its hub, so it seldom forms a criss-cross, and go measured it discriminating neither mutation. It still
+carries its own K-rows.
+
+**Realization.** Rests on §5 (an inner merge is a merge), §2.2, §2.3, §5.1, and content hashes. No field, operation or
+code. **Configuration space:** none. **Not claimed:** 22.5 stands. Every merge order reaching one root is measured,
+never claimed. **Folds with §22 as `EXTENSION-REVISION` 3.21** once two kernels run 22.7's rows as amended here, red
+under their mutations, and one kernel reports the many-peer rows above.
+
+## §24 Amendment 13 (2026-12-16): §23.2 is withdrawn; an inner merge decides nothing; keep-both never ranks a deletion marker `[MUST]` (§2.3, §3.3, §5.1, §5.2)
+
+**From the first build of Amendment 12** (G-16d-1…3) **and the second kernel's** (R-16e-1…3). It withdraws 23.2,
+restates 22.4's third bullet once, for every kind of decision, and corrects 23.4. 23.3, 23.5 and 23.6 stand.
+
+### 24.1 What was measured
+
+S5/5, 30 runs per base, interleaved on the same seeds in one load window, K3 (heads that never agree):
+
+| the virtual base at an inner conflict | K3 red |
+|---|---|
+| 22.4: the inner base's entity, nothing beside | **0/30** |
+| 23.2: `low` at the path, `high` beside | **7/30** |
+| `low`, nothing beside (the scratch repair) | **8/30** |
+
+The many-peer rows under the current rule (22.4 with 23.3) are green at S5/3, S8, S14 and S16, ten runs each, with
+one K5 red at S5/5 (1/10): a write lost under 22.4, untraced. A deterministic in-process mesh never fails under any of
+the three bases, so the red needs merges running while the heads they read move.
+
+**23.2's own condition is met.** It said it is withdrawn if the repair's mechanism reaches it. The two differ only in
+the copy beside the path, and the copy path reads alike under both, so the measurement reaches 23.2 directly.
+
+### 24.2 Why 23.2 fails: an inner merge's result is a state no side need have passed through
+
+23.2 argued: *"every side that merged those two members under that rule holds exactly the inner merge's result."* True
+of a side that merged that pair **directly**. A side that holds both members in its history reached them through
+other merges, in another order, and **three-way merge is not associative** (22.5): `merge(merge(P, X), Q)` and
+`merge(P, Q)` can bind different entities at one path. So a virtual base holding the inner result claims an agreement
+the sides do not have. A side whose path binds the other entity reads as having *changed* it against that base, wins
+one-sided, and the next pair, whose base binds the other entity, flips it back. That is the red run's shape: the
+heads differ only at one path, and every head holds a copy of the entity at its own path.
+
+**A merge base is evidence of what both sides already hold.** A binding qualifies when both sides descend from it. A
+binding a merge **decided** qualifies only at a side that ran that merge. 22.4's *"an inner merge invents nothing"* was
+right, and its stated reason (an invented copy reads as a deletion) was a symptom of this one.
+
+### 24.3 An inner merge decides nothing `[MUST]` (replaces 22.4's third bullet and 23.2)
+
+At each path, the virtual base binds:
+
+- the members' entity, where the two members bind one entity (or both bind nothing);
+- **the changed member's entity, where exactly one member differs from the inner base** (a clean take: the change is in
+  both outer sides' history, and nothing was decided);
+- **otherwise the inner base's entity, or nothing where the inner base binds nothing, and no binding beside it.**
+
+**Nothing else.** No strategy, field merge, deletion resolution or handler runs inside an inner merge, and no
+`.keep-both-` path is made there. **Every peer computes one virtual base from the DAG alone**, whatever its rule or
+capability. 22.4's *"every peer computes one hash"* now holds without a condition.
+
+- **23.4 is corrected.** An inner merge reads no rule, because a clean take needs none. *Why not the cascade:* a rule
+  only decides a path where both members changed it, and those paths take the inner base's entity.
+- **R-16e-2 (`A-F12-1`, a handler in an inner merge) is answered by it.** No handler runs, so the virtual base is not
+  a function of the caller's capability. Rust's alternative (*"an inner merge never delegates"*) is the rule, with the
+  inner base's entity, not `low`, at such a path.
+- **23.6 stands, narrowed.** An inner merge mints no entity, so a conflict entity's `base` is always an entity some
+  member's history holds.
+
+**The cost, recorded as measured and accepted:** G-16a-1. Two sides that each merged `P` and `Q` and resolved a
+same-path conflict alike still see both changed against the inner base: a new copy under `keep-both` or a conflict
+under `manual`, on a path nobody edited concurrently. Where a side deleted the copy after its merge, the copy can come
+back. Both resolve to one result everywhere (22.3), so neither holds the mesh apart. **The pairwise design cannot remove
+this cost without a base that claims agreement the sides do not have.** `AUDIT-2026-12-16-a-the-history-converges-the-merge-does-not-and-a-shared-folder-could-be-a-function-of-its-writes`
+§5 names a design that would.
+
+### 24.4 Keep-both never ranks a deletion marker `[MUST]` (G-16d-2; §2.3, §5.1)
+
+Under `three-way-fallthrough`, a delete against an edit goes to the path's strategy. **Under `keep-both`, the edit
+holds the path, and nothing is kept beside it.** A deletion marker is not content. It is never ranked, never copied
+and never bound at a path while an edit of that path is kept. *Why:* `keep-both` means *lose no content*, and the only
+content in a delete against an edit is the edit. Ranking the marker by content hash hid the document in about half the
+cases, and moved the edit to a name nobody chose. That is §23.3's defect in the arm §23.3 did not reach. **23.3's
+first sentence now reads:** *where a merge leaves a delete against an edit open, or a strategy that keeps both sides
+meets one, the edit is bound at the path.*
+
+### 24.5 S16 leaves its conflicts open (G-16d-3)
+
+S16 as written runs `keep-both` follows, so a delete against an edit is never open and 23.3 is not exercised. **S16 runs
+its fallthrough prefix under `manual`**, so conflicts stay open. Its K5 counts a write as held **at a peer** when that
+peer binds it at its path or names it in an open conflict entity there (`local` or `remote`). Report K5 per peer, with
+the peer that recorded each conflict. An entity named only in another peer's conflict record is **not** held at this
+one. Conflict entities are peer-local (§2.2), and counting what a peer cannot show its user would measure the
+harness's view, not the peer's.
+
+### 24.6 Readings
+
+- **R-16e-3 item 1 (22.3's *floor format*).** The text decides: the order compares floor-format content hashes,
+  derived for a side homed at another format. Rust's reading is the rule. Go's comparison of the binding's own bytes
+  ranks a SHA-384 side by its algorithm code. Rust has asked go to correct it (rust `-16-f`).
+- **R-16e-3 item 3 (a `409` naming a virtual base).** Left as is. Under 24.3 the virtual base still binds only
+  entities its members' histories hold, so a record body held by no peer that merged it is no more likely than at a
+  real base.
+
+### 24.7 Rows, replacing 23.8's
+
+| row | requirement |
+|---|---|
+| `REV-VIRTUAL-BASE-DECIDES-NOTHING` | **restores and widens `REV-VIRTUAL-BASE-INVENTS-NOTHING`.** An inner merge whose members both changed one path, under `keep-both`, under a field-mergeable kind and under a handler: the virtual base binds the inner base's entity at each, no `.keep-both-` path; and two callers whose capabilities differ on the handler name one `find-ancestor` hash. Red under 23.2's inner result and under a handler run in the inner merge |
+| `REV-VIRTUAL-BASE-CLEAN-TAKE` | an inner merge where one member changed a path and the other did not: the virtual base binds the change. Red under *inner base's entity at every differing path* |
+| `REV-FALLTHROUGH-EDIT-HOLDS` | as 23.8 |
+| `REV-KEEP-BOTH-FALLTHROUGH-EDIT-HOLDS` | a delete and an edit at one path under `three-way-fallthrough` and `keep-both`, the edit drawn to sort after the marker, from both ends: the edit at the path, no `.keep-both-` path, no conflict entity. Red under a marker ranked by content hash |
+
+**Withdrawn:** `REV-CRISS-CROSS-SAME-PATH`, `REV-VIRTUAL-BASE-KEEPS-A-RESOLUTION`, `REV-VIRTUAL-BASE-IS-THE-INNER-RESULT`.
+They assert 23.2's behaviour. A kernel that built them keeps them as 23.2's mutation rows. `REV-KEEP-BOTH-BY-CONTENT`,
+`REV-CONFLICT-SIDE-BY-CONTENT`, `REV-CRISS-CROSS-VIRTUAL-BASE` (two paths) and `REV-VIRTUAL-BASE-ORDER` stand.
+
+**Many-peer:** as 23.8, with **23.2's inner result as the third mutation** in place of 22.4's, and S16 as 24.5.
+
+**Realization.** Rests on §3.3 (the ancestry walk and *M*), §5's per-path comparison of base, local and remote, and
+content hashes. No field, operation or code. **Configuration space:** removed: the rule and handler an inner merge
+reads. **Folds with §22 and §23 (less 23.2) as `EXTENSION-REVISION` 3.21** once two kernels run 24.7's rows red under
+their mutations, one kernel reports the many-peer rows, **and the one K5 red under the rule being folded (S5/5) is
+traced.** A lost write under the rule being folded is not a rate to report; it is a defect to explain first.
+
+## §25 Amendment 14 (2026-12-16): the lost write was an apply, the conditional bind is one step, the cost under `manual` is the newest save, and 3.21 folds `[MUST]` (§4.4.4 invariant (2))
+
+**From the trace 24.7's condition asked for** (G-16f-1, -2), **the first many-peer run of Amendment 13** (G-16h-1, -2) and
+a second kernel's check of its own apply (R-16h-1, G-16f-3).
+
+### 25.1 The S5/5 lost write is not in any merge rule (G-16f-1)
+
+Traced with a per-peer record of every change at a path. The writer's own `merge` applied its result into the live tree
+0.57 ms after a `put` at the same path, and overwrote it. The apply read the path, found it still bound as `from`
+bound it, and then wrote: **two steps**, and the put landed between them. No version ever held the put, so no merge
+decided anything about it. A seam test lands a put in that gap and is red under a read-then-write bind. Bound in one
+step, S5/5 is green in 100 of 100 runs (1 in 40 before, on the same code otherwise). **24.7's third condition is met:
+the red is explained, and it is not the rule being folded.**
+
+### 25.2 The check and the binding are one step `[MUST]` (G-16f-2; §4.4.4 invariant (2))
+
+Invariant (2)'s last paragraph (*"The conditional bind stays: … a user's edit made during the transcription is left
+alone"*) gains, after it: **"The check and the binding are one step against every other write to that path: a write
+that lands after the check is not overwritten."** The rule was right and incomplete. Every in-process row passed under a
+read-then-write bind, because each landed its live write between two paths, where the read sees it. A write that lands
+**inside** one path's read and write is the case, and only concurrency makes one. One kernel's bind was already one
+step (a compare-and-swap against `from`'s value); its row was blind in the same way, and now is not.
+
+- **`checkout` is in invariant (2)'s list of writers**, so its bindings are already conditional under 3.20, and a put
+  that lands during a checkout stands. A checkout that binds unconditionally is a defect against the landed text, not
+  an open question. The put is versioned by the next auto-version. The answer gains no field.
+
+### 25.3 The cost under `manual` is the newest save, not a spurious conflict (G-16h-2; restates 24.3's cost)
+
+24.3 recorded the cost as *"a new copy under `keep-both` or a conflict under `manual`, on a path nobody edited
+concurrently"*. **Measured under `manual`, it is larger.** S14 with every follow under `manual` (two writers, one path,
+six rounds, four peers): K5 red 10/10; S16 7/10; the rule as it was before 24.3 gives the same rates. At the end every
+peer shows an older save, while the writers' newest saves are in every history (K4 green). Of 65 lost-at-a-peer
+instances, 56 are named only in a conflict entity that peer has superseded, and 9 are in no record at that peer: all 9
+at peers that do not write. Three mechanisms, each traced:
+
+1. **A display reads as a write.** An open `manual` conflict leaves one side bound at the path. The next pairwise merge
+   reads that binding as the version's change against its base, so an older save shown by one merge competes with a
+   newer one as if they were concurrent.
+2. **The record is replaced.** A new conflict at a path supersedes the open one (§2.2), naming the two sides that merge
+   compared, often two displays.
+3. **A peer that only syncs records nothing.** A fast-forward records a conflict only for a merge naming the peer's own
+   previous head.
+
+**24.3's cost now reads:** *under `keep-both`, a new copy on a path nobody edited concurrently; **under `manual`, a
+person's newest save can leave the path and the open conflict entity, and at a peer that does not write, every
+conflict entity it holds. The save stays in every peer's history.*** **Not claimed by 3.21:** that a peer following
+under `manual` shows a person every save no other save descends from. Each mechanism is a pairwise merge reading what
+two heads **bind** as what was **written**, which 24.3 already says the pairwise design cannot remove. Two narrower
+repairs exist (a record that accumulates the sides it supersedes; a fast-forward that records conflicts across its
+span), and neither reaches mechanism 1. `PROPOSAL-EACH-FILE-IS-DECIDED-BY-ITS-OWN-WRITES-A-SYNC-MERGE-DECIDES-NOTHING-AND-A-CONFLICT-TRAVELS-IN-THE-VERSION`
+removes all three by construction (its §10.9), and S14/manual and S16 are its first K5 rows.
+
+*Why keep-both read green:* the newest save is somewhere in the folder, as a copy, and K5 counted any path. Whether it
+keeps the name was not measured. A claim about what a peer keeps is measured under a strategy that keeps nothing beside.
+
+### 25.4 3.21 folds (G-16h-1)
+
+**24.7's condition is met:** its rows run red under their mutations at two kernels, one kernel reports the many-peer
+rows (K3 and K5 green at S5/3, S5/5, S8, S14 and S16 under `keep-both`), and the one K5 red is traced (§25.1). **The
+amendments fold: §22, §23 less 23.2, §24 and this one, as `EXTENSION-REVISION` 3.21, with §25.3's cost stated in the
+text.**
+
+*Why fold a rule the per-file proposal will retire.* It is what both kernels run. It removes the four version-hash
+reads that held S14 apart under 3.20 (22.1). And the per-file proposal has a condition that can fail (its §7 item 4,
+the cost of the walk): if it fails, 3.21 is the rule. Holding 3.21 for it would leave the landed text describing a
+merge nobody runs.
+
+### 25.5 Rows
+
+| row | requirement |
+|---|---|
+| `REV-APPLY-CONDITION-IS-ATOMIC` | a put lands at a path after an apply has read it and before it binds (a seam, tried after each read): the put stands, and the next auto-version holds it. **Red under a read-then-write bind**, while a row that lands the put between two paths stays green under it |
+| `REV-CHECKOUT-LEAVES-A-LIVE-WRITE` | the same seam inside a `checkout`: the put stands. Red under an unconditional checkout bind |
+
+**Realization.** Rests on §4.4.4 invariant (2) and the location index's conditional write. No field, operation or wire
+form. **Configuration space:** unchanged.

@@ -2,8 +2,7 @@
 
 Read **AGENTS-STANDARD.md** first. This file adds this repo's specifics.
 
-⚠ **HARD CAP: 30 KiB, in bytes** (`AGENTS-STANDARD.md` — a conforming loader reads this file alone and
-truncates above 32 KiB). **Tier-3 detail lives in `docs/agents/GATES.md` and
+⚠ **HARD CAP: 30 KiB, in bytes** (`AGENTS-STANDARD.md`). **Tier-3 detail lives in `docs/agents/GATES.md` and
 `docs/ANTI-PATTERN-CASEBOOK.md`: add a pointer here, not a paragraph.**
 
 ---
@@ -31,7 +30,7 @@ instruction is how a peer report becomes a work order.
    the analysis and a ruling the same session. ⛔ **A grant reaching what it names is NEVER one** — *"if I
    give out a grant, I give out a grant"* `[operator, 12-13, 12-14]`: never second-guess a grant's reach.
    A validated proposal folds; do not ask. **Bring to the operator only what fundamentals cannot settle:**
-   **the release, what waits, the freeze — ASK** · facts nobody holds · priorities · ⛔ **a real defect is FILED; working it opens a track — the operator's.** ⛔ **GC is the peers'**
+   facts nobody holds · priorities · ⛔ **the release, its contents and timing, is the operator's to RAISE: never ask, never carry it in a handoff** `[12-16]` · ⛔ **a real defect is FILED; working it opens a track — the operator's.** ⛔ **GC is the peers'**
    (`GUIDE-GC`); we owe only §9 declarations. ⛔ **Specs name protocol objects, never a host's UI** — no
    *pane*: everything a GUI does, a CLI does. **Peers manage their own agents.**
 
