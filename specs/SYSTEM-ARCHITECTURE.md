@@ -1,6 +1,6 @@
 # Entity System — Architecture Overview
 
-**Version**: 0.13
+**Version**: 0.14
 **Status**: Active
 **Audience:** Architecture team, paper team, implementation teams (core + platform). Future audiences as scope expands: implementers getting started, spec reviewers, developers targeting the system, paper readers cross-referencing specs.
 
@@ -201,7 +201,7 @@ specs/                                   ← the published normative surface
 ├── SPECIFICATION-FORMAT.md                  ← spec authoring standard
 ├── STYLE-NAMING-CONVENTIONS.md              ← identifier naming standard
 ├── extensions/                          ← L2.5 extension specs — the entity system's own surface
-├── bridge-extensions/                   ← extensions that reach OUT: one per foreign technology
+├── extra-extensions/                    ← every extension outside the core set
 ├── sdk/                                 ← L3-L4 SDK specifications
 └── applications/                        ← L5 conventions (tier standard: guides/GUIDE-APPLICATION-DEVELOPMENT.md)
 guides/                                  ← user-facing GUIDE-*.md
@@ -225,14 +225,13 @@ docs/                                    ← workspace + archive; NOT published,
 ```
 
 **The four specification directories group by what a specification is ABOUT, not by document
-kind.** Three of them name a layer in §2's stack; `bridge-extensions/` does not, because it is
-not on that axis. **A bridge extension is an extension by artifact class** — it contributes
-entity types, handler operations, storage conventions and a conformance section — **and it sits
-beside the application tier by layer.** The separation from `extensions/` is deliberate and is
-about the reader: **`extensions/` is the entity system's own surface; `bridge-extensions/` is how
-the system reaches a technology that is not it.** A reader opening the first should find the
-system; a reader opening the second should immediately see a spread of foreign technologies and
-know that is what the directory is for. See `guides/GUIDE-BRIDGE-EXTENSION-DEVELOPMENT.md`.
+kind.** `extensions/` holds the **core set** — the extensions §13.1's tiers classify, the entity
+system's own surface. `extra-extensions/` holds **every other extension**: those that reach this
+peer's host, those that reach across to a foreign technology (the bridges), and any that is part
+of no tier. **The line is the core set's, and membership of it is §13.1's judgment;** the directory
+adds no test of its own and is not yet subdivided. **A directory never decides a tree path:** where
+an extension keeps state follows its domain (`GUIDE-PEER-CONCERNS-AND-NAMESPACES.md` §4.0). See
+§13.1 *Extra extensions* and `guides/GUIDE-BRIDGE-EXTENSION-DEVELOPMENT.md`.
 
 **The upstream core spec is a sibling repo.** `ENTITY-CORE-PROTOCOL.md`,
 `ENTITY-CBOR-ENCODING.md` and `ENTITY-NATIVE-TYPE-SYSTEM.md` live in
@@ -478,7 +477,7 @@ Cross-peer connection, sync, discovery, relay. Architecturally established for s
 
 | Member | Status | Role |
 |---|---|---|
-| `EXTENSION-NETWORK` | Draft v1.22 | Sync, peer connection, bootstrap conventions. |
+| `EXTENSION-NETWORK` | Draft v1.23 | Sync, peer connection, bootstrap conventions. |
 | `EXTENSION-DISCOVERY` | Active v1.2 | Peer discovery beyond ad-hoc connection (mDNS / local + registry-assisted resolution). Authored as a normative extension. |
 | `EXTENSION-RELAY` | Active v1.9 | Peer-to-peer message relay through intermediaries — four canonical modes (Forward / Store-and-poll ship in v1; Aggregate / Circuit named-but-deferred). Reauthored against the v7-substrate model. |
 | `EXTENSION-REGISTRY` | Active v1.29 | Name → target bindings, the peer-local resolver chain and its backend vocabulary, supersession and revocation. **Placement is the spec's own declaration.** |
@@ -530,20 +529,26 @@ Preserved reference design after a retraction or before a driver is identified. 
 |---|---|---|
 | — | — | No member. |
 
-#### Bridge extensions — beside this classification, not a tier in it
+#### Extra extensions — beside this classification, not a tier in it
 
-**The five tiers above classify the entity system's own extensions: what a peer is, what a
-production deployment needs, what the community will expect.** A bridge extension answers a
-different question — *how does the system reach a technology that is not it* — so it takes **no
-row in Tiers 0–4 and is not an omission from them.**
+**The five tiers above classify the core set: what a peer is, what a production deployment needs,
+what the community will expect.** Every other extension is an **extra extension**. It takes **no
+row in Tiers 0–4 and is not an omission from them**; moving one into or out of the core set is a
+decision made in this section, one extension at a time.
 
 | | |
 |---|---|
-| **Home** | `specs/bridge-extensions/`, one document per foreign technology |
-| **Naming** | `EXTENSION-BRIDGE-<TECHNOLOGY>` |
+| **Home** | `specs/extra-extensions/`, flat until its members show what grouping they need |
+| **Naming** | `EXTENSION-HOST-<THING>` for one that reaches this peer's host (namespace `host/<thing>/`) · `EXTENSION-BRIDGE-<TECHNOLOGY>` for one that reaches across to a foreign technology (namespace `ext/<technology>/`) · `EXTENSION-<NAME>` otherwise |
 | **Artifact class** | an extension — entity types, handler operations, storage conventions, a conformance section |
-| **Layer** | beside the application tier (§2) |
-| **Roster** | `ROADMAP-EXTENSIONS.md`; the cross-family discipline is `guides/GUIDE-BRIDGE-EXTENSION-DEVELOPMENT.md` |
+| **Layer** | the host and bridge kinds sit beside the application tier (§2) |
+| **Roster** | `ROADMAP-EXTENSIONS.md`; the discipline for every member that reaches outside the system is `guides/GUIDE-BRIDGE-EXTENSION-DEVELOPMENT.md` |
+
+**A bridge is one kind of extra extension, not the definition of the directory.** The host it runs
+on is something a peer *stands on*; a foreign system is something it *reaches across* to
+(`GUIDE-PEER-CONCERNS-AND-NAMESPACES.md` §4.1a). Both are outside the entity system and both are
+here; a third kind — an extension outside the core set that reaches nothing outside the system —
+is here too.
 
 **There is no umbrella bridge extension and there will not be one.** *Bridge is a development-time
 category, not a runtime surface* — unification at the all-bridges level fractures on four axes at
@@ -551,9 +556,9 @@ once (different trust models, different idempotency, different capability flows,
 surfaces). **What the family shares is knowledge, and knowledge lives in a guide.**
 
 **Members today: one, and it is named for where it was first prototyped rather than for what it
-is.** `DOMAIN-LOCAL-FILES` predates the family framing and is the prior art the framing was derived
-from. Its placement here is the correction; its name and its `local/files` namespace are a
-deliberate holdover, and the successor is additive rather than a rename — see
+is.** `DOMAIN-LOCAL-FILES` predates the naming above and is the prior art the bridge discipline was
+derived from. Its name and its `local/files` namespace are a deliberate holdover, and the successor
+for the general filesystem case is additive rather than a rename — see
 `GUIDE-BRIDGE-EXTENSION-DEVELOPMENT.md` §6.
 
 #### Tiers above the architecture team's direct scope
@@ -1086,6 +1091,7 @@ The work the architecture team should plan to complete before publishing:
 
 ## 14. Document History
 
+- **v0.14:** `specs/bridge-extensions/` becomes **`specs/extra-extensions/`**, every extension outside the core set (§7.1, §13.1 *Extra extensions*); a bridge is one kind among them; members are named for the namespace they reach (`EXTENSION-HOST-*`, `EXTENSION-BRIDGE-*`); §13.1's `EXTENSION-NETWORK` row re-synced to its header (v1.23). Informative; no normative token moved.
 - **v0.13:** Tier 3 gains `EXTENSION-ONCE` (Draft v0.1), the at-most-once rule the core no longer carries; the tier tables' version column re-synced to seven spec headers that had moved past it. Informative; no normative token moved.
 - **v0.12:** §2 states what *layer* means here and names the four numberings that are not this stack. §13.1's *"Tiers above"* list numbered the two SDK layers one higher than §2 does, and now uses §2's numbers. *"Actualizers"* in §2's L2 box is *extensions*. Informative; no normative token moved.
 - **v0.11:** Tier 4 (Exploratory) has no member: the retracted durability extension is retired from `specs/`. `EXTENSION-INBOX` is v5.14. Informative; no normative token moved.

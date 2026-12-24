@@ -3,15 +3,20 @@
 **Status:** DRAFT 5 — 2026-12-04 (DRAFTs 2–4 the same day; DRAFT 1 — 2026-11-28; what changed: §10). **Preliminary** — authored so the
 connection to `entity-repo` and `entity-builds` is designed rather than sketched. **It folds when a peer
 imports a repository and a second peer re-emits it to the same commit id.**
+**Amendment (namespace) — 2026-12-05:** ⛔ **read every `bridge/…` tree path below as `ext/…`** — `bridge/<technology>/`
+is now `ext/<technology>/` (`GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.1a), with the same rules: bookkeeping only, one
+owner per segment, the next segment a technology and never a peer. The body is re-spelled at the next numbered draft.
+The target directory is `specs/extra-extensions/` (`SYSTEM-ARCHITECTURE` §13.1 *Extra extensions*); a bridge is one kind
+there.
 **Amendment — 2026-12-04:** the software tree and the build record are L5 conventions again
 (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §1a); placement wording only.
 
 **Kind**: proposal · **Authority**: non-binding until folded · **Governed-by**: `SPECIFICATION-FORMAT.md`
 **Audience**: whoever imports from or publishes to git.
-**Tier:** bridge extensions (`specs/bridge-extensions/`). **Reached-across, not stood-on**
+**Tier:** extra extensions, the bridge kind (`specs/extra-extensions/`). **Reached-across, not stood-on**
 (`GUIDE-BRIDGE-EXTENSION-DEVELOPMENT` §6.2).
 
-**Proposes:** a new `specs/bridge-extensions/EXTENSION-BRIDGE-GIT.md`. **It replaces the sketch in
+**Proposes:** a new `specs/extra-extensions/EXTENSION-BRIDGE-GIT.md`. **It replaces the sketch in
 `EXTENSION-REVISION` §10.2, which names this document as *planned — not yet authored* and says the first
 bridge specification authored settles the namespace.**
 

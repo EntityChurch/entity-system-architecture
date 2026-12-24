@@ -8,8 +8,8 @@
 
 ---
 
-> **Placement.** This is a **bridge extension**: it reaches out of the entity system onto a foreign
-> technology — here, a host filesystem — rather than extending the system itself. The family's
+> **Placement.** This is an **extension outside the core set** (`SYSTEM-ARCHITECTURE.md` §13.1): it reaches
+> the host filesystem the peer runs on, rather than extending the system itself. The family's
 > cross-cutting discipline is `GUIDE-BRIDGE-EXTENSION-DEVELOPMENT.md`, and this specification is the
 > prior art most of that discipline was derived from. **Its file name and its `local/` namespace
 > predate the family and are retained deliberately**; the family's naming for new members is

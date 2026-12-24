@@ -26,9 +26,13 @@ specs/applications/CHARTER.md
 specs/ENTITY-SYSTEM-REFERENCE.md
 #
 # `specs/domains/` — the directory is retired. `DOMAIN-LOCAL-FILES.md` moved to
-# `specs/bridge-extensions/DOMAIN-LOCAL-FILES.md`; extensions that reach out to a foreign
-# technology now live under `specs/bridge-extensions/` (see `SYSTEM-ARCHITECTURE` §13.1).
+# `specs/bridge-extensions/DOMAIN-LOCAL-FILES.md`, and from there to
+# `specs/extra-extensions/DOMAIN-LOCAL-FILES.md`.
 specs/domains
+#
+# `specs/bridge-extensions/` — the directory is renamed `specs/extra-extensions/`: every
+# extension outside the core set, of which a bridge is one kind (`SYSTEM-ARCHITECTURE` §13.1).
+specs/bridge-extensions
 #
 # `docs/DISCIPLINE-CHARTER.md` — no longer published. It is an internal rulebook for how the
 # maintainers work. What a contributor needs is in `CONTRIBUTING.md`.

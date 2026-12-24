@@ -1,6 +1,6 @@
 # SDK Operations — Normative Specification
 
-**Version**: 1.17
+**Version**: 1.18
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.40+), SYSTEM-COMPOSITION.md (v1.5+), EXTENSION-COMPUTE.md (v3.18+)
 
@@ -127,7 +127,7 @@ peer.get("/{remote_peer_id}/knowledge/articles/intro")
 
 **Scoped handles and tree scopes are convenience.** A scoped handle bound to prefix `knowledge/` on the local peer provides `get("articles/intro")` which resolves to `/{local_peer_id}/knowledge/articles/intro`. The scoping is syntactic sugar over the universal namespace.
 
-See V7 §1.4 for the full path model. See `GUIDE-PEER-CONCERNS-AND-NAMESPACES.md` for path organization conventions (reserved prefixes: `system/`, `host/`, `app/{app-id}/`, `bridge/`).
+See V7 §1.4 for the full path model. See `GUIDE-PEER-CONCERNS-AND-NAMESPACES.md` for path organization conventions (reserved prefixes: `system/`, `host/`, `app/{app-id}/`, `ext/`).
 
 ### 2.6 The Peer Spectrum
 
@@ -1646,6 +1646,7 @@ The SDK wraps these into an application-facing interface. The types referenced i
 
 ## 19. Document History
 
+- **v1.18:** §2's pointer to the namespace conventions names `ext/` where it named `bridge/`, matching the convention it points at (`GUIDE-PEER-CONCERNS-AND-NAMESPACES.md` §4.1a). Informative; no obligation moved.
 - **v1.17:** §3.2's `put_cas` table follows `ENTITY-CORE-PROTOCOL.md` 0.8.3.42: CAS-create is a present `ZERO_HASH` (§1.2) or a present null, and the SDK never expresses it by omitting `expected_hash`.
 - **v1.16:** §3.3–§3.4 restated as bindings of the core's `get` and `put` (`ENTITY-CORE-PROTOCOL.md` §3.9, §6.3). The earlier text gave `list` its own entry shape with every field populated and an implementation-defined order, and let `remove` succeed silently on an unbound path. The core's listing has an optional `hash`, a lexicographic order, scope filtering before paging, and `next_page`, and its removal answers `404`. §3.9, the §11.2A grant example and §16.1 follow. Corrections of restatements to their authority.
 

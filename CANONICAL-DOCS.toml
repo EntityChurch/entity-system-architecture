@@ -174,9 +174,9 @@ why  = "the implementer guides — the other half of the product, and the surfac
 # Two rulings that were attached to per-file entries removed above, kept because the
 # decision is still live and this is now its only home in this file:
 #
-# `specs/domains/` — RETIRED 2026-09-14. Bridge extensions (an extension that reaches OUT
-# of the entity system onto a foreign technology, one document per technology) now live at
-# `specs/bridge-extensions/`. The word "domain" was defined once and circularly, and the
+# `specs/domains/` — RETIRED 2026-09-14, then `specs/bridge-extensions/` — RETIRED 2026-12-05.
+# The extensions outside the core set — host extensions, bridges, and any part of no tier — live
+# at `specs/extra-extensions/`. The word "domain" was defined once and circularly, and the
 # study that produced the family framing rejected it outright. See SYSTEM-ARCHITECTURE
 # §13.1. `.release-removals` carries the deletion half.
 #

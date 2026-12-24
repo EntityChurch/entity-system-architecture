@@ -6,6 +6,20 @@ chain either side of it verifies BYTES**, so §7's accuracy MUST reaches *"adver
 not *"advertised and delivers something else."* Register `AD-17`; the field is owed and waits on `SC-47`. From
 `review REVIEW-2026-11-29-THE-HANDLER-IS-WHERE-THE-VERIFIED-CHAIN-STOPS-ONE-RUNG-IS-LANDED-ONE-IS-A-NAMED-FUTURE-AND-ADMISSION-MATCHES-NAMES-WHERE-THE-CHAIN-VERIFIES-BYTES`
 §6.
+**Amendment 2 — 2026-12-05 — placement and name (register `NS-9`):** ⛔ **read every path below through this
+mapping until the next numbered draft re-spells the body.** These facts are not the entity system: they describe the
+world beneath the peer (`GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.0), so they live under **`host/platform/`**
+(§4.1a):
+
+| as written below | read as |
+|---|---|
+| `system/device/host/*` (static facts) | `host/platform/*` |
+| `system/device/metrics/*` (live readings) | `host/platform/metrics/*` |
+| `system/device/host/offered` | ⚠ **not moved: split, owed.** It holds two things — the handlers this peer can dispatch, which is the entity system's own fact and is answered by the system, and the kinds of program the host can run, which is the workload's (`PROPOSAL-SYSTEM-WORKLOAD-…` Amendment 1). The split is a design change made at the next draft, together with §7a, not by this mapping |
+
+**The word *device* goes back to its common meaning** in this corpus — a machine a person owns and carries ("a lost
+device", "a second device"). This proposal is renamed for the platform at its next numbered draft; the stem keeps the
+old name until then because about thirty documents cite it.
 **Depends on:** ~~`PROPOSAL-AVAILABILITY-DESCRIPTOR`~~ — **DISCHARGED 2026-08-15**: the descriptor is landed at `SPECIFICATION-FORMAT` §8.2a (vectors at §8.5). Every field here is `availability<T>` and now references a normative shape rather than a pending proposal. **Nothing blocks this proposal.**
 **Scope:** a peer exposes **read-only facts about the host it runs on** — as **operational-state
 entities** in its own tree, read via the ordinary `tree`/`query` handlers over a connection. No wire

@@ -1,6 +1,6 @@
 # PROPOSAL — the build record (`APP-CONVENTION-BUILDS`; filed as EXTENSION-PACKAGE): which builds agree, which should, and how many builders stand behind an output
 
-**Status:** DRAFT 6 (2026-12-04, amended the same day; DRAFTs 2–5 the same day; DRAFT 1 2026-07-24; what changed: §13). **A prototype
+**Status:** DRAFT 6 (2026-12-04, amended the same day, **and 2026-12-05: Amendment 1, §13-A1, read over the body**; DRAFTs 2–5 the same day; DRAFT 1 2026-07-24; what changed: §13). **A prototype
 specification: build against it, and it is refined by amendment as builders build.** It folds when two independent
 builders attest one artifact through it and a consumer counts them (§10). *The file keeps its first stem because
 routed packets cite it by that stem; what it proposes is the convention named in the title.*
@@ -439,6 +439,69 @@ For Lane-B builds (the field's hard-won lessons → MUSTs):
 source, environment, recipe, and manifest, distributed by the existing substituter and release manifest — so the
 only genuinely-new surface is one attestation kind plus a hermetic-build contract, and reproducibility is proven,
 for entity-native artifacts, by the re-derivation gate almost no other supply chain can offer.*
+
+## 13-A1. Amendment 1 to DRAFT 6 — 2026-12-05, from a builder's measurements
+
+**Read this section over the body; the body is re-spelled at the next numbered draft.** From `entity-apps`' measured
+asks BH-7…BH-13 (`ROUTING-2026-12-05-b-entity-system-architecture-ten-build-layer-asks-from-measurement-the-sandbox-bool-is-a-determinism-regime-and-make-verify-manufactures-its-own-difference`).
+**Rests on:** `EXTENSION-ATTESTATION` §3.1 (a record is a signed claim about the run) · this draft's §2.4–§2.5 (the
+count and the key) · §3 (inputs named from bytes held). **No new field, no new kind.** Every rule below is the existing
+key read correctly. The one hole is in how `sandbox` is filled, and it is closed here.
+
+**A1-1 `[MUST]` `environment.sandbox` is the run's EFFECTIVE isolation, never the requested one.** (BH-8)
+- **[MUST]** A builder derives it from **an observation made from inside the run**, of something the isolation is
+  claimed to hide. *Realization:* a host path that an unisolated run can see and an isolated one cannot. Under a Nix
+  build, whether a host mount is visible from inside it was measured to decide the case. The tool's configuration
+  and its report about itself were measured to read `true` in runs that were not isolated.
+- **[MUST NOT]** It be filled from configuration, a flag that was passed, or the build tool's own report.
+- **[MUST]** A builder that cannot make the observation records **`false`**. *`false` is outside the key (§2.5), so an
+  unknown state can never put a record into a count. Writing `true` from configuration is worse than omitting the
+  field: it admits exactly the runs the key exists to exclude.*
+- **The "determinism regime" is this field plus the toolchain**, and the toolchain is already named. It is an input,
+  named by content (§2.5), and `environment.engine` names the tool. Two toolchains whose defaults differ are two
+  input sets, so two keys. *The measurement behind it: one `ar` stable under `rcs` and another not, told apart by
+  its digest alone.* No regime field is added.
+
+**A1-2 `[MUST]` Agreement is equality of `attested`, and nothing weaker.** (BH-7, BH-10)
+The relation is the output's tree name (§2.1): its bytes, flags and links. **[MUST NOT]** Equality modulo a
+normalization, or behavioural equivalence (a conformance result), be counted as agreement under this convention. A
+party claiming either makes a different statement, deferred with §11's cross-format claim. A record names no
+relation, because there is only one. **For a Nix output, `attested` equality is NAR-hash equality** whenever the
+lowering is lossless (`PROPOSAL-EXTENSION-BRIDGE-NIX` §3.6). *Inputs that differ while outputs agree* (one byte of
+`ar` mtime in a foreign input moved every downstream name and no output byte) are **two keys**: each counts 1, and
+the shared output is reported beside the counts. That is §2.4, at an input instead of a format.
+
+**A1-3 `[MUST]` `make verify` is a second record under the same key, compared as §2.5 compares any two.** (BH-12)
+- **[MUST]** A verifying rebuild runs **the request as written**, which includes any location the request fixes for
+  its output. In Nix that is `$out`, from which stdenv derives `-rpath` and `-frandom-seed`, and which a Go link
+  hashes. **A run that writes its output elsewhere did not run that request**, and its result verifies nothing.
+- **[MUST]** The rebuild's result is its own record: its `attested`, its **effective** `sandbox` (A1-1), and its
+  `hermetic`. *It is not a pass/fail reported apart from that state.* A rebuild whose record is **outside the key**
+  shows **neither a disagreement nor agreement**. Its difference is the instrument's, which is what was measured: an
+  unsandboxed `--check` manufactured the difference it reported, and pinning the two location-derived values removed it.
+- The verifier's record counts toward nothing it did not already count: **the same builder twice is 1** (§2.4, P3).
+  `make verify` shows that the builder reproduces itself. Only a second party raises the count.
+
+**A1-4 `[MUST]` The two-builder gate (§10) is one request, pinned.** (BH-9) A recipe that each builder resolves on its
+own (a package-name list, a channel) is **not a request**. Resolving it is a step before the request, and two
+resolutions are two requests: `go` 1.27.3 against 1.27.4 is two `request.hash`es and two keys. §10's gate is passed by
+two builders handed **one** `request.hash`. Pinning is its precondition, as `entity-apps` read it.
+
+**A1-5 A tool whose default is nondeterministic** (BH-13, §8's pitfalls). Pinning the clock does not reach a tool that
+stamps its own clock by default. *Realization:* `ar` without `D` writes the time into each member header, including
+the symbol table's, and `SOURCE_DATE_EPOCH` reaches neither header. `ar rcsD` / `--enable-deterministic-archives`
+zeroes both. **The rule is the class**: a deterministic build names each tool's deterministic mode where the default
+is not. A toolchain whose default already is deterministic differs from one whose default is not **by its digest**.
+That is A1-1's last point, and it was measured.
+
+| # | check (added to §10) |
+|---|---|
+| P22 | one recipe resolved by two builders to two `request.hash`es: two keys, each count 1, and any shared output reported beside (A1-4) |
+| P23 | a record with `sandbox: true` from a run in which the host path the isolation hides was visible: non-conformant (A1-1) |
+| P24 | a rebuild with `sandbox: false` whose `attested` differs: no disagreement reported, and nothing counted (A1-3) |
+| P25 | a rebuild that writes to a location other than the one the request fixes: not a verification (A1-3) |
+
+**Not changed, and confirmed by measurement:** `environment.engine` as `{ name, digest }` (BH confirm, A1-1).
 
 ## 13. DRAFT 6, amended 2026-12-04 (from the fifth review)
 

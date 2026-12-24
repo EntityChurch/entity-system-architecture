@@ -217,6 +217,7 @@ Clean as you go. Drift is rejected at the PR gate by a tree-hygiene linter.
 | Agent guidance | `AGENTS.md` + `AGENTS-STANDARD.md` + `CLAUDE.md` (root) |
 | Dated status / handoffs | `docs/status/` (`HANDOFF-*`, `CHECKPOINT-*`, dated snapshots, `TRACKER-*`) — **never published** ([ADR-0031]) |
 | Routing packets you have sent | `docs/outbox/`, archived to `docs/archive/outbox/` — **never published, never declared** |
+| What is open — **each item in ONE home, by kind** | an ask across a repo boundary → `TRACKER-<counterpart>.md`'s open sections · a draft's open question → that draft · everything else → one backlog. **Read together at session start by a tool; never restated** — a copy drifts. A handoff or dated doc cites an id, it does not hold the item |
 | What you learned, by topic | `docs/agents/memory/` + `INDEX.md` — living, indexed, **declared**. An entry that could become a check should become one |
 | The rolling canonical status log | **`docs/STATUS.md`** — one file, not dated. **Publishes if you declare it** |
 | Ecosystem ADRs | **Not in your repo.** Cite by number, do not copy |

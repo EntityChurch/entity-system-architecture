@@ -48,9 +48,28 @@ Unification at the all-bridges level was examined and rejected, and it fractures
 
 ## 3. Direction is a mode, not a second extension
 
-Egress (the system acting on the foreign world) and ingress (the foreign world reaching the system) **flip the threat model, the direction of capability flow, the idempotency properties and the failure surface.** That is a large difference, and it still does not justify two extensions.
+**A bridge has two directions, and they lie on two different axes.** Running them together is the usual source of
+confusion here, because one pair of words has been used for both.
 
-**Each bridge is one extension with install-time modes: `egress-only`, `ingress-only`, or `both`.** The client direction and the server direction are the same specification configured differently.
+- **Flow — which way the bytes move.** *Ingress* turns foreign bytes into entities (lowering); *egress* turns entities
+  into foreign bytes (raising).
+- **Role — which protocol the bridge speaks at its edge.** As a **client**, the bridge speaks the foreign protocol
+  outward, to a foreign server, while the system's own peers reach the bridge in the protocol. As a **server**, the
+  bridge speaks the foreign protocol to foreign clients, who never learn an entity system is behind it.
+
+| | **ingress** (foreign → entities) | **egress** (entities → foreign) |
+|---|---|---|
+| **client** | fetch from a forge; substitute from a package cache | push to a forge; upload into a package cache |
+| **server** | accept a push from a foreign client | serve a clone; serve a package cache |
+
+**Each axis flips different things.** **Role** flips the threat model and the direction of capability flow: a client
+takes adversarial input from a server it chose (§5), while a server is reached by foreign clients, and what a grant
+exposes to them is the question. **Flow** flips idempotency — §4's seventh question is about repeated outbound
+writes — and which side's name is computed: ingress computes ours, egress computes theirs.
+
+**Each bridge is still one extension.** A deployment enables the cells it wants. The install modes `ingress-only`,
+`egress-only` and `both` name the flow; a bridge that offers both roles also says which role each mode covers. The
+client role and the server role are the same specification configured differently.
 
 ⇒ **A bridge's conformance section covers all three configurations**, including the negative case: an `ingress-only` deployment MUST reject an egress operation with a clear capability error, not with a generic failure and not by silently succeeding.
 
@@ -79,8 +98,8 @@ Egress (the system acting on the foreign world) and ingress (the foreign world r
 
 | | |
 |---|---|
-| **Document name** | The `EXTENSION-` name class, then `BRIDGE`, then the technology's own name — see the note below |
-| **Home** | `specs/bridge-extensions/`, flat |
+| **Document name** | The `EXTENSION-` name class, then `BRIDGE` and the technology's own name for one that reaches across; `HOST` and the thing reached for one that reaches this peer's host (§6.2) — see the note below |
+| **Home** | `specs/extra-extensions/`, flat — the directory of every extension outside the core set |
 | **This guide's counterpart** | `GUIDE-EXTENSION-DEVELOPMENT.md` — read it first; a bridge is an extension |
 
 > **Worked names (none of these is authored — every one is a forward reference):** a version-control
@@ -88,19 +107,25 @@ Egress (the system acting on the foreign world) and ingress (the foreign world r
 > `EXTENSION-BRIDGE-NIX.md` *(planned)*, a web bridge `EXTENSION-BRIDGE-HTTP.md` *(planned)*. **There
 > is deliberately no umbrella document with no technology in its name**, for the reasons in §2 above.
 
-**Why a separate directory from `specs/extensions/`, when a bridge is an extension.** The directories group by what a specification is *about*, and the distinction is for the reader: **`specs/extensions/` is the entity system's own surface — what a peer is and what a deployment needs. `specs/bridge-extensions/` is how the system reaches technologies that are not it.** A reader opening the first should find the system; a reader opening the second should see a spread of unrelated foreign technologies and understand immediately that that spread is the point. Mixing them invites a reader to conclude that the system *is* the technologies it happens to bridge.
+**Why a separate directory from `specs/extensions/`, when a bridge is an extension.** **`specs/extensions/` is the core set** — the entity system's own surface, what a peer is and what a deployment needs (`SYSTEM-ARCHITECTURE.md` §13.1). **`specs/extra-extensions/` is every other extension**, and a bridge is one kind there, beside the host extensions and any extension that is part of no tier. A reader opening the first should find the system. Filing a bridge there invites them to conclude that the system *is* the technologies it happens to bridge. **The directory is not named for bridges** because its first member, the filesystem, is something a peer stands on rather than reaches across to (§6.2), and a directory named for one kind tells a reader every member is that kind.
 
 **The name class still says `EXTENSION-`**, because the artifact genuinely is one, and because the citations that already name these documents use that spelling.
 
-### 6.1 The namespace question is open, and the first bridge decides it
+### 6.1 Where a bridge's state goes
 
-⛔ **A new bridge author will find three plausible prefixes in the corpus and no rule.** State the one you choose and why, and expect it to be reconciled:
+**A reached-across bridge keeps its state under `ext/<technology>/`**, `<technology>` the technology's own name in
+lowercase; **a stood-on bridge takes a segment under `host/`** (§6.2). `GUIDE-PEER-CONCERNS-AND-NAMESPACES.md` §4.1a
+is the convention, and it says what goes there: **bookkeeping** — endpoint descriptors and their sync state,
+correspondences between our names and the foreign system's, observations, whatever must be retained to be checked —
+**never the imported content**, which becomes ordinary entities placed by whoever uses them.
 
-- `bridge/` is **reserved** for external system connections in `GUIDE-PEER-CONCERNS-AND-NAMESPACES.md` §4.1 and named as a reserved prefix in `SDK-OPERATIONS.md` — **and it has no occupants.**
-- `system/bridge/...` is what the corpus's forward references to the web bridge actually spell, for both the entity type and the capability.
-- `app/bridge/...` is what the version-control bridge sketch in `EXTENSION-REVISION.md` §10.2 spells.
+**Three older spellings are not the convention:** `bridge/...`, the earlier name of this prefix; `system/bridge/...`,
+used by forward references to the web bridge; and `app/bridge/...`, in the version-control sketch in `EXTENSION-REVISION.md` §10.2. A bridge is neither the entity
+system's own machinery nor an application.
 
-⇒ **Reserving a prefix and specifying one are different acts, and only the second leaves a document** — which is how a reserved prefix loses its declared subject without anything noticing. Do not treat any of the three as settled by precedent.
+⇒ **Reserving a prefix and specifying one are different acts, and only the second leaves a document** — which is how
+a reserved prefix lost its declared subject without anything noticing. **A bridge specification states its namespace
+in its header and its §4 answer to the third question**, so the next reader finds it there.
 
 ### 6.2 What we are standing on versus what we are reaching out to
 
@@ -123,5 +148,4 @@ Egress (the system acting on the foreign world) and ingress (the foreign world r
 
 - ⚠ **Resource contention between a bridge and a transport over the same substrate.** A peer running both a web transport and a web bridge server may want the same listening port. **Two protocols' worth of semantics over one substrate, and nothing in the corpus adjudicates it.** It belongs in the per-bridge specification; there is no general answer yet.
 - **Whether a web-protocol bridge is one extension or a stratified substrate-plus-conventions shape.** The web bridge is the one candidate member where the single-extension answer has been questioned, precisely because it is simultaneously infrastructure (§1.1). Re-examine when its specification hardens.
-- **The namespace prefix (§6.1).**
 - **Which bridges are worth specifying first.** Version control and package store are the strongest candidates — both are structurally better teachers than the web protocol, for the reason in §1.1.

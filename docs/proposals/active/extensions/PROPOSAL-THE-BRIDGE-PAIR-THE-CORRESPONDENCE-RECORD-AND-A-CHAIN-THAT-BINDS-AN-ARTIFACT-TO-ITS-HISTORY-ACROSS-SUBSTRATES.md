@@ -4,6 +4,11 @@
 instantiate.** It folds when two bridges and one multi-stage pipeline have been built against it. **DRAFT 2 brings it
 to the record it chains** (`PROPOSAL-EXTENSION-PACKAGE` DRAFT 4) **and the trees it names**
 (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` DRAFT 6), both L5 conventions the bridges rest on.
+**Amendment (namespace) — 2026-12-05:** ⛔ **read every `bridge/…` tree path below as `ext/…`** — `bridge/<technology>/`
+is now `ext/<technology>/` (`GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.1a), with the same rules: bookkeeping only, one
+owner per segment, the next segment a technology and never a peer. The body is re-spelled at the next numbered draft.
+The target directory is `specs/extra-extensions/` (`SYSTEM-ARCHITECTURE` §13.1 *Extra extensions*); a bridge is one kind
+there.
 **Amendment 4 — 2026-12-04:** contradictions with the drafts that rest on this one, each corrected to the
 narrower text. §3.2–§3.2a and C14: a raise is reference-free until a runtime reference set is declared (the Nix
 bridge's egress), never references from `build_inputs`. §4.2's lockfile instance, §5b.1, C12–C13: an entry is cited by
@@ -26,10 +31,10 @@ declared-digest objects**), §3.2a (the inbound/outbound reference asymmetry), `
 **Kind**: proposal · **Authority**: non-binding until folded · **Governed-by**: `SPECIFICATION-FORMAT.md`
 **Audience**: whoever authors a bridge, whoever runs a build pipeline, whoever has to answer *"where did
 this artifact come from?"*
-**Tier:** bridge extensions (`specs/bridge-extensions/`). **It defines one record shape and one convention-dispatch surface**; everything else is
+**Tier:** extra extensions, the bridge kind (`specs/extra-extensions/`). **It defines one record shape and one convention-dispatch surface**; everything else is
 a rule over mechanisms that already exist.
 
-**Proposes:** a new `specs/bridge-extensions/BRIDGE-MODEL.md`, plus the egress convention surface named in
+**Proposes:** a new `specs/extra-extensions/BRIDGE-MODEL.md`, plus the egress convention surface named in
 §3. ⚠ **Not an umbrella bridge extension** — `GUIDE-BRIDGE-EXTENSION-DEVELOPMENT` §2 rejects one and this
 proposal agrees: **what the family shares is knowledge and two records, not a runtime.**
 

@@ -3,6 +3,12 @@
 **Status:** DRAFT 4 — 2026-12-04 (DRAFTs 2 and 3 the same day; DRAFT 1 — 2026-11-28; what changed: §12). **Preliminary** — authored so the
 graft onto a foreign package store is designed rather than sketched. **It folds when a peer consumes a
 foreign store artifact into a chain and a second peer re-derives the same content hash.**
+**Amendment (namespace) — 2026-12-05:** ⛔ **read every `bridge/…` tree path below as `ext/…`** — `bridge/<technology>/`
+is now `ext/<technology>/` (`GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.1a), with the same rules: bookkeeping only, one
+owner per segment, the next segment a technology and never a peer. The body is re-spelled at the next numbered draft.
+**Amendment 3 — 2026-12-05 (§12-A3):** an observation carries the run's effective `sandbox`; N1 stated for the native case (`nix-derivation`, the `.drv` bytes, `system`); `entity-builds` is the seam.
+The target directory is `specs/extra-extensions/` (`SYSTEM-ARCHITECTURE` §13.1 *Extra extensions*); a bridge is one kind
+there.
 **Amendment 4 — 2026-12-04:** a derivation's correspondence names the retained request by its `request.hash`, as the
 model's table now says, so a reader holding a build record finds it (§3.6). §4.3 serializes the bindings a tree's name is computed over, so a version holding a
 redundant `directory` serializes as its tree name does (C24); §4.1a's account of what egress emitted is in the past
@@ -25,9 +31,9 @@ collapsed to one). *Corrected in DRAFT 3: the fingerprint also holds the store p
 
 **Kind**: proposal · **Authority**: non-binding until folded · **Governed-by**: `SPECIFICATION-FORMAT.md`
 **Audience**: whoever builds on top of foreign package artifacts, or serves them.
-**Tier:** bridge extensions (`specs/bridge-extensions/`). **Reached-across, not stood-on.**
+**Tier:** extra extensions, the bridge kind (`specs/extra-extensions/`). **Reached-across, not stood-on.**
 
-**Proposes:** a new `specs/bridge-extensions/EXTENSION-BRIDGE-NIX.md`, named as *planned* in
+**Proposes:** a new `specs/extra-extensions/EXTENSION-BRIDGE-NIX.md`, named as *planned* in
 `GUIDE-BRIDGE-EXTENSION-DEVELOPMENT` §6.
 
 **Rests on:** `PROPOSAL-THE-BRIDGE-PAIR-THE-CORRESPONDENCE-RECORD-AND-A-CHAIN-THAT-BINDS-AN-ARTIFACT-TO-ITS-HISTORY-ACROSS-SUBSTRATES`
@@ -478,7 +484,7 @@ merely tidy.
 
 | # | question | settled by |
 |---|---|---|
-| N1 | ⭐ **The Nix request format's statement** (`PROPOSAL-EXTENSION-PACKAGE` §2.2), which this document owes as the one introducing the format: the `format` string; the byte form hashed (the `.drv` file, or another rendering of the same derivation); and how `target` is taken, since a derivation's own platform field names where it builds, and a cross build's output platform may not be a field at all. **Until it is stated, Nix records are outside the key** | a browser builder and a native builder running one derivation and comparing `request.hash` and `target` |
+| N1 | **[Am. 3: stated for the native case in §12-A3; the cross-build `target` stays open]** ⭐ **The Nix request format's statement** (`PROPOSAL-EXTENSION-PACKAGE` §2.2), which this document owes as the one introducing the format: the `format` string; the byte form hashed (the `.drv` file, or another rendering of the same derivation); and how `target` is taken, since a derivation's own platform field names where it builds, and a cross build's output platform may not be a field at all. **Until it is stated, Nix records are outside the key** | a browser builder and a native builder running one derivation and comparing `request.hash` and `target` |
 | N2 | **Egress naming and signing.** The fixed-output path depends on a name and a store directory, which nothing here pins, so two egress peers may serve one tree at two paths; and a Nix client checks a signature against its configured key kind, which a peer of another key type cannot produce. What the egress descriptor carries, and which key signs | the first foreign client fetching from an egress peer |
 | N3 | **A sibling store** (§7's Guix test) under `bridge/nix/`, or its own document and namespace, since the model makes `<substrate>` the technology's own name? | the first sibling store bridged |
 
@@ -488,6 +494,59 @@ merely tidy.
 - **The experimental-feature plumbing claims (§6) are single-source.**
 - **The sibling store's byte-level serialization equivalence (§7) is explicitly not established.**
 - **Nothing about any sibling repository's build state**, and no work order on any seat.
+
+## §12-A3 Amendment 3 — 2026-12-05, from a builder's measurements `[Am. 3]`
+
+**Read over the body.** From `entity-apps`' measured asks (`ROUTING-2026-12-05-b-entity-system-architecture-ten-build-layer-asks-from-measurement-the-sandbox-bool-is-a-determinism-regime-and-make-verify-manufactures-its-own-difference`).
+**Rests on:** `PROPOSAL-EXTENSION-PACKAGE` §2.2 (a format is stated by the document that introduces it) and its
+Amendment 1 (effective `sandbox`; one relation; one pinned request) · this draft's §3.5, §3.1a, §8.
+
+**A3-1 An observation of a build run here carries the run's effective isolation.** (BH-7/8) §3.5's `observation`
+gains `? sandbox: bool`, present when `source` is a build this peer ran, and derived as PACKAGE A1-1 requires: by
+observation, never from configuration. **[MUST]** Two such observations of one path with two NAR hashes are a
+**finding about the path** (C2) only when both ran with `sandbox: true`. Otherwise both are held, and the difference is
+recorded as the regime's, not the path's: an unsandboxed rebuild was measured producing three NAR hashes for one
+`.drv` and one output path. Observations answered by a cache are unchanged: they are the cache's claims, and C17 stands.
+
+**A3-2 N1, stated for the native case.** (BH-5) The Nix request format's statement, which PACKAGE §2.2 requires of
+this document:
+
+| | |
+|---|---|
+| `format` | **`"nix-derivation"`** |
+| the bytes hashed | **the `.drv` file exactly as the store holds it** (the `Derive(…)` text). Its store path is computed over these bytes and their references, so two builders holding one `.drv` path hold one byte string |
+| `target` | **the derivation's `system` field, for a build that is not a cross build.** A cross build's output platform is not a field of the derivation. **That half of N1 stays open** |
+
+- **The request boundary is the derivation, as measured.** A package-name list in an expression is resolved into a
+  derivation by evaluation. That is the step before the request (PACKAGE A1-4), and the list cannot say what the
+  derivation can: `libsodium.overrideAttrs (o: { dontDisableStatic = true; })` was needed for a deterministic
+  fixture.
+- **A Guix derivation is the same syntax and a different format** (`"guix-derivation"`, stated by whichever document
+  introduces it). Its store prefix, output-path hashing and fetcher differ, so **one syntax is not one request**, and
+  across formats there is no key (PACKAGE §2.5). This is why §7's sibling-store test needs a descriptor and not a
+  second lowering: the format is named twice, and the code is shared.
+- **Not exercised by two builders.** One builder measured a stable `.drv` across runs. N1's own settlement test, two
+  builders comparing `request.hash`, has not run.
+
+**A3-3 `entity-builds` is the seam, and each item `entity-apps` listed already has a home.** (BH-11)
+
+| the seam declares | where it lives |
+|---|---|
+| store root | the observation's `store_dir` (§3.5) |
+| build-system identity, by content | `environment.engine`, and the toolchain as inputs by tree name (PACKAGE §2, §2.5) |
+| determinism regime | effective `sandbox` (PACKAGE A1-1) plus the toolchain's names |
+| the crossing: method, hash, name | the observation: `fixed_output.hash` in the store's spelling, which carries the hashing method, `nar_hash`, and `store_path` |
+| the declared expected content | `fixed_output.hash` from a source other than the serving cache, with `from` (§3.1a) |
+| which equivalence relation | one relation only: `attested` equality (PACKAGE A1-2) |
+
+**A crossing costs no hermeticity, and this matches PACKAGE §3.2.** The crossing is a store operation before the
+run, so the input is named from bytes held, and an isolated build that could not see the host mount still consumed
+it. *Measured once: one builder consuming another's output, and a trivial static C consumer.* Not two builders, and
+not the Go build that is the counterexample.
+
+**Confirmed, no change:** §3.6's two digests, where a tar's sha256 differed and the NAR sha256 was identical for one
+tree; and §3.1a's verify-on-arrival, which went red both ways (wrong bytes, wrong hash), with re-entry by content and no
+build.
 
 ## §12 What DRAFT 4 changed, and why
 

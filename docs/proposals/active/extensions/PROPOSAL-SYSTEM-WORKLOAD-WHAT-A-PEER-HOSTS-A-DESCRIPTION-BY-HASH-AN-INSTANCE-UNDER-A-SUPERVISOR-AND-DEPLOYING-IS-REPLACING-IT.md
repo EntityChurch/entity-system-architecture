@@ -1,9 +1,15 @@
-# PROPOSAL — `system/workload`: what a peer hosts — a description by hash, an instance under a supervisor, and deploying is replacing it
+# PROPOSAL — `host/workload`: what a peer hosts — a description by hash, an instance under a supervisor, and deploying is replacing it
 
 **Status:** PLACEHOLDER (DRAFT 0) — 2026-11-20. **A sketch, written so the shape stops being re-derived.** It is not
 a numbered draft; the records and operations below are working names. Its trigger is a host that wants to keep a
 service or a container running (`EXPLORATION-WORKLOADS-AND-THEIR-DISKS-…` §7, step 3).
-**Target:** a system extension owning `system/workload/`, at L2.5 beside `system/device` (`SYSTEM-ARCHITECTURE` §2).
+**Amendment 1 — 2026-12-05 — placement:** the namespace is **`host/workload/`**, not `system/workload/`
+(`GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.1a; register `NS-8`). A workload is a foreign program that acts with the host
+account's authority; it fails every one of the guide's §4.0 questions for `system/`, and placing it there would hide
+host authority from a reviewer reading a grant. Paths below are re-spelled; nothing else changes. The file's stem keeps
+the old name until the next numbered draft, because citers name it.
+**Target:** an extension outside the entity system's own set, owning `host/workload/`, beside the host's platform facts
+(`host/platform/`, `PROPOSAL-SYSTEM-DEVICE` Amendment 2).
 **Proposes:** the extension; no change to any landed specification.
 **Rests on:** core §5–§6 grants · `EXTENSION-CONTENT` (an image is content by hash) · `EXTENSION-REVISION` (an
 instance's writable state as a history) · `PROPOSAL-SYSTEM-DEVICE` §7 (`offered`: the drivers this peer can run) ·
@@ -26,7 +32,7 @@ keeps the instance in the state it was asked for: starts it, restarts it by poli
 
 **It is not a process record.** `EXTENSION-BRIDGE-PROCESS` starts a program for a caller and reports how it ended;
 nobody restarts it. A workload is kept alive by the peer. **It is not placement**: which peer runs a workload is a
-composition over this extension and `system/device` (`EXPLORATION-WORKLOADS-AND-THEIR-DISKS-…` §4), and until a
+composition over this extension and the host's platform facts (`EXPLORATION-WORKLOADS-AND-THEIR-DISKS-…` §4), and until a
 scheduler exists the person picks the machine. **It is not a driver**: how a container or a VM is actually run is the
 host's, and only what a driver can run crosses a peer, through `offered`.
 
@@ -59,7 +65,7 @@ workload-description = {             ; content-addressed: its hash is its name
   ? restart:   "never" / "on-failure" / "always"
 }
 
-workload-instance = {                ; at system/workload/{name}
+workload-instance = {                ; at host/workload/{name}
   description: hash,                 ; what it runs now
   previous:    [* hash],             ; what it ran before, newest first — the rollback path
   ? state:     tstr,                 ; the prefix holding its writable difference
@@ -72,7 +78,7 @@ workload-instance = {                ; at system/workload/{name}
 - **The description is a build input, a cache key and the thing a person names.** *Resume only if everything
   matches* is *resume only if the description hash matches.*
 - **Requests are not limits.** A placement reads what a workload needs; a limit is a runtime ceiling it never sees.
-- **The log** is an append log at `system/workload/{name}/log`: the instance's console and its driver's output, with
+- **The log** is an append log at `host/workload/{name}/log`: the instance's console and its driver's output, with
   `retain` declared, so a service's log is watched exactly as a terminal's output is.
 
 ## 4. Operations
@@ -83,14 +89,14 @@ workload-instance = {                ; at system/workload/{name}
 |---|---|
 | `apply` | create or replace an instance from a description hash, with its slot bindings and a `request_id` |
 | `start` / `stop` | move an instance to running or stopped |
-| `get` / `list` | instance records under `system/workload/` the caller may read |
+| `get` / `list` | instance records under `host/workload/` the caller may read |
 | `rollback` | apply the newest hash in `previous` |
 
 ### 4.2 Authority
 
 - **Applying a workload is the authority of what it runs.** Under a `process` driver that is the process bridge's
   authority — the host account's (`EXTENSION-BRIDGE-PROCESS` §4.3). Under an isolating driver it is what the
-  isolation leaves reachable. **A grant over `system/workload/` names the driver kinds it admits**, and a wildcard
+  isolation leaves reachable. **A grant over `host/workload/` names the driver kinds it admits**, and a wildcard
   admits none of them, for the process bridge's reason: a broad grant issued before a driver existed did not consent to
   it.
 - **[MUST]** A workload holds no capability unless one is delegated to it at apply time, and its OS permissions never
@@ -133,7 +139,7 @@ configuration file and service unit are each implementation's own.
 |---|---|
 | **1. Authority assignment** | an instance runs for the caller whose capability applied it; the record names it |
 | **2. Capability translation** | protocol → host: a grant naming driver kinds, slots, devices and resource bounds. Host → protocol: **none** |
-| **3. Namespace** | `system/workload/{name}` — the instance; its log beneath it |
+| **3. Namespace** | `host/workload/{name}` — the instance; its log beneath it |
 | **4. Sync-state visibility** | `pending · starting · running · degraded · stopped · failed`, with a reason |
 | **5. Cache invalidation** | the instance record is the supervisor's statement while it holds the instance |
 | **6. Hash-identity translation** | the description is named by its hash; a driver's own container or VM identifier never leaves the host |

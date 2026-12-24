@@ -362,7 +362,7 @@ preconditions · **connectivity + chat buildability**.
 
 **`REVIEW-*`** — identity pre-rotation first pass · device cohort coverage dispatch · keystone
 retrospective + red-team · **gaps in keystone's analysis (red-teaming the red-team)** · the relay
-prior-art read · the acquisition path · the keystone audit + what the generator inherits ·
+prior-art read · the acquisition path · the conformance-anchor audit + what the generator inherits ·
 **the capability management surface (§5a — the A-1 deliverable)**.
 
 ---

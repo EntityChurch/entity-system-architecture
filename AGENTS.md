@@ -111,10 +111,10 @@ fixed, **twice**, because the tool lives in a different directory.
 |---|---|
 | **`entity-system-architecture`** (here) | The optional capability layer. **Spec authority** — ratify / retract / correct |
 | **`entity-system-arch-tools`** | **Ours.** The `spec` gates. **A defect is fixed there in the session it is found** — own commit, own tests |
-| **`entity-core-protocol`** | **Ours.** The V7 core spec, upstream. Core change is still **proposal-first** and lands as a core-spec revision — owning the repo changes *who edits*, never *how*. ⛔ **Its proposal lives in THAT repo's `docs/proposals/`** `[operator ruling]`; an authoring copy here is fine |
+| **`entity-core-protocol`** | **Ours.** The V7 core spec, upstream. Core change is still **proposal-first** — owning the repo changes *who edits*, never *how*. ⛔ **Its proposal lives in THAT repo's `docs/proposals/`** `[operator ruling]`; an authoring copy here is fine |
 
 **Everything else** — `entity-core-{go,rust,py}`, keystone, browser-rust, workbench-go, formalization,
-the meta repos — is **another team's tree**: read-only, coordination by packet, never by editing. **Across our three:** separate commits per repo (never a mixed staging area), tests green before each
+the meta repos — is **another team's tree**: read-only, coordination by packet. **Across our three:** separate commits per repo (never a mixed staging area), tests green before each
 commit, DCO sign-off, `git status` in that tree first.
 
 ### Committing and pushing is standing authorization — do not ask
@@ -139,13 +139,12 @@ commit, DCO sign-off, `git status` in that tree first.
 | **Core** (`entity-core-{go,rust,py}`) | **`entity-core-go`, and only them** | One consolidated packet; rust's and py's worklists are a **section inside it**, to be relayed |
 | **App** (`entity-browser-rust`) · **SDK** (`entity-workbench-go`) | **directly** | Their own cadence; not part of a core cycle |
 
-App-tier and SDK items are tracked on `docs/COHORT-OPEN-ITEMS.md` and raised with those seats directly
-— **they never ride inside the core packet.**
+App-tier and SDK asks live on those seats' trackers and are raised directly — **never inside the core packet.**
 
 ⛔ **`L13` is about an item reaching its owner, never about who arch delivers to** — the five-packet incident: `docs/agents/GATES.md`.
 
-**Packets: `METHODOLOGY.md` §13 is the rule.** ⛔ **Cite one by its FULL STEM, never by path**:
-measured the day we migrated, **two in three path-form citations resolved to nothing.**
+**Packets: `METHODOLOGY.md` §13.** ⛔ **Cite one by its FULL STEM, never by path** — two in three path citations
+resolved to nothing.
 
 ### ⭐ A GUIDE CHANGE IS A COHORT CHANGE — route it
 
@@ -157,8 +156,8 @@ receiving side and have opposite owners ⇒ **row it WHEN IT LANDS.**
 ### Cadence — routing is not how a session ends `[operator direction]`
 
 **Write the packet when the analysis that produces it concludes — never ask whether to** (`AGENTS-STANDARD.md`).
-The ledger `docs/COHORT-OPEN-ITEMS.md` gets the row when a finding is **filed**; **a ruling routed mid-arc gets
-re-routed.** Do not write one only because a session is ending.
+A finding gets its row in its **one home** when it is **filed**; **a ruling routed mid-arc gets re-routed.** Do not
+write one only because a session is ending.
 
 ## How we work here — tier **AUTHORING**
 
@@ -290,13 +289,13 @@ byte-identically to a clean run.**
 
 ### ⭐ The trigger table — WHICH gate, WHEN. Invocations and histories: **`docs/agents/GATES.md`**
 
-**Session start: `inbound --since 7d`, `expiry`. Close: `inbound` (a packet read with no 📥 row stays owed) · `asks --gate`: an item for the operator is `[release]` `[fact]` `[priority]` `[track]` `[asked]`, or ruled.**
+**Session start: `docket` (everything open) and `../meta-tools/inbox`. ⛔ One item, ONE home, by kind (`docs/status/BACKLOG.md`); `docket --dups` before filing. Close: `inbox` (a packet read, not `inbox ack`ed, stays) · `docket --gate` · `asks --gate`: an item for the operator is `[release]` `[fact]` `[priority]` `[track]` `[asked]`, or ruled.**
 
 | When you… | Run |
 |---|---|
 | touch anything in `specs/` | `check` (**both corpora**) · `provenance --proposal-root <the other repo>` (**both directions**) |
 | answer an app-tier question · write a convention · packet an app seat | the composition draft §0, §7 · `realize --gate` |
-| ask *"do we already have X?"* | `coverage`, then **`docs/DESIGN-REGISTER.md`** — coverage answers *is there a document*, the register *is there an ANSWER* |
+| ask *"do we already have X?"* | `docket --dups` · `coverage`, then **`docs/DESIGN-REGISTER.md`** — coverage answers *is there a document*, the register *is there an ANSWER* |
 | ask *"where does this ARTIFACT belong?"* | the register, searched for the **FAMILY it would join**, never for the artifact |
 | add or renumber a heading | `sections` — then `address` and **diff the count**; a renumber is a delivery to everyone citing the number |
 | edit a section another document names as its home | `pointers --namespace-root …` (**both corpora**) · **`--floor` after touching a conformance floor** |
@@ -388,7 +387,7 @@ every review that does not open the tree. **Check BOTH directions:** a note can 
 ## Project structure
 
 **Published surface** — `specs/` (core model docs, `extensions/`, `sdk/`, `applications/` L5
-conventions, `bridge-extensions/`) and `guides/` (user-facing `GUIDE-*` only). Extension specs are
+conventions, `extra-extensions/`) and `guides/` (user-facing `GUIDE-*` only). Extension specs are
 **versioned; the spec header is source of truth.** `SPECIFICATION-FORMAT.md` +
 `STYLE-NAMING-CONVENTIONS.md` are the normative authoring standards;
 `ROADMAP-{EXTENSIONS,SDK,APPLICATIONS}.md` are the living roadmaps.

@@ -15,7 +15,7 @@
       "proposal-citation"
     ],
     "seeded": "proposal-artifact-unnamed seeded as accepted debt when the rule was added; every other entry byte-unchanged. New findings gate.",
-    "total": 2479
+    "total": 2478
   },
   "categories": {},
   "debt": {
@@ -28,7 +28,7 @@
     "docs/proposals/active/applications/PROPOSAL-ACQUISITION-SURFACE-PROTOTYPE-TIER.md": {
       "discipline-letter-ref": 2,
       "impl-team-ref": 15,
-      "operator-quote": 2,
+      "operator-quote": 1,
       "proposal-artifact-unnamed": 1
     },
     "docs/proposals/active/applications/PROPOSAL-APP-CONVENTION-CHAT.md": {

@@ -87,7 +87,7 @@ Landed as specs; implementation converging. This is the **release-critical work-
 
 | extension | ver | maturity | phase / open work |
 |---|---|---|---|
-| `EXTENSION-NETWORK` | 1.22 | M4 | transport family; v1 publish/relay gate 3-way green. Base wire framing is core. Amdt 8 (session entity) / 11 (dispatch-fallback) / 13 (reachability facts) / 14 (`establish_live` seam) folded. |
+| `EXTENSION-NETWORK` | 1.23 | M4 | transport family; v1 publish/relay gate 3-way green. Base wire framing is core. Amdt 8 (session entity) / 11 (dispatch-fallback) / 13 (reachability facts) / 14 (`establish_live` seam) folded. |
 | `EXTENSION-RELAY` | 1.9 | M4 | dispatch-fallback seam folded; §8 store bounds (retention clamp + storage refusal) landed; R8 raw-frame gaps tracked. **2 of the 4 modes still carry no normative text** |
 | `EXTENSION-ROUTE` | 1.1 | M3 | source-routed multi-hop; Go build-tested, cohort catching up |
 | `EXTENSION-SIGNALING` | 1.5 | M3 | `system/signaling` rendezvous carrier + `system/nat/*`; built three ways, unwrapped surface + punch not yet built |
@@ -136,18 +136,18 @@ entity-chat-on-the-async-floor.** #2/#3 are parallel/deferred; #4 is opt-in.
 | `EXTENSION-TRANSACTION` | 0.3 | initial design, pre-review |
 | `EXTENSION-ONCE` | 0.1 | at-most-once execution of a signed request; analysed, required by nothing, built by no reference peer |
 
-## Stage BX — Bridge extensions (`specs/bridge-extensions/`)
+## Stage BX — Extra extensions (`specs/extra-extensions/`)
 
-**A separate family, not a stage of the one above.** The stages A–E track the entity system's own
-extension library; a **bridge extension** reaches out of the system onto a foreign technology, one
-document per technology, and it answers a different question — so it is rostered separately rather
-than filed at a maturity band inside the library. The family discipline is
-`guides/GUIDE-BRIDGE-EXTENSION-DEVELOPMENT.md`; the placement rationale is
-`SYSTEM-ARCHITECTURE.md` §13.1.
+**A separate roster, not a stage of the one above.** The stages A–E track the core set; an **extra
+extension** is any extension outside it — one that reaches this peer's host, a **bridge** that reaches
+across to a foreign technology, or one that is part of no tier — so it is rostered here rather than
+filed at a maturity band inside the library. The discipline for every member that reaches outside
+the system is `guides/GUIDE-BRIDGE-EXTENSION-DEVELOPMENT.md`; the placement rationale is
+`SYSTEM-ARCHITECTURE.md` §13.1 *Extra extensions*.
 
-| bridge | ver | state |
+| extension | ver | state |
 |---|---|---|
-| `DOMAIN-LOCAL-FILES` | 1.5 | **Active** — the host filesystem; the family's only landed member and the prior art its discipline was derived from. **Named before the family framing existed**; the successor for the general filesystem case is additive, not a rename |
+| `DOMAIN-LOCAL-FILES` | 1.5 | **Active** — the host filesystem; the directory's only landed member and the prior art its discipline was derived from. **Named before the family framing existed**; the successor for the general filesystem case is additive, not a rename |
 
 **Named but unauthored: `EXTENSION-BRIDGE-HTTP` · `EXTENSION-BRIDGE-SMTP`** — both are cited `(planned)`
 by landed documents (Stage D below). ⚠ **Neither is the right first bridge to author.** The web

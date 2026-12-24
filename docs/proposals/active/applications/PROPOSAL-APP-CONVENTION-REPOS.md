@@ -556,6 +556,9 @@ Ignore semantics are the implementation's.
 bridge specification authored settles the prefix**, which the corpus currently spells two ways. **This is
 not that specification** and does not settle it.
 
+⟶ **Settled since, 2026-12-05, by decision rather than by the first bridge:** `ext/<technology>/`, so a git bridge's
+bookkeeping is `ext/git/` (`GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.1a). Nothing in this convention changes.
+
 ## §10 Open questions
 
 | # | question | whose |

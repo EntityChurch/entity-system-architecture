@@ -9,6 +9,17 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 Development lands on `dev`; `master` carries the last release.
 
+### Changed
+
+- **`specs/bridge-extensions/` is now `specs/extra-extensions/`** — the directory of every extension outside the core
+  set. A bridge (an extension that reaches across to a foreign technology) is one kind there, beside extensions that
+  reach the peer's host and any extension that is part of no tier. `DOMAIN-LOCAL-FILES.md` moves with it, unchanged at
+  v1.5. Members are named for the namespace they reach: `EXTENSION-HOST-<THING>` (`host/<thing>/`) and
+  `EXTENSION-BRIDGE-<TECHNOLOGY>` (`ext/<technology>/`). `SYSTEM-ARCHITECTURE.md` v0.14 §7.1, §13.1.
+- **The tree prefix for a bridge's bookkeeping is `ext/`**, where it was `bridge/`
+  (`guides/GUIDE-PEER-CONCERNS-AND-NAMESPACES.md` §4.1a; `SDK-OPERATIONS.md` v1.18's pointer). No published
+  specification wrote under `bridge/`.
+
 ## [0.10.0] — 2026-12-03
 
 ### Fixed — ROLE says one thing about a role-derived token's parent, and its examples run

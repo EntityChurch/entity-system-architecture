@@ -5,8 +5,20 @@ implementation:** the pre-split design shipped a handler that ran programs, an i
 full-screen remote terminal over them, and its source was read against this design (§9). Every rule DRAFT 1 adds
 answers a defect that implementation had.
 A host may build against this draft; operation names and fields are settled by the first build of it.
-**Target:** a new bridge extension, `specs/bridge-extensions/EXTENSION-BRIDGE-PROCESS.md` v0.1.
-**Tier:** `extensions/` — a bridge extension, the *assumed-present* kind (`GUIDE-BRIDGE-EXTENSION-DEVELOPMENT` §6.2).
+**Amendment 1 — 2026-12-05 — name, home, and who may be granted:**
+- **The extension is `EXTENSION-HOST-PROCESS`**, in `specs/extra-extensions/` (`SYSTEM-ARCHITECTURE` §13.1 *Extra
+  extensions*: a member is named for the namespace it reaches, and this one reaches `host/process/`). *Bridge* in the
+  body below names the discipline this extension follows (`GUIDE-BRIDGE-EXTENSION-DEVELOPMENT`), of which it is the
+  stood-on kind; the stem of this file keeps the old name because citers name it.
+- **Installing it and granting it are two separate acts by the peer's owner, and neither is implied.** A peer has no
+  process interface until its owner installs this extension, and nobody may use it until the owner grants it, under
+  §4.1's literal-grant rule. **The protocol does not distinguish a caller on this machine from one across the network:
+  the grant is the only authority**, so a grant to a remote peer is the same act as a grant to a local one, and it is
+  remote code execution. **Configuration (§7) adds one choice:** whether the peer issues grants over `host/process/` to
+  identities other than its owner's own peers. The default is that it does not.
+- §11's `system/workload` is now `host/workload` (`GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.1a).
+**Target:** a new extension, `specs/extra-extensions/EXTENSION-HOST-PROCESS.md` v0.1.
+**Tier:** extra extensions — the host kind, *assumed-present* (`GUIDE-BRIDGE-EXTENSION-DEVELOPMENT` §6.2).
 **Proposes:** the extension; the namespace `host/process/` (§3); no change to any landed specification.
 **Configuration space:** adds four choices a peer makes — the install mode, the host account the bridge runs as,
 whether `run` and `spawn` accept any program the grant admits or only a declared list, and the bounds it allows a
@@ -319,7 +331,7 @@ the bound.
 - **Listing the host's other processes** (§5.6).
 - **A terminal's rendering**, which is a host's.
 - **Scheduling, services and restart policy.** A supervised long-running process is a workload, not a process record;
-  `system/workload` (placeholder) owns it.
+  `host/workload` (placeholder) owns it.
 
 ## 12. Review — the seven questions
 
