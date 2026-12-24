@@ -1,6 +1,8 @@
 # PROPOSAL — `DOMAIN-LOCAL-FILES` v1.6: a read does not copy the file, a folder's bytes are read through the folder, and the disk can refuse what a grant allowed
 
-**Status:** DRAFT 4 — 2026-11-06, **amended 2026-11-26 (§11b: a reverse write waiting for bytes runs when they arrive)** (DRAFT 3 2026-11-04; §13a lists what DRAFT 4 changed — the bridge becomes the edge
+⛔ **Retargeted 2026-12-13: this folds into `EXTENSION-HOST-FILESYSTEM`, never into `DOMAIN-LOCAL-FILES`, which is frozen** (`PROPOSAL-EXTENSION-HOST-FILESYSTEM-THE-HOST-S-DIRECTORIES-AS-ROOTS-THE-OWNER-NAMES-AND-THE-FILESYSTEM-SURFACE-RE-HOMED` §13.1). The rules below are unchanged. Wherever this document names `DOMAIN-LOCAL-FILES` as its target, read `EXTENSION-HOST-FILESYSTEM` (landed at v0.1; this folds as its next version) at `host/filesystem/`.
+⚠ **2026-12-13, against `PROPOSAL-EXTENSION-HOST-FILESYSTEM-THE-HOST-S-DIRECTORIES-AS-ROOTS-THE-OWNER-NAMES-AND-THE-FILESYSTEM-SURFACE-RE-HOMED` §15:** a folder is never a root (`APP-CONVENTION-FILES` Am. 19). Everything here that binds the bridge at a folder's prefix (§11a, the mount; the fold criterion's *mounted folder*) is re-read against that. **L-1 (the bridge binds the person's file record, disk observations in a host-local record) is now §15.3 item 0's open choice**, decided before the link's mechanism.
+**Status:** DRAFT 4 — 2026-11-06, **amended 2026-11-26 (§11b: a reverse write waiting for bytes runs when they arrive)** · **amended 2026-12-13 (§11c, the peer's own state outside every root — withdrawn the same day for HOST-FILESYSTEM Am. 3 §14.2's exclusion list)** (DRAFT 3 2026-11-04; §13a lists what DRAFT 4 changed — the bridge becomes the edge
 of the person's files, and a disk view it could not complete never unbinds; DRAFT 2 2026-11-03; §14 lists what the first measurement on a real disk changed, §15 what an independent review changed in DRAFT 1). **A prototype specification: build against it, and it is refined by
 amendment as implementations build.** It folds once two implementations serve a mounted folder through
 it to a reader on another peer.
@@ -672,6 +674,47 @@ that way would list every file and write none of them to the disk.
 operation is added. **A check set drives `LF-LATE-BYTES`:** a mapped folder pulled before its bytes, with the bytes
 fetched by a later sweep, has every kept file on the disk with the right content, and no tree write has happened
 since the pull. *Two peers, one with a mount.*
+
+## §11c Amendment 2026-12-13 — the peer's own state is outside every root (a security ruling)
+
+⛔ **WITHDRAWN 2026-12-13, the same day it folded.** It decided what no root may serve, which is for whoever configures the peer to decide, with no setting able to change it. Replaced by HOST-FILESYSTEM Amendment 3 §14.2 (`EXTENSION-HOST-FILESYSTEM` 0.2 §8.4): **an exclusion list whose contents are chosen by whoever configures the peer**; the peer's own state is guidance on what to put in it. The text below is kept as the record of what was withdrawn. The rest of this document is not folded.
+
+**The defect.** §8.3's containment invariant bounds a root from the outside: nothing resolves above it. Nothing bounds
+it from the inside. A root is a directory the owner names, and nothing stops the owner from naming one that contains
+the peer itself: a home directory, a data disk, or the filesystem root, which the host-filesystem successor's owners
+want for a whole-disk view. The peer's own files are then reachable through the root:
+- **reading its key material is becoming the peer**: every request it could sign, any grant it could issue;
+- **writing its store writes any tree path with no grant checked**, because the store is beneath the capability
+  checks;
+- **writing its configuration installs handlers and issues grants** (roots themselves are configuration, v1.5 §2.5).
+
+A grant of `read` under such a root is therefore the peer's whole authority, issued by an owner who meant *"let this
+peer see my disk"*. That is an escalation, not a misconfiguration: the owner has no way to tell from the grant.
+
+- **L-10 — the peer's own state is never reached through a root `[MUST]`.** The peer's own state is every file and
+  directory the peer reads or writes as itself: its key material, its store, its configuration, and the same for any
+  other peer the same host runs. A path that resolves (after §8.3's canonicalization, so a symlink does not evade
+  it) to that state or beneath it is refused by every operation exactly as a path outside the root is:
+  `403 path_traversal_rejected`. **A listing omits it**, and `total` does not count it. A watch never reports it.
+- **The refusal does not name why.** It uses §8.3's code on purpose: a distinct code would tell a caller where the
+  peer's state lives.
+- **Configuration cannot turn it off.** No root setting, `include` pattern or grant admits it. A peer that cannot
+  determine where its own state lives refuses to configure a root that could contain it.
+- **In a browser** this is already true by construction (the origin's storage is not a directory a picker hands over).
+
+**Why a MUST and not a host's discretion.** The two conformant readings diverge across a peer boundary: a remote
+grantee holding `read` gets the peer's identity at one host and a refusal at another, and nothing on the wire tells it
+which. The owner's consent is to a directory, never to the peer.
+
+**What it does not do.** It does not bound `host/process` (the process proposal): a process runs as the host account,
+reads anything that account reads, and has no containment to apply L-10 to (that proposal's §4.3). There the answer is
+disclosure, and that proposal's Amendment 3 states it.
+
+**Realization.** L-10 rests on §8.3's canonicalization and its error code, and on v1.5 §4.2's listing. No operation and
+no field is added. **A check set drives `LF-OWN-STATE`:** a root configured to contain the peer's own state directory.
+A `read` of its key file and a `write` into its store are `403 path_traversal_rejected`. A symlink inside the root
+pointing at the state is refused the same way. A `list` of the state's parent omits it. *Control:* a sibling file
+of the state directory reads.
 
 ## §12 Not in this amendment
 

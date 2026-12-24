@@ -6,7 +6,7 @@ admitted only when the principal supplied it in the operation or may already rea
 exactly as a hash not held. The rule is the core's (`ENTITY-CORE-PROTOCOL` §6.2, by
 `PROPOSAL-POST-0.8.3.33-L-A-HASH-THE-CALLER-NAMES-IS-AUTHORITY-TO-NOTHING`). This document lists its instances, about
 thirty sites in nine documents, and gives each one's change.
-**Status:** ⚠ **PARTIALLY FOLDED 2026-11-25 (§17)** — **Amendment 11 — 2026-12-12 (§24): ⛔ a proof ends with its record (a signature alone is a replay); *read as absent* is a reader's rule, and a create-if-absent writer treats an unproved record as present.** **Amendment 10 — 2026-12-11 (§23): §22.4's executing handler is the one whose operation makes the access; nothing to read is an answer; §16.1's writer with no principal; a record that arms nothing anchors nothing; an arrival that does not verify is not read and not unbound; own code at three more sites.** **Amendment 9 — 2026-12-10 (§22): ⛔ §20.2 becomes the one list of sites, with four more (COMPUTE's subgraph record, CONTINUATION's records as §4's row already said, an extension's own records, IDENTITY's peer configuration); §20.1 covers a record an extension writes from its own code; and a record that IS the authority it confers is the administration rule's, not §20's.** **Amendment 8 — 2026-12-10 (§21): §16.3's code is `502 incomplete_walk`, not `incomplete_fetch`.** two instances landed with the core rule (`ENTITY-CORE-PROTOCOL` 0.8.3.35): `EXTENSION-REVISION` 3.17 §9.2 (§15.3's gate and per-path answers) and `EXTENSION-COMPUTE` 3.39 §4.2 (§15.4). Every other row stays here, and the document is not complete. **Amendment 7 — 2026-12-10 (§20): ⛔ a record arms only if its own validating operation wrote it, shown by something a tree `put` cannot produce, and no record arms by an absent field; three more sites (REVISION's apply completion, the keep's member record, ROLE's definition observer).** **Amendment 6 — 2026-12-10 (§19): the COMPUTE row is carried by the COMPUTE road proposal, and the TREE `extract since` row is withdrawn.** **Amendment 5 — 2026-11-30 (§18): a liveness check that could not complete is not a verdict; it withholds and ends nothing.** DRAFT 3, **Amendment 4 — 2026-11-23 (§16): the LOCAL-FILES reverse write is a hole by §15.5's rule and closes before the tag**; one refusal code named; *readable* on a handler's own access. Amendment 3 — 2026-11-22 (§15). **Amendment 2 — 2026-11-21 (§14)**: two of Amendment 1's rows corrected (a disclosure level that named a nonexistent operation; a staging site that named an undeclared field), eleven rows from three builds, and the wildcard check-set rule. DRAFT 3, Amendment 1 — 2026-11-20 (§12, §13): **the first pass.** §12 names the rows that build and fold now with the core
+**Status:** ⚠ **PARTIALLY FOLDED 2026-11-25 (§17)** — **Amendment 13 — 2026-12-13 (§26): ARM-REPLAY-2 runs at each wire-triggered site and drives the trigger, whatever the kernel's mechanism.** **Amendment 12 — 2026-12-13 (§25): ⛔ every write that ends or replaces a record ends its proof, the handler's own and any other writer's; ARM-REPLAY-1 is enumerated by the ENDERS; §24.2 holds at each such writer.** **Amendment 11 — 2026-12-12 (§24): ⛔ a proof ends with its record (a signature alone is a replay); *read as absent* is a reader's rule, and a create-if-absent writer treats an unproved record as present.** **Amendment 10 — 2026-12-11 (§23): §22.4's executing handler is the one whose operation makes the access; nothing to read is an answer; §16.1's writer with no principal; a record that arms nothing anchors nothing; an arrival that does not verify is not read and not unbound; own code at three more sites.** **Amendment 9 — 2026-12-10 (§22): ⛔ §20.2 becomes the one list of sites, with four more (COMPUTE's subgraph record, CONTINUATION's records as §4's row already said, an extension's own records, IDENTITY's peer configuration); §20.1 covers a record an extension writes from its own code; and a record that IS the authority it confers is the administration rule's, not §20's.** **Amendment 8 — 2026-12-10 (§21): §16.3's code is `502 incomplete_walk`, not `incomplete_fetch`.** two instances landed with the core rule (`ENTITY-CORE-PROTOCOL` 0.8.3.35): `EXTENSION-REVISION` 3.17 §9.2 (§15.3's gate and per-path answers) and `EXTENSION-COMPUTE` 3.39 §4.2 (§15.4). Every other row stays here, and the document is not complete. **Amendment 7 — 2026-12-10 (§20): ⛔ a record arms only if its own validating operation wrote it, shown by something a tree `put` cannot produce, and no record arms by an absent field; three more sites (REVISION's apply completion, the keep's member record, ROLE's definition observer).** **Amendment 6 — 2026-12-10 (§19): the COMPUTE row is carried by the COMPUTE road proposal, and the TREE `extract since` row is withdrawn.** **Amendment 5 — 2026-11-30 (§18): a liveness check that could not complete is not a verdict; it withholds and ends nothing.** DRAFT 3, **Amendment 4 — 2026-11-23 (§16): the LOCAL-FILES reverse write is a hole by §15.5's rule and closes before the tag**; one refusal code named; *readable* on a handler's own access. Amendment 3 — 2026-11-22 (§15). **Amendment 2 — 2026-11-21 (§14)**: two of Amendment 1's rows corrected (a disclosure level that named a nonexistent operation; a staging site that named an undeclared field), eleven rows from three builds, and the wildcard check-set rule. DRAFT 3, Amendment 1 — 2026-11-20 (§12, §13): **the first pass.** §12 names the rows that build and fold now with the core
 half, rules the review's eight questions, and adds seven rows. The rest of the class moves to
 `PROPOSAL-EVERY-OTHER-OPERATION-THAT-TAKES-A-HASH-IS-AN-INSTANCE-OF-THE-SAME-RULE` (a placeholder). DRAFT 2, Amendment 1 — 2026-11-19 (§11). **DRAFT 2 replaced DRAFT 1 in full.** DRAFT 1 put the rule at the binding, and it failed its
 independent review the same day (§9 keeps that review). DRAFT 2 states the rule once, at the dereference and in the
@@ -1000,3 +1000,83 @@ The kernel offered its statement type and armed prefix as shared names. **Not ta
 because a record that arrives by sync carries no proof of this peer's and arms nothing (§22.2's *arriving by sync*).
 Two kernels can therefore differ in the mechanism and agree on every row. A shared name would be a convention with no
 reader.
+
+## §25 Amendment 12 (2026-12-13): every write that ends a record ends its proof, whoever writes it
+
+**From both kernels' builds of §24.** Each ran ARM-REPLAY-1 at every §22.2 site, and each found defects the row as
+worded did not reach:
+- One kernel failed it at three sites (CONTINUATION, COMPUTE, SUBSCRIPTION). Its proof was built to survive the
+  handler's own replacing write.
+- The other failed it at two enders the row did not list: a start-up sweep, and a bind that replaced a bound record.
+  It also found a second create-if-absent writer.
+
+**And the two kernels read one sentence two ways.** A record is replaced by a writer other than the handler, then the
+handler's last record is put back. At one kernel it arms nothing. At the other it arms again, because that kernel
+reads §24.1 as requiring only the handler's own ends.
+
+### 25.1 ⛔ Every write that ends or replaces the record ends its proof `[MUST]` (the divergence ruled)
+
+§24.1's *"an operation that consumes, replaces or removes the record withdraws its proof"* means **every committed
+write or removal at the record's path, whoever makes it**:
+- the validating operation's consume and replace;
+- **the handler's own replacing write**;
+- a host's own removal (a start-up sweep);
+- a bind that replaces a bound record;
+- **a write by any other writer**.
+
+**The first reading is the text, and the second is ruled out.**
+
+**From first principles: why a foreign write must end it.** An owner who removes an armed continuation, or overwrites
+it, has cancelled it. A proof that survives that write lets anyone who can `put` at the path undo the cancellation by
+binding the old bytes back. That is §24.1's own defect, *a rollback to authority the owner withdrew*, reached by a
+second road.
+- **Ending the proof on a foreign write grants nothing.** The writer could already remove or overwrite the record.
+- **It is observable on the wire.** Arm the record, replace it by `put`, put the old bytes back, then drive the
+  trigger: one kernel dispatches and the other does not. So it is pinned.
+
+**Why the handler's own replacing write must end it.** A proof keyed to something the handler's rewrite preserves (a
+generation per path and authority, say) survives that rewrite. The bytes from before the rewrite are then a replay.
+One kernel measured exactly this: a continuation installed for two executions dispatched three times. **The mechanism
+stays the implementation's (§24.3).** One kernel ends every mark but the bound record's on any committed write, and the
+other ends the proof per road. Both must reach every road above.
+
+*Rows.*
+- **ARM-REPLAY-1** is enumerated by the **enders**, never by the callers of a disarm helper. It runs at each road the
+  first list names, at every §22.2 site where that road exists. A call-site gate pins callers, and an ender that calls
+  nothing is invisible to it. That is how a start-up sweep was missed.
+- **ARM-REPLAY-2 (new):** an armed record is replaced by a `put` from another writer, or removed, and then its old
+  bytes are bound back. It arms nothing. Control: the record left in place arms.
+
+### 25.2 §24.2 holds at each writer that writes only where nothing is bound `[MUST]`
+
+§24.2 names a bootstrap. It applies to **each** writer that writes only where nothing is bound, at every kernel.
+Restoring from a bundle is the second one found.
+- **ARM-UNPROVED-WRITER-1 runs at each such writer.** A kernel that sweeps for one writer finds one.
+- The owner's explicit act is that writer's own forcing form.
+
+**Realization.** §20.1, §22.2, §24.1–§24.3 here. **No wire form.** The rows are driven in process wherever no wire caller
+can construct the state (`GUIDE-CONFORMANCE` §5.2b.1). ARM-REPLAY-2 has a wire arm wherever the trigger is a wire
+operation.
+
+## §26 Amendment 13 (2026-12-13): ARM-REPLAY-2 is measured at every site, whatever the kernel's mechanism
+
+**From the first kernel to build §25.1.** It ends every proof with one consumer of every committed write, and asked
+that ARM-REPLAY-2 run once on the wire at such a kernel, with an internal gate showing that every site's reader calls
+the one predicate.
+
+**Declined, and the row made explicit.** A check set observes behavior, never architecture. §24.3 leaves the mechanism
+to the implementation, so a row cannot be conditioned on it. A check set that ran ARM-REPLAY-2 once at a kernel *that
+says* it has one consumer would be measuring the kernel's description of itself. The case the row exists for is a road
+that skips the consumer. That kernel names one itself: a deployment with no write pipeline, where each site's own
+disarm is all there is.
+
+- **ARM-REPLAY-2 runs at each §22.2 site whose trigger is a wire operation, and drives that site's trigger** after the
+  foreign write and the bind-back. *"Arms nothing"* means the trigger does not dispatch, not that an internal
+  predicate answers false. Where the trigger is not a wire operation, the row is driven in process (`GUIDE-CONFORMANCE`
+  §5.2b.1).
+- **The cost is one shape repeated.** The arm, the foreign `put` and the bind-back are the same at every site; only
+  the trigger differs. That belongs in the shared check set, once, where every kernel runs it.
+- **A kernel's own gate pinning its readers to one predicate is good engineering**, and it stays that kernel's. It is
+  not a substitute for the row.
+
+**Realization.** §22.2, §24.3, §25.1 here. No wire form.

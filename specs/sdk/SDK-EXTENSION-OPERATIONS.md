@@ -1229,7 +1229,8 @@ feature rests on and what every implementation of an extension offers; read the 
 | `EXTENSION-IDENTITY` | `system/identity` | `configure`, `create_quorum`, `create_attestation`, `supersede_attestation`, `revoke_attestation`, `publish_attestation`, `process_attestation` | — | §6 |
 | `EXTENSION-ROLE` | `system/role` | `define`, `assign`, `unassign`, `exclude`, `unexclude`, `re-derive`, `delegate` | — | §4.1 |
 | `EXTENSION-GROUP` | `system/group` | `form`, `dissolve`, `merge`, `split`, `add_member`, `remove_member`, `change_role`, `add_subgroup`, `remove_subgroup`, `attest_acting_on_behalf`, `revoke_acting_on_behalf` | `form` has a bootstrap exemption (§6.2) | §6.1 |
-| `DOMAIN-LOCAL-FILES` | `local/files` | `read`, `write`, `list`, `delete`, `watch` | — | §3.1 |
+| `EXTENSION-HOST-FILESYSTEM` | `host/filesystem` | `read`, `write`, `list`, `delete`, `watch` | — | §3.1 |
+| `DOMAIN-LOCAL-FILES` (superseded) | `local/files` | `read`, `write`, `list`, `delete`, `watch` | — | §3.1 |
 
 **No handler, by design:** `EXTENSION-ENCRYPTION` (a library; its decryption bridge is wired by the installer),
 `EXTENSION-ROUTE` (ordinary `tree:put` / `tree:get`). Dispatch is a core
@@ -1300,7 +1301,7 @@ copy them; it names where each extension's SDK surface is documented.
 | Identity | `SDK-IDENTITY-INFRASTRUCTURE.md` §6 |
 | Group | `SDK-IDENTITY-INFRASTRUCTURE.md` §10 (placeholder) |
 | Discovery · Signaling · Relay · Registry · Substitute | **not yet documented here** — §14.1 lists their operations |
-| Local files (`DOMAIN-LOCAL-FILES`) | **not yet documented here** — §14.1 |
+| Host filesystem (`EXTENSION-HOST-FILESYSTEM`) | **not yet documented here** — §14.1 |
 
 **Identity stack (attestation + quorum + identity, plus role-coherence aspects) is documented in `SDK-IDENTITY-INFRASTRUCTURE.md`** rather than per-extension subsections in this doc, because the surface composes across all three and includes a non-handler-op helper library (bootstrap, pairing, custody, rotation, recovery). The role section (§13) covers role's plain handler-ops surface; identity-coherence aspects (caller-cap composition, multi-agent re-derive, bootstrap composition, member-to-member delegation) live in the identity-infra spec.
 

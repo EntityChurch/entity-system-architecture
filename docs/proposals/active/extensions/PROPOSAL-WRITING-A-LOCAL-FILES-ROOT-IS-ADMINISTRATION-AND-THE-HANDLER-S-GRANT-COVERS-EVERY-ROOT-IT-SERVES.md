@@ -1,5 +1,7 @@
 # PROPOSAL — `DOMAIN-LOCAL-FILES`: writing a root is administration, and the handler's grant covers every root it serves
 
+⛔ **Retargeted 2026-12-13: this folds into `EXTENSION-HOST-FILESYSTEM`, never into `DOMAIN-LOCAL-FILES`, which is frozen** (`PROPOSAL-EXTENSION-HOST-FILESYSTEM-THE-HOST-S-DIRECTORIES-AS-ROOTS-THE-OWNER-NAMES-AND-THE-FILESYSTEM-SURFACE-RE-HOMED` §13.1). The rules below are unchanged. Wherever this document names `DOMAIN-LOCAL-FILES` as its target, read `EXTENSION-HOST-FILESYSTEM` (landed at v0.1; this folds as its next version) at `host/filesystem/`.
+⚠ **2026-12-13, against `PROPOSAL-EXTENSION-HOST-FILESYSTEM-THE-HOST-S-DIRECTORIES-AS-ROOTS-THE-OWNER-NAMES-AND-THE-FILESYSTEM-SURFACE-RE-HOMED` §15:** **LF-2 is withdrawn**: no root is placed outside `host/filesystem/*`, which the handler's declared grant covers (§15.1). **LF-3 is landed** (`EXTENSION-HOST-FILESYSTEM` 0.2 §3.1). **LF-1 stands** and folds into the next version; 0.2 §2.5 says only that exposing a root is administration. LF-ROOT-COVER-1 goes with LF-2.
 **Status:** DRAFT 1 — 2026-12-10. ⛔ **LF-1 states a security property landed text leaves unsaid.** For build. It folds
 when two implementations answer LF-ROOT-COVER-1 as ruled.
 **Kind**: proposal · **Authority**: non-binding · **Governed-by**: `SPECIFICATION-FORMAT.md`

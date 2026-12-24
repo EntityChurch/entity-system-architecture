@@ -3,6 +3,7 @@
 **Status:** DRAFT 5 — 2026-12-04 (DRAFTs 2–4 the same day; DRAFT 1 — 2026-11-28; what changed: §12). **A prototype specification: build against it, and it is refined by
 amendment as hosts build.** It folds once two independent implementations exchange a repository through
 it.
+**Amendment 5 — 2026-12-13 (§13b):** `repo_id` MUST NOT be `commits`, `listings` or `catalog`, the three names §2 binds beside the repositories. From the first writer.
 **Amendment 4 — 2026-12-11:** Q11 closed (§13a): a version's directory listing. One record,
 `app/repos/listing`, takes a reader from a version to its bundle name and the root of the bundle's listing
 (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.4); a static publication publishes it for the versions it publishes. One
@@ -769,3 +770,25 @@ walks.
 it names is `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.4, a computation over §2.2's bindings (rung 2) · 13a.2 on
 `EXTENSION-SUBSTITUTE` §7.1 and `EXTENSION-TREE`'s point lookup (rung 2). **One new record, a rung-4 record two hosts
 must agree on. No operation, no wire form.**
+
+## §13b Amendment 5 — 2026-12-13: the names §2 binds beside the repositories are reserved
+
+**From the first writer.** The first implementation of this convention's records found that §2's `repo_id` pattern
+admits the three names §2 binds beside the repositories. A repository named `commits` binds `app/repos/commits/repo` among the commit records. One
+named `catalog` binds under the catalog's own path. No key collides, since a version hex is never `repo`, so nothing
+resolves wrongly today. But a reader enumerating `app/repos/` meets the other kind.
+
+### 13b.1 Three ids are reserved `[MUST]`
+
+§2 gains: ***`repo_id` MUST NOT be `commits`, `listings` or `catalog`.*** A writer refuses to create one. A reader that
+meets one reads it as no repository.
+
+**Why reserve the names, not move the repositories under a sub-prefix.** The three names are the convention's own, and
+a sub-prefix would move every path the first writer and the static publisher (P1) already name, to fix a collision no
+key reaches. **The rule for a namespace that mixes fixed names with caller-chosen ids is to reserve the fixed ones.**
+So any fixed name a later amendment adds beside the repositories joins this list in the same amendment.
+
+*Row.* **C21:** creating a repository named `commits`, `listings` or `catalog` is refused, and a `repo` record found
+at `app/repos/catalog/repo` is not listed as a repository.
+
+**Realization.** §2's table. **No operation; no landed change.**

@@ -647,7 +647,7 @@ applied to the person's files.
   destination beside the person's files.
 - **[MUST NOT]** The host tells the app which one was chosen beyond what the app needs to show. The app sees a save that
   succeeded. On a host with a disk bridge, the device row is a write into a mounted folder; in a browser it is a
-  download.
+  download. ⚠ *2026-12-13: there is no mounted folder; the device row is a write under a root of `EXTENSION-HOST-FILESYSTEM` (`PROPOSAL-EXTENSION-HOST-FILESYSTEM-THE-HOST-S-DIRECTORIES-AS-ROOTS-THE-OWNER-NAMES-AND-THE-FILESYSTEM-SURFACE-RE-HOMED` §15).*
 
 ### 6.2 App slots — the app names a slot, the person picks the folder
 
@@ -664,7 +664,7 @@ host asks; the host records the binding as private state keyed by R12; and the a
   is a §7.1 `grant-entry` whose `operations` follow `mode`. Other hosts keep it their own way; the app cannot tell.
 - **An app slot is not a mount, and the two are different kinds of thing.** A slot is an **authorization** —
   a standing grant over a folder the person chose. A **mount** is an **attachment**: a folder bound to a host
-  directory, whose bytes the disk holds, read *through* the folder (`DOMAIN-LOCAL-FILES`). Filling a slot
+  directory, whose bytes the disk holds, read *through* the folder (`DOMAIN-LOCAL-FILES`). ⚠ *2026-12-13: withdrawn as a binding; a folder is linked to a root (`PROPOSAL-EXTENSION-HOST-FILESYSTEM-THE-HOST-S-DIRECTORIES-AS-ROOTS-THE-OWNER-NAMES-AND-THE-FILESYSTEM-SURFACE-RE-HOMED` §15, `APP-CONVENTION-FILES` Am. 19). The distinction from a slot stands.* Filling a slot
   binds no disk and moves no bytes, and no host could implement it as a root mapping. A mount is one of a
   folder's attachments; a slot is one of an app's requests. `PROPOSAL-APP-CONVENTION-FILES` §3's glossary
   rules them apart, and this document's §1 keeps *mount* on the words-avoided list for that reason.

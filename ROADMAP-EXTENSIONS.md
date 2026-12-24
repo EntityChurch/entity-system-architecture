@@ -147,7 +147,8 @@ the system is `guides/GUIDE-BRIDGE-EXTENSION-DEVELOPMENT.md`; the placement rati
 
 | extension | ver | state |
 |---|---|---|
-| `DOMAIN-LOCAL-FILES` | 1.6 | **Active** — the host filesystem; the directory's only landed member and the prior art its discipline was derived from. **Named before the family framing existed**; the successor for the general filesystem case is additive, not a rename |
+| `EXTENSION-HOST-FILESYSTEM` | 0.3 | **Active** — the host filesystem at `host/filesystem/{root}/`: `DOMAIN-LOCAL-FILES`' surface re-homed and reviewed; admission is the core's check alone (§7.1); what no root serves is the exclusion list (§8.4); refusals, the disk-state record, paged `list`, no unbind without positive evidence (§4–§6) |
+| `DOMAIN-LOCAL-FILES` | 1.6 | **Superseded** by `EXTENSION-HOST-FILESYSTEM`; frozen, takes no change. The prior art the bridge discipline was derived from |
 
 **Named but unauthored: `EXTENSION-BRIDGE-HTTP` · `EXTENSION-BRIDGE-SMTP`** — both are cited `(planned)`
 by landed documents (Stage D below). ⚠ **Neither is the right first bridge to author.** The web

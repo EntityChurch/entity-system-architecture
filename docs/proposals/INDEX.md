@@ -841,7 +841,9 @@ normative. **Authored; not yet exercised** — §6.2 names eleven required check
 **Two path-form citations were repointed** to `proposals/implemented/…` — the rest cite by name
 and are unaffected.
 
-## 2a. Declined — 2
+## 2a. Declined — 3
+
+`WHAT-A-GRANT-NAMES-TO-REACH-A-HOST-EXTENSION-THE-EXTENSION-NOT-THE-PEER` — declined 2026-12-13, the day it was written. It tried to state more precisely which grant entries a host extension counts; the answer is that the extension counts none beyond the core's check (core §5.2), and the rule it refined is withdrawn (HOST-FILESYSTEM Am. 3, process Am. 5).
 
 `A-VALUE-FROM-ANOTHER-PEER-IS-COMPUTED-OR-IS-ITS-SIGNER-S-STATEMENT-AND-WHO-COMPUTED-IT-IS-A-STATEMENT-BESIDE-IT` — declined 2026-12-04, the day it was written. It stated properties of the system and built nothing: no operation, record or design. At the protocol layer every value is a hash or a signed statement; *computed correctly* is a reader's model above it.
 

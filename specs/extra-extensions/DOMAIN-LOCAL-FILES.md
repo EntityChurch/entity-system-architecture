@@ -1,7 +1,7 @@
 # Local Files Domain — Normative Specification
 
 **Version**: 1.6
-**Status**: Active
+**Status**: Superseded by `EXTENSION-HOST-FILESYSTEM.md` (v0.1), which carries this surface at `host/filesystem/`. Frozen: this document takes no further change, and a defect found in it is fixed in its successor
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.51+), EXTENSION-CONTENT.md (v3.9+), EXTENSION-TREE.md (v3.1+), EXTENSION-SUBSCRIPTION.md (v3.4+)
 **Optional**: EXTENSION-REVISION.md (v2.0+) — versioning and cross-peer sync
 **Encoding**: ENTITY-CBOR-ENCODING.md (ECF)

@@ -1,6 +1,6 @@
 # PROPOSAL — following is fetch, going in is merge, and two peers merging one pair of heads make one version
 
-**Status:** DRAFT 2 — 2026-12-10. **For build.** **Amendment 6 (2026-12-12, §16): `status` returns no relationship and walks nothing; a boundary both walks reach hides neither head; for build.** **Amendment 1 (§11, same day): R-7, §5.2's field merge at its two
+**Status:** DRAFT 2 — 2026-12-10. **For build.** **Amendment 7 (2026-12-13, §17): REVISION's outbound `fetch` entry declares `peers: ["*"]` in §9.4, and the two own-gate rows state their posture; for build.** **Amendment 6 (2026-12-12, §16): `status` returns no relationship and walks nothing; a boundary both walks reach hides neither head; for build.** **Amendment 1 (§11, same day): R-7, §5.2's field merge at its two
 undefined edges, and the edges of R-1, R-3 and R-4 that a kernel planning the build found; for build.** **Amendment 2 (§12, same day): R-3's establishment cannot be fooled by a common shallow boundary; R-8, the remote pointer names only a version the remote holds; for build. `push` under R-1 is open (Q9).** **Amendment 5 (2026-12-11, §15): the rule record carries `keep_both_order` and `keep_both_order_beside`; for build.** **Amendment 4 (2026-12-11, §14): `check_relationship` answers `diverged` only from a complete walk, and otherwise `409 shallow_history`; `diverged` includes independent histories; for build.** **Amendment 3 (2026-12-11, §13): R-4's edges (an entry with no `deletion_resolution`; a deletion marker at `.merge-rule`), R-3's deepen, `fetch` at a prefix with no head, `fetch`'s frame budget, and a convention's default bound in the prefix's first version; for build.** DRAFT 1 (same day) went to implementers as questions; two application
 hosts answered it from their folder code, and §10 says what each answer changed. Q4 stays open until a real criss-cross
 is built. It folds with
@@ -834,3 +834,41 @@ one.
   maximal common ancestor → `merge` merges with base `X`. No `409`. Control: the same heads with a boundary that only
   one walk reaches → `409 shallow_history` naming it.
 - **REV-SHALLOW-COMMON-1's second control** is asserted at `merge` too: base `B`, and the merge completes.
+
+## §17 Amendment 7 to DRAFT 2 (2026-12-13): REVISION declares the reach of its own `fetch`, and the own-gate rows state their posture
+
+**Origin.** The second kernel gated DRAFT 2 against the first kernel's oracle. Its first run printed twelve REVISION wire
+rows as *NOT MEASURED*: its own gate refused a `pull` before asking the remote anything. The cause was declaration, not
+behaviour. One kernel's REVISION handler declared its outbound `fetch` with `peers: ["*"]`. The other declared no
+`peers`, so it could dial only a remote that had minted it a credential at a handshake. §9 names REVISION's outbound
+reach nowhere, so both readings were conformant, and every row was green on its own side. Measured A/B on one tip: `122 P · 12 W · 1 F` → `135 P · 0 W · 0 F`.
+
+### 17.1 §9.4 names REVISION's outbound reach `[MUST]`
+
+§9.4 gains:
+
+> *The revision handler's own grant declares an outbound entry for `system/revision` `fetch` and `fetch-entities` with
+> `peers: ["*"]`. A pull's remote is its caller's argument (§4.4.8) and cannot be named when the handler is
+> registered.*
+
+**Why this widens nothing.**
+- The caller's `pull` is checked here, before any outbound act (`PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ`
+  §14.1).
+- The remote judges the fetch under what **it** granted this peer (that proposal §15.6, *`pull`'s outbound
+  credential*).
+- What lands is admitted under the caller's capability (§9.5).
+
+The only remotes `*` adds are ones that serve their history to anyone, and any caller could read those directly.
+
+**A peer's owner who wants a narrower reach narrows the stored grant.** That is the posture 17.2's rows run under.
+
+### 17.2 Two rows state their posture `[MUST]`
+
+`REV-PULL-OWN-GATE` and `REV-PULL-OPEN-ONLY-FIRST` read: *"a follower whose owner narrowed its stored REVISION grant to
+name no peers"*. Under the declared grant, no follower is refused by its own grant, so without the posture both rows
+would be vacuous at every kernel that declares as 17.1 says. `REV-PULL-UNREACHABLE` keeps its own input, an unreachable
+remote, under the declared grant.
+
+**At the fold.** Both sentences enter `EXTENSION-REVISION` §9.4 and the conformance rows with the rest of DRAFT 2.
+**Realization:** core §6.2 (a handler's declared grant), §6.8 (a sub-dispatch decided on the executing handler's grant);
+§4.4.8 and §9.5 here.

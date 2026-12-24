@@ -441,8 +441,8 @@ Irreducible add-ons — a peer fundamentally needs these to run. Together with T
 
 | Member | Status | Role |
 |---|---|---|
-| `EXTENSION-TREE` | Draft v4.18 | Snapshots / diffs / merges / view-trees over the core-protocol tree. (Top-level in `specs/`, not nested under `extensions/` — a placement choice reflecting its tight coupling to V7's tree handler.) |
-| `EXTENSION-CONTENT` | Draft v3.8 | Content store ingestion. |
+| `EXTENSION-TREE` | Draft v4.19 | Snapshots / diffs / merges / view-trees over the core-protocol tree. (Top-level in `specs/`, not nested under `extensions/` — a placement choice reflecting its tight coupling to V7's tree handler.) |
+| `EXTENSION-CONTENT` | Draft v3.9 | Content store ingestion. |
 | `EXTENSION-INBOX` | Draft v5.17 | Async delivery handler. |
 | `EXTENSION-SUBSCRIPTION` | Draft v3.24 | Publish-subscribe / cross-peer reactivity. |
 | `EXTENSION-CONTINUATION` | Draft v1.34 | Chained execution / cross-peer dispatch. |

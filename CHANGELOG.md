@@ -9,6 +9,28 @@ and this project aims to follow [Semantic Versioning](https://semver.org/spec/v2
 
 Development lands on `dev`; `master` carries the last release.
 
+### Added
+
+- **`specs/extra-extensions/EXTENSION-HOST-FILESYSTEM.md` v0.3 — the host filesystem at `host/filesystem/{root}/`.**
+  It carries `DOMAIN-LOCAL-FILES`' surface under the new prefix, reviewed. **Since v0.2:** a refusal by the operating
+  system is `403 filesystem_refused`, never `404` and never silent (§4.0); `list` pages in a normative order (§3.4, §4.2);
+  a write is atomic (§4.3); a reverse write waiting for bytes runs when they arrive (§5.3); a disk-state record that
+  never travels holds pending writes, refusals and name collisions (§5.6); unchanged bytes are not a write, and nothing
+  is unbound on a disk view that could not be completed, so an unplugged drive deletes nothing (§6.2, §6.4); names are
+  bound NFC (§8.5a); `watch` reports `"active"` only after it enumerated the root (§4.5). It adds: a root is a named directory, one
+  lowercase segment under `host/filesystem/`, and may be any directory, the filesystem root included (§2.5); a request
+  is admitted by the core's check of its capability, and the extension adds no admission rule (§7.1); what no root
+  serves is an exclusion list whose contents are chosen by whoever configures the peer, refused as a path outside the root (§8.4), with
+  guidance on what to list, the peer's own state first (§8.5); `watch` names its root as its resource (§4.5); `exclude`
+  and `include` filter listings and the watcher and refuse nothing (§2.5).
+
+### Changed in ways that can break an existing caller
+
+- **`DOMAIN-LOCAL-FILES` is superseded by `EXTENSION-HOST-FILESYSTEM` and frozen.** A caller addressing `local/files`
+  addresses `host/filesystem/{root}/`; a root's configuration moves from `system/config/local/files/{name}` (with a
+  `prefix` field) to `system/config/host/filesystem/root/{root}` (none), and its watcher's to
+  `system/config/host/filesystem/watch/{root}`. `watch` takes its root from its resource, not a `root_name` field.
+
 ### Changed
 
 - **`specs/bridge-extensions/` is now `specs/extra-extensions/`** — the directory of every extension outside the core

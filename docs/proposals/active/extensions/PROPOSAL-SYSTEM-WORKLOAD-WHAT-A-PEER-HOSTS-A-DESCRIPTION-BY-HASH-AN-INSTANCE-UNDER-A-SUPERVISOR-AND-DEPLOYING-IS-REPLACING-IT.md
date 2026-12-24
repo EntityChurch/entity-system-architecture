@@ -1,7 +1,7 @@
 # PROPOSAL — `host/workload`: what a peer runs — a description by hash, an instance under a supervisor, a job that hands back its outputs, and deploying is replacing it
 
 **Status:** DRAFT 1 — 2026-12-08. **A prototype specification: build against it; operation names and fields are
-settled by the first two builds of it.** What changed from DRAFT 0: §9. **Amendment 2 — 2026-12-10 (§10):** a third lifecycle, `attended`; a grant names the lifecycles it admits; a caller's withdrawal of an attended run ends its request, not the run. **Amendment 3 — 2026-12-11 (§11):** an attended run is seen and heard through the runner that attaches the person, so no port; a port is a binding through the tree; the run record's limit, `given` and `ended_by: "limit"`; Q8's units. **Amendment 4 — 2026-12-11 (§12):** `attended` is retired; two lifecycles; a person reaches a run through a device bound at `apply` (`terminal`, `display`, `input`, `audio`, `picker`); a grant names the devices; detaching is not ending; a native terminal is a spawned process. PLACEHOLDER (DRAFT 0) 2026-11-20.
+settled by the first two builds of it.** What changed from DRAFT 0: §9. **Amendment 6 — 2026-12-13 (§14):** an allowance is the grant writer's to fill (`"*"` admits every kind and device; the consent reason is withdrawn); a run's outputs are read under the grants over their paths; `owner` is `author`. **Amendment 2 — 2026-12-10 (§10):** a third lifecycle, `attended`; a grant names the lifecycles it admits; a caller's withdrawal of an attended run ends its request, not the run. **Amendment 3 — 2026-12-11 (§11):** an attended run is seen and heard through the runner that attaches the person, so no port; a port is a binding through the tree; the run record's limit, `given` and `ended_by: "limit"`; Q8's units. **Amendment 4 — 2026-12-11 (§12):** `attended` is retired; two lifecycles; a person reaches a run through a device bound at `apply` (`terminal`, `display`, `input`, `audio`, `picker`); a grant names the devices; detaching is not ending; a native terminal is a spawned process. **Amendment 5 — 2026-12-13 (§13), from the first build (the `job` lifecycle on rootless podman):** payload kinds and devices are `allowances`; the runner half of `offered` lives at `host/workload/offered/{kind}`; a build step names its request and source at `apply`; two refusals get their own code; a terminal on any runner is a process record. PLACEHOLDER (DRAFT 0) 2026-11-20.
 **Amendment 1 — 2026-12-05 — placement:** the namespace is **`host/workload/`**, not `system/workload/`
 (`GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.1a; register `NS-8`). A workload is a foreign program that acts with the host
 account's authority; it fails every one of the guide's §4.0 questions for `system/`, and placing it there would hide
@@ -572,3 +572,126 @@ person's input a home on the lifecycle axis and every other input a home on the 
 **Realization.** 12.1 rests on §1 and runner draft 15.1, 15.4 · 12.2 on 11.1, §3.6, COMPUTE-PROGRAM §7 and APPLICATION §6
 · 12.3 on §4.2's consent rule · 12.4 on runner draft 13.5 · 12.5 on runner draft §5 and process proposal §5.1, §5.4.
 **No wire form; no landed change.**
+
+## 13. Amendment 5 — 2026-12-13: what the first build decided, ruled
+
+**Source:** the first build of the `job` lifecycle, on rootless podman with signed run and build-provenance records,
+reported six silences it had to decide in order to build. Each is ruled below. The decision it built is taken wherever
+it holds.
+
+### 13.1 Payload kinds and devices are `allowances` `[MUST]`
+
+§4.2's *a grant names the payload kinds it admits* and 12.3's *names the devices* are both fields of the grant's
+**`allowances`**:
+- **`allowances.payload_kinds: [+ tstr]`**;
+- **`allowances.devices: [+ device-kind]`**.
+
+Core defines `allowances` as expanding: absent is the handler's most restricted mode, and delegation never adds a key.
+That is §4.2's consent rule exactly. `constraints` has the opposite default (it narrows, and absent is unconstrained),
+so it cannot carry the rule.
+- **`*` is not a kind word.** A list holding it admits none.
+- **A peer applying under its own authority** (12.3's last bullet) needs no grant entry.
+
+### 13.2 The runner half of `offered` lives at `host/workload/offered/{kind}` `[MUST]`
+
+DEVICE §1 owes a split of `system/device/host/offered`. Its runner half is the workload's (Amendment 1), and it lives at
+**`host/workload/offered/{kind}`**, holding RUNNER §4's `offered-runner` and 15.2's ceilings.
+- An entry is written only after a run on that runner has shown it (15.2), and it MAY name that run as `shown_by`.
+- A later failed probe removes it.
+- DEVICE's next draft points to this path and keeps only the handler half.
+
+### 13.3 A build step names its request and its source at `apply` `[MUST]`
+
+§4.6 left *which input is the request* to a plan. **`apply` gains `? build: { request: tstr, source: tstr, format:
+tstr, ? target: tstr }`**:
+- `request` and `source` name two of the bound inputs;
+- `format` is the request's format string;
+- `target` is optional.
+
+**This is not an interim.** The scheduling draft's plan executor calls `apply` too, and it fills `build` from the plan.
+One field serves both roads.
+
+- **The request is a one-file bundle.** `request.hash` is the content of its one file entry: the canonical blob of its
+  bytes (PACKAGE §2.2).
+- **`source_ref` is the `source` input**, and `build_inputs` is every input except the request.
+- **Without `build`,** the run is kept and no `build-provenance` is minted.
+- ⛔ **`target` is the request's, never the caller's** (PACKAGE §2.5). Where the request's format document states how
+  `target` is spelled, the supervisor reads it from the request and refuses a `build.target` that differs, with
+  `invalid_params`. Where no document states it yet, the supervisor records the caller's `target`, and the record falls
+  outside the convergence key (PACKAGE §2.2). That is how such a record stands today, so it is not refused.
+- **One builder, one witness.** Two runs of one step with identical inputs, on one builder, bind the **same**
+  attestation entity, which carries no run id. Each run keeps its own run record. A builder re-running its own step is
+  still one witness (PACKAGE §2.4). Independence comes from a second builder, never from a second run.
+
+### 13.4 Two refusals get their own code `[MUST]`
+
+| refusal | status · code |
+|---|---|
+| no runner offered for the payload kind (no probe has passed) | `503` · **`no_runner_offered`** (new) |
+| a limit above a ceiling (15.1), or a reserve above one (15.2) | `503` · **`insufficient_capacity`** (§4.1's word; the status is new) |
+| a runner identity asked for that is not the one offered (WL-2); a repeated key with different parameters; a stack no offered runner admits | `400` · `invalid_params` |
+| a kind or device the grant does not name (WL-1, 13.1); an input the caller cannot read (WL-7) | `403` · `capability_denied` |
+| a lifecycle, payload kind or `requests` this supervisor does not provide | `400` · `unsupported_mode` |
+| an input not held here | `404` · `content_not_found` |
+
+**Why two codes and not `service_unavailable`.** The sender's remedy differs. Faced with *no runner*, it applies
+elsewhere. Faced with *no capacity*, it waits or applies elsewhere. Faced with *unavailable*, it retries here. One code
+for all three hides that.
+
+### 13.5 A terminal on any runner is a process record (generalizes 12.5)
+
+12.5 covered a native run. On any runner, a bound `terminal` is presented as a process record with `within`, under this
+extension's grant (process proposal Amendment 2, §13.2). A host builds one terminal pane.
+
+### 13.6 New checks
+
+- **`WL-24`** a grant whose `allowances.payload_kinds` is absent, holds `*`, or names another kind: `403`, no run written.
+- **`WL-25`** `apply` with `build` mints one `build-provenance` per output, its `source_ref` the `source` input. Without
+  `build`, none is minted.
+- **`WL-26`** two runs of one step under two keys, on one builder, bind one attestation entity and keep two run records.
+- **`WL-27`** with no probe passed, `503 no_runner_offered`. A limit over the ceiling, `503 insufficient_capacity`.
+  Neither writes a run.
+
+**Realization.**
+- 13.1 rests on core §5 (`allowances`).
+- 13.2 rests on DEVICE §1 and RUNNER §4, 15.2.
+- 13.3 rests on PACKAGE §2.2, §2.4, §2.5 and §4.6 here.
+- 13.4 rests on §4.1.
+- 13.5 rests on the process proposal §13.2.
+
+**No wire form beyond the fields named. No landed change.**
+
+## 14. Amendment 6 — 2026-12-13: an allowance is the grant writer's to fill, and a run's outputs are read by the grants over their paths
+
+*An audit of the host extensions' authorization rules against the core. The mechanism here is right (13.1: payload kinds
+and devices are `allowances`); its reason and two of its rules decided what the grant writer had already decided.
+`PROPOSAL-A-GRANT-IS-READ-ONE-WAY-AND-NO-PATH-FAMILY-IS-REFUSED-REGARDLESS-OF-ITS-GRANT` rules the line.*
+
+### 14.1 What `allowances` carry, read as the core reads them `[MUST]`
+
+- **The reason is the core's definition, nothing more.** `allowances` are expanding and handler-interpreted, and absent
+  is the handler's most restricted mode (core §3.6). So an entry with no `allowances.payload_kinds` applies no payload,
+  and one with no `allowances.devices` binds no device. **§4.2's, 10.2's and 12.3's *"a grant issued before a kind
+  existed did not consent to it"*, and 13.1's *"That is §4.2's consent rule exactly"*, are withdrawn as reasons.** A
+  grant means what it says.
+- **`"*"` in `allowances.payload_kinds` admits every kind, and in `allowances.devices` every device kind.** 13.1's
+  *"`*` is not a kind word. A list holding it admits none"* is withdrawn: what an allowance admits is the grant
+  writer's to say.
+- **Lifecycles are not an allowance.** 10.2's first bullet was replaced by 12.3, and `attended` is retired (12.1).
+
+### 14.2 A run's outputs and log are read under the grants over their paths `[MUST]`
+
+§4.2's *"readable by the instance's owner; the run grants nobody else anything"* becomes: **a run's outputs and log are
+entities, read under ordinary read grants over their paths, and the run grants nothing.** Having applied a run is not
+authority over it (`GUIDE-EXTENSION-DEVELOPMENT` §6.3). The record's `owner` field is renamed **`author`**: the
+request's author (core §4.2a). It records who applied, and authorizes nothing. §7 question 4 is answered the same way:
+a held output is read by whoever's grant covers its path.
+
+### 14.3 Checks
+
+- **`WL-1`:** its wildcard arm reads: a grant `{*, /*/*, *}` with no `allowances` is refused `apply`.
+- **`WL-14`:** withdrawn with `attended` (12.1).
+- **`WL-24`, replaced:** a grant whose `allowances.payload_kinds` is absent, or names another kind: `403`, no run
+  written. A grant whose `allowances.payload_kinds` holds `"*"` admits the kind.
+
+**Realization.** 14.1 rests on core §3.6 and §5.6 `allowances`. 14.2 rests on core §4.2a and §5.2. No core change.

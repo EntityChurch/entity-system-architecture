@@ -66,6 +66,22 @@ blob hash covers.** For the same reason, a server-supplied offset in a ranged re
 and would split deduplication along whichever producers emit it. There is no installed base to keep
 reading the old shape: **a blob without `sizes` is not a v3.9 blob.**
 
+> **Correction 2026-12-13: two sentences above were false.** *"There is no installed base to keep reading the old
+> shape"* and *"content stays reassemblable either way"*. Neither was checked against a tree. Every 0.11.0 profile of
+> the desktop host, and every development profile written before the cutover, holds blobs without `sizes`. A v3.9
+> reader refuses them for reassembly, as §2.1 requires. It does not reassemble them, so a person's own files read
+> as *malformed*. A desktop host reported it from its own users' content.
+>
+> **What follows, and what does not.** The rule stands: a blob without `sizes` is not a v3.9 blob, and nothing a peer
+> produces, serves or answers a completeness verdict for may be one. **What a peer does with its own stored bytes,
+> which never cross the wire in the old shape, is its own implementation's.** Each of these is conformant:
+> - re-chunking each held old blob's bytes with the canonical producer, once, and re-pointing what names it;
+> - reading the old shape privately, deriving its sizes from its own chunks, never trusting them from a peer.
+>
+> The specification gains no sentence for either. A sentence would put a migration path in the specification, and the
+> specification carries none. The lesson is about the claim, not the rule: *"no installed base"* is a claim about
+> other teams' trees, and it is checked by opening them.
+
 ### 1.3 Every blob hash changes, once
 
 This is the cost, and it is stated rather than hidden. **Every `system/content/blob` hash in every

@@ -2,6 +2,7 @@
 
 **Status:** DRAFT 1 — 2026-11-20. Composed from landed parts and checked against three consumers (§6); a host may
 build against it.
+**Amendment 1 — 2026-12-13 (§9):** a log that holds no page has a head from the moment it opens, `current: 0, oldest: 1`; `pause` is offered only by an instance that names what releases it.
 **Target:** `specs/SYSTEM-DATA-EXCHANGE.md` — a new §2.6, *the growth rule for one writer*. No other landed text changes.
 **Proposes:** `SYSTEM-DATA-EXCHANGE` §2.6, the append log: its head and page fields (§2) and nine rules (§3.1).
 **Rests on:** `SYSTEM-DATA-EXCHANGE` §2.5 (a growing set is a bounded head plus key-addressed pages) ·
@@ -151,3 +152,20 @@ bound under the prefix after `state: "ended"` · `LOG-5` raising `oldest` renumb
 6. **Reduction verdict.** *Reuse FEED's index; add only what a single, write-once, ending writer requires.*
 7. **Band and regime.** Band B: the rules follow from at-most-once delivery and from one writer. The field names are
    FEED's where FEED has one, and new only for `state`, `cut`, `retain` and `end`.
+
+## 9. Amendment 1 — 2026-12-13: a log with no page, and a pause something can release
+
+*From the first two builds of an instance, a process's output (`EXTENSION-BRIDGE-PROCESS` DRAFT 1).*
+
+10. **[MUST] A log has a head from the moment it opens.** Before any page, the head is `current: 0, oldest: 1`. The
+    held range `oldest..current` is then empty, and a reader reads it as *no page held*. Binding page 0 sets `oldest`
+    to 0. A log that ends with no page ends with the same two values. *An instance gives its readers the log's path
+    when it opens the log (a process answers it at start). A reader that finds nothing at that path cannot tell an
+    empty log from a wrong path.*
+
+**Rule 8, `pause`, gains one condition `[MUST]`.** An instance offers `pause` only if it names what releases the
+writer, whether a reader's operation or the instance's own act. An instance that names nothing offers `drop-oldest`
+only. Otherwise a writer at the bound waits for a release that cannot come.
+
+**Realization.** Rule 10 rests on §2's head (`current`, `oldest`) and rule 9 (*the head is authoritative for
+`oldest`*). Rule 8's condition rests on rule 8 itself. No landed change.

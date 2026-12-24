@@ -118,7 +118,7 @@ by its own document (F-7):
 
 | attachment | what it is | rests on |
 |---|---|---|
-| **mount** | the folder bound to a disk directory | `DOMAIN-LOCAL-FILES` §4 (`read`, `write`, `list`, `delete`, `watch`), §5 reverse write, §6 the watcher |
+| ⛔ **mount** — *withdrawn 2026-12-13 (`APP-CONVENTION-FILES` Am. 19): a folder is never a root; it is linked to one, `PROPOSAL-EXTENSION-HOST-FILESYSTEM-THE-HOST-S-DIRECTORIES-AS-ROOTS-THE-OWNER-NAMES-AND-THE-FILESYSTEM-SURFACE-RE-HOMED` §15* | the folder bound to a disk directory | `DOMAIN-LOCAL-FILES` §4 (`read`, `write`, `list`, `delete`, `watch`), §5 reverse write, §6 the watcher |
 | **share** | the folder held by another peer, kept current in a direction | `EXTENSION-REVISION` `pull` on the prefix (F-11) and a capability grant (§4) |
 | **versions** | every change kept, with its bytes | `EXTENSION-REVISION` `config` with `auto_version` (§4.4.17, §6.1). Not `EXTENSION-HISTORY`, which is a separate audit of who changed what |
 | **app slot** | the folder granted to an app | `PROPOSAL-APP-CONVENTION-APPLICATION` §6.2, §6.4 |
@@ -128,7 +128,7 @@ by its own document (F-7):
 substrate meets a file system; the hub is what a person's files are, with or without a disk. A browser holds a
 person's files and has no disk to bridge. When a disk directory is mounted on a folder, the bridge binds the hub's own
 file record at every mapped path and keeps what it observed about the disk in a host-local record of its own (v1.6
-§11a, L-1). So a disk folder joins the hub as **a mount on a folder**, and a folder is never defined by a disk.
+§11a, L-1). So a disk folder joins the hub as **a mount on a folder**, and a folder is never defined by a disk. ⚠ *2026-12-13: the bridge binds only under `host/filesystem/{root}/`, and a folder is linked to a root; which record the root binds is open (`PROPOSAL-EXTENSION-HOST-FILESYSTEM-THE-HOST-S-DIRECTORIES-AS-ROOTS-THE-OWNER-NAMES-AND-THE-FILESYSTEM-SURFACE-RE-HOMED` §15.3, item 0). This paragraph is re-read when that is decided.*
 
 **Deduplication, stated by store.** Inside the content store, the same bytes are one blob, everywhere they are bound
 (`EXTENSION-CONTENT` §2). Across producers, chunks dedup only when the producers chunk alike, which is why the chunking

@@ -1,6 +1,6 @@
 # PROPOSAL — `APP-CONVENTION-FEED`: a post's bytes are read through the post, and an entry fits the smallest frame
 
-**Status:** DRAFT 1 (2026-12-12). **§1 is for build.** **§2 is for review** by the three application seats that locked
+**Status:** DRAFT 1 (2026-12-12). **Amendment 1 (2026-12-13, §5): `fallback` is bounded in bytes; EMBED states the whole-entity bound for every container (the first review's answer).** **§1 is for build.** **§2 is for review** by the three application seats that locked
 `APP-CONVENTION-EMBED`'s spine.
 **Proposes:**
 - (P-1) the handler that serves the bytes a feed entry names, `app/feed` `get-request` on the entry's own path, admitted
@@ -143,3 +143,27 @@ for every container, or leave it to each container convention as written here.
 §1 is built at one host and measured on two peers. A second host builds it to fold. §2 is reviewed by the three seats
 that locked EMBED's spine before it is for build. **No host's current posts change**: a host already writing pointer
 bodies above 16 KiB, with a first-line fallback, already meets §2.4.
+
+## §5 Amendment 1 (2026-12-13): a line is not a bound, and the whole-entity bound has one home
+
+**From the first review.** The first host to review §2 changed one thing in its own build. Two more reviews are still
+due.
+
+### 5.1 `fallback` is bounded in bytes `[MUST]` (A-12c-2)
+
+*"A line"* bounds nothing: a long post pasted with no newline is one line. The first host's first build of 2.4 made an
+83,999-byte fallback from an 84,000-byte post. **2.4's third bullet becomes:**
+
+> *`fallback` is at most 1,024 bytes of UTF-8. A host that derives it from a longer text cuts at a character boundary
+> and MAY end it with `…`. A reader refuses an entry whose `fallback` is longer, as it refuses one past the entry
+> bound.*
+
+Without a byte bound, only hosts that happen to cut meet the 61,440 entry bound. 1,024 is far inside it. *Row:*
+**`FEED-19`**: an entry whose `fallback` is 1,025 bytes is refused, and one of 1,024 is accepted.
+
+### 5.2 The whole-entity bound is EMBED's, stated once for every container
+
+The first review answered §2.4's second question **yes**. The derivation (one entity, never split, at the frame floor) belongs
+to every container of an embed node, not to the feed. **EMBED §3 states the whole-entity bound itself: 61,440 bytes for
+any entity that carries an inline payload.** FEED §2.3 cites it rather than restating it. The margin of 4,096 was
+accepted by the first reviewer.

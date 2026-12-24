@@ -5,6 +5,9 @@ implementation:** the pre-split design shipped a handler that ran programs, an i
 full-screen remote terminal over them, and its source was read against this design (§9). Every rule DRAFT 1 adds
 answers a defect that implementation had.
 A host may build against this draft; operation names and fields are settled by the first build of it.
+**Amendment 5 — 2026-12-13 (§16):** the grant is read as the core reads it: §4.1's wildcard rule, §14, §15.1 and §15.3 are withdrawn; `run` and `spawn` name `host/process/` as their resource; a process is reached by the grant that covers its path; `allowances.programs` takes `"*"`; `owner` is `author`; worked grants. **Amendment 4 — 2026-12-13 (§15):** ⛔ **consent is checked at every link of a chain**, not at the presented leaf; a caller other than the owner needs a grant naming that process's own path; input is sequenced per caller; this extension's output never pauses; how a process ends, and how one that never started is recorded; and §5.1's names, settled by two builds.
+**Amendment 3 — 2026-12-13 (§14):** where the host account can read the peer's own state, a grant that admits a shell is shown as acting as this peer.
+**Amendment 2 — 2026-12-13 (§13):** `run` and `spawn` are keyed on the caller's `idempotency_key`, never the envelope's `request_id` (B-463); **one terminal surface wherever the program runs**: a terminal a workload run binds, on any runner, is a process record with `within`, admitted by the workload grant and never by this extension's own; a grant names the programs it admits literally; a browser peer serves no `host/process/`; who builds it.
 **Amendment 1 — 2026-12-05 — name, home, and who may be granted:**
 - **The extension is `EXTENSION-HOST-PROCESS`**, in `specs/extra-extensions/` (`SYSTEM-ARCHITECTURE` §13.1 *Extra
   extensions*: a member is named for the namespace it reaches, and this one reaches `host/process/`). *Bridge* in the
@@ -351,3 +354,357 @@ the bound.
 6. **Reduction verdict.** *One extension for processes and terminals; output is an append log; input is a request.*
 7. **Band and regime.** Band A for §4 and §5.3, argued from what a process can reach and from at-most-once delivery.
    The operation names and fields of §5.1 are Band C, settled by the first build.
+
+## 13. Amendment 2 — 2026-12-13: an operation keyed on the caller's intent, one terminal surface wherever the program runs, and who builds it
+
+**Why now.** Three things changed since DRAFT 1. `host/workload`'s first slice has been built, and WORKLOAD Amendment 4
+(12.2, 12.5) binds a `terminal` *device* to a run. A shell on the host is wanted, so that agents connected through the
+entity shell can drive live peers. And a desktop host is ready to build against this draft once its one known defect
+(13.1) is fixed.
+
+### 13.1 `idempotency_key`, never `request_id` `[MUST]` (B-463)
+
+§5.1's `run` and `spawn` take **`idempotency_key`**, chosen by the caller, in place of `request_id`. Core §4.2a makes
+every resend a new request under a new `request_id`, so an operation keyed on that name starts a second process per
+resend. **A repeated key starts nothing and answers the record it caused. A repeat with different parameters is refused
+`invalid_params`.** This is WORKLOAD §4.1's rule, word for word. The process record gains `idempotency_key: tstr`,
+because a peer that restarts still has to answer a repeat. §6 question 7 and `PROC-3` read `idempotency_key`.
+
+### 13.2 One terminal surface, wherever the program runs `[MUST]`
+
+**The question.** A person or an agent attaches a terminal to one of three things:
+
+1. a shell on the host (§5.1 `spawn` with `terminal`);
+2. a program a **native** workload run starts with `terminal` bound (WORKLOAD 12.5: a spawned process);
+3. a program inside a **container or VM** run with `terminal` bound.
+
+WORKLOAD 12.2 binds the device and 11.1 says the runner presents it, but for case 3 nothing names how the bytes reach a
+party on another peer. Without a rule, every runner invents a road, and every host builds one terminal pane per runner.
+
+**The rule.** A terminal device a workload run binds, **on any runner**, is presented as a process record at
+`host/process/{id}`, with §5.2's output log and §5.3's `input`, plus `resize` and `signal`. The record gains
+**`? within: tstr`**, the path of the run it belongs to (`host/workload/{name}/runs/{id}`).
+
+- **Authority.** The supervisor writes such a record at `apply`, under the workload grant that bound `terminal`
+  (WORKLOAD 12.3). **No grant over `host/process/` is needed for it, and the workload grant implies none.** `run` and
+  `spawn` stay admitted only by §4.1's literal grant. The owner is the caller that applied, and §4.6 is unchanged:
+  input comes from the owner, or from a caller holding a grant that names the record's path.
+- **Containment is the run's.** A terminal inside a container reaches what the container's isolation leaves (RUNNER
+  12.3, 14.1). This is §4.3's last bullet, which now has a consumer. The process record claims nothing about isolation.
+  The run record says it.
+- **Ending.** The process ends when its program does. A hangup (§5.4) releases the device, and WORKLOAD 12.4 decides
+  whether the run ends with it.
+
+**So a host builds one terminal pane.** It attaches to a process record, whatever started it.
+
+*Remove-one.* With two surfaces, each runner carries its own input authority and its own output shape, and a host
+needs a pane per runner. A remote terminal and a recorded session are already one process at two layers (WORKLOAD
+12.5). This extends that to every runner.
+
+### 13.3 A grant names the programs it admits, literally `[MUST]`
+
+§7's *only a declared list* becomes a grant field. **`allowances.programs`** lists the programs `run` and `spawn` may
+start. **`allowances.terminal: true`** admits `spawn` with `terminal`. Both follow core's reading of `allowances`:
+expanding, and absent means the most restricted mode. **A grant that names no program starts none.** No wildcard is
+defined, because a grant that admits a shell already admits everything the host account can do (§4.3). A host shows
+such a grant in those words. This matches WORKLOAD's `allowances.payload_kinds` (WORKLOAD §13.1).
+
+### 13.4 Who reaches it, and from where
+
+*No new rule here. This is the shape hosts build to.*
+
+- **Every caller is a caller.** Any party holding a grant reaches the record the same way, direct or over a relay
+  (§5.5):
+  - the desktop's terminal window, over the desktop's connection to its backend peer;
+  - an agent, through a command-line client;
+  - a person's second device.
+- **An agent uses `run`, not a terminal**: pipes, a required `timeout_ms`, and the output answered whole. A terminal is
+  for a person.
+- **The entity shell is a protocol client, not a process.** It runs wherever an SDK runs (in a page, against the page's
+  own kernel or a remote peer, or as a command-line binary), and it reaches `host/process/` on a native peer as any
+  caller does.
+- **A browser peer serves no `host/process/`.** It has no host account. A program run inside a page is a workload on
+  the page's runner (RUNNER 13.1). Whether such a run can bind `terminal` is open (B-554).
+
+### 13.5 Who builds it
+
+**One native kernel first**, as a desktop's backend peer, and **a second, independent kernel next**, so the draft gets
+the two builds that settle §5.1's names (Band C). A desktop's terminal window and a command-line host are its first
+callers. **Prior art to read:** the pre-split implementation (§9) and existing out-of-peer runners. Each is read for what it lacked, never copied.
+
+### 13.6 New checks
+
+- **`PROC-3`** reads `idempotency_key`. Its arm: a resend under a new `request_id` and the same key starts one process.
+- **`PROC-17`** an `apply` binding `terminal` writes a process record with `within` that the applier can send `input`
+  to. A `spawn` under that workload grant alone is refused.
+- **`PROC-18`** a grant naming `/bin/sh` in `allowances.programs` refuses `run` of any other program, and a grant naming
+  none refuses `run` entirely.
+- **`PROC-19`** a caller holding the workload grant who is not the applier, and holds no grant naming the record's path,
+  is refused `input`.
+
+**Realization.**
+- 13.1 rests on core §4.2a and WORKLOAD §4.1.
+- 13.2 rests on WORKLOAD 11.1, 12.2–12.5, RUNNER 12.3 and 14.1, and §4.6, §5.2–§5.4 here.
+- 13.3 rests on core §5 `allowances` (expanding, absent is most restricted) and §4.1, §4.3 here.
+
+**No landed change.**
+
+## 14. Amendment 3 — 2026-12-13: the host account's authority includes the peer's own
+
+*From the same review that bounded the filesystem's roots (`DOMAIN-LOCAL-FILES` v1.6 draft §11c, L-10).*
+
+**A process cannot be kept out of the peer's own state.** The filesystem extension refuses a path into the peer's key
+material, store and configuration (L-10), because it resolves every path and can bound it. This extension resolves
+nothing: a program opens what it likes, as the host account (§4.3). The host account is normally the account the peer
+runs as, so it can read the peer's key and write its store.
+
+- **[MUST]** Where the host account can read the peer's own state, a host presents a grant that admits a shell, an
+  interpreter, or any program that runs what it is given as **acting as this peer**, not only as *"everything the host
+  account can do"* (13.3). The two differ: the second is a grant over a machine, and the first is also a grant over the
+  peer's identity on every other peer that trusts it.
+- **A host that runs this extension as an account that cannot read the peer's own state** (§7's *the host account the
+  bridge runs as*) is the deployment that separates them. It is the only way to separate them, and it is configuration,
+  never something the grant can say.
+
+**Realization.** Rests on §4.3, §7 and 13.3 here and on v1.6 §11c. No check is added: what a host shows a person is not
+observable on the wire.
+
+## 15. Amendment 4 — 2026-12-13: consent at every link, input per caller, an output that never pauses, and the names two builds settled
+
+*From two builds of DRAFT 1 and Amendments 1–3, written apart and then compared. They agreed on almost everything,
+and each place they had to choose is ruled here. 15.1 is a security ruling: both builds admitted the attack it
+describes until it was found.*
+
+### 15.1 ⛔ Every question is asked at every link of the chain `[MUST]`
+
+§4.1 says the bridge *"checks which entry authorized the request"*. Read at the presented capability alone, that
+check can be manufactured. Delegation narrows, and a literal entry is a valid narrowing of a wildcard one. So a holder
+of `{*, /*/*, *}` delegates itself `{host/process, /{peer}/host/process/{id}, input}` and types into another person's
+shell. In the same way, the holder of a grant over the namespace delegates itself an entry naming another owner's
+process path. Each link is a valid child of its parent, and the leaf looks literal. **§4.1's reason is consent, and
+the person who granted the root consented to neither.**
+
+**The rule.** The bridge walks the presented chain from the leaf to its root. **Every link must hold one entry that, by
+itself, answers every question the bridge asks:**
+
+1. it names the handler `host/process`, the operation, and a resource under `/{this peer}/host/process/`, all
+   literally (§4.1);
+2. for `run` and `spawn`, the same entry names the program in `allowances.programs` and, for a terminal, carries
+   `allowances.terminal: true` (13.3);
+3. for `input`, `resize` and `signal` by a caller who is not the owner, the same entry's resource is that process's
+   own path (15.3).
+
+**An entry is judged alone.** One entry's programs never combine with another entry's `terminal`, and the bridge does
+not stop at the first entry that matches: if any one entry answers every question, the link answers. An entry that
+core §5.6 skips (a constraint this extension does not declare) answers nothing. §4.1's last sentence stands: core's
+matching is unchanged, and this is a check the extension makes on top of it.
+
+*Remove-one.* Judged at the leaf only, every broad grant on a peer (a trusted device, a development profile) can
+reach every terminal on it, and §4.1 holds only against callers who do not know how to delegate. Allowances cannot be
+widened by delegation (core §5.6), so with this rule a wildcard holder can neither start a program nor reach one.
+
+### 15.2 Where `run` and `spawn` are judged
+
+`run` and `spawn` name no process, because the bridge mints the `id`. Their resource is absent, or the namespace
+written with its slash, `/{peer}/host/process/`. A grant over `/{peer}/host/process/*` covers that path and does not
+cover `/{peer}/host/process` without the slash (core §5.4: a subtree pattern is a prefix match on `…/`). Dispatch
+reads no resource for an operation that names none, so **15.1 is the bridge's check, made at the path the record will
+have**, `/{peer}/host/process/{id}`.
+
+**The peer's own act is a caller like any other.** It presents a capability and is judged by 15.1; with none, it runs
+nothing (§4.1). So the record's `capability` is always present.
+
+### 15.3 Who may act on a process `[MUST]` — replaces §4.6's first sentence
+
+- **The owner is the request's author** (core §4.2a), resolved to its peer id. It is never the connection that carried
+  the request: across a relay (§5.5) that is the relay. A request whose author cannot be resolved is refused, and
+  nothing else is recorded in its place.
+- **A caller who is not the owner is admitted only by an entry whose resource is the process's own path,**
+  `/{peer}/host/process/{id}`, exactly. A grant over the namespace serves its holder's own processes only, or *owner*
+  would restrict nothing. A grant over `…/{id}/*` does not cover `…/{id}` (core §5.4). It covers the output, which is
+  read through the tree in any case (15.7). Sharing a terminal is a grant over its path, and revoking that grant ends
+  the sharing.
+
+### 15.4 Input is sequenced per caller `[MUST]` — replaces §5.3's third bullet
+
+- **One sequence per caller per process.** Each caller numbers its own `input` from 0. As §5.3 said, input from
+  different callers interleaves in order of arrival. With one sequence per process, a second device's first `seq` 0
+  is taken as a repeat and dropped, and so is the first keystroke after a pane reloads.
+- **An `input` with neither `bytes` nor `close` is a sequenced no-op.** It takes its place in the caller's sequence and
+  is answered like any other. A caller that has lost its count sends `seq` 0 with nothing else, reads `next_seq` from
+  the answer, and continues from there.
+- **An ended process's `input` is answered, not refused:** `{accepted: false, next_seq, state}`.
+
+### 15.5 This extension's output never pauses `[MUST]`
+
+`run` and `spawn` accept `retain.overflow: "drop-oldest"` only. `pause` is refused `400 invalid_params` before any
+record is written. The append log's `pause` stops the writer *"until a reader or the instance releases it"*, and here
+nothing can: the process is the instance and never releases its own output, and this extension defines no operation
+by which a reader does. A paused process would wait at the bound until its timeout. **§5.2's sentence about a build or
+a deployment that sets `pause` belongs to a workload run's live log**, whose supervisor can release it. `PROC-16` is
+replaced (15.8).
+
+### 15.6 How a process ends
+
+- **`signal` reaches the process group the bridge started**, the same group §5.4's timeout ends. A person's interrupt
+  key in a terminal is the byte `0x03`, sent as `input`. The terminal delivers it to whatever is in front, which a
+  bridge cannot know. Ending the program closes its terminal.
+- **A live subscription** (§5.4's idle hangup) is one on this peer whose pattern covers `host/process/{id}/output/`,
+  whose record is still the one `subscribe` wrote, which no limit has ended, and whose capability has not expired. It
+  grants nothing. It only keeps a process from being hung up.
+- **An orderly stop is not `lost`.** A bridge that stops with its peer ends what it holds (`terminate`, the grace
+  period, then `kill`), records `ended_by: "bridge"`, and ends each log.
+- **`lost` asserts nothing.** On start, every record still `starting` or `running` that this bridge does not hold
+  becomes `state: "lost"`, with no `ended_at` and no `ended_by`. Its log is left `open` (append log rule 7).
+- **A program the OS refused to start** is answered `403 os_refused`, the family's code for a refusal by the host
+  (the filesystem's is `403 filesystem_refused`). Its record keeps `state: "starting"` and gains `ended_at` and
+  `ended_by: "bridge"`, with no `exit_code` and no `signal`: it never ran, so nothing about a run is recorded. A
+  repeat of its `idempotency_key` answers that record and starts nothing.
+
+### 15.7 The surface — Band C, settled by two builds
+
+| | settled |
+|---|---|
+| params | `host/process/run`, `…/spawn`, `…/input`, `…/resize`, `…/signal` |
+| `run`, `spawn` answer | `host/process/result = {record, log, ? output}`. `log` is the output log's path, always present. `output` is inline, on `run` only, when the total is under `max_output_bytes` |
+| `input` answer | `host/process/input-result = {accepted: bool, next_seq: uint, ? state}` |
+| `resize`, `signal` answer | the record as it now stands |
+| reading | **`get` and `list` are not operations.** A record and its output are entities, read through the tree under ordinary read grants. §5.1's last row is removed |
+| `terminal` | `cols` and `rows` in 1..65535 and `term`, **all three required**. The process gets `TERM` = `term` |
+| output tags | `host/process/output-head`, `host/process/output-page` |
+| where `{id}` travels | the request's resource target, `/{peer}/host/process/{id}` |
+| codes | `os_refused` `403` · `input_gap` `409` · `400 invalid_params` for `close` on a terminal, `resize` of a process with no terminal, an unknown signal, `pause`, and a repeated key with different params · an `id` naming no record `404 not_found` |
+| defaults | `max_output_bytes` and every other bound are the peer's configuration (§7). A check that depends on inline output states its own `max_output_bytes` |
+
+### 15.8 Checks
+
+- **`PROC-2b`** a literal leaf delegated under a wildcard parent admits nothing; a leaf naming another owner's process,
+  delegated under a namespace grant, is refused. Control: the same leaf under a parent that names the path literally
+  is admitted.
+- **`PROC-14`** reads 15.3 and 15.4: a namespace grant is refused another owner's `input`; a grant naming the path
+  admits it, and that caller's `seq` 0 is applied.
+- **`PROC-16`** (replaced) `pause` on `run` or `spawn` is refused before any record is written.
+- **`PROC-20`** an ended process's `input` answers `accepted: false` with its state; an `input` carrying only `seq`
+  takes its place.
+- **`PROC-7`** reads 15.6: `lost` carries no end fields; an orderly stop is never `lost`.
+
+**Realization.** 15.1 rests on core §5.5 (the chain), §5.6 (allowances never widen; skipped entries), §4.1 and 13.3
+here. 15.2–15.3 rest on core §4.2a and §5.4. 15.4 rests on §5.3. 15.5 rests on the append log's rule 8. 15.6 rests on
+§5.4 and the append log's rule 7. 15.7 rests on §5.1–§5.3. **No landed change.**
+
+## 16. Amendment 5 — 2026-12-13: the grant is read as the core reads it, and a process is reached by the grant that covers its path
+
+*An audit of every authorization rule here against the core. Four rules decided something the grant, or whoever configures
+the peer, already decides. `PROPOSAL-A-GRANT-IS-READ-ONE-WAY-AND-NO-PATH-FAMILY-IS-REFUSED-REGARDLESS-OF-ITS-GRANT` had
+ruled this line for every extension: what a principal may do at a path is what its grant says, read the one way the
+core reads every grant.*
+
+### 16.1 Withdrawn `[MUST]`
+
+- **§4.1's third bullet** (*"A wildcard never reaches this bridge"*), and Amendment 1's *"under §4.1's literal-grant
+  rule"*.
+- **§4.1's second bullet from *"A host MUST NOT offer a grant profile"*** to its end, and **§14 (Amendment 3) whole.**
+  Each tells a host how to word a grant; nothing on the wire can check either. The bullet's first sentence stands: a
+  grant over another prefix does not match `host/process/` (core §5.4).
+- **Amendment 1's last sentence** (whether the peer issues grants beyond its owner's own peers). Which grants a peer
+  issues, and to whom, is the configuration of the peer (core §6.9a).
+- **§15.1 whole.** It had the bridge walk the chain and match grant fields itself, which core §5.2 forbids (*"never by
+  matching grant fields itself"*), and stop at no particular entry, where core §5.2 applies the first entry that
+  passes. The "attack" it named, a holder of `{*, /*/*, *}` delegating itself a narrower entry, gains nothing the
+  holder did not already hold.
+- **§15.3 whole, §4.6's first sentence, and 13.2's owner clause.** *"A grant over the namespace serves its holder's own
+  processes only"* narrows a grant to something it does not say. Authority from having started a thing is the
+  producer-authority pattern `GUIDE-EXTENSION-DEVELOPMENT` §6.3 names as a design error; it is routed through the grant
+  (16.3).
+- **15.2's *"is judged by 15.1; with none, it runs nothing"*** and **13.2's *"`run` and `spawn` stay admitted only by
+  §4.1's literal grant"***.
+
+A grant that reaches further than its author meant is fixed in the grant: an `exclude`, a narrower `include`, or a
+grant not issued (core §3.6). An implementation that refuses more than its grants allow does so as local policy (core
+§5.10, Layer 2), never as a conformance requirement.
+
+### 16.2 Admission is the core's, and every operation names its resource `[MUST]`
+
+A request is admitted by the core's check of the capability it presents (core §5.2, `check_permission`), and the
+bridge applies the terms of the entry that authorized it, `allowances` included (core §5.2: *"A handler applies the
+terms of the grant entry that authorized the access"*). The bridge adds no admission rule.
+
+| operation | resource target |
+|---|---|
+| `run`, `spawn` | `host/process/`, the namespace with its slash. A grant over `host/process/*` covers it (core §5.4). Absent, or any other path: `400 invalid_request` |
+| `input`, `resize`, `signal` | `host/process/{id}` (15.7) |
+
+A peer acting through its own executor presents its capability like any caller, and the core judges it the same way.
+
+### 16.3 A process is reached by the grant that covers its path `[MUST]`
+
+- **Whoever holds a grant covering `host/process/{id}` with an operation may perform it,** the caller that started the
+  process included. A grant over `host/process/*` with `spawn` and `input` starts a process and types into it.
+- **Sharing one process is a grant whose resource is `host/process/{id}`.** Revoking it ends the sharing.
+- **A terminal a workload run binds (13.2)** is reached the same way: the workload grant implies no grant over
+  `host/process/`, and `input` to the record needs a grant covering its path.
+- **The record's `owner` field is renamed `author`:** the request's author (core §4.2a), resolved to its peer id,
+  never the connection that carried the request. It records who asked, and authorizes nothing.
+
+### 16.4 `allowances` say which programs a grant starts `[MUST]`
+
+13.3 stands, read as core reads `allowances` (core §3.6: expanding, handler-interpreted, absent is the handler's most
+restricted mode):
+
+- **`allowances.programs`** lists the programs `run` and `spawn` may start, each matched as the exact string the
+  request's `program` carries. **`"*"` admits any program.** It is the grant writer's to say.
+- **`allowances.terminal: true`** admits `spawn` with `terminal`.
+- **Absent, the entry starts no program and binds no terminal.** It still admits whatever else it covers: `input`,
+  `resize` and `signal` on the processes its resources cover.
+- **Delegation keeps or drops a key and never changes its value** (core §5.6). A narrower program list is a new entry
+  from the granter, not a narrowed delegation.
+
+13.3's *"No wildcard is defined"* and *"A host shows such a grant in those words"* are withdrawn.
+
+### 16.5 Writing a grant for this extension (informative)
+
+```
+; everything this extension does, any program, terminals included
+{handlers: {include: ["host/process"]}, resources: {include: ["host/process/*"]},
+ operations: {include: ["run", "spawn", "input", "resize", "signal"]},
+ allowances: {programs: ["*"], terminal: true}}
+
+; run one tool, nothing else
+{handlers: {include: ["host/process"]}, resources: {include: ["host/process/*"]},
+ operations: {include: ["run"]}, allowances: {programs: ["/usr/bin/git"]}}
+
+; share one running terminal: type into it, resize it, and read it
+{handlers: {include: ["host/process"]}, resources: {include: ["host/process/{id}"]},
+ operations: {include: ["input", "resize"]}}
+{handlers: {include: ["system/tree"]}, resources: {include: ["host/process/{id}", "host/process/{id}/*"]},
+ operations: {include: ["get"]}}
+```
+
+A grant `{*, /*/*, *}` with no `allowances` reaches every process for `input`, `resize` and `signal`, and starts
+nothing. Records and output are entities, read through the tree under ordinary read grants (15.7). A subscription to
+the output needs a grant on `system/subscription` over the same paths.
+
+### 16.6 Three readings, ruled
+
+- **`retain` is `spawn`'s.** 15.5's first sentence reads: *"`spawn` accepts `retain.overflow: "drop-oldest"` only."*
+  `run` has no `retain` (§5.1): its output is answered whole, under `max_output_bytes`. A `retain` on `run` is an
+  unknown member, ignored. The bound on a `run`'s log is the peer's (§7).
+- **`log` is an absolute path** `[MUST]`: 15.7's `log` is `/{peer}/host/process/{id}/output`. A peer-relative path
+  resolves to a different peer at a reader on another peer (core §1.4: absolute at every layer).
+- **§7's bounds include `max_output_bytes`**, as 15.7 says it is the peer's, and the bound on a `run`'s log.
+
+### 16.7 Checks
+
+- **`PROC-2a`, replaced:** a grant `{*, /*/*, *}` with no `allowances` is refused `run`; the same grant with
+  `allowances: {programs: ["*"]}` admits it.
+- **`PROC-2b`, replaced:** a literal entry its holder delegated under `{*, /*/*, *}` admits `input`.
+- **`PROC-14`, replaced:** a grant over `host/process/*` admits `input` on any process; a grant whose resource is one
+  process's path admits `input` on it and is refused on another (`403 capability_denied`, by the core).
+- **`PROC-17`:** its second sentence stands (a `spawn` under the workload grant alone is refused). Its first reads:
+  the record's path is reached by a grant that covers it.
+- **`PROC-18`** gains an arm: `programs: ["*"]` admits any program.
+- **`PROC-19`, withdrawn.**
+- **`PROC-21`, new:** `run` with no resource, or with one other than `host/process/`, is `400 invalid_request`.
+
+**Realization.** 16.6 rests on §5.1, §7, 15.5 and 15.7 here and core §1.4. 16.1–16.3 rest on core §5.2 (`check_permission`; the authorizing entry), §5.4, §3.6, §4.2a, §5.10,
+and `GUIDE-EXTENSION-DEVELOPMENT` §2 and §6.3. 16.4 rests on core §3.6 and §5.6 `allowances`. No core change.

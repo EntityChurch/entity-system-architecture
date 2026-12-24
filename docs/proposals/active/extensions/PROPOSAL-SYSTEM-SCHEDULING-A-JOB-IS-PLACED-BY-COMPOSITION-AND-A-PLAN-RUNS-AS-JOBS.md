@@ -1,6 +1,6 @@
 # PROPOSAL — scheduling with no scheduler extension: a job is a `host/workload` `apply` placed by composition, and a plan runs as jobs
 
-**Status:** DRAFT 1 — 2026-12-08. **Amendment 1 — 2026-12-09 (§10): S8 and SJ-8 are withdrawn; when a timed placement may dial is the requester host's.** **A prototype: build against it; refined by amendment.** It folds as text into the
+**Status:** DRAFT 1 — 2026-12-08. **Amendment 2 — 2026-12-13:** §3.1 item 2 reads the grant as WORKLOAD Amendment 6 does; *"a wildcard admits no kind"* and the consent reading are withdrawn. **Amendment 1 — 2026-12-09 (§10): S8 and SJ-8 are withdrawn; when a timed placement may dial is the requester host's.** **A prototype: build against it; refined by amendment.** It folds as text into the
 homes under *Target* once two hosts have placed steps of one plan on each other's peers and §7 is driven at them.
 **Kind**: proposal · **Authority**: non-binding · **Governed-by**: `SPECIFICATION-FORMAT.md`
 **Tier:** extension (a composition over extensions), with the plan executor's records at the applications tier.
@@ -128,7 +128,7 @@ A peer **P** is a candidate for a job when all three hold:
    defines yet, a match is a match of names (register `AD-17`), and a requester that pins a runner **MUST NOT** place
    on it: it reads the downgrade rather than inheriting it (DEVICE §7a).
 2. **The requester may ask.** It holds a grant on P admitting `apply` for that runner kind (WORKLOAD §4.2). The grant
-   is P's owner's consent to carry this requester's work; a wildcard admits no kind.
+   admits the kind as WORKLOAD 14.1 reads `allowances`: `payload_kinds` names it or holds `"*"`.
 3. **P will carry it.** For one of a person's own peers, P has not withdrawn its declaration that it carries background
    work for the person (K-7). That declaration is not a platform fact and is not designed here.
 

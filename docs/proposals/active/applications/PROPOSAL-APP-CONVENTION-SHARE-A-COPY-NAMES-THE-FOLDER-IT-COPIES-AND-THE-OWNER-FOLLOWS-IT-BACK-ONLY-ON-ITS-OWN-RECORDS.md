@@ -2,6 +2,7 @@
 
 **Status:** DRAFT 1 — 2026-11-19. Built at one host before it was written (the field below is that host's, adopted as
 is). It folds when a second host emits and honours it, and the two follow a folder back between them.
+**Amendment 1 — 2026-12-13 (§6):** `app/share/record` gains `settled_at`, the head at which its owner settled the folder's open conflicts, so a member can carry a settlement that was made, never one that was not yet reported.
 **Tier:** application convention.
 **Proposes:** one optional field on `app/share/record` (`APP-CONVENTION-SHARE` §2.2), and the rule for reading it. Version
 0.2.2 → 0.2.3.
@@ -102,3 +103,33 @@ copy-source = { peer: peer-id, folder: tstr }   ; the owner's peer id and the ow
    lives on the follower's side.
 7. **Band and regime.** Band A for the reading rule (an authority question). The field's shape is the first host's,
    adopted.
+
+## 6. Amendment 1 — 2026-12-13: a share says where its owner settled
+
+**Why.** A member of a folder may carry another member's settlement of a conflict both recorded
+(`PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX` §3s.1, as §3t.1 corrects it).
+To do that it needs a record that says the other member **settled**, at a named head. *Nothing open* cannot say it.
+The first host to build this kept it in a provisional field. This amendment adopts that field.
+
+**§2.2, `app/share/record`**, gains one optional field:
+
+```cddl
+    ? settled_at:  hash,   ; the version at which this share's owner went from open conflicts on the folder to none
+```
+
+**New §2.2b, *Where the owner settled* `[MUST]`:**
+- **Who writes it.** Only the share's owner, at the moment its own open conflicts on the folder go from some to none.
+  It names the version the owner's head was at.
+- **When it is removed.** When a conflict on the folder opens again at the owner, `settled_at` is removed.
+- **What it is.** A claim about the owner's own conflicts. It grants nothing.
+- **Reading it.** A missing `settled_at`, or one that does not decode as a hash, is absent. A peer carries the owner's
+  settlement only when `settled_at` is the head it is at itself.
+
+| check | drive | expect |
+|---|---|---|
+| `SHARE-SETTLED-AT-CARRIED` | A and B both record one conflict at head H. A settles it, and A's share says `settled_at: H` | B, at H, carries it: B's conflict closes with nothing rebound |
+| `SHARE-SETTLED-AT-NOT-YET` | the same, but A has not written `settled_at` | B carries nothing, and B's conflict stays open |
+| `SHARE-SETTLED-AT-OTHER-HEAD` | A's `settled_at` names H′ ≠ B's head | B carries nothing |
+
+**Realization:** core tree `get` of the counterpart's share record; REVISION `resolve` for B's own conflict. **No
+operation is added.**

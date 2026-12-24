@@ -1,6 +1,6 @@
 # PROPOSAL — runners: one interface for every runner, a stack is an environment plus a command, and a runner may be an app
 
-**Status:** DRAFT 1 — 2026-12-08, **Amendment 1 2026-12-09** (§12: inputs presented one way by every runner, a mount says where it appears, `isolation` derived per property beside an observed `sandbox`, `instance` on every run, an interim OCI environment). **Amendment 2 2026-12-10** (§13: the web engine is a runner; the two contracts are two seams; §6's web binding is the shipped hand, provisionally; a withdrawal is bounded). **Amendment 3 2026-12-10** (§14: a property is isolated where a level that holds bounds it; a mount may be presented under a directory its environment fills, by declaration, never by its contents). **Amendment 4 2026-12-11** (§15: the time limit and the resources a run is given are settings of the run, never the stack's; a runner states its ceilings in `offered`; a run that ends on a wall names it; each level of the chain states its own facts). **Amendment 5 2026-12-11, first pass** (§16: a mount may be bound in the stack, so a release carries its runtime inputs; a native environment may give a private view, so a mount appears at an absolute path; a rebind is a new stack, shown by running). **Amendment 6 2026-12-11, the audit of Amendment 5** (§17: `view` removed, since a native mount's absolute `at` says it; a bound hash is a caller's input, admitted only as supplied or readable, and a release's only through its closure; two mounts in one place are ruled; a stack's closure is stated; who can rebind, by platform). **Amendment 7 2026-12-11** (§18: a run is hermetic when every input is in its input set by bundle name; an image the output is built on is an input, and its OCI digest names its layers, not the files the command reads, so 12.6 stands and 12.4 is reworded). **Amendment 8 2026-12-11** (§19: a stack set, one payload for every platform; a device runs the first entry a runner it offers admits; the closure to run is the selected entry's). A host may build against it; field and message names are settled by the first two
+**Status:** DRAFT 1 — 2026-12-08, **Amendment 1 2026-12-09** (§12: inputs presented one way by every runner, a mount says where it appears, `isolation` derived per property beside an observed `sandbox`, `instance` on every run, an interim OCI environment). **Amendment 2 2026-12-10** (§13: the web engine is a runner; the two contracts are two seams; §6's web binding is the shipped hand, provisionally; a withdrawal is bounded). **Amendment 3 2026-12-10** (§14: a property is isolated where a level that holds bounds it; a mount may be presented under a directory its environment fills, by declaration, never by its contents). **Amendment 4 2026-12-11** (§15: the time limit and the resources a run is given are settings of the run, never the stack's; a runner states its ceilings in `offered`; a run that ends on a wall names it; each level of the chain states its own facts). **Amendment 5 2026-12-11, first pass** (§16: a mount may be bound in the stack, so a release carries its runtime inputs; a native environment may give a private view, so a mount appears at an absolute path; a rebind is a new stack, shown by running). **Amendment 6 2026-12-11, the audit of Amendment 5** (§17: `view` removed, since a native mount's absolute `at` says it; a bound hash is a caller's input, admitted only as supplied or readable, and a release's only through its closure; two mounts in one place are ruled; a stack's closure is stated; who can rebind, by platform). **Amendment 7 2026-12-11** (§18: a run is hermetic when every input is in its input set by bundle name; an image the output is built on is an input, and its OCI digest names its layers, not the files the command reads, so 12.6 stands and 12.4 is reworded). **Amendment 10 2026-12-13** (§21: a ceiling that refuses, `processes`, does not end a run; a failure after it was observed reached ends `limit`, a success ends as the payload ended). **Amendment 9 2026-12-13** (§20, from the first build: an OCI image under the `container` key is the hash of a small entity naming its digest; a container step's `engine`; a stack is closed, so a runner refuses a member it does not implement; `processes` is a ceiling; two notes on 12.1). **Amendment 8 2026-12-11** (§19: a stack set, one payload for every platform; a device runs the first entry a runner it offers admits; the closure to run is the selected entry's). A host may build against it; field and message names are settled by the first two
 runners of each kind. **2026-12-08:** §6's person's-files seam re-read: a person's file is a file-bundle entry and
 carries the flag (`PROPOSAL-APP-CONVENTION-FILES` Amendment 14); what remains is the contract's requests (SOFTWARE-TREE O8).
 **Kind**: proposal · **Authority**: non-binding until folded · **Governed-by**: `SPECIFICATION-FORMAT.md`
@@ -1093,3 +1093,100 @@ offering a container runtime, and `L` on one that does not.
 **Realization.** 19.1 rests on §3, §5 and VM §2 (rung 2: hash references in content) · 19.2 on §4's admission and 15.2
 (rung 4: what a runner offers, read from its entry) · 19.3 on 17.5. **One new type; one admission rule added to 17.4;
 no operation; no wire form.**
+
+## 20. Amendment 9 — 2026-12-13: what the first container build decided, ruled
+
+**Source:** the first build of a runner, a rootless podman driver.
+
+### 20.1 An OCI image under the `container` key is the hash of an entity naming its digest `[MUST]`
+
+§4 types the run record's `runner` map `{ * tstr => hash }`, and 18.5 records the image *"by digest under the
+`container` key"*. A manifest digest is not a hash of an entity, so the two sentences could not both be met.
+- **The value is the hash of an entity of type `host/workload/oci-image`, with one member, `oci: "sha256:<hex>"`**,
+  encoded canonically.
+- Any peer computes the same hash from the same digest, so two records can be compared without fetching anything.
+- The running peer holds the entity, so a reader is one fetch from the digest.
+- **The type name is pinned here** because the hash is compared across peers. When the OCI bridge names an image as a
+  file bundle, 12.6's last bullet moves it to `{ container: hash }` of that bundle.
+
+### 20.2 A container step's `engine` `[MUST]`
+
+PACKAGE §2 requires `environment.engine`, *the build tool and the digest of the files it ran from*. For a plain step in
+a container:
+- **`name`** is the program the step runs (its argv's first element);
+- **`digest`** is 20.1's hash.
+
+Its weakness is 18.3's, and it is the same weakness: a digest names layers, not the files read. A step whose toolchain
+arrives on `in` mounts names that toolchain's bundle instead.
+
+### 20.3 ⛔ A stack is closed: a runner refuses a member it does not implement `[MUST]`
+
+**The defect, found by building.** A decoder that ignores unknown members dropped 14.2's `under`. The mount would then
+have landed over the environment's directory, which 14.2 forbids. MUST-ignore suits a record that is *read*. It is wrong
+for a description that is *executed*: ignoring part of what to run silently runs something else.
+
+**The rule.** A runner that receives a stack carrying a member it does not implement **refuses the stack before
+writing a run record**, `400 unsupported_mode`, naming the member. That covers this draft's own optional members (14.2
+`under`, 16.1 `bound`) and any member a later draft adds. A record a runner *writes* (a run record, an `offered` entry)
+is still read under MUST-ignore.
+
+### 20.4 `processes` is a ceiling `[MUST]`
+
+15.2's ceiling names gain **`processes`**, the most processes a run may hold. A run that reaches it ends with
+`ended_by: "limit", limit: "processes"`, never `"undeclared"`. A runner that bounds it states it, and one that cannot
+does not.
+
+### 20.5 Two notes on 12.1, for builders (not normative)
+
+- **Sealed directories.** 12.1 presents every directory `0555`. A host removing a run's scratch must unseal each
+  directory first. Otherwise removal stops at the first sealed directory and leaks the rest.
+- **A link's time.** Setting a link's own time needs the no-follow form of the time call (`utimensat` with
+  `AT_SYMLINK_NOFOLLOW` on POSIX). A runner that does not set it records `presented: 0` with the reason. That is
+  honest, and it is what 12.1 asks.
+
+**And one fact taken as it stands:** rootless podman cannot bound a container's writable layer, so this runner states no
+`scratch_bytes` ceiling. 15.2 and 15.3 already make that the right answer: a runner states only what it holds.
+
+**Realization.**
+- 20.1 rests on §4 and 12.6.
+- 20.2 rests on PACKAGE §2 and 18.3.
+- 20.3 rests on §3, 14.2, 16.1 and the core's MUST-ignore, which it scopes.
+- 20.4 rests on 15.2 and 15.4.
+
+**No landed change.**
+
+## 21. Amendment 10 — 2026-12-13: a ceiling that refuses does not end a run
+
+**From the first container build, measured on rootless podman with cgroups v2.** A container held to five processes
+whose shell starts ten background jobs has five forks refused. It carries on and exits `0`. A shell whose foreground
+fork is refused exits `2` at once. **In neither case did the ceiling end the run.** The kernel refused an acquisition,
+and the payload decided what to do about it. 20.4's *"a run that reaches it ends with `limit: "processes"`"* described
+an event that does not happen.
+
+### 21.1 Two kinds of ceiling `[MUST]` (replaces 20.4's second sentence)
+
+- **A ceiling that ends a run** stops the payload when it is reached: wall time, and memory where the runner kills on
+  it. 15.4 applies as written.
+- **A ceiling that refuses** denies one acquisition (a process, today) and leaves the run going. **Reaching it does not
+  by itself end the run.**
+
+For a ceiling that refuses:
+- **A run that ends in failure after the runner observed the ceiling reached** ends `ended_by: "limit"` with that
+  ceiling's name (`limit: "processes"`), keeps the payload's exit status, and gives a reason naming the ceiling and the
+  count reached. This is the runner's best attribution, not a proof: the payload may have failed for another reason.
+  It is the attribution a sender can act on, by asking for more.
+- **A run that ends in success after reaching it** ends as the payload ended. Its log says what it reached. *Marking it
+  limit-ended would refuse to mint for a build that succeeded.*
+- **A runner that states the ceiling but cannot observe it being reached** records the end as the payload's. A runner
+  that bounds it still states it (20.4's first and third sentences stand).
+
+**Measured detail, for builders (not normative).** On cgroups v2 the refusal count (`pids.events`) can be read only
+while the container lives, because its scope is removed at exit. A runner samples it during the run, and a refusal in
+the last interval before exit can go unseen. That falls under *cannot observe*, for that interval.
+
+**Realization.** Rests on 15.2, 15.4 and 20.4. No field is added: `limit`, `ended_by` and the reason exist (15.4).
+**A check set drives `RUN-CEILING-REFUSES`** at a runner that bounds `processes`: a payload that exceeds the ceiling and
+exits `0` ends `payload`, and one that exceeds it and exits non-zero ends `limit: "processes"`. *A real runner, because
+the event is the operating system's.*
+
+**No landed change.**
