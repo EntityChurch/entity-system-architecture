@@ -1,8 +1,8 @@
 # Continuation Extension — Normative Specification
 
-**Version**: 1.33
+**Version**: 1.34
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.42+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.4.10+)
 
 **The dependency contract** (per `GUIDE-EXTENSION-DEVELOPMENT.md` §3.3 — *"an implementer scanning
 the spec should be able to answer 'what does installing this extension touch' from the header
@@ -1017,12 +1017,13 @@ execute_dispatch(continuation, raw_result):
                                                       servicing_peer)   ; §3.6a
 
   ; Step 5: Capability — dispatch_capability MUST be present for dispatching continuations.
-  ; Revocation is handled automatically by dispatch-layer verify_request
-  ; (ENTITY-CORE-PROTOCOL.md §5.2 step 4, per V3 C2): if the stored
-  ; dispatch_capability has been revoked since the continuation was created,
-  ; the dispatched EXECUTE is refused under §5.2a, and the error flows
-  ; back through the continuation's error handling path (§17 — error
-  ; continuation). No continuation-specific revocation check is needed.
+  ; A stored token is verified each time it is used, from what was persisted
+  ; (ENTITY-CORE-PROTOCOL.md §5.1, §5.5, §6.5): its chain, every link's
+  ; revocation and validity, and its root's issuance record. On a cross-peer
+  ; dispatch that is the receiving peer's verify_request; on the same peer it
+  ; is this handler's check, since an in-process dispatch does not pass
+  ; through verify_request. A refusal flows back through the continuation's
+  ; error handling path (§17 — error continuation).
   if continuation.data.dispatch_capability == null:
     return error(400, "missing_dispatch_capability",
       "Continuation must have dispatch_capability to dispatch")
@@ -1776,6 +1777,8 @@ All codes in §A.1 conform to V7 §1.4 path-segment rules and are safe for use a
 ---
 
 ## Document History
+
+**v1.34 — a stored `dispatch_capability` is verified at each use, here on the same peer** (§3.6 step 5). Step 5's comment said revocation was read by `verify_request`; an in-process dispatch to a local target does not pass through it, so the handler verifies the stored token from what was persisted, as `EXTENSION-COMPUTE` 3.40 does. Core floor 0.8.4.10.
 
 **v1.33 — an embedded capability is what the install request carries** (§3.2 step 4, §4.3, §8.1). Step 4 reads `dispatch_capability` from the request's `included`, as `subscribe` reads its deliver token; a capability not carried is `404 dispatch_capability_not_found` whether or not the content store holds it. `check_creator_authority` reads the chain from what the request carries (`ENTITY-CORE-PROTOCOL.md` §5.5, §6.5, §6.8, 0.8.3.42), so a link not carried is `404 chain_unreachable` whatever the store holds. §4.3: a local install carries the capability and its chain as a cross-peer one does. Core floor 0.8.3.42.
 

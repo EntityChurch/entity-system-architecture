@@ -1,178 +1,356 @@
-# PROPOSAL — `host/workload`: what a peer hosts — a description by hash, an instance under a supervisor, and deploying is replacing it
+# PROPOSAL — `host/workload`: what a peer runs — a description by hash, an instance under a supervisor, a job that hands back its outputs, and deploying is replacing it
 
-**Status:** PLACEHOLDER (DRAFT 0) — 2026-11-20. **A sketch, written so the shape stops being re-derived.** It is not
-a numbered draft; the records and operations below are working names. Its trigger is a host that wants to keep a
-service or a container running (`EXPLORATION-WORKLOADS-AND-THEIR-DISKS-…` §7, step 3).
+**Status:** DRAFT 1 — 2026-12-08. **A prototype specification: build against it; operation names and fields are
+settled by the first two builds of it.** What changed from DRAFT 0: §9. PLACEHOLDER (DRAFT 0) 2026-11-20.
 **Amendment 1 — 2026-12-05 — placement:** the namespace is **`host/workload/`**, not `system/workload/`
 (`GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.1a; register `NS-8`). A workload is a foreign program that acts with the host
 account's authority; it fails every one of the guide's §4.0 questions for `system/`, and placing it there would hide
-host authority from a reviewer reading a grant. Paths below are re-spelled; nothing else changes. The file's stem keeps
-the old name until the next numbered draft, because citers name it.
+host authority from a reviewer reading a grant. *The file's stem keeps the old name because citers name it.*
 **Target:** an extension outside the entity system's own set, owning `host/workload/`, beside the host's platform facts
 (`host/platform/`, `PROPOSAL-SYSTEM-DEVICE` Amendment 2).
 **Proposes:** the extension; no change to any landed specification.
-**Rests on:** core §5–§6 grants · `EXTENSION-CONTENT` (an image is content by hash) · `EXTENSION-REVISION` (an
-instance's writable state as a history) · `PROPOSAL-SYSTEM-DEVICE` §7 (`offered`: the drivers this peer can run) ·
-`PROPOSAL-APP-CONVENTION-APPLICATION` §5–§6 (requests and slots) · `PROPOSAL-AN-APPEND-LOG-…` (a workload's log) ·
-`PROPOSAL-EXTENSION-BRIDGE-PROCESS-…` (the authority of a plain process) · `EXTENSION-ATTESTATION` and
-`EXTENSION-SUBSTITUTE` (an artifact's provenance and its fetch by hash).
-**Term:** workload — a program a peer keeps running on someone's behalf under a supervisor, from a description
-**Term:** supervisor — the part of a peer that keeps a workload's instance in the state it was asked for: starts it,
-restarts it by policy, checks its health, stops it
-**Term:** driver — the host's means of running a description: a plain process, a WASM runtime, a container, a microVM
-**Companion:** `EXPLORATION-WORKLOADS-AND-THEIR-DISKS-…` §2, §5, §6, which this sketch implements.
+**Rests on:** core §5–§6 grants · core §3.2 `deliver_to` and `EXTENSION-INBOX` §2.3, §3.3, §4.5 · `EXTENSION-CONTENT` ·
+`EXTENSION-SUBSTITUTE` · `EXTENSION-ATTESTATION` · `EXTENSION-REVISION` · `EXTENSION-COMPUTE` §11.1 ·
+`EXTENSION-CONTINUATION` · `EXTENSION-ONCE` · `PROPOSAL-SYSTEM-DEVICE` §4, §7, §7a ·
+`PROPOSAL-APP-CONVENTION-APPLICATION` (*APPLICATION* below) §5, §5.1, §6, §6.2, §7 · `PROPOSAL-APP-CONVENTION-COMPUTE-PROGRAM`
+(`app/program/port`) · `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2, §2.3, §3, §5 · `PROPOSAL-EXTENSION-PACKAGE` (*PACKAGE*) §2,
+§2.5, §13-A3, §13-A4 · `PROPOSAL-EXTENSION-BRIDGE-PROCESS-A-HOST-S-PROCESSES-AND-TERMINALS-REACHED-BY-GRANT-AND-A-WORKING-DIRECTORY-IS-NEVER-A-BOUNDARY`
+(*the process proposal*) §4.4, §4.5, §5.1 · `PROPOSAL-AN-APPEND-LOG-IS-THE-FEED-INDEX-WRITTEN-ONCE-WITH-A-CUT-AND-AN-END`.
+**Drafted beside:** `PROPOSAL-HOST-VM-A-VM-SPEC-IS-RUNNER-AGNOSTIC-A-RUNNER-TRANSLATES-IT-AND-A-VM-STACK-IS-A-SPEC-PLUS-A-COMMAND`
+(*the VM draft*: a VM spec by content, a runner that translates it, and a stack that is a spec plus a command) ·
+`PROPOSAL-SYSTEM-SCHEDULING-A-JOB-IS-PLACED-BY-COMPOSITION-AND-A-PLAN-RUNS-AS-JOBS` (*the scheduling draft*: placement
+and the plan executor, which call `apply`).
+**Term:** workload — a payload run by a peer under a supervisor, from a description, as a job or a service
+**Term:** job — a workload that runs to completion and hands back its outputs as content
+**Term:** service — a workload the supervisor keeps running
+**Term:** run — one attempt to run a workload, and the record of it
+**Term:** supervisor — the part of a peer that starts a workload's runs, restarts by policy, checks health and stops it
+**Term:** driver — the host's means of running a runner (a container runtime, a hypervisor, a WASM runtime); never leaves the host
+**Companion:** `EXPLORATION-WORKLOADS-AND-THEIR-DISKS-AN-IMAGE-IS-CONTENT-AN-INSTANCE-OWNS-ITS-STATE-A-VOLUME-IS-A-FOLDER-AND-PLACEMENT-IS-A-COMPOSITION`
+§2, §3, §5, §6, which this draft implements.
 
 ---
 
 ## 1. What it is, and what it is not
 
-**A workload is what a peer hosts.** It is started from a **description** — immutable, named by hash — and becomes an
-**instance** — this peer's running copy of it, with its own writable state and status. A **supervisor** on the peer
-keeps the instance in the state it was asked for: starts it, restarts it by policy, checks its health, stops it.
+**A workload is what a peer runs on someone's behalf**: a **description**, immutable and named by hash, becomes an
+**instance** with its status, writable state and runs, which a **supervisor** keeps in the state asked for.
 
-**It is not a process record.** `EXTENSION-BRIDGE-PROCESS` starts a program for a caller and reports how it ended;
-nobody restarts it. A workload is kept alive by the peer. **It is not placement**: which peer runs a workload is a
-composition over this extension and the host's platform facts (`EXPLORATION-WORKLOADS-AND-THEIR-DISKS-…` §4), and until a
-scheduler exists the person picks the machine. **It is not a driver**: how a container or a VM is actually run is the
-host's, and only what a driver can run crosses a peer, through `offered`.
+**One description, two lifecycles.** The lifecycle is chosen when the description is applied, never written into it:
 
-**One description, two lifecycle owners.** A browser host runs the same description when a person opens it and ends
-it when the tab closes; a server host runs it under this extension's supervisor. The description type is shared; the
-lifecycle is this extension's (`EXPLORATION-…` §2.2).
+- a **job** runs to completion and hands back its outputs as content (§4.4). A build step is a job;
+- a **service** is kept running, restarted by policy and replaced by a deployment (§4.3).
+
+One description can be a job on one host and a service on another, and a browser host may run it while a tab is open.
+
+**It is not a process**: nobody restarts a process, and it hands back bytes rather than trees; a native job is started
+*as* one (§4.4). **It is not placement**, which is the scheduling draft's; until it exists the person picks the machine.
 
 ## 2. The ladder
 
 | step | what it rests on |
 |---|---|
-| an extension operation | none exists to keep something running. This is the hole |
-| a composition a spec describes | deployment: substitute the artifact by hash, replace the instance, check health, roll back (§4.3) |
-| a missing binding | the description and instance records (§3) |
-| a convention's record | the description is shared with the application convention's `native` payload kind |
-| the host↔app contract | the fleet view; a host's |
+| an extension operation | none runs a payload under a lifecycle and hands back trees: **the hole**, filled by §4 |
+| a composition a spec describes | deployment: `EXTENSION-SUBSTITUTE` fetch, `apply`, health, rollback (§4.3) · a job's result: `deliver_to`, `EXTENSION-INBOX` §4.5, resuming a waiting chain by §3.3 on `EXTENSION-CONTINUATION` · at-most-once: `system/once:execute` around `apply` · placement, a plan's barrier: the scheduling draft |
+| a missing binding | none |
+| a record two hosts agree on | the description, the instance and the run (§3); a run mapped onto a build record without a new field (§4.6) |
+| the host↔app contract | the ports (§3.4), which a browser host binds as it binds a compute program's |
+| the host's choice | the driver; the fleet view |
+| a hole | the extension; **how a secret reaches a run** (§6, Q1) |
 
 ## 3. The records
 
+### 3.0 One vocabulary with the application convention (register `RT-22`)
+
+| DRAFT 0 | DRAFT 1 | why |
+|---|---|---|
+| `image` | **`payload`** | one concept, two names (APPLICATION §2.1); *image* implies a block device |
+| `engine` | **`payload_kind`**, and a **runner identity** chosen at `apply` (§3.2) | APPLICATION §5's `payload_kind` is the axis `engine` duplicated: *what runs the payload*. A kind names a class; admission needs the particular runner, which for a VM is the runner's record (§3.2). The engine a host uses is its driver and never travels |
+| `mounts: [slot]` | **`requests.slots`** | APPLICATION Amendment 5: a slot is an authorization, a mount an attachment; a workload's folder is the former |
+| `devices.network` | **`requests.reach`** | APPLICATION §7's reach, reused whole |
+| `resources.requests` | **`resources.reserve`** | `requests` is what the person grants (APPLICATION §6). A placement adds this to the host's `reserved` (`PROPOSAL-SYSTEM-DEVICE` §4), and it is named for that sum |
+| `devices.console`, `devices.display` (bool) | **`ports`**, with `role` and `shape` | a bool says a display exists; `app/program/port`'s `role` and `shape` say which and how, which selects a driver |
+
+The fifth gap the register names, *no scheduler*, is the scheduling draft's.
+
+### 3.1 The description
+
 ```cddl
 workload-description = {             ; content-addressed: its hash is its name
-  engine:      tstr,                 ; the driver kind it needs, matched against `offered`
-  image:       hash,                 ; immutable content: a file tree, or a chunked block image
-  ? mounts:    [* slot],             ; folders of the person's files, bound at apply time
-  ? devices:   { ? network: reach, ? console: bool, ? display: bool },
-  resources:   { requests: any, ? limits: any },
-  ? settings:  any,
-  ? health:    { kind: "running" / "exit-zero" / "probe", ? probe: any,
-                 interval_ms: uint, timeout_ms: uint, failures: uint },
-  ? restart:   "never" / "on-failure" / "always"
+  payload_kind: payload-kind,        ; APPLICATION §5: what runs the payload
+  payload:      content-hash,        ; what the driver starts, by content: a tree name where it is files
+  ? requires:   [* requirement],     ; APPLICATION §5.1: capabilities of the runner, never the person's
+  ? requests:   requests,            ; APPLICATION §6: the supervisor provides `slots` and `reach`
+  ? inputs:     [+ io-name],         ; a job's inputs, each bound to a tree name at apply (§3.3)
+  ? outputs:    [+ io-name],         ; a job's outputs, each handed back as a tree name (§3.3)
+  ? ports:      [+ port],            ; §3.4
+  ? resources:  { ? reserve: any, ? limit: any },
+  ? settings:   any,                 ; never a secret (§6)
+  ? health:     { kind: "running" / "exit-zero" / "probe", ? probe: any,
+                  ? interval_ms: uint, ? timeout_ms: uint, ? failures: uint },
 }
+io-name = tstr .regexp "[a-z0-9]+(-[a-z0-9]+)*"
+```
 
+- **The description is a build input, a cache key and the thing a person names.**
+- **Health is the program's fact; restarting is the supervisor's policy.** `health` says what healthy means and
+  stays in the description; `restart` is an `apply` parameter (§4.1). A job's default health is `exit-zero`.
+- **Reserve is not a limit.** A placement reads what a workload needs; a limit is a ceiling the workload never sees.
+- **[MUST] What the payload states, the description does not restate.** Where a payload kind's document gives the
+  payload its own inputs, outputs, reach, ports or resources (a VM stack's mounts, its spec's network and resources; a compute
+  program's ports), those fields are absent here and the supervisor reads the payload's. Two homes for one fact disagree.
+- **Under a supervisor no person is present**: `files`, `folder_pick` and `opens` are requests it does not provide
+  (APPLICATION §6).
+
+### 3.2 The runner
+
+**A runner is what runs a payload, named by content so that admission and provenance read one identity.** **It is
+chosen at `apply`, never fixed by the description**, as the lifecycle is: one description runs on any number of runners,
+and each run records which. Placing one job on several runners is how evidence that its output does not depend on the
+runner is gathered (`PROPOSAL-EXTENSION-PACKAGE` §13-A4); a runner fixed in the description would make each placement a
+different description.
+
+- **A VM** is a runner: `apply` names `runner: {kind: "virtual-machine", id: <runner record hash>}` (the VM draft §5).
+  The payload is a VM stack, a spec plus a command (the VM draft §4): the guest is the payload's, and the engine that
+  brings it up is the runner's, so one stack on N runners is one description and N runs. Each input crosses on the
+  stack's mount of its name. The same stack runs as a job or, its command a main program, as a service.
+- **A compute program** needs no identity: its work is recomputable by anyone (`EXTENSION-COMPUTE` §11.1).
+- **A native payload**'s runner is the host, matched by its `target`.
+- **A container image or a WASM module** has none until its document defines one (Q7).
+- **`runner` absent:** the host runs the payload on a runner it offers for the payload's kind, and the run records which.
+
+**[MUST]** `apply` is refused unless the host's `offered` (`PROPOSAL-SYSTEM-DEVICE` §7) admits that identity, as the
+runner kind's document says; for a VM, by the runner record and the spec's architecture (the VM draft §3, §5). A matching kind word with a
+different identity is a refusal: that is the identity §7a says `offered` lacks.
+
+### 3.3 A job's inputs and outputs are content
+
+- **[MUST]** Each name in `inputs` is bound at `apply` to a **software tree name** (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE`
+  §2.2), and a run reads exactly that tree (§5 there). **A job takes no slot**: a folder changes under a run, so the
+  run could not say what it read. A requester wanting a folder's contents binds its tree name.
+- **[MUST]** Each name in `outputs` comes back as a tree name, produced from the file system the run wrote, flags and
+  links as written (§3 there), and **held** by the supervisor's peer while a run record names it (§2.3 there). A
+  declared output the run did not produce is absent from the run record, and the job fails.
+- **How an input reaches the payload and where an output is collected from** is the runner kind's: a VM stack's
+  mount (the VM draft §4), a materialized directory for a native process. An unbound input refuses the run.
+
+### 3.4 Ports
+
+```cddl
+port = { name: io-name, role: tstr, ? shape: tstr }   ; role and shape: `app/program/port`'s vocabulary
+```
+
+A port is bound under `host/workload/{name}/ports/{port}`, as a compute program's is. The console is the run's log
+(§3.6), not a port.
+
+### 3.5 The instance
+
+```cddl
 workload-instance = {                ; at host/workload/{name}
   description: hash,                 ; what it runs now
-  previous:    [* hash],             ; what it ran before, newest first — the rollback path
-  ? state:     tstr,                 ; the prefix holding its writable difference
-  status:      "pending" / "starting" / "running" / "degraded" / "stopped" / "failed",
+  lifecycle:   "job" / "service",
+  owner:       peer-id,              ; whose capability applied it
+  capability:  hash,                 ; the capability it presented
+  ? previous:  [* hash],             ; a service's earlier descriptions, newest first: the rollback path
+  ? state:     tstr,                 ; the prefix holding a service's writable difference
+  status:      "pending" / "starting" / "running" / "degraded" / "stopped" / "succeeded" / "failed",
   ? reason:    tstr,
   updated_at:  uint
 }
 ```
 
-- **The description is a build input, a cache key and the thing a person names.** *Resume only if everything
-  matches* is *resume only if the description hash matches.*
-- **Requests are not limits.** A placement reads what a workload needs; a limit is a runtime ceiling it never sees.
-- **The log** is an append log at `host/workload/{name}/log`: the instance's console and its driver's output, with
-  `retain` declared, so a service's log is watched exactly as a terminal's output is.
+The folders bound to `requests.slots` are the supervisor's private state, as APPLICATION §6.2 keeps an app's.
+
+### 3.6 The run — one record per attempt, for jobs and services alike
+
+```cddl
+workload-run = {                     ; at host/workload/{name}/runs/{id}
+  id:          tstr,                 ; at least 128 random bits
+  description: hash,
+  idempotency_key: tstr,             ; the apply that caused it
+  attempt:     uint,                 ; 1 for that apply's first run
+  runner:      { * tstr => hash },   ; what it ran inside, in PACKAGE §2's `environment.runner` keys
+  system:      tstr,                 ; PACKAGE §2's `environment.system`: the platform the payload ran on
+  sandbox:     bool,                 ; PACKAGE §2's: the run was isolated
+  hermetic:    bool,                 ; PACKAGE §2's: every input the run used is named
+  ? inputs:    { * io-name => hash },  ; input → the tree name read
+  ? secrets:   [* tstr],             ; names of secrets bound, never values (§6)
+  started_at:  uint,
+  state:       "starting" / "running" / "ended" / "failed-to-start" / "lost",
+  ? ended_at:  uint,
+  ? exit_code: int,                  ; where the runner reports one
+  ? ended_by:  "payload" / "timeout" / "caller" / "supervisor",
+  ? outputs:   { * io-name => hash },  ; output → its tree name (§3.3)
+  ? log:       hash,                 ; the retained console and driver output, one blob, at the end
+  ? reason:    tstr,
+}
+```
+
+- **`system`** is the host's platform (`host/platform/`) for a native payload, and the guest's for a VM (the VM
+  draft §5).
+- **[MUST]** A run record is written **before** the attempt starts and is never removed by its ending, as a process
+  record is (process proposal §4.5). **A supervisor that cannot write it does not start the attempt.**
+- **Every attempt is a run.** A restart, a retry and a second placement are more runs, and every run is evidence
+  (`PROPOSAL-EXTENSION-PACKAGE` §13-A4): **[MUST NOT]** a reader drops or hides a run because it failed or because of
+  its settings.
+- **[MUST]** `hermetic` is `false` when the run had reach, a slot or a secret: each is something it read that no name
+  covers. Where a runner reads its own content (a VM's disks), its document says when that is an input (the
+  VM draft §6). `sandbox` is the runner's isolation, derived for a VM (§6 there) and `false` under the
+  native runner, where a working directory is never a boundary.
+- **The log** is an append log at `host/workload/{name}/runs/{id}/log` while the run runs, watched as a process's output
+  is; at the end its retained bytes are named once as `log`.
 
 ## 4. Operations
 
-### 4.1 The surface — working names
+### 4.1 The surface
 
-| operation | does |
-|---|---|
-| `apply` | create or replace an instance from a description hash, with its slot bindings and a `request_id` |
-| `start` / `stop` | move an instance to running or stopped |
-| `get` / `list` | instance records under `host/workload/` the caller may read |
-| `rollback` | apply the newest hash in `previous` |
+| operation | params | does |
+|---|---|---|
+| `apply` | `name`, `description`, `lifecycle`, `bind` (`slots`: slot → folder · `inputs`: input → tree name · `secrets`: §6), `restart`? (`never` · `on-failure` · `always`; `max_attempts`?), `update`? (`beside` · `replace`), `timeout_ms` (a job's), `runner`? (§3.2), `idempotency_key` | create or replace an instance, and start its first run |
+| `start` / `stop` | — | move an instance to running or stopped; `stop` ends the current run with `ended_by: "caller"` |
+| `get` / `list` | — | instance and run records under `host/workload/` the caller may read |
+| `rollback` | `idempotency_key` | apply the newest hash in a service's `previous` |
+
+- **`idempotency_key` is the caller's intent, never the envelope's `request_id`**, which every resend renews (core
+  §4.2a); one name for both would make each resend a second run. **[MUST]** A repeated key starts nothing and answers
+  what it caused; a repeat with different parameters is refused.
+- **[MUST]** Admission reserves `resources.reserve`, counts it in `reserved` (`PROPOSAL-SYSTEM-DEVICE` §4) until the run
+  ends, and refuses `insufficient_capacity` before writing a run record when it does not fit.
+- **[MUST]** Applying, as a service, the description an instance already runs starts nothing.
+- **[MUST NOT]** A job under a **new** `idempotency_key` is answered from an earlier run's outputs, whatever matches: that
+  is a cache hit presented as a run (PACKAGE §2.3). A requester that wants a cached output reads the earlier run.
 
 ### 4.2 Authority
 
-- **Applying a workload is the authority of what it runs.** Under a `process` driver that is the process bridge's
-  authority — the host account's (`EXTENSION-BRIDGE-PROCESS` §4.3). Under an isolating driver it is what the
-  isolation leaves reachable. **A grant over `host/workload/` names the driver kinds it admits**, and a wildcard
-  admits none of them, for the process bridge's reason: a broad grant issued before a driver existed did not consent to
-  it.
+- **Applying a workload is the authority of what it runs**: the host account's under the native runner, what the
+  isolation leaves reachable under another. **A grant over `host/workload/` names the payload kinds it admits**
+  (`native`, `virtual-machine-stack`, …), and a wildcard admits none: a grant issued before a kind existed did not consent to it.
 - **[MUST]** A workload holds no capability unless one is delegated to it at apply time, and its OS permissions never
   become a grant.
 - **[MUST]** A slot binds only a folder the applying caller can already read or write, with no more than that access.
-- **The host can read what it runs.** A workload applied to a peer run by someone other than the caller that applied it exposes its
-  writable state, and any key it holds, to whoever runs that peer. That is the same trust a group extends to a member
-  who hosts its infrastructure (`EXTENSION-GROUP` §7.5), and placement inherits it.
+- **[MUST]** An input binds only a tree the applying caller can read, fetched under the caller's authority. **Knowing a
+  name authorizes nothing** (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.3): a tree the supervisor's peer holds for
+  someone else is not an input for this caller, or a job's output would hand it over.
+- **[MUST]** The outputs and log of a run are readable by the instance's owner; the run grants nobody else anything.
+- **A job's result reaches its requester by `deliver_to`** (core §3.2): `apply` answers `202`, and when the job ends
+  the supervisor delivers the result, naming **every run of that apply** in order (`EXTENSION-INBOX` §2.3, §4.5).
+  Without `deliver_to`, the requester reads the instance.
+- **The host can read what it runs**: its state, inputs and secrets are exposed to whoever runs the peer, the trust a
+  group extends to a member hosting its infrastructure (`EXTENSION-GROUP` §7.5). Placement inherits it.
 
 ### 4.3 Deploying is replacing an instance
 
-**A deployment is `apply` with a new description hash**, and nothing else is a deployment mechanism:
+**A deployment is `apply` with a new description hash under the service lifecycle**, and nothing else is a deployment
+mechanism:
 
-1. fetch the artifact by hash (`EXTENSION-SUBSTITUTE`), and verify its provenance (`EXTENSION-ATTESTATION`) where
-   the instance's policy asks;
-2. start the new description beside the old (`update: beside`) or after stopping it (`update: replace`), as the
-   description and the driver allow;
-3. check health by the description's `health`;
-4. on success, release the old and push its hash onto `previous`; on failure, stop the new, keep the old running or
-   restart it, and record `failed` with the reason.
+1. fetch the payload by hash (`EXTENSION-SUBSTITUTE`); verify its provenance (`EXTENSION-ATTESTATION`) where policy asks;
+2. start the new beside the old (`update: beside`) or after stopping it (`update: replace`), and check `health`;
+3. on success, release the old and push its hash onto `previous`; on failure, stop the new, keep or restart the old,
+   and record `failed` with the reason. Each start is a run.
 
-**This is why deploying is not a process.** A deployment by running a shell command on the target gives the deployer
-the host account's whole authority on every machine it deploys to, and nothing records what was deployed. As an
-`apply`, the deployer's authority is *replace this instance's description*, and the instance record says what runs and
-what ran before.
+**This is why deploying is not a process.** The earlier design ran a shell command on each target: the host account's
+whole authority everywhere, and no record of what was deployed. As an `apply`, the deployer's authority is *replace this
+instance's description*, and the instance says what runs and what ran. What carries from that design: one target at a
+time, stop at the first failure, health after every switch, the artifact verified by hash.
 
-**A rolling deployment across peers** is this, applied one peer at a time by whoever holds the grants, stopping at
-the first failure. It is a composition. **The order in which peers move at a breaking change is open** (§6).
+**A rolling deployment** is this, one peer at a time by whoever holds the grants: a composition. Its order at a
+breaking change is open (§7, Q2).
 
-### 4.4 The peer as a workload
+### 4.4 A job
 
-A peer binary is an artifact like any other, so a supervisor that runs workloads can run a peer, and upgrading a peer
-is an `apply` on its instance. **What two implementations of a peer must agree on is what is observable**: the
-artifact hash it runs with its provenance, the extensions and versions it speaks, and its status. Its data directory,
-configuration file and service unit are each implementation's own.
+1. `apply` with `lifecycle: "job"`, the input bindings and an `idempotency_key`. The supervisor admits the runner (§3.2),
+   fetches each input under the caller's authority (§4.2) and writes the run record (§3.6).
+2. It starts the payload. Under the native runner the attempt is started as `host/process` starts a
+   process, with its declared environment (process proposal §4.4).
+3. When the payload ends (a process exits, a VM stack's command exits) or `timeout_ms` passes, the supervisor produces and
+   holds each declared output (§3.3), names the log, and writes the run's end fields from what the runner reports.
+4. A run **succeeds** when it ended by the payload, produced every declared output and meets `health` (`exit-zero`
+   where the runner reports an exit code). Whether the work itself succeeded is the payload's to say, in an output. On
+   failure under `restart: on-failure`, a new run starts, up to `max_attempts`. The instance ends `succeeded` or `failed`.
+5. The result is delivered (§4.2) or read.
+
+**A plan's step is a job**; placing it, retrying it elsewhere, and joining several are the scheduling draft's. A retry
+on another peer is a new `apply` there with its own `idempotency_key`.
+
+### 4.5 The peer as a workload
+
+A peer binary is a payload, so a supervisor can run a peer as a service and upgrading it is an `apply`. **Two
+implementations must agree only on what is observable**: the payload hash with its provenance, the extensions and
+versions it speaks, its status. Its data directory, configuration and service unit are its own.
+
+### 4.6 A job that is a build step, read as PACKAGE's records
+
+Nothing here defines a build record; a run carries every value PACKAGE's are made from (section numbers are PACKAGE's):
+
+| the run | PACKAGE |
+|---|---|
+| the ended run record, with its log | the plan run's step result and log (§13-A3, A3-3), at `app/builds/runs/` |
+| each `outputs` entry | one `build-provenance` record per output (§2.1): `attested` is the tree name, `output` the output's name |
+| `inputs`, less the request | `source_ref` and `build_inputs` (§3); the convergence key compares them as one set (§2.5) |
+| `runner` | `environment.runner`, verbatim (for a VM, `virtual_machine`, `virtual_machine_stack` and `virtual_machine_runner`: the VM draft §5) |
+| `system`, `sandbox`, `hermetic` | `environment.system`, `.sandbox`, `.hermetic`, verbatim |
+| a run with no outputs | a plan run that failed; no `build-provenance` record (§13-A4) |
+
+- **`request` and `target` are not the run's.** The step's request reaches the payload as an input, and the plan says
+  which (A3-3); `request.hash` is over its bytes (§2.2) and `target` is taken from it (§2.5).
+- **[MUST NOT]** A requester mints `build-provenance` for a run another peer performed: that attests a fetched output
+  (§2.3). The peer that ran the job mints them, and they are found from the outputs (§2).
 
 ## 5. The seven questions
 
-| question | answer (lean) |
+| question | answer |
 |---|---|
-| **1. Authority assignment** | an instance runs for the caller whose capability applied it; the record names it |
-| **2. Capability translation** | protocol → host: a grant naming driver kinds, slots, devices and resource bounds. Host → protocol: **none** |
-| **3. Namespace** | `host/workload/{name}` — the instance; its log beneath it |
-| **4. Sync-state visibility** | `pending · starting · running · degraded · stopped · failed`, with a reason |
-| **5. Cache invalidation** | the instance record is the supervisor's statement while it holds the instance |
-| **6. Hash-identity translation** | the description is named by its hash; a driver's own container or VM identifier never leaves the host |
-| **7. Idempotency on egress** | `apply` takes a `request_id`; applying the hash an instance already runs is a no-op |
+| **1. Authority** | the caller whose capability applied it; the instance names it (§3.5) |
+| **2. Capability translation** | protocol → host: a grant naming payload kinds, slots, inputs, reach, resource bounds. Host → protocol: **none** |
+| **3. Namespace** | `host/workload/{name}`; `…/runs/{id}` with its log; `…/ports/{port}` |
+| **4. Sync-state visibility** | the instance's and the run's `status`/`state`, with a reason |
+| **5. Cache invalidation** | records are the supervisor's statements while it holds the instance; outputs are content |
+| **6. Hash-identity translation** | all by hash; a driver's own identifiers never leave the host |
+| **7. Idempotency on egress** | `idempotency_key` (§4.1); `system/once:execute` around `apply` for at-most-once |
 
-## 6. Open
+## 6. Secrets — the requirement, and the hole
 
-1. **Secrets.** A workload needs credentials, and **neither the description nor its settings may carry one**: a
-   description is content-addressed, so it is cached, substituted and named by hash wherever it travels. A secret
-   must be bound at apply time from a grant-gated source and never become content. The mechanism is not specified
-   anywhere in the corpus.
+**[MUST]** No secret is carried by the description, its `settings`, its payload or an input: each is content, named
+by hash wherever it travels. **[MUST]** A secret is bound at `apply`, by name, from a source the applying caller's
+grant reaches, and reaches the payload only through its runner. **[MUST]** The supervisor writes its **name** to the run
+record and its value to no record, log or output. A run with a secret is `hermetic: false`: nobody else can name it.
+
+**The source, and how a runner hands a secret to a payload, are specified nowhere in the corpus** (Q1).
+
+## 7. Open questions
+
+1. **Secrets** — the grant-gated source, and the hand-over per runner kind (§6).
 2. **The upgrade order across a fleet** at a breaking change.
-3. **The block-image disk**, until two versions of one raw image are measured under both chunkings
-   (`EXPLORATION-…` §3).
-4. **Whether `health` probes belong in the description** or in the instance's policy.
+3. **The block-image disk**, until two versions of one raw image are measured under both chunkings.
+4. **Reading a held output.** §4.2 makes outputs readable by the owner; the held prefix (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE`
+   §2.3) is the holder's. Lean: the owner's grant over `host/workload/{name}/` covers the trees its runs name.
+5. **`shape`**, owed by `PROPOSAL-APP-CONVENTION-COMPUTE-PROGRAM`.
+6. **Applying a release directly**: a release's shared fields read as a description; the release↔build seam says.
+7. **The runner identity of a container and a WASM module**, which their documents owe.
+8. **Units for `reserve` and `limit`**, against `PROPOSAL-SYSTEM-DEVICE` §4.
 
-## 7. The prior design, and what carries forward
+## 8. Conformance — what a check must discriminate
 
-The pre-split design proposed peers on every machine and deployment by scripts: copy the artifact to the target, run a
-shell command there to swap the binary and restart a service, check the peer's status, and stop a rollout at the first
-target that does not come back. A supervisor variant ran on the build machine, polled for source changes, built,
-tested and swapped a service peer.
+`WL-1` an `apply` under a grant that does not name the payload kind is refused, and a wildcard grant does not admit it
+· `WL-2` an `apply` whose runner identity `offered` does not admit is refused even when the kind word matches · `WL-3` a
+repeated `idempotency_key` starts one run; applying the running description as a service starts none; an `apply` that
+does not fit is refused `insufficient_capacity` and writes no run · `WL-4` a job applied
+twice under two `idempotency_key`s with one description and one input set yields **two** runs · `WL-5` a failed health check
+leaves the previous description running and records `failed` · `WL-6` `rollback` applies the newest hash in `previous`
+· `WL-7` a slot beyond the caller's access, and an input tree the caller cannot read but the host holds, are refused ·
+`WL-8` a run record exists before the attempt starts; a retry is a second record; a supervisor that cannot write one
+starts nothing · `WL-9` an output is its tree name: two runs writing identical bytes name one hash, and a one-file
+output differing only in its executable flag names another · `WL-10` a job applied with `deliver_to` answers `202` and
+delivers once, naming every run · `WL-11` a run with `reach`, a slot or a secret records `hermetic: false` · `WL-12` a
+bound secret's value appears in no record and no log the supervisor writes.
 
-| carries | does not |
+## 9. What DRAFT 1 changed
+
+| change | why |
 |---|---|
-| deploy one target at a time, stop at the first failure | deployment by a shell command on the target: it is the host account's authority (§4.3) |
-| health checked after every switch | health as "the peer answered": the description says what healthy is |
-| the same artifact verified by hash on two builders | an artifact identified by path; it is identified by hash |
-| a supervisor that swaps a peer | a polling loop: integration on change is a subscription on a branch |
-
-## 8. Conformance — checks to come
-
-`WL-1` an `apply` without a grant naming the driver kind is refused, and a wildcard grant does not admit it · `WL-2`
-applying the running hash starts nothing · `WL-3` a failed health check leaves the previous description running and
-records `failed` · `WL-4` `rollback` applies the newest hash in `previous` · `WL-5` a slot binding beyond the
-applying caller's own access is refused.
+| **The job** beside the service, the lifecycle chosen at `apply` (§1, §4.4); **a run record per attempt** (§3.6) | a build step runs to completion and hands back trees; every attempt is evidence |
+| **The renames** (§3.0); **admission by runner identity** (§3.2); **the payload's own interface not restated** (§3.1) | one concept had two names in six places; admission compared names where the chain verifies bytes; one fact, one home |
+| **Inputs by tree name, no slot for a job; knowing a name authorizes nothing** (§3.3, §4.2) | a run must say what it read, and a held tree must not leak through a job |
+| **`request_id` → `idempotency_key`; a new key is a new run; capacity reserved at admission** (§4.1) | the envelope's `request_id` is renewed on every resend; an earlier run's answer is a cache hit |
+| **The mapping onto PACKAGE** (§4.6); **`hermetic` from the bindings; secrets' requirement** (§3.6, §6) | a build step needs no second record; a secret is an unnamed input |
+| **`health` stays, `restart` moves to `apply`**; DRAFT 0's §7 folded into §4.3 | DRAFT 0's question 4; what carries is one paragraph |

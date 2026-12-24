@@ -1,8 +1,8 @@
 # System Tree Extension
 
-**Version**: 4.16
+**Version**: 4.17
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.42+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.4.10+)
 **Encoding**: ENTITY-CBOR-ENCODING.md (ECF)
 
 **The dependency contract** (per `GUIDE-EXTENSION-DEVELOPMENT.md` §3.3 — *"an implementer scanning
@@ -1539,7 +1539,7 @@ compile_scope(capability, handler, handler_grant, local_peer_id):
 
 1. **An unreadable grant contributes nothing** (`grant_readable`, ENTITY-CORE-PROTOCOL.md §3.6, §5.2) — not a partial entry built from its readable fields.
 2. **An unmatchable path-scope exclude excludes everything on its dimension** (`matches_scope`'s exclude arm, §5.2). Compiled as an exclude pattern that matches nothing, it carves out nothing and the view is silently wider than the grant's author wrote.
-3. **The `handlers` filter is framed at `system/tree`** (above), and `operations` is matched as id-scope, `resources` as path-scope (`matches_scope`'s `dimension_type`, supplied by the call site).
+3. **The `handlers` filter is framed at `system/tree`** (above), and `operations` is matched as id-scope, `peers` as id-scope against the local peer, `resources` as path-scope (`matches_scope`'s `dimension_type`, supplied by the call site; `peers` per ENTITY-CORE-PROTOCOL.md §6.3 `check_path_permission`), all from one grant entry.
 
 When `max_scope` is absent, the serve bound is the handler's own grant, which is mandatory at every dispatch — so the dual check never reduces to a single request capability check `[MUST]`. A handler whose own grant is a wildcard pays no practical cost for the second check.
 
@@ -1798,6 +1798,8 @@ The location index remains a flat path → hash map. The trie is a content-addre
 ---
 
 ## Document History
+
+**v4.17:** §8.5 item 3 — a precompiled view matches `peers` against the local peer, in the same grant entry as the other dimensions, as `check_path_permission` does (`ENTITY-CORE-PROTOCOL.md` §6.3). A form built from the item's list alone omitted it, though its verdict already had to equal `check_caller_path`'s. Core floor 0.8.4.10.
 
 **v4.16:** Appendix A's `put` rows follow `ENTITY-CORE-PROTOCOL.md` §3.9 and §4.11 (0.8.3.42): a present `expected_hash` that is not a well-formed `system/hash` is `400 invalid_params`; the `unsupported_content_hash_format` row covers a present `expected_hash` as well as the submitted entity, and `ZERO_HASH` (§1.2) is recognized before the format test; the 409 row cites §3.9, where the precondition lives, not §3.6. Core floor 0.8.3.42.
 

@@ -1,6 +1,6 @@
 # PROPOSAL — `APP-CONVENTION-FILES`: the person's files — a folder is an id with a label, a file is its bytes and nothing a disk observed, and every attachment hangs off the folder
 
-**Status:** DRAFT 6 — 2026-11-13, **amended 2026-11-19** (Amendment 1 to DRAFT 6: A-D6-5, A-D6-6, A-D6-7), **2026-11-28** (Amendment 12: `get-request`'s input is `app/files/get-request`; a follower's watch is on the head, inside the versions grant; a folder's members cost one grant per pull; a remove names the record it read), **2026-11-27** (Amendment 11: after the person's first Save, an app may save that file again without asking; Q7 does not gate it), **2026-11-21** (Amendment 4: a versions grant alone admits nothing; F-12's byte grant names a resource no grant can hold), **2026-11-23** (Amendment 5: a folder's bytes are read through the folder, at one named handler), **2026-11-26** (**Amendment 10, for build, revised the same day from two implementations' reviews: A10-1 states the outcome (a kept file it lacks is asked for again with no further write; one file's failure does not stop the rest), and A10-8 names what is open, each with its home. A folder is kept current by a pull and then the kept files it lacks, over `app/files`, wherever they run; a peer's own package may be the host; the handler's response is bounded; `app/files` joins the closed `app/` set. Amendments 8 and 9 are withdrawn.** Amendment 9, now withdrawn: a folder kept current by `system/replica`), **2026-11-25** (**Amendment 8, withdrawn by Amendment 10 except A8-5 and A8-6: a folder is kept current by DATA-EXCHANGE's follow, and FILES supplies the rule, the keep selector, the mount and the share grant; the one-handler ruling withdrawn in part; DRAFT for review.** Amendment 6: a folder on three or more of the person's peers is one folder with no origin; **Amendment 7: F-1's adoption rule and Amendment 6's means are withdrawn. The folder a `pull` writes is its caller's `prefix`, chosen under the caller's grant, with any remote**) **and 2026-11-20** (Amendment 2: A-D6-5 waits for L-1, the order is redrawn each round, the order field is not bounded by a clock. Amendment 3: F-1's means named, *My files* removed, content merge by file type is a named hole, a shared space is a folder). **and 2026-12-04** (§7: Q2 answered by `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §7, with the mode-keeping write it owes the disk bridge; Q10 received from it). **A prototype specification: build against it, and it is refined by amendment as
+**Status:** DRAFT 6 — 2026-11-13, **amended 2026-11-19** (Amendment 1 to DRAFT 6: A-D6-5, A-D6-6, A-D6-7), **2026-12-07** (Amendment 13: A10-1's later run may be started by a timer only over a connection already open; a run that must dial waits for data exchange's triggers, and no host limit refuses one), **2026-11-28** (Amendment 12: `get-request`'s input is `app/files/get-request`; a follower's watch is on the head, inside the versions grant; a folder's members cost one grant per pull; a remove names the record it read), **2026-11-27** (Amendment 11: after the person's first Save, an app may save that file again without asking; Q7 does not gate it), **2026-11-21** (Amendment 4: a versions grant alone admits nothing; F-12's byte grant names a resource no grant can hold), **2026-11-23** (Amendment 5: a folder's bytes are read through the folder, at one named handler), **2026-11-26** (**Amendment 10, for build, revised the same day from two implementations' reviews: A10-1 states the outcome (a kept file it lacks is asked for again with no further write; one file's failure does not stop the rest), and A10-8 names what is open, each with its home. A folder is kept current by a pull and then the kept files it lacks, over `app/files`, wherever they run; a peer's own package may be the host; the handler's response is bounded; `app/files` joins the closed `app/` set. Amendments 8 and 9 are withdrawn.** Amendment 9, now withdrawn: a folder kept current by `system/replica`), **2026-11-25** (**Amendment 8, withdrawn by Amendment 10 except A8-5 and A8-6: a folder is kept current by DATA-EXCHANGE's follow, and FILES supplies the rule, the keep selector, the mount and the share grant; the one-handler ruling withdrawn in part; DRAFT for review.** Amendment 6: a folder on three or more of the person's peers is one folder with no origin; **Amendment 7: F-1's adoption rule and Amendment 6's means are withdrawn. The folder a `pull` writes is its caller's `prefix`, chosen under the caller's grant, with any remote**) **and 2026-11-20** (Amendment 2: A-D6-5 waits for L-1, the order is redrawn each round, the order field is not bounded by a clock. Amendment 3: F-1's means named, *My files* removed, content merge by file type is a named hole, a shared space is a folder). **and 2026-12-04** (§7: Q2 answered by `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §7, with the mode-keeping write it owes the disk bridge; Q10 received from it). **A prototype specification: build against it, and it is refined by amendment as
 hosts build.** It folds once two independent hosts hold one folder between them through it. *DRAFT 6 makes* keep both
 *the default for a folder (F-13, closing Q6): when two devices each change one file while out of touch, both end with both files, and a
 default folder never holds an open conflict. DRAFT 5 corrects how
@@ -719,6 +719,44 @@ Three sentences:
   the person's own records (A-143's `copy_of`).
 - **§6:** `FILES-KEEP-BOTH`, new. `FILES-RULE-OUTRANKS-CONFIG`'s second arm holds under either resolving rule.
 - **§7:** Q6 closed.
+
+## Amendment 13 to DRAFT 6 (2026-12-07): A10-1's later run may wait on a timer over an open connection, and dials only on data exchange's triggers
+
+**Why.** A10-1 requires that a kept file this device lacks be asked for again with no further write, and names *"a
+timer or equivalent"* as what starts the later run. `PROPOSAL-KEEPING-A-COPY-CURRENT-IS-ONE-MECHANISM-AND-THE-ABSENCE-IT-MUST-EXPLAIN-IS-WHAT-SHAPES-IT`
+§6.0 says a pass that establishes outbound connections is not timer-driven by default. **The two compose, and A10-1
+read alone does not say how.** Read alone, it reads as a timer that dials, and that reading was built: a sweep that
+dialed every holder on a fixed interval, beside a local limit on dialing that also refused the run after a restart, so
+a kept folder stopped catching up after a reload. The composition was built too, by another host: a timer that
+re-reads over a connection already open and never dials, and a separate pass that dials, and keeps links, from what
+the peer has declared it keeps, run at start-up and when the person asks, never on a timer. This amendment states the
+composition, so that A10-1 is not read alone again. **The outcome A10-1 requires is unchanged.**
+
+### A13-1 — what starts the later run, and what it may dial `[MUST]`
+
+> A10-1's later run **MAY** be started by a timer **only over a connection already open** to the holder. **A run that
+> must establish a connection to reach a holder is started by data exchange's triggers** (§6.6 of the proposal above):
+> start-up, a change to what this peer keeps or whom it keeps it with, and a connection event. **A cadence that dials is
+> a setting the person or the deployment turns on** (§6.0, *by default*); this convention sets none. **A host's own
+> limit on dialing MUST NOT refuse a run started by one of those triggers** for a folder this peer keeps.
+
+- **The last sentence is A10-1's restart rule, stated at the place it was broken.** A10-1 already requires that after a
+  restart the next run resumes; a run refused by a local limit does not resume.
+- **A link the peer keeps by `system/network` `maintain-peer` is a declaration of its own**, withdrawn by
+  `release-peer` (`EXTENSION-NETWORK` §4.1, §4.2). Its reconnects are that extension's, not this sweep's, and a run that
+  finds such a link open is a run over an open connection.
+- **The interval of a timer over an open connection stays the host's** (A10-1). So does whether it backs off.
+
+**Rests on:** `EXTENSION-NETWORK` §4.1, §4.2 (a kept link and its withdrawal) · data exchange §6.0 (the dialing
+qualifier) and §6.6 (the triggers, and intent as a declaration with a withdrawal act). **No new operation; no wire
+form.** A13-1 has no §2a row, for the reason A10-7 gives A10-1's timer.
+
+### A13-2 — §6 gains two requirements
+
+| id | requirement | mode |
+|---|---|---|
+| `FILES-NO-TIMER-DIAL` | the follower keeps a folder whose holder it holds no connection to; with no trigger and nobody acting, over several of the follower's timer periods, the holder records **no** connection from it; on the holder dialing in, the run completes | two peers; counted at the holder. **The falsifier for A13-1's first sentence** |
+| `FILES-RESUMES-WITHOUT-A-LINK` | the follower restarts while it holds no connection to the holder and nobody acts; the run started by start-up establishes the connection and the folder arrives, records and bytes | two peers. **The falsifier for A13-1's last sentence** |
 
 ## Amendment 12 to DRAFT 6 (2026-11-28): the byte road's input has a name, the follower's watch is on the head, a folder's members cost one grant per pull, and a remove names what it read
 

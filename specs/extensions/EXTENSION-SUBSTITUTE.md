@@ -1,8 +1,8 @@
 # EXTENSION-SUBSTITUTE
 
-**Version**: 1.4
+**Version**: 1.5
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+); EXTENSION-CONTENT.md (v3.6+) — this extension exists to be consulted on CONTENT's local-miss path and hooks it at §5; without CONTENT there is no miss to substitute for. (The dependency is one-directional: not installing this leaves CONTENT's 404 behavior unchanged, §1.)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.4.10+); EXTENSION-CONTENT.md (v3.6+) — this extension exists to be consulted on CONTENT's local-miss path and hooks it at §5; without CONTENT there is no miss to substitute for. (The dependency is one-directional: not installing this leaves CONTENT's 404 behavior unchanged, §1.)
 **Related**: convention extensions registering `system/substitute/<type>:try` (§6; the v1 `http` convention ships here as §7); `EXTENSION-BRIDGE-HTTP.md` **(planned — not yet authored)** (Mechanism B — structurally distinct from this spec's Mechanism A, see the disambiguation above); `GUIDE-BRIDGE-EXTENSION-DEVELOPMENT.md` (what a bridge specification answers)
 **Tier:** Operational — Tier 2b (network), beside RELAY / NETWORK / REGISTRY / ROUTE / SIGNALING and consulted on CONTENT's local-miss path, per `SYSTEM-ARCHITECTURE.md` §13.1. *(This line restates §13.1, which owns the classification; it previously read "Tier 1 (CDN release v1 critical path)", which named a build priority in the classification's vocabulary. Build order is `ROADMAP-EXTENSIONS.md`'s.)*
 
@@ -379,7 +379,7 @@ Three-cap composition, checked in cheapest-first order:
 | the convention handler's own fetch cap | convention (§7) | The outbound fetch. For the `http` type (Mechanism A) this is an inline GET + hash-verify; it does **NOT** use `bridge-http-fetch`. Checked as `(handler, operation)` + constraints via V7 §5.2 per the named-capability-mapping ruling. |
 | `system/capability/system/content:ingest` | CONTENT | Landing the fetched bytes into a namespace |
 
-**The consult-cap is not a string-presence flag.** It is shorthand for a grant on `(handler = system/substitute/sources, operation = "consult", resource = ctx.resource_target)` (the triggering EXECUTE's target namespace — consume `ctx.resource_target`, not a static path), checked by V7 §5.2 `check_permission`. **Fail closed:** absent a matching grant, the chain is NOT consulted (404); "caller holds any token" is not a match. This closes the arbitrary-caller-triggered-outbound-fetch + forced-ingestion hole. The consult-cap MAY narrow via `constraints` (byte-equal under delegation, V7 §5.6): `source_peer_id` (restrict to specific publishers), `substitute_types` (restrict to specific handlers).
+**The consult-cap is not a string-presence flag.** It is shorthand for a grant on `(handler = system/substitute/sources, operation = "consult", resource = ctx.resource_target)` (the triggering EXECUTE's target namespace — consume `ctx.resource_target`, not a static path), checked by V7 §5.2 `check_permission`. The `constraints` it narrows by are those of the entry that check matched (ENTITY-CORE-PROTOCOL.md §5.2: a handler applies the terms of the grant entry that authorized the access), never another entry's. **Fail closed:** absent a matching grant, the chain is NOT consulted (404); "caller holds any token" is not a match. This closes the arbitrary-caller-triggered-outbound-fetch + forced-ingestion hole. The consult-cap MAY narrow via `constraints` (byte-equal under delegation, V7 §5.6): `source_peer_id` (restrict to specific publishers), `substitute_types` (restrict to specific handlers).
 
 Composes orthogonally with CONTENT §6.4's namespace-cap matrix — the consult-cap is a side-effect gate in the capability namespace, not a read/ingest axis of the content matrix.
 
@@ -463,6 +463,8 @@ Wildcard / bare-hash substitution; transitive substitute following; cross-peer c
 ---
 
 ## Document History
+
+**v1.5 — the consult-cap's `constraints` are the matched entry's** (§8): the entry `check_permission` matched for the consult, never another entry's (`ENTITY-CORE-PROTOCOL.md` §5.2). Core floor 0.8.4.10.
 
 **v1.4 — the configuring party keeps the source's signature** (§2.1, §4): an entry's signature is checked at consultation time, long after the configuring request, which carries nothing, so the party that configures an entry keeps the source's signature through `system/signature:keep` as the configuring operation's own effect, before the entry is bound. The peer-relative `system/signature/{hex(...)}` is corrected to the source's absolute pointer; at the consulting peer the relative slot claims the consulting peer signed. §2.4, §7.2 — the source keeps its manifest's signature at its own pointer and the origin serves the two together; verification locates by the read recipe and compares no field at the pointer. Core floor 0.8.3.31.
 

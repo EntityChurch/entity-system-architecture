@@ -1,9 +1,9 @@
 # Subscription Extension — Normative Specification
 
-**Version**: 3.23
+**Version**: 3.24
 
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.42+), EXTENSION-INBOX.md (v5.0+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.4.10+), EXTENSION-INBOX.md (v5.0+)
 **Related**: EXTENSION-NETWORK.md (v1.0+) — subscription restoration after reconnection
 
 **The dependency contract** (per `GUIDE-EXTENSION-DEVELOPMENT.md` §3.3 — *"an implementer scanning
@@ -346,7 +346,7 @@ The subscription pattern is carried in `resource` — the same field that author
 
 The handler stores the subscription entity with the provided deliver token. Notifications are delivered later via the inbox mechanism (EXTENSION-INBOX.md) — the stored deliver token authorizes the delivering peer to send to the inbox URI. The subscription and inbox extensions are thus complementary: subscriptions define *what* to watch; inbox defines *how* to deliver.
 
-**Revocation.** Revocation of stored subscription deliver tokens is handled automatically by dispatch-layer verification per ENTITY-CORE-PROTOCOL.md §5.2 step 4 (integrated `is_revoked` check, per PROPOSAL-COMPUTE-AMENDMENTS-V3 C2). When a subscription fires and the handler attempts to deliver, the dispatch chain catches revoked tokens automatically — no subscription-specific revocation check is required.
+**Revocation.** A stored token is verified each time it is used, from what was persisted (`ENTITY-CORE-PROTOCOL.md` §5.1, §5.5, §6.5): its chain, every link's revocation and validity, and its root's issuance record. On a cross-peer delivery that is the receiving peer's `verify_request`; on the same peer it is this handler's check, since an in-process dispatch does not pass through `verify_request`. A revoked deliver token is refused when a subscription fires, by whichever of the two runs.
 
 ```
 handle_subscribe(ctx, params):

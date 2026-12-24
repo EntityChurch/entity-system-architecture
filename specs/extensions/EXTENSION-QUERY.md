@@ -1,8 +1,8 @@
 # Query Extension — Normative Specification
 
-**Version**: 1.11
+**Version**: 1.12
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (v7.9+), ENTITY-NATIVE-TYPE-SYSTEM.md (v4.0+), EXTENSION-SUBSCRIPTION.md (v3.5+, for tree change event semantics)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.4.10+), ENTITY-NATIVE-TYPE-SYSTEM.md (v4.0+), EXTENSION-SUBSCRIPTION.md (v3.5+, for tree change event semantics)
 
 **The dependency contract** (per `GUIDE-EXTENSION-DEVELOPMENT.md` §3.3 — *"an implementer scanning
 the spec should be able to answer 'what does installing this extension touch' from the header
@@ -653,7 +653,7 @@ handle_find(ctx, expression):
 
 **Implementation notes on the algorithm:**
 
-**Constraint and allowance access (step 1).** The dispatch layer runs `check_permission` (core §5.2) which returns ALLOW/DENY. The query handler additionally needs the matching grant's `constraints` and `allowances` fields. Implementations SHOULD pass the matching grant entry through the execution context (e.g., `ctx.matching_grant`). Alternatively, the handler MAY re-evaluate grant matching internally — the result is the same since the same grant must match.
+**Constraint and allowance access (step 1).** The dispatch layer runs `check_permission` (core §5.2) which returns ALLOW/DENY. The query handler additionally needs the matching grant's `constraints` and `allowances` fields. Implementations SHOULD pass the matching grant entry through the execution context (e.g., `ctx.matching_grant`). The entry is the one ENTITY-CORE-PROTOCOL.md §5.2 names: the first entry of the presented capability's `grants`, in order, that passes every test of `check_permission`'s loop. A handler applies that entry's terms and no other's `[MUST]` (§5.2, *a handler applies the terms of the grant entry that authorized the access*). A handler that re-derives it runs that same loop over the same request; it never selects an entry by matching grant fields itself. Each result's read (step 6b) is a separate access with its own entry.
 
 **Pattern matching (step 3, 6a).** Both steps use `matches_scope` from ENTITY-CORE-PROTOCOL.md (§5.2) — the same function that evaluates `id-scope` include/exclude patterns for operations and peers dimensions. `type_scope` is declared `system/capability/id-scope` (§5.5.1), so the call site passes that `dimension_type` and a type name is matched literally, never through the §5.4 path transforms (v1.10). `type_filter` in the expression supports the same pattern syntax as `matches_pattern` (core §5.4): exact match, trailing `/*` for prefix match, bare `*` for match-all. When a glob `type_filter` (e.g., `"app/*"`) is checked against a `type_scope` (e.g., `{include: ["app/user", "app/order"]}`), the check asks: "is every type matching `app/*` authorized?" This is conservative — if the type_scope doesn't include the wildcard `"app/*"` or broader, the check fails. Callers should use specific type names when type_scope is narrow.
 
@@ -965,4 +965,4 @@ The reverse hash index enables cascade for hash references (find referrers, rebu
 
 ---
 
-*EXTENSION-QUERY.md — Draft specification for the entity system query extension. v1.10: steps 3 and 6a pass `matches_scope` its `dimension_type` (`system/capability/id-scope`, the declared type of `type_scope`), the argument core §5.2 has required since 0.8.2.22; no behaviour change for a reader who already matched type names literally. v1.6: split index maintenance across content-store events (bulk work — type/reverse/field/zone) and tree-change events (path annotation + path link index); §3.4 rebuild walks both content store and tree; §2.1 type index now has two normative entry forms (tree-bound, content-side). v1.5: added §2.5 path-prefix zone summaries (Tier A, SHOULD at Level 2) and §2.4.1 adaptive index promotion (Tier C, informative).*
+*EXTENSION-QUERY.md — Draft specification for the entity system query extension. v1.12: *Constraint and allowance access* names the entry core §5.2 names (the first entry in `grants` order that passes `check_permission`) in place of *the same grant must match*; a handler that re-derives it runs that loop, and each result read is its own access; core floor 0.8.4.10. v1.10: steps 3 and 6a pass `matches_scope` its `dimension_type` (`system/capability/id-scope`, the declared type of `type_scope`), the argument core §5.2 has required since 0.8.2.22; no behaviour change for a reader who already matched type names literally. v1.6: split index maintenance across content-store events (bulk work — type/reverse/field/zone) and tree-change events (path annotation + path link index); §3.4 rebuild walks both content store and tree; §2.1 type index now has two normative entry forms (tree-bound, content-side). v1.5: added §2.5 path-prefix zone summaries (Tier A, SHOULD at Level 2) and §2.4.1 adaptive index promotion (Tier C, informative).*

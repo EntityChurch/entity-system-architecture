@@ -4,7 +4,7 @@
 `EXTENSION-DATA-EXCHANGE` (Tier 2b), `SYSTEM-DATA-EXCHANGE` (the composition half),
 `SDK-DATA-EXCHANGE` (the entry point an application actually touches) and a developer guide — plus
 corrections to `EXTENSION-SUBSCRIPTION`, `APP-CONVENTION-FEED` and `APP-CONVENTION-EMBED`.
-**Status:** DRAFT 2026-09-12 · **Revision 6 (2026-11-25, §18) is withdrawn (2026-11-26):** keeping a versioned prefix current across a few known peers is `EXTENSION-REPLICA` (`PROPOSAL-A-REPLICA-KEEPS-A-PREFIX-CURRENT-ACROSS-ITS-MEMBERS-UNDER-ITS-DECLARER-S-AUTHORITY`), not a slice of this mechanism. Previously revision 5. **PARTIALLY FOLDED and stays `active/`** (L3): the
+**Status:** DRAFT 2026-09-12 · **§19 (2026-12-08): the entry point is blind to the data model — each kind answers same / newer / older / diverged — and an absence the writer signed is a served answer; an *older* answer does not end the walk (19-1a), and the no-dial mode is the local mark `open_connection_only`, which `NETWORK` §10 honours at rung 1 (19-4a).** · **Revision 6 (2026-11-25, §18) is withdrawn (2026-11-26):** keeping a versioned prefix current across a few known peers is `EXTENSION-REPLICA` (`PROPOSAL-A-REPLICA-KEEPS-A-PREFIX-CURRENT-ACROSS-ITS-MEMBERS-UNDER-ITS-DECLARER-S-AUTHORITY`), not a slice of this mechanism. Previously revision 5. **PARTIALLY FOLDED and stays `active/`** (L3): the
 closure chapter has landed as `specs/SYSTEM-DATA-EXCHANGE.md` v0.1 (`D20`, `D24`) and the gathered-view
 corrections into `APP-CONVENTION-FEED` (`D25`, `D26`); everything else is open. Revision 3 restored the
 closure property as the spine; **revision 4 is what happened when one seat BUILT it and the other read
@@ -1717,6 +1717,7 @@ anywhere can express.** Together those four are the measure of what this proposa
 | **Q7** | ⭐ **The name — proposed: `DATA-EXCHANGE`, spanning four documents.** Three candidates withdrawn; §11.1 and §15.5. |
 | **Q8** | **Can the composition chapter and the extension land together, or must they be sequenced?** The extension can be authored first; the chapter **corrects a landed `MUST` in another extension** and is the more delicate half. |
 | **Q9** | **NEW — does the live-source prefix witness (§9.7) need an operation in `EXTENSION-TREE`, and is that a tree-tier change or a mechanism-tier one?** The computation is specified; only the way to ask for it is not. |
+| **Q10** | **NEW (2026-12-07) — what each kind of intent asks of the connectivity family, and where that is written.** §6.0 bounds one case (a dialing pass is not timer-driven by default) and §6.6 names the triggers. Nothing states the rest, and an application host that read only this document gave each feature its own answer: four refresh mechanisms and three ways to keep a link up. The shape the evidence so far supports: **no intent** (a reader browsing) asks for one connection when needed and keeps nothing · **a declared intent** asks for a connection at each §6.6 trigger and never keeps one for its own sake · **a kept link** (`EXTENSION-NETWORK` §4.1) is a declaration of its own, withdrawn by §4.2 · **a present session** asks for a kept link while it lasts, as a DERIVED intent that §6.6 forbids making durable. Whether the reconciling runs on the peer in front of the person or on another of their peers changes what that peer asks for, and nothing else here. **Working answer on the home:** the composition half (`SYSTEM-DATA-EXCHANGE`), surfaced by the entry point in `SDK-DATA-EXCHANGE`. Not `EXTENSION-DATA-EXCHANGE`, because none of it is on the wire (§15.5). Not the connectivity family, whose dispatch is purpose-blind by design (`EXTENSION-NETWORK` §6.5.1b). **Drafted from two hosts' tables**, the first host's exchange model and the second host's column against it, once the second lands. |
 
 ### 11.1 ⭐ The name — `DATA-EXCHANGE`, after three candidates and one real lesson
 
@@ -2352,3 +2353,76 @@ Every bound below is finite and declared (core §4.10's contract). The values ar
 - **The last copy.** In a mesh with no origin, when every member's `keep` excludes a file its bytes can be lost
   everywhere. git-annex keeps a copy-count floor apart from what is wanted. 0.1 has none. It is the first open question of this revision.
 - **Retention:** this is REVISION's (H-1). **Cadence:** local policy (§7).
+
+---
+
+## §19 Amendment (2026-12-08) — the entry point is blind to the data model, and an absence the writer signed is a served answer
+
+**Why.** The first host to design §6.0 as code wrote a walker that decides *is this newer?* itself, from an author
+`seq`, and that special-cases an absence the author signed. Both are data-model judgements made inside the one
+mechanism every data model shares. A feed, a catalog, a folder, a repository, a build, a list of a peer's recent
+activity: each is a data model behind this mechanism, and none of them should need the mechanism changed to exist.
+§6.3.1 already makes the witness opaque. This amendment states what that means for the entry point.
+
+### 19-1 — the comparison belongs to the data model `[MUST]`
+
+> The entry point **MUST NOT** interpret a witness. It hands the held witness and the offered one, with the source
+> each came from, to the subject kind's handler (§6.1), which answers exactly one of **same · newer · older ·
+> diverged**. The entry point maps them: *same* → `current`; *newer* → `updated`; *older* → the source is reported
+> **behind** (§6.2.3) and the held copy stays; *diverged* → the kind's declared reconciliation rule applies where the
+> subject is `shared` (§6.5), and otherwise the result carries **disagreement** (§6.2.3).
+
+- **This is where every ordering the corpus already holds lives, unchanged:** an author's signed succession (§6.2.3),
+  a `replaces` chain (`APP-CONVENTION-APPLICATION` §2.5), descent in a version graph (*different, not newer*,
+  `PROPOSAL-APP-CONVENTION-REPOS` §3.2.1), a source-minted token compared only against the same source (§6.3.1a).
+  Each is one kind's answer; the entry point knows none of them.
+- **Verification is the kind's too** (§6.1: the kind is the dispatch key), and it runs the same whichever source
+  served (§6.3: *live* removes a party, not a doubt).
+
+**19-1a — an answer ordered *older* does not end the walk `[MUST]`.** *Same*, *newer* and *diverged* end it; *older*
+continues to the next source, with that source recorded **behind**. An older answer leaves the held copy exactly as it
+was, so it tells the reader nothing the held copy did not, which is the reason §6.2.3 gives for an empty answer. Ending
+on it would let a stale origin hide a newer republisher behind it. This holds for an absence the writer signed (19-2)
+as for any other value.
+
+### 19-2 — an absence the writer signed is `served`, and its value is nothing `[MUST]`
+
+> Where the kind's verification establishes, under the writer's own signature, that the subject is not bound, the
+> attempt is **`served`** and the value is the subject's absence. If the kind orders it **newer** than the held copy,
+> the result is **`updated`** and the held copy is removed. **`absent`** (§6.2.1) remains one source saying it holds
+> nothing; it never removes a held copy and never ends the walk (§6.2.3).
+
+- *Served* is what ends the walk (§6.2.3), so no second kind of absence is needed and no special case enters the
+  entry point. An absence the writer signed that orders **older** than the held copy is a source behind, as for any
+  other value.
+- It is available only where a single writer signs the subject's state: one writer's leg (§6.5.2a). A pointer with no
+  signature (profile B at a plain origin) cannot remove a copy.
+
+### 19-3 — two §6.3.4a obligations the first design missed, stated at the entry point
+
+- `truncated` carries the **resumption point**, never only a flag (§6.3.4a).
+- A loop that schedules passes treats a pass as having work left when it **recovered something or left the walk
+  truncated**. A back-off keyed on *recovered nothing* alone is the starved loop §6.3.4a forbids.
+
+### 19-4 — *a connection already open* is enforced at dispatch
+
+A pass a timer starts (§6.0; `APP-CONVENTION-FILES` A13-1) **MUST NOT** be able to establish a connection. Checking
+that a link is open and then dispatching through a dialer that dials on a miss does not meet this: the link can drop
+between the two. The timer's pass dispatches in a mode that fails rather than dials. A link the peer still holds
+(within its keepalive grace) is open; a kept link that is reconnecting is not, and its reconnect completing is a
+connection event (§6.6).
+
+**19-4a — where the mode lives, and why no host can meet 19-4 without it.** A pass is many dispatches, and many of
+them are child dispatches an extension makes (`revision:pull`'s remote leg), beyond any check a host makes before
+dispatching. So the mode is a mark on the **local** execution context, inherited by every sub-dispatch the pass causes
+on this peer, as `chain_id` is (core §6, *Context propagation*). It is never carried on the wire: a remote peer's own
+connections are its own. At `EXTENSION-NETWORK` §10 a marked dispatch takes **rung 1 only**: an active connection, or
+a push down a socket the target holds to us. It never reaches step 3's profile dial, `establish_live`, `dispatch_fallback` or
+the §8 queue (step 2 only signs, and dials nothing). It fails `503 no_open_connection`, and that refusal opens **no failure
+episode**: nothing was sent, so nothing about the peer was observed. A transport error on a send that *was* made still
+demotes as Amendment 12 §A1 says; its redispatch carries the mark and ends in the same refusal.
+**Drafted 12-08:** `PROPOSAL-EXTENSION-NETWORK-A-DISPATCH-MARKED-OPEN-CONNECTION-ONLY-TAKES-RUNG-ONE-AND-NEVER-DIALS` and core
+`PROPOSAL-POST-0.8.4-I-A-DISPATCH-THAT-MAY-NOT-DIAL-PASSES-THE-MARK-TO-EVERY-SUB-DISPATCH-AND-NEVER-TO-THE-WIRE` (`B-458`).
+
+**Rests on:** §6.0, §6.1, §6.2.1, §6.2.3, §6.3.1, §6.3.1a, §6.3.4a, §6.5, §6.5.2a. **No new operation; no wire form.**
+`SDK-DATA-EXCHANGE` is written from the hosts that build to this.

@@ -1,8 +1,8 @@
 # Compute Extension — Normative Specification
 
-**Version**: 3.39
+**Version**: 3.40
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.35+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.4.10+)
 
 **The dependency contract** (per `GUIDE-EXTENSION-DEVELOPMENT.md` §3.3 — *"an implementer scanning
 the spec should be able to answer 'what does installing this extension touch' from the header
@@ -574,7 +574,7 @@ system/compute/subgraph := {
 |-------|-------------|
 | `root_expression_path` | Tree path where the root expression entity lives |
 | `root_expression` | Content hash of the root expression at installation time (audit record) |
-| `installation_grant` | Content hash of the caller's capability at installation time |
+| `installation_grant` | Content hash of the capability the caller presented at installation, as presented: never a re-encoding of it, since §7.2 verifies the stored token against the chain install persisted |
 | `installed_by` | Content hash of the installer's identity entity |
 | `result_path` | Tree path where reactive results are written |
 | `status` | `"active"` (normal) or `"frozen"` (error condition — `compute/error` at result_path, reactive triggers skipped) |
@@ -677,7 +677,7 @@ handle_eval(ctx, params):
     return error(400, "invalid_expression", "Entity at path is not a compute expression")
 
   ; Initialize budget
-  budget = init_budget(params, ctx.capability, ctx.bounds)
+  budget = init_budget(params, ctx.authorizing_entry, ctx.bounds)   ; §5.2
 
   ; Set subgraph root for relative path resolution.
   ; For explicit eval, the root is the expression URI — the tree path of the
@@ -814,7 +814,7 @@ handle_install(ctx, params):
   }
   ; The compute handler MUST store the installation grant's whole chain for later
   ; (§3.3, "Stored authority keeps its chain's signatures"): re-evaluation (§7.2)
-  ; dispatches through verify_request, which needs every link, and the install
+  ; verifies the stored token from them before each run, which needs every link, and the install
   ; request's included is gone after it ends. Carrying the chain persisted nothing,
   ; and content-store presence is not held. Retain, keep, then bind:
   for link in chain_of(ctx.caller_capability):         ; leaf → root, as the install request presented it
@@ -1765,8 +1765,9 @@ resolve(hash, ctx):
   ; 2. Check content store (access-gated)
   ;    Default: tree-scoped — resolve only if the hash corresponds to an entity
   ;    reachable through tree paths covered by the evaluation capability.
-  ;    Extended: if the evaluation capability includes content_store_access
-  ;    allowance, resolve directly from the content store.
+  ;    Extended: if the grant entry that authorized this evaluation carries
+  ;    the content_store_access allowance (ENTITY-CORE-PROTOCOL.md §5.2),
+  ;    resolve directly from the content store.
   if ctx.has_content_store_access:
     entity = ctx.content_store.get(hash)
   else:
@@ -1854,7 +1855,7 @@ implementation-defined" guidance, which let impl-defined cost leak into the obse
 |------|-----------|------|
 | Envelope included | Pre-authorized (sent together) | Always available during EXECUTE eval |
 | Tree-scoped (default) | Hash reachable via tree paths under the capability | Default for reactive re-evaluation |
-| Content store (allowance) | Direct hash resolution from content store | Requires `allowances.content_store_access` on the installation grant |
+| Content store (allowance) | Direct hash resolution from content store | Requires `allowances.content_store_access` on the grant entry that authorized the evaluation: dispatch's matched entry for an explicit `eval`, `install`'s for a re-evaluation (ENTITY-CORE-PROTOCOL.md §5.2) |
 
 The tree-scoped default prevents compute from being a content store bypass vector. The `content_store_access` allowance is opt-in — the installer explicitly grants it at installation time.
 
@@ -1999,17 +2000,21 @@ Every call to `evaluate()` decrements `operations` by 1. Recursive calls decreme
 
 ### 5.2 Budget Initialization
 
-Compute resource limits are carried on capability tokens via the existing `constraints` field (ENTITY-CORE-PROTOCOL.md §5) under the `system/compute` namespace key. This uses the established core protocol mechanism for handler-interpreted narrowing fields without introducing a new capability field.
+Compute resource limits are carried in a grant entry's `constraints` (ENTITY-CORE-PROTOCOL.md §3.6) under the `system/compute` namespace key, and are read from the entry that authorized the evaluation (ENTITY-CORE-PROTOCOL.md §5.2). This uses the established core protocol mechanism for handler-interpreted narrowing fields without introducing a new capability field.
 
 ```
-init_budget(params, capability, bounds):
+init_budget(params, entry, bounds):
+  ; entry: the grant entry that authorized this evaluation
+  ; (ENTITY-CORE-PROTOCOL.md §5.2: a handler applies the terms of the grant
+  ; entry that authorized the access) -- dispatch's matched entry for an
+  ; explicit eval; install's for a re-evaluation (§7.4).
   ; Request budget (from explicit params) and bounds budget (from wire)
   request_budget = params.budget or infinity
   bounds_budget  = bounds.budget or peer_default_max_ops
 
   ; Compute-specific resource limits from capability constraints
   ; Constraint key is the full extension namespace: "system/compute"
-  compute_constraints = capability.data.constraints?["system/compute"] or {}
+  compute_constraints = entry.constraints?["system/compute"] or {}
   compute_ops_limit   = compute_constraints.max_compute_operations or peer_default_max_ops
   compute_depth_limit = compute_constraints.max_compute_depth or peer_default_max_depth
 
@@ -2063,10 +2068,10 @@ Implementations MUST NOT assume cross-peer budget accounting unless the `budget_
 
 ### 5.5 Compute Resource Limits via Capability Constraints
 
-The compute extension places resource limits on the existing `constraints` field of `system/capability` (ENTITY-CORE-PROTOCOL.md §5), using the `system/compute` namespace key. This is the established core protocol mechanism for handler-interpreted narrowing fields.
+The compute extension places resource limits in a grant entry's `constraints` (ENTITY-CORE-PROTOCOL.md §3.6), under the `system/compute` key. This is the established core protocol mechanism for handler-interpreted narrowing fields.
 
 ```
-capability.data.constraints["system/compute"] := {
+grant_entry.constraints["system/compute"] := {
   max_compute_operations: uint   ; Maximum evaluation steps per invocation
   max_compute_depth:      uint   ; Maximum recursion depth
 }
@@ -2316,23 +2321,36 @@ re_evaluate(expression_uri, subgraph_path, emission_context):
     dependency_index.remove_subgraph(subgraph_path)
     return
 
-  ; Verify installation grant is still available and not expired.
-  ; Revocation is checked automatically by dispatch-layer verify_request
-  ; (V7 §5.2 step 4, integrated per V3 C2) — compute does not need to call
-  ; is_revoked explicitly. If the grant is revoked, the first dispatched
-  ; impure op fails with permission_denied, the compute/error propagates
-  ; through normal error handling, and the subgraph freezes via the usual
-  ; reactive error path. Implementations MAY call is_revoked here as a
-  ; fail-fast optimization to avoid wasted eval cycles on a doomed re-eval.
-  installation_grant = content_store.get(subgraph.data.installation_grant)
-  if installation_grant is null or is_expired(installation_grant):
-    ; Grant missing or expired — write error to result path, freeze subgraph
+  ; The installation token is stored authority (ENTITY-CORE-PROTOCOL.md §6.5),
+  ; and this is its later use. Verify it from what install persisted, before
+  ; the evaluation runs [MUST]: every link held, the chain
+  ; (verify_capability_chain over the persisted links, with validity at now),
+  ; every link's revocation (is_revoked over the same chain, §5.1), and the
+  ; root's issuance record (§5.5 Root trust). Nothing on the reactive road
+  ; reaches verify_request: lookup/tree is a coverage check, the result write
+  ; is a tree write, and an in-process sub-dispatch is gated on a handler's
+  ; grant. This is the only place revocation is read.
+  verdict = stored_authority_valid(subgraph.data.installation_grant,
+                                   persisted_chain(subgraph_path), now())
+  if verdict is READ_FAILED:
+    ; The store did not answer: no verdict on the token. Nothing runs and
+    ; nothing is written; the subgraph stays active and the next trigger
+    ; verifies again. A freeze is for a refusal, never for a fault.
+    return
+  if verdict is DENY:
+    ; Revoked, not valid at now, a link or the token not held, or the root's
+    ; record not held: write the error to the result path, freeze.
     ; Materialized form is code-only (§2.4) — message/at are in-flight diagnostics.
     error_entity = {type: "compute/error", data: {code: "installation_grant_invalid"}}
     entity_tree.put(subgraph.data.result_path, error_entity, emission_context)
     subgraph.data.status = "frozen"
     entity_tree.put(subgraph_path, subgraph)
     return
+  installation_grant = content_store.get(subgraph.data.installation_grant)
+  ; The entry install's check_permission matched (§3.3): recorded at install,
+  ; or re-derived by the same check over the same request, since the token is
+  ; signed and its grants order is fixed (ENTITY-CORE-PROTOCOL.md §5.2).
+  installation_entry = install_entry_of(subgraph, installation_grant)
 
   expression = entity_tree.get(expression_uri)
   if expression is null:
@@ -2342,11 +2360,13 @@ re_evaluate(expression_uri, subgraph_path, emission_context):
   ; Build evaluation context with installation grant as capability source
   eval_ctx = {
     capability: installation_grant,
+    authorizing_entry: installation_entry,          ; its terms, and no other entry's
+    has_content_store_access: carries_allowance(installation_entry, "content_store_access"),
     author: local_peer_identity,
     chain_id: emission_context.chain_id
   }
 
-  budget = reactive_budget(emission_context, installation_grant)
+  budget = reactive_budget(emission_context, installation_entry)
   scope = empty_scope()
   result = evaluate(expression, scope, budget, eval_ctx)
 
@@ -2430,17 +2450,14 @@ This is the same model as NaN propagation in IEEE 754 arithmetic — errors are 
 > implementation's wrong branch was chosen before.** The write reading is the only one under which the
 > whole taxonomy is reachable.
 
-**Installation grant failure** is a special case. When the installation grant is revoked or expired, the error entity written to the result path has code `installation_grant_invalid`. The subgraph freezes — no further re-evaluations occur until a new installation grant is provided (via re-installation).
+**Installation grant failure** is a special case. When the installation grant fails its verification (§7.2: revoked, expired, not held, or its root's record not held), the error entity written to the result path has code `installation_grant_invalid`. The subgraph freezes — no further re-evaluations occur until a new installation grant is provided (via re-installation).
 
-**Revocation is automatic via ENTITY-CORE-PROTOCOL.md §5.2.** Compute's reactive re-evaluation dispatches sub-operations via `ctx.dispatch_execute` (tree reads via `compute/lookup/tree`, handler calls via `compute/apply`, store writes via the store builtin). Each sub-dispatch goes through `verify_request` (ENTITY-CORE-PROTOCOL.md §5.2), which includes `is_revoked` as step 4 (integrated per V3 C2). If the installation grant has been revoked since subgraph installation, the first sub-dispatch fails with `permission_denied`, the resulting `compute/error` propagates through the normal reactive error-handling path, and the subgraph freezes with `installation_grant_invalid` at its result_path.
-
-Compute does NOT need to call `is_revoked` explicitly — dispatch handles it. The compute handler's §7.2 re_evaluate pseudocode only checks `is_expired` before eval (expiry is a lightweight local check; revocation requires a tree lookup and is best deferred to the dispatch layer anyway).
-
-**Optional fail-fast optimization.** Implementations MAY call `is_revoked(installation_grant, ctx)` in re_evaluate as a fail-fast optimization to avoid wasted eval cycles on a doomed re-evaluation. This is purely an optimization — correctness is preserved either way by ENTITY-CORE-PROTOCOL.md §5.2 step 4 catching the revocation on the first sub-dispatch.
+**Revocation is read before every re-evaluation `[MUST]`.** No operation on the reactive road passes through `verify_request`, so `re_evaluate`'s verification of the installation token is where a revocation of any link of its chain, an expiry, a link no longer held, or a dropped issuance record of its root ends the subgraph. A re-evaluation that finds any of these writes `installation_grant_invalid` and freezes. A verification the store could not complete is no verdict: that re-evaluation does not run, writes nothing, and the subgraph stays active. One that has begun completes under the verdict it was given.
 
 **Implementation helpers** (cross-implementation convention, not required by the spec):
 - `is_expired(capability, now)` — check `expires_at` against current time
-- `is_revoked(capability, ctx)` — defined in ENTITY-CORE-PROTOCOL.md §5.1, called by ENTITY-CORE-PROTOCOL.md §5.2 `verify_request` automatically
+- `is_revoked(capability, ctx)` — defined in ENTITY-CORE-PROTOCOL.md §5.1
+- `stored_authority_valid(token_hash, chain, now)` — ALLOW, DENY or READ_FAILED: the token and every link held, `verify_capability_chain` over the persisted chain with validity at `now`, `not is_revoked` over it, and the root's issuance record held (ENTITY-CORE-PROTOCOL.md §5.1, §5.5, §6.8 item 5). DENY is a refusal the store answered; READ_FAILED is a read the store did not complete
 
 ### 7.3 Cascade Limits
 
@@ -2452,12 +2469,14 @@ When cascade depth reaches the compute threshold (SYSTEM-COMPOSITION.md §3.2, R
 
 ### 7.4 Reactive Budget Model
 
-Reactive re-evaluations get independent budgets, consistent with how subscriptions handle notification budgets (EXTENSION-SUBSCRIPTION.md §4.5). Reactive budgets MUST honor the installation grant's compute constraints (§5.5), consistent with explicit evaluation via `init_budget` (§5.2):
+Reactive re-evaluations get independent budgets, consistent with how subscriptions handle notification budgets (EXTENSION-SUBSCRIPTION.md §4.5). Reactive budgets MUST honor the compute constraints of the installation token's authorizing entry (§5.5), consistent with explicit evaluation via `init_budget` (§5.2):
 
 ```
-reactive_budget(emission_context, installation_grant):
-  ; Honor installation grant's compute constraints — same rule as init_budget (§5.2)
-  compute_constraints = installation_grant.data.constraints?["system/compute"] or {}
+reactive_budget(emission_context, installation_entry):
+  ; The entry install's check_permission matched (§7.2): a re-evaluation runs
+  ; under the installation's access, so that entry's terms apply and no other
+  ; entry's (ENTITY-CORE-PROTOCOL.md §5.2) — same rule as init_budget (§5.2)
+  compute_constraints = installation_entry.constraints?["system/compute"] or {}
   return {
     operations: compute_constraints.max_compute_operations or peer_default_max_ops
     depth:      compute_constraints.max_compute_depth or peer_default_max_depth
@@ -2465,7 +2484,7 @@ reactive_budget(emission_context, installation_grant):
   }
 ```
 
-- **Budget**: Fresh, independent. NOT derived from the writer's remaining budget. Bounded by the installation grant's `constraints["system/compute"]` entry, falling back to peer-wide defaults per §9.3 when constraint keys are absent.
+- **Budget**: Fresh, independent. NOT derived from the writer's remaining budget. Bounded by the authorizing entry's `constraints["system/compute"]`, falling back to peer-wide defaults per §9.3 when constraint keys are absent.
 - **chain_id**: Inherited from the emission context for causal tracing.
 
 A tree write that triggers N re-evaluations does not divide the writer's budget among them. The writer pays for its write; each re-evaluation has its own budget.
@@ -2816,6 +2835,8 @@ conformance ledger for the residual coverage items.)*
 ---
 
 ## Document History
+
+**v3.40 — a re-evaluation verifies the authority it runs under, and its terms are the authorizing entry's** (§3.3, §4.2, §5.2, §5.5, §7.2, §7.4). §7.2's `re_evaluate` checked the installation token for expiry only and said revocation was read by `verify_request` on each sub-dispatch; nothing on the reactive road reaches it, so a revoked or withdrawn installation kept running. A re-evaluation now verifies the token from what install persisted before it runs `[MUST]`: every link held, the chain, every link's revocation and validity, and the root's issuance record. A refusal writes `installation_grant_invalid` and freezes; a read the store did not complete runs nothing, writes nothing and freezes nothing. The fail-fast `MAY` is subsumed. `installation_grant` is the hash of the token as presented. The budget (§5.2 `init_budget`, §7.4 `reactive_budget`) and the `content_store_access` allowance are read from the grant entry that authorized the evaluation, `install`'s for a re-evaluation (`ENTITY-CORE-PROTOCOL.md` §5.2), not from a token-level `constraints` member, which a token does not have. Core floor 0.8.4.10.
 
 **v3.39 — Tier 1 is membership in the expression the caller supplied, not a compute type** (§4.2). A held compute-typed entity named by hash resolved for any caller, so Tier 1 was a by-hash read of every `compute/literal` and `compute/result` the peer held. It now resolves only when supplied, created by this evaluation, sealed (Tier 2), or reached through a path the principal may `get`. An instance of ENTITY-CORE-PROTOCOL.md §6.8 (0.8.3.35).
 

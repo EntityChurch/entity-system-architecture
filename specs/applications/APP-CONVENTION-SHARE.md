@@ -1,6 +1,6 @@
 # APP-CONVENTION-SHARE — the share record, its audience binding, and the audience-less publication — v0.3.0 DRAFT
 
-**Version**: 0.3.0
+**Version**: 0.3.1
 **Status**: Draft
 **Kind**: normative-spec · **Authority**: binding · **Governed-by**: `guides/GUIDE-APPLICATION-DEVELOPMENT.md` — FORMAT-only (§2.1).
 **Depends:** `ENTITY-CORE-PROTOCOL.md` §3.6 / §5.2 / §5.4 (grant structure, `check_permission`,
@@ -325,7 +325,7 @@ either type.
 **Removing a member is a complete withdrawal `[MUST]`, and it takes two operations.**
 
 1. **The policy write.** Remove or empty the member's policy entry (`ENTITY-CORE-PROTOCOL` §6.2). Every later `request` then fails subset-validation with `403 scope_exceeds_authority`, and every later handshake delivers no grant from it.
-2. **The revoke.** `revoke` every root the sharer's peer issued to the member, and has not revoked, whose grants carry any grant the write removed. The issuance records (`ENTITY-CORE-PROTOCOL` §5.1) are where they are found: each record holds its token, and the token names its grantee. This covers the §4.4 handshake token and every `request`-minted token alike. The grants the write removed are the member's policy entry as read immediately before the write, less the grants the write leaves. The sharer **[MUST]** record that set durably before it writes, and a withdrawal resumed after a crash reads it from that record. **A key gets a step whenever its entry as read differs from the write.** Withdrawing the audience's last share is a write of the empty set, and it is a step like any other. A sharer that cannot read a member's entry **[MUST NOT]** write it until it can.
+2. **The revoke.** `revoke` every root the sharer's peer issued to the member, and has not revoked, whose grants carry any grant the write removed. They are found as `ENTITY-CORE-PROTOCOL` §6.2 *Withdrawal reaches live connections* names them: every unrevoked root whose grantee is the member, through its issuance record or as a link of a chain stored authority rests on, the §4.4 handshake tokens and every `request`-minted token alike. A naming that reports itself incomplete leaves the withdrawal incomplete; the sharer names again once the entry it could not judge is repaired or removed (§6.2). The grants the write removed are the member's policy entry as read immediately before the write, less the grants the write leaves. The sharer **[MUST]** record that set durably before it writes, and a withdrawal resumed after a crash reads it from that record. **A key gets a step whenever its entry as read differs from the write.** Withdrawing the audience's last share is a write of the empty set, and it is a step like any other. A sharer that cannot read a member's entry **[MUST NOT]** write it until it can.
 
 **The withdrawal's scope is the keys a live share or the sharer's own record names.** An entry that neither names is not the sharer's to withdraw.
 
@@ -462,6 +462,8 @@ why it is named separately: everything it guards keeps working from the publishe
 ---
 
 ## Document History
+
+**v0.3.1:** §3.1 step 2 points at `ENTITY-CORE-PROTOCOL.md` §6.2 for where a member's roots are found: the issuance records, and the chains stored authority rests on, which a dropped record otherwise hides; and a naming that reports itself incomplete leaves the withdrawal incomplete. Core floor 0.8.4.10.
 
 **v0.3.0:** §3.1's withdrawal is a complete withdrawal `[MUST]`: the policy write, then a `revoke` of every root the sharer issued to the member that carries a removed grant, found through the issuance records `ENTITY-CORE-PROTOCOL.md` §5.1 now keeps for every root, `request`-minted tokens included. The removed set is read from the tree before the write and recorded durably; an entry the sharer cannot read is not written. The *"not recallable"* row is removed: it was made false by the core's issuance record (0.8.3.34). §1's withdrawal row follows. `SHARE-6` is rewritten and `SHARE-11` and `SHARE-12` are added. Per the stopping-a-share-revokes-what-it-delivered proposal, with its Amendments 1 and 2.
 

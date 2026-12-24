@@ -1,9 +1,9 @@
 # Inbox Extension — Normative Specification
 
-**Version**: 5.16
+**Version**: 5.17
 
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.3.31+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.4.10+)
 **Supersedes**: EXTENSION-CALLBACK.md v4.0
 
 **The dependency contract** (per `GUIDE-EXTENSION-DEVELOPMENT.md` §3.3 — *"an implementer scanning
@@ -202,7 +202,7 @@ deliver_token: {type_ref: "system/hash", optional: true}
 
 When present, the value is the content hash of a `system/capability/token` entity authorizing the handler peer to deliver to the inbox URI. The token entity MUST be in the envelope's `included` map. `deliver_token` MUST only be present when `deliver_to` is also present. When `deliver_to` is present without `deliver_token`, the handler MUST reject with status 400 (`missing_deliver_token`).
 
-**Revocation.** Revocation of `deliver_token` is handled automatically by dispatch-layer verification per ENTITY-CORE-PROTOCOL.md §5.2 step 4 (integrated `is_revoked` check, per PROPOSAL-COMPUTE-AMENDMENTS-V3 C2). A revoked `deliver_token` fails verification when the handler attempts to re-dispatch the delivery — no inbox-specific revocation check is required.
+**Revocation.** A stored token is verified each time it is used, from what was persisted (`ENTITY-CORE-PROTOCOL.md` §5.1, §5.5, §6.5): its chain, every link's revocation and validity, and its root's issuance record. On a cross-peer delivery that is the receiving peer's `verify_request`; on the same peer it is this handler's check, since an in-process dispatch does not pass through `verify_request`. A revoked `deliver_token` is refused when the handler re-dispatches the delivery, by whichever of the two runs.
 
 ### 2.4 Carried Request
 

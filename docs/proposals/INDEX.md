@@ -859,7 +859,9 @@ repo's `deferred/` held 12 items under the older meaning.)*
 (banked in `entity-core-protocol`, except CS-5, which folds with F173). The core goes to a stable point first; live
 HTTP stays definable and is not built. It comes back when a named deployment needs it.
 
-## 3. Superseded — 6
+## 3. Superseded — 7
+
+`HOST-MACHINE-A-MACHINE-IS-A-DESCRIPTION-BY-CONTENT-AND-ANY-ENGINE-THAT-RUNS-IT-IS-THE-SAME-RUNNER` (2026-12-08) → `HOST-VM-A-VM-SPEC-IS-RUNNER-AGNOSTIC-A-RUNNER-TRANSLATES-IT-AND-A-VM-STACK-IS-A-SPEC-PLUS-A-COMMAND`: restructured to its outer shape.
 
 `ROLE-CAPABILITIES-ARE-DELIVERED-AT-THE-HANDSHAKE-A-DELEGATION-IS-MINTED-AT-THE-HOST-AND-BOTH-END-WITH-WHAT-THEY-WERE-MINTED-UNDER`
 (2026-11-12) → `ROLE-IS-A-SOURCE-IT-KEEPS-BUNDLES-ASSIGNMENTS-AND-EXCLUSIONS-COMPILES-THEM-INTO-CONTRIBUTIONS-AND-MINTS-NOTHING`:

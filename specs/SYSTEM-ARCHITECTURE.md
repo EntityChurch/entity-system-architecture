@@ -441,13 +441,13 @@ Irreducible add-ons — a peer fundamentally needs these to run. Together with T
 
 | Member | Status | Role |
 |---|---|---|
-| `EXTENSION-TREE` | Draft v4.16 | Snapshots / diffs / merges / view-trees over the core-protocol tree. (Top-level in `specs/`, not nested under `extensions/` — a placement choice reflecting its tight coupling to V7's tree handler.) |
+| `EXTENSION-TREE` | Draft v4.17 | Snapshots / diffs / merges / view-trees over the core-protocol tree. (Top-level in `specs/`, not nested under `extensions/` — a placement choice reflecting its tight coupling to V7's tree handler.) |
 | `EXTENSION-CONTENT` | Draft v3.8 | Content store ingestion. |
-| `EXTENSION-INBOX` | Draft v5.16 | Async delivery handler. |
-| `EXTENSION-SUBSCRIPTION` | Draft v3.23 | Publish-subscribe / cross-peer reactivity. |
-| `EXTENSION-CONTINUATION` | Draft v1.33 | Chained execution / cross-peer dispatch. |
-| `EXTENSION-COMPUTE` | Draft v3.39 | Embedded expression language; programs-as-entities; the standard-IR floor (nav primitives, MUST collection stdlib, pinned integer model). Foundational for entity-native compute. |
-| `EXTENSION-QUERY` | Draft v1.11 | Query operations over the tree. |
+| `EXTENSION-INBOX` | Draft v5.17 | Async delivery handler. |
+| `EXTENSION-SUBSCRIPTION` | Draft v3.24 | Publish-subscribe / cross-peer reactivity. |
+| `EXTENSION-CONTINUATION` | Draft v1.34 | Chained execution / cross-peer dispatch. |
+| `EXTENSION-COMPUTE` | Draft v3.40 | Embedded expression language; programs-as-entities; the standard-IR floor (nav primitives, MUST collection stdlib, pinned integer model). Foundational for entity-native compute. |
+| `EXTENSION-QUERY` | Draft v1.12 | Query operations over the tree. |
 | `EXTENSION-REVISION` | Draft v3.17 | Versioning + three-way merge / cross-peer merge convergence. |
 | `EXTENSION-HISTORY` | Draft v1.13 | Path-level transition recording. |
 | `EXTENSION-TYPE` | Draft v1.4 | Value-level constraints layered above the Tier 0 type system. Currently deferred in implementation because the team is close enough to the ground to enforce manually; the proper-form-of-types in the system needs it. |
@@ -477,12 +477,12 @@ Cross-peer connection, sync, discovery, relay. Architecturally established for s
 
 | Member | Status | Role |
 |---|---|---|
-| `EXTENSION-NETWORK` | Draft v1.23 | Sync, peer connection, bootstrap conventions. |
+| `EXTENSION-NETWORK` | Draft v1.24 | Sync, peer connection, bootstrap conventions. |
 | `EXTENSION-DISCOVERY` | Active v1.2 | Peer discovery beyond ad-hoc connection (mDNS / local + registry-assisted resolution). Authored as a normative extension. |
 | `EXTENSION-RELAY` | Active v1.9 | Peer-to-peer message relay through intermediaries — four canonical modes (Forward / Store-and-poll ship in v1; Aggregate / Circuit named-but-deferred). Reauthored against the v7-substrate model. |
 | `EXTENSION-REGISTRY` | Active v1.29 | Name → target bindings, the peer-local resolver chain and its backend vocabulary, supersession and revocation. **Placement is the spec's own declaration.** |
 | `EXTENSION-ROUTE` | Active v1.1 | The next-hop *decision* — a tree-bound, cap-scoped routing table. **Relay forwards one hop; routing decides the hop, and the algorithm is never relay's.** Placement and sibling set are the spec's own declaration. |
-| `EXTENSION-SUBSTITUTE` | Active v1.4 | Ordered substitute-source chain consulted on CONTENT's local-miss path, plus the HTTP-as-storage-transport convention. **Placed here by this tier's own criterion:** a single peer runs without it — not installing it leaves CONTENT's 404 unchanged — and what it is needed for is a production content-distribution deployment, which is what Tier 2 means. It fetches from remote sources over HTTP, so it is network rather than management. *(It sat in Tier 1 on the strength of its own header's "Tier 1, CDN release v1 critical path", which was naming a build priority.)* |
+| `EXTENSION-SUBSTITUTE` | Active v1.5 | Ordered substitute-source chain consulted on CONTENT's local-miss path, plus the HTTP-as-storage-transport convention. **Placed here by this tier's own criterion:** a single peer runs without it — not installing it leaves CONTENT's 404 unchanged — and what it is needed for is a production content-distribution deployment, which is what Tier 2 means. It fetches from remote sources over HTTP, so it is network rather than management. *(It sat in Tier 1 on the strength of its own header's "Tier 1, CDN release v1 critical path", which was naming a build priority.)* |
 | `EXTENSION-SIGNALING` | Draft v1.5 | Connectivity establishment — candidates, observed addresses, punch coordination — composed through NETWORK's live-establishment seam. Placed here by dependency; the spec declares no tier of its own. |
 
 ##### Tier 2c — Operational management

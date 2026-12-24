@@ -1,6 +1,6 @@
 # PROPOSAL — the build record (`APP-CONVENTION-BUILDS`; filed as EXTENSION-PACKAGE): which builds agree, which should, and how many builders stand behind an output
 
-**Status:** DRAFT 6 (2026-12-04, amended the same day, **2026-12-05: Amendment 1, §13-A1, and 2026-12-06: Amendment 2, §13-A2, each read over the body**; DRAFTs 2–5 the same day; DRAFT 1 2026-07-24; what changed: §13). **A prototype
+**Status:** DRAFT 6 (2026-12-04, amended the same day, **2026-12-05: Amendment 1, §13-A1, 2026-12-06: Amendment 2, §13-A2, and 2026-12-08: Amendment 3, §13-A3, and Amendment 4, §13-A4 (every run is evidence; canonical is a publisher's act), each read over the body**; DRAFTs 2–5 the same day; DRAFT 1 2026-07-24; what changed: §13). **A prototype
 specification: build against it, and it is refined by amendment as builders build.** It folds when two independent
 builders attest one artifact through it and a consumer counts them (§10). *The file keeps its first stem because
 routed packets cite it by that stem; what it proposes is the convention named in the title.*
@@ -444,6 +444,134 @@ For Lane-B builds (the field's hard-won lessons → MUSTs):
 source, environment, recipe, and manifest, distributed by the existing substituter and release manifest — so the
 only genuinely-new surface is one attestation kind plus a hermetic-build contract, and reproducibility is proven,
 for entity-native artifacts, by the re-derivation gate almost no other supply chain can offer.*
+
+## 13-A4. Amendment 4 to DRAFT 6 — 2026-12-08: every run is evidence, and canonical is a publisher's act
+
+**The principle.** A run neither counts nor fails to count: every run is evidence. Agreement is a witness of
+determinism and difference a witness of non-determinism, and both are the build's history. Any output may be the one a
+peer or organization chooses to publish as its canonical binary.
+
+**Why.** DRAFTs 3–6 and A3-1 sorted records into *counted*, *outside the key* and *disputed*. That sorting discards
+the evidence the convention exists to keep. The one build-directory dependence measured so far was visible only in
+runs the draft excluded. It also merges two acts that are separate: what the runs show, and which output somebody
+ships. **This amendment replaces the sorting, and supersedes A3-1.**
+
+**A4-1 — every run is a witness `[MUST]`.** Every run yields a record of what it did under the settings it ran with
+(§2, `environment`; A3-3's plan run for a run that produced no output). **[MUST NOT]** No reader drops, discounts or
+hides a record because of its settings. A run with `sandbox: false` or `hermetic: false` is a run under those settings,
+and is read as one.
+
+**A4-2 — the key is a prediction, not a filter.** §2.5's convergence key is unchanged. What changes is what it says:
+**records under one key are predicted to name one output.** Reading the records under a key against that prediction:
+
+| the records under one key | are evidence that |
+|---|---|
+| name **one** output, across runs that differed in some setting (party, machine, build directory, sandbox, runner, time) | the output does not depend on what differed. **Determinism**, as far as what varied reaches |
+| name **two or more** outputs | the build is **not deterministic** under that key, or an input went unnamed (§3). Comparing the settings of the runs on each side locates it |
+| come from **one party** only | the build repeats at that party, and nothing more |
+
+**Nothing is *disputed*.** Two outputs under one key are a finding about the build, not a conflict between builders.
+Records under **different** keys naming one output (a Nix and a Guix build reaching the same bytes) are evidence that
+two requests agree, as §2.4 already reads them, and say nothing about either one's source.
+
+**A4-3 — a summary never replaces the records.** A reader may summarize the evidence for an output: how many distinct
+parties produced it under a key (a quorum and its members are one party), how many runs, and across which settings.
+§2.4's *witness count* is that first number, and its *computed, never asserted* rule stands. **[MUST]** A summary is
+shown with the settings it spans and with every other output under the same key. Which summary a consumer requires is
+its configuration (§7), not a field of any record.
+
+**A4-4 — canonical is a publisher's act, not a property of the evidence.** Any output, from any run, deterministic or
+not, may be published by a peer or organization as **the** version it ships. That is a release naming the output
+(`PROPOSAL-APP-CONVENTION-APPLICATION`; the seam is A3-5). It is how a current build system's release binary works. The
+evidence does not designate the canonical output, and publishing one does not change the evidence. A reader holding a
+canonical output can read the runs behind it (A4-2). **[MUST NOT]** *Canonical* becomes a field of a
+`build-provenance` record.
+
+**What it replaces in the body and earlier amendments:**
+- §2.2: an unstated format's records are runs whose request cannot be compared, so **they predict nothing about each
+  other**. They are kept and read like any record. (Was *outside the key*.)
+- §2.4: the *disagreement* bullet. Two outputs under a key are A4-2's second row, and **no key is *disputed***.
+- §2.5: the `[MUST]` paragraph on `sandbox: false` / `hermetic: false`. Those are settings (A4-1), and the key is
+  unchanged by them. The paragraph *Agreement is counted under a key* now reads *agreement is evidence under a key*.
+- §8: *a record with either `false` is outside the key* → *is a run under those settings*.
+- A1-3: a `make verify` rebuild is one more run under the key. Its outcome (A2-3: agreed · differs · did not run) is
+  reported as that run's evidence, with its settings.
+- A3-1: **superseded** by A4-1 and A4-3.
+- A3-3: a plan run is a record of a run (*it counts nothing* is struck). A run that produced no output is evidence
+  that the run failed, and still mints no `build-provenance` record (A2-3).
+- Rows: **P13** → *a `sandbox: false` record with a different `attested` under an equal key is shown with its settings,
+  as evidence of a host-dependent output*. **P17** → *A and B produce X, C produces Y under one key: both outputs are
+  shown, with their parties and settings, and the build is reported not deterministic under that key*. **P20** → *a run
+  with one unnamed input records `hermetic: false` and is read as such*. **P24** → *a `sandbox: false` rebuild whose
+  `attested` differs is shown as a run under those settings that produced a different output*. P3 stands, as a
+  summary (A4-3).
+
+**Rests on:** §2, §2.4, §2.5, §7, A2-3, A3-3, A3-5 · `EXTENSION-ATTESTATION` §5.4. **No new kind, no wire form.**
+
+## 13-A3. Amendment 3 to DRAFT 6 — 2026-12-08, from a builder's plan, its runs, and a file that ships
+
+**Why.** A builder ran one plan of four to six steps across two stores, recorded every run with its settings, failed
+ones too, and shipped one file from it. Three runs gave that file (one with no sandbox, on one machine). Four
+questions came back. Read against the body and A1, A2, and against `PROPOSAL-THE-BRIDGE-PAIR-THE-CORRESPONDENCE-RECORD-AND-A-CHAIN-THAT-BINDS-AN-ARTIFACT-TO-ITS-HISTORY-ACROSS-SUBSTRATES` §4.5 and register
+`SC-10`.
+
+~~**A3-1 — a record outside the key is reported beside the count, with what put it there**~~ **Superseded the same day by A4-1 and A4-3**: no record is outside the evidence.
+§2.5 keeps such a record out of the count and out of disagreement because its output may depend on the build directory
+or on something unnamed. That is a reason not to count it and not to dispute with it. It is not a reason to hide it:
+the one build-directory dependence measured so far was visible only in such runs. **[MUST]** A party reporting a
+witness count reports the records outside the key that name the same request and `output`, beside the count, as §2.4
+reports agreement across keys. It reports each with the `environment.sandbox` and `environment.hermetic` that put it
+outside, and with whether its `attested` equals the counted output. It counts for nothing and **[MUST NOT]** mark the
+key disputed. P24 now reads: *a rebuild with `sandbox: false` whose `attested` differs is reported beside the count,
+as outside the key and different. No disagreement is reported and nothing is counted.*
+
+**A3-2 — a delivered file is one output, attested by its `file` entry** `[confirms §2.1; §11 unchanged]`. A file that
+ships on its own, such as an AppImage, is an output like any other. Its `attested` is its `file` entry hash (§2.1),
+which includes the executable flag, so a step whose output is that file attests that file. No bundling object is
+needed for one file, and §11's stays deferred. A step whose output is a directory holding the file attests the
+directory, which is a different output and a different name.
+
+**A3-3 — a plan is a chain's request, and a plan run is a builder's record, not an attestation** `[new, at the hole
+§4.5 and SC-10 name]`.
+- **The plan is the recipe for a chain.** It names every step's request, inputs and substrate by content, and steps
+  feed each other by step. It is what `PROPOSAL-THE-BRIDGE-PAIR-THE-CORRESPONDENCE-RECORD-AND-A-CHAIN-THAT-BINDS-AN-ARTIFACT-TO-ITS-HISTORY-ACROSS-SUBSTRATES` §4.5 says is missing before a chain can be claimed
+  re-derivable, and `SC-10`'s *key computable before the run, its parts named*. A plan carries no run settings.
+- **It is a request format under §2.2 and nothing more.** The document that introduces it states it: its `format`
+  string (kebab, per `STYLE-NAMING-CONVENTIONS`; the version is in the bytes, not the string), the bytes `request.hash`
+  is taken over, and how `target` is spelled. It is proposed into this convention once a second independent party runs
+  plans in it (§2.2). Nothing waits on that: each step is still recorded and counted under its **own** request (§2.5),
+  so a delivered file's witness count is its step's (A3-2).
+- **A plan run is the builder's record of one run**: the plan, the settings, each step's result and log, the closure,
+  the delivered file, and where a failed run stopped. **It is not a `build-provenance` record** (a failed run has one,
+  and A2-3 mints no attestation without an output). It counts nothing. It is attributable as anything in the builder's
+  tree is, by its signed root. Every run is one, whatever its settings, so a run outside the key is still in the tree
+  (A3-1).
+- **Where they live.** Under this convention's `app/builds/`: a plan at `app/builds/plans/{plan_hex}` and a run at
+  `app/builds/runs/{run_hex}`, each named by the hash of its bytes, beside §2.4's
+  `app/builds/provenance/{attested_hex}/{attestation_hex}`. A log is a blob the run names (§2a: *may be kept*).
+- ⚠ **Open, for the statement to answer:** a plan names its runners by digest. §2.5 places the runner outside the key
+  for a substrate whose inputs are named (Nix, Guix with the package set named), and inside it where the image's files
+  are what the output is built on (a plain step). A plan-level key that hashed every runner digest would separate runs
+  §2.5 says should agree. Lean: no plan-level key is needed, because steps carry the keys.
+
+**A3-4 — the closure across stores is a run's fact, and a load check is a step** `[answers where; SOFTWARE-TREE §6
+unchanged]`. `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §6's closure is one tree's own nodes and blobs: what a holder
+needs to have that tree. The set of output trees a product refers to across stores, and the references among them, is
+a different object: a fact the run establishes, and recorded in the plan run (A3-3). Whether the product loads in that
+closure is a check, run as a step with a result. A builder that will not publish an output that fails it is making its
+own choice. Neither moves the tree model.
+
+**A3-5 — named, not ruled: an app release does not reach its build.** `PROPOSAL-APP-CONVENTION-APPLICATION` names a
+release's `payload` by `content-hash`: a blob for one file, or an `app/application/file-set` entity (§5.2) whose entries
+carry no executable flag and no symlink. This convention names an output by its software tree (§2.1). **For the same
+bytes the two names differ**, so `find_attestations_targeting(payload)` finds no build record, and the release's
+`derivation` is non-authoritative data provenance. The chain is walkable from source to output and stops there. This is
+the seam between the two conventions. Its shape is the bridge model's: a correspondence between two names for one set of
+bytes, which can be recomputed from the bytes only where the lowering is lossless (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE`
+§3.2). It is owed with the `APPLICATION` amendment that writes it.
+
+**Rests on:** §2.1, §2.2, §2.4, §2.5, §2a, A1-3, A2-3 · `EXTENSION-ATTESTATION` §5.4 · `EXTENSION-TREE` §3.3a ·
+`PROPOSAL-THE-BRIDGE-PAIR-THE-CORRESPONDENCE-RECORD-AND-A-CHAIN-THAT-BINDS-AN-ARTIFACT-TO-ITS-HISTORY-ACROSS-SUBSTRATES` §4.5 · register `SC-10`. **No new kind, no new operation, no wire form.**
 
 ## 13-A2. Amendment 2 to DRAFT 6 — 2026-12-06, from a second builder lineage and a probe
 
