@@ -1,6 +1,6 @@
 # PROPOSAL — runners: one interface for every runner, a stack is an environment plus a command, and a runner may be an app
 
-**Status:** DRAFT 1 — 2026-12-08, **Amendment 1 2026-12-09** (§12: inputs presented one way by every runner, a mount says where it appears, `isolation` derived per property beside an observed `sandbox`, `instance` on every run, an interim OCI environment). **Amendment 2 2026-12-10** (§13: the web engine is a runner; the two contracts are two seams; §6's web binding is the shipped hand, provisionally; a withdrawal is bounded). **Amendment 3 2026-12-10** (§14: a property is isolated where a level that holds bounds it; a mount may be presented under a directory its environment fills, by declaration, never by its contents). A host may build against it; field and message names are settled by the first two
+**Status:** DRAFT 1 — 2026-12-08, **Amendment 1 2026-12-09** (§12: inputs presented one way by every runner, a mount says where it appears, `isolation` derived per property beside an observed `sandbox`, `instance` on every run, an interim OCI environment). **Amendment 2 2026-12-10** (§13: the web engine is a runner; the two contracts are two seams; §6's web binding is the shipped hand, provisionally; a withdrawal is bounded). **Amendment 3 2026-12-10** (§14: a property is isolated where a level that holds bounds it; a mount may be presented under a directory its environment fills, by declaration, never by its contents). **Amendment 4 2026-12-11** (§15: the time limit and the resources a run is given are settings of the run, never the stack's; a runner states its ceilings in `offered`; a run that ends on a wall names it; each level of the chain states its own facts). **Amendment 5 2026-12-11, first pass** (§16: a mount may be bound in the stack, so a release carries its runtime inputs; a native environment may give a private view, so a mount appears at an absolute path; a rebind is a new stack, shown by running). **Amendment 6 2026-12-11, the audit of Amendment 5** (§17: `view` removed, since a native mount's absolute `at` says it; a bound hash is a caller's input, admitted only as supplied or readable, and a release's only through its closure; two mounts in one place are ruled; a stack's closure is stated; who can rebind, by platform). **Amendment 7 2026-12-11** (§18: a run is hermetic when every input is in its input set by bundle name; an image the output is built on is an input, and its OCI digest names its layers, not the files the command reads, so 12.6 stands and 12.4 is reworded). **Amendment 8 2026-12-11** (§19: a stack set, one payload for every platform; a device runs the first entry a runner it offers admits; the closure to run is the selected entry's). A host may build against it; field and message names are settled by the first two
 runners of each kind. **2026-12-08:** §6's person's-files seam re-read: a person's file is a file-bundle entry and
 carries the flag (`PROPOSAL-APP-CONVENTION-FILES` Amendment 14); what remains is the contract's requests (SOFTWARE-TREE O8).
 **Kind**: proposal · **Authority**: non-binding until folded · **Governed-by**: `SPECIFICATION-FORMAT.md`
@@ -228,6 +228,12 @@ Amendment 2 split puts runners in the workload half of `offered`.
 4. **Time.** Lean: one environment field fixing the start clock for every kind (VM §9 item 3). A native run cannot honour
    it, one more reason it is never sandboxed.
 5. **The web engine under an app runner**: is `host_platform` enough to read a disagreement?
+6. *(added 2026-12-11)* **An `attended` native run has no terminal.** §5 starts a native run only as `host/process`
+   `run` (pipes, wait for exit). WORKLOAD §10 admits `attended` and 11.1 leaves presentation to the attaching runner,
+   but the native runner has no way to attach a person. Lean: under `attended`, a native run starts as `host/process`
+   `spawn` with `terminal`, and the process record sits beside the run record, as it does under `run`. Then a remote
+   shell (a bare `spawn`) and an agent session that must leave a run record are one process at two layers.
+   **Answered by the workload draft 12.5:** a native run with `terminal` bound starts as `spawn`.
 
 ## 12. Amendment 1 — 2026-12-09: the runner presents inputs one way, a mount says where it appears, isolation is derived per property, and an instance is a setting of every run
 
@@ -293,7 +299,7 @@ facts.**
 ### 12.4 A run that reads only named mounts is hermetic, whatever produced them `[MUST]` (N6)
 
 `hermetic` is a property of **one** run: true when the run read nothing but its environment and its `in` mounts, each
-by name. A run that fetched (a *prepare* step with reach) records `hermetic: false` and what it reached; a later run
+by name. *Reworded by Amendment 7 (18.4): everything the run read is named in its input set, apart from an environment the output is claimed not to depend on.* A run that fetched (a *prepare* step with reach) records `hermetic: false` and what it reached; a later run
 whose `in` mounts are that run's outputs, by name, is hermetic. **Splitting a step at its fetch is how a builder gets a
 key computable before the run** (SC-10; entity-apps F2): the second run's inputs are its whole closure.
 
@@ -317,7 +323,7 @@ exists (B-395). Until then, §3's `environment` admits:
 
 - It is an environment, never an input: a run whose output is built **on** the image's files (a plain step) records
   `hermetic: false`, because the image's contents are unnamed here; a run whose image is only its runner (a Nix or Guix
-  step, PACKAGE §2.5) is unaffected.
+  step, PACKAGE §2.5) is unaffected. *The reason, sharpened by Amendment 7 (18.3–18.4): the digest names the image's layers, not the files the command reads, and the image is not in the input set.*
 - When the bridge lands, an image it can name as a file bundle (§5's limit still applies) moves to `{ container: hash }`.
 
 ### 12.7 The base names no term only one operating system has (BH-22)
@@ -356,7 +362,7 @@ Until then §6 stands and entity-apps builds against its lean, as it says it wil
 **Rules §12.8's open question** (entity-apps BH-21 and BH-27, `B-487`), from §1's rule and the spike entity-apps ran
 against DRAFT 1 (`docs/plans/builds/RUNS.md` §3–§4, §7b–§7d). The lifecycle half is the workload draft's own
 (`PROPOSAL-SYSTEM-WORKLOAD-WHAT-A-PEER-HOSTS-A-DESCRIPTION-BY-HASH-AN-INSTANCE-UNDER-A-SUPERVISOR-AND-DEPLOYING-IS-REPLACING-IT`
-Amendment 2: a third lifecycle, `attended`). This section rules the runner half.
+Amendment 2: a third lifecycle, `attended`). This section rules the runner half. *(`attended` retired by the workload draft's Amendment 4, §12: two lifecycles, and a person attached through a device bound at `apply`.)*
 
 ### 13.1 The web engine is a runner `[MUST]`
 
@@ -433,7 +439,8 @@ That inverts supervision.
 - *Precedent:* the process proposal ends a timed-out process the same way: it signals, waits a bounded grace period,
   and kills what remains (its §5.4).
 - For an `attended` run, a caller's withdrawal ends the caller's request and not the person's run (the workload draft
-  §10.3).
+  §10.3). *(Replaced by the workload draft 12.4: a withdrawal ends the run only when no other party is still attached
+  through a bound device.)*
 
 ### 13.6 What changes in the body, and new checks
 
@@ -516,3 +523,573 @@ unchanged at both runners.
 
 **Realization.** 14.1 rests on §1 and §4 (each level is a runner with a record) and 12.3's per-property record · 14.2 on
 12.1, 12.2, 12.4 and SOFTWARE-TREE §1 (a bundle's entries) · 14.3 on 12.1. **No wire form; no landed change.**
+
+## 15. Amendment 4 — 2026-12-11: what two runs must agree on is content, and what may differ between them is a setting of the run
+
+**From entity-apps' measurements against DRAFT 1 + Am. 1–3** (`ROUTING-2026-12-10-c-entity-system-architecture-SEVEN-GAPS-WHERE-YOUR-DRAFTS-MEET-OUR-NUMBERS-A-TIME-LIMIT-IN-CONTENT-NO-CAPACITY-FIELD-AND-YOUR-SECOND-WALL-TRIGGER-HAS-FIRED`,
+BH-33, BH-34, BH-35, BH-39; their audit `docs/plans/interop/AUDIT-2026-12-10-the-stack-read-against-what-we-measured.md`
+§2 G1–G3, G7). **One test decides all four**, and it is PACKAGE §2.5's, read for the stack rather than the build:
+*the runner is everything the output is claimed not to depend on; moving the runner must not move the output.* A field
+two runs must agree on for their outputs to be compared is content and belongs in the stack. A field that may differ
+between two runs of one stack is a setting of the run: it is chosen at `apply` or by the runner, and the run record
+carries it. A setting placed in content renames the stack when it changes, so one output sits under two requests. An
+agreement left as a setting lets two runs that should agree diverge, and nothing reports it.
+
+### 15.1 The time limit is a setting of the run, never part of the stack `[MUST]` (BH-33)
+
+One stack, ripgrep 15.2.0, ran in 77 s on podman, 1188 s on native aarch64 under qemu-user, 3429 s in the tab with one
+job and 958 s with its CPUs (their `RUNS.md` §7g, §7n). A limit written into the stack either refuses the slow runner or
+means nothing on the fast one, and raising it renames the stack and every `{kind}_stack` key that records it.
+
+- **§3's `? timeout_ms` is removed from the stack.** The limit is `apply`'s (WORKLOAD §4.1), as `instance` is (§12.5).
+- **[MUST]** A runner states its own ceiling in its `offered` entry (15.2), set by its owner. `admit` refuses an `apply`
+  whose limit is above the ceiling, naming the ceiling. An `apply` that sets no limit runs under the ceiling.
+- **[MUST]** The run record carries the limit the run ran under. `ended_by: "timeout"` reads against it.
+- VM §4's *"the earlier of `timeout_ms` and `apply`'s"* reads *apply's, within the runner's ceiling*. §5's native
+  `timeout_ms` and §6's `run` message carry the run's limit, not the stack's.
+- *Why this also bounds a caller.* A limit only `apply` sets would let a caller hold a reservation for as long as it
+  names. The owner's ceiling is what stops that, the way §13.5's bound stops a payload that will not end.
+
+### 15.2 A runner states what it can hold, and admission compares against it `[MUST]` (BH-34)
+
+`offered-runner` (§4) is `{kind, runner, arch, target}`. WORKLOAD §4.1 refuses `insufficient_capacity`, but no runner
+states a capacity to compare against. Two runners hit two walls an hour in: QEMU-wasm's function table after 6256 s,
+and unkernel's `No space left on device`, because in a tab the guest's disk is its memory (their `RUNS.md` §7l, §7n).
+*This is the second runner at a different wall, the trigger `-12-10-i` named when it declined to write the rule on one.*
+
+```cddl
+offered-runner = { kind: tstr, runner: hash, ? arch: [+ tstr], ? target: tstr,
+                   ? capacity: runner-capacity, ? attends: true, * tstr => any }
+; Amendment 4 of the workload draft (12.2): `? attends: true` reads `? devices: [* device-kind]`
+runner-capacity = {
+  ? memory_bytes:  uint,                    ; what one run may hold
+  ? scratch_bytes: uint / "memory",         ; "memory": scratch is drawn from memory_bytes, one pool
+  ? cpus:          uint,
+  ? time_ms:       uint,                    ; 15.1's ceiling
+}
+```
+
+- **The ceilings are in the `offered` entry, never in the runner record.** The runner record is content: its hash is a
+  run key, and the chain (§4) commits to it. An owner raising a ceiling must not make two runs through one runner look
+  as if they passed through two. Capacity is a fact about the host now, which is what `offered` holds (DEVICE §7).
+- **[MUST]** `admit` refuses a payload whose reserve (WORKLOAD §4.1) is above a stated ceiling, naming the ceiling. Where
+  `scratch_bytes` is `"memory"`, it compares memory and scratch reserved together against `memory_bytes`.
+- **The units are DEVICE §4's** (`_bytes`, a count), and a ceiling is a capacity field under DEVICE §5's fidelity rule:
+  the supervisor reads it at exact fidelity, and any other reader gets DEVICE's coarse value or nothing.
+- **An absent ceiling admits.** It is the honest state of a runner that has not measured itself. 15.4 makes the cost
+  of that visible.
+- `attends` says the runner can attach a person to a run (WORKLOAD §10.2's admission reads it). A headless runner
+  leaves it absent. *(Replaced by WORKLOAD 12.2: `devices` lists the device kinds the runner can present.)*
+- **[MUST] An `offered` entry claims only what a run on it has shown**: the runner itself, each ability it lists
+  (APPLICATION Amendment 7, A7-1) and `attends`. A host finds this out by running a payload that needs it, and keeps that
+  run's record like any other. The entry **[MAY]** name that run (meta `MA-09b-3`). *Presence is not validity:* a
+  container runtime on `PATH` with no subordinate id range, a `/dev/kvm` the person cannot open, and a web engine
+  without an ability an emulator needs each look present and fail at start (meta `DESIGN-THE-ENTITY-BUILD-PIPELINE`
+  §12.1). DEVICE §7's accuracy rule is this, read for runners.
+- **A native host with an embedded web engine lists the app-provided runners nested in that engine** (13.3), each
+  only once its own run has passed (meta `MA-09b-1`). §7's table is the kinds a host can offer, not a list each host has.
+
+### 15.3 The resources a run is given are settings the run record carries, never part of the request `[MUST]` (BH-35)
+
+Their §7n run 4: moving a recipe from `-j 1` to `-j $(nproc)` produced a second request (`.drv`) with the same output.
+One output now sits under two requests, and the difference is a setting of the run. The guest's CPU count was inferred,
+not recorded.
+
+- **[MUST]** The run record carries what it was given: `given: { ? memory_bytes, ? scratch_bytes, ? cpus }`.
+- **[MUST]** A runner presents what it gives to the command through its environment kind's own means. The base names no
+  operating system's spelling for it (§12.7), so the means is the kind document's or the translation's.
+- **[MUST NOT]** A request (PACKAGE §2.2) or a stack is computed from what a run is given. A request that reads it is a
+  request format's defect, reported by the check below, and the fix is the recipe's. *Theirs, owed: recipes take
+  parallelism from the runner.*
+
+### 15.4 A run that ends on a wall says which wall `[MUST]` (BH-34 item 3)
+
+The log was the only record that either run above died of a resource. Neither record said so.
+
+- WORKLOAD §3.6's `ended_by` gains **`"limit"`**, with `limit: tstr` naming which: one of 15.2's ceiling names when the
+  run reached a ceiling its runner stated.
+- **[MUST]** A run that ended on a wall its runner did not state records `limit: "undeclared"` and the runner's reason.
+  It never records `ended_by: "payload"`. *An undeclared wall is a gap in the runner's `offered` entry, and this is how
+  it becomes attributable to the runner instead of looking like the payload's failure.*
+
+### 15.5 Each level of the chain states its own facts, and the host attests what crossed its own boundary `[MUST]` (BH-39; answers §11 Q1)
+
+In entity-apps' tab, the host sees the inputs it handed, the outputs it lifted, the log and the release it started. The
+build tool's `sandbox`, the inner `isolation`, the CPU count and the guest kernel are what the app tells it. A record
+that signs both kinds alike reads as though the host observed all of them. *A peer can prove what it has, never what it
+is running* (`MAP-BUILDING-THE-SYSTEM-WITH-THE-SYSTEM` SC-46).
+
+**Their ask was a host-observed or runner-reported mark on each field. The line already exists as a level boundary,
+not a field property:** §1 makes every level a runner with a record, and what one level can observe is exactly what
+crosses the boundary it implements.
+
+- **[MUST]** The host's signature over a run record attests the host's own level: the payload and `in` mounts it handed
+  (by name), the `out` mounts it lifted (by name), the log bytes it received, the limit and `given` it set, and the
+  runner it started. **These are the only fields in the convergence key** (PACKAGE §2.5), so nothing in the key moves.
+- **[MUST]** Every fact below that level (an inner level's `isolation` and `sandbox`, a `given` the inner level chose, a
+  guest kernel) travels as **that level's record or report**, named by hash in the chain (§4), and is read as that
+  level's statement. A host that relays a report signs that it received it, never what it says.
+- **[MUST]** A value derived from the chain (14.1's `isolation`) names the levels it rests on. A reader can then see that
+  `isolation` inside an app-provided runner rests on the app's report.
+- *Not taken:* a mark on each field. The same field (a CPU count, `isolation`) is host-observed at one level and
+  reported at the next, so a per-field mark would be per-field per-level, and that is the chain.
+
+### 15.6 What changes in the body, and new checks
+
+- §3 loses `timeout_ms`. §4's `offered-runner` reads 15.2's. §5's native run and §6's `run` message carry the run's
+  limit. §11 Q1 is answered by 15.5. VM §4's job-end sentence reads 15.1's. WORKLOAD §3.6 gains `limit`, `given` and
+  `ended_by: "limit"`. §9's *"§5 lists the stack kinds as workload payloads"* reads *"§5 lists the stack kinds"*:
+  they are release payload kinds too (APPLICATION Amendment 7, A7-2).
+- **RN-16** one stack applied with two limits on one runner: one `{kind}_stack` key; an `apply` above the runner's
+  ceiling is refused, naming it. **RN-17** a runner whose `scratch_bytes` is `"memory"` is given a payload whose memory
+  and scratch reserves each fit but whose sum does not: refused at `admit`, no run record. **RN-18** one recipe run at
+  one CPU and at four: one request name, one output, and records that differ in `given`. **RN-19** a run that exceeds a
+  stated ceiling records `ended_by: "limit"` with that ceiling's name; a run killed by an engine fault the runner did not
+  state records `limit: "undeclared"`, never `"payload"`. **RN-20** an app-provided runner's run: the host's record names
+  the app level's report by hash, and the derived `isolation` names the app level among the levels it rests on.
+
+**Realization.** 15.1 and 15.3 rest on PACKAGE §2.5's input/runner test and WORKLOAD §4.1 (rung 4) · 15.2 on DEVICE §4,
+§5, §7 (rung 4: records two hosts agree on) · 15.4 on WORKLOAD §3.6 · 15.5 on §1, §4 and `EXTENSION-ATTESTATION` (what a
+signature binds). **No wire form; no landed change.** Field names settle with the first two runners of each kind, as
+for every name here.
+
+## 16. Amendment 5 — 2026-12-11, first pass: a stack may carry its inputs, and a native run may see its mounts where the program expects them
+
+**From the runtime-binding study** (`EXPLORATION-NIX-FUSES-FOUR-THINGS-INTO-ONE-PATH-PULLED-APART-RUNTIME-BINDING-IS-A-STACK-WITH-ITS-INPUTS-BOUND-BY-CONTENT-AND-A-BUILDER-OF-OUR-OWN-CAN-START-FROM-THE-SAME-SEED`,
+register SC-57). **A first pass, to be audited before anyone
+builds on it.** A program runs against exactly what it was built with when each path its bytes name holds those
+bytes. A stack already says where each mount appears (12.2) and presents a store beneath a directory by declaration
+(14.2). Two things stop it carrying a program's runtime binding, and this amendment adds them and nothing else.
+
+### 16.1 A mount may be bound in the stack `[MUST]` (the study's piece 1)
+
+Today every `in` mount is bound to a bundle name at `apply` (WORKLOAD §3.3). That is right for a build step, whose
+inputs are the requester's. For a program, the libraries it runs against are part of what it is: the same program with
+other libraries is a different thing to run, and 15's test says so. *A field two runs must agree on is content and
+belongs in the stack.* **§12.2's mount gains one field:**
+
+```cddl
+mounts: { * io-name => { dir: "in" / "out", at: tstr, ? is: "file", ? under: true, ? bound: hash } }
+```
+
+- **`bound`** (an `in` mount only) names the bundle the mount holds, by its bundle name (SOFTWARE-TREE §2.2). The
+  stack's own name then commits to it.
+- **[MUST]** A mount the stack binds is not bound at `apply`. An `apply` that names it is refused, naming the mount. A
+  mount the stack does not bind is bound at `apply` as WORKLOAD §3.3 says, and an unbound one still refuses the run.
+- **[MUST]** A runner fetches a bound mount's bundle like any input, by content from any holder, and a run whose bound
+  bundle it cannot obtain fails before the command starts, naming the mount. *Corrected by Amendment 6 (17.3): a bound hash is admitted only as the caller supplied or can read it, and a release's only through its closure.*
+- **A release whose payload is a stack** (APPLICATION Amendment 7, A7-2) **therefore carries its runtime inputs.** Its
+  closure (APPLICATION Amendment 4) includes every bound mount's bundle, and holding or offering the release holds or
+  offers them.
+- *A Nix-built program is one bound mount, its closure, `at: "/nix/store"`, `under: true`. A program built with
+  `--prefix=/opt/app` is a bound mount at `/opt/app` and one at each library path its bytes name. A program that finds its
+  libraries relative to itself needs only its own mount.*
+
+### 16.2 A native environment may give a private view `[MUST]` (the study's piece 2)
+
+*The field below is removed by Amendment 6 (17.1): an absolute `at` on a native mount says it. Its rules stand, read for an absolute mount.*
+
+On the host, a mount appears under the run's working directory (12.2), so a program whose bytes name `/nix/store` or
+`/opt/app` cannot run natively against a mount. **§3's environment gains one option:**
+
+```cddl
+  / { native: tstr, ? view: "private" }
+```
+
+- **`view: "private"`** runs the command in a private view of the host's file system: the host's root as it is, with
+  each mount presented at its `at`, an absolute path, over it. Nothing outside the run changes, and the view ends with
+  the run.
+- **[MUST]** A runner offers `view` only where a run with it has passed (15.2), and states it in `offered`. A stack
+  asking for it on a runner that does not offer it is refused at `admit`, naming `view`.
+- **[MUST]** The run records the view it was given, and every mount presented. Its `isolation` is derived as 14.1 says:
+  the host stays readable, so `files` is not isolated, and the run is `hermetic: false` when the program can read a host
+  file no mount names. *A program that reads only its bound mounts gives the same output whatever the host holds; one
+  that falls back to a host library does not, and the run records which happened only if the runner observes it (open,
+  Q-16b).*
+- How the view is made (a mount namespace, bubblewrap, a ptrace or interception engine, a guest) is the runner's
+  translation, recorded as one.
+
+### 16.3 A rebind is a new stack, and its evidence is a run
+
+Running a program with a bundle other than the one it was built against (a patched library in a library's place) is a
+claim that the two are compatible. A backport, a runtime update or a graft makes that claim without a record. **Here it
+is a new stack**, differing from the old in one `bound`, and a run of it is the evidence, read as PACKAGE A4 reads a
+build: a run that passes shows the program works with that bundle as far as the run exercised it, and a run that fails
+is kept. **No field marks a stack a rebind.** That it binds something other than what the program was built against is
+visible by comparing it with the build record's inputs, and a reader shows that difference.
+
+### 16.4 What changes in the body, and new checks
+
+- §3's environment and 12.2's mount read as above. WORKLOAD §3.3's *"an unbound input refuses the run"* reads *"an input
+  neither the stack nor the `apply` binds refuses the run; an `apply` binding a mount the stack binds is refused"*.
+  APPLICATION Amendment 4's closure of a release whose payload is a stack includes its bound mounts.
+- **RN-21** a stack binding `lib` and an `apply` naming `lib`: refused, naming `lib`. **RN-22** two stacks differing only
+  in one `bound`: two stack names; the program's bundle held once. **RN-23** a stack with `view: "private"` on a runner
+  that does not offer it: refused at `admit`, naming `view`, no run record. **RN-24** a program whose bytes name
+  `/opt/app/lib`, run natively with a private view and its library bound at `/opt/app/lib`: it runs, and the host has no
+  `/opt/app` after the run. **RN-25** the same stack with its library's bundle withheld: fails before the command starts,
+  naming the mount.
+
+### 16.5 Open, for the audit
+
+| # | question |
+|---|---|
+| Q-16a | **Another platform.** A per-process view needs a facility the host provides. macOS and Windows have none without an administrator (the study's §6): no runner there offers `view` except through a guest. A native stack's mounts under the working directory are then the binding, for a program built to find its libraries relative to itself, which is both platforms' norm. Should 12.2 name that as the portable binding? |
+| Q-16b | **A sealed view**: only the bound mounts and the device nodes a program needs, the host's own files hidden, so the run is hermetic. Is that a second `view` value, or a container environment with an empty image? A desktop program needs the host's graphics driver, which no bound mount supplies |
+| Q-16c | **A mount's place in `env`.** Without a view a mount appears under the working directory. A program that reads its dependencies' locations from variables needs the stack to say *the path where mount `lib` was placed*. A substitution in `env`, or a fixed rule (the working directory is the command's cwd)? |
+| Q-16d | **Where a release names its stack for each platform.** One release, a stack per `target`? APPLICATION's payload is one hash |
+
+**Realization.** 16.1 rests on 12.2, 14.2, WORKLOAD §3.3 and APPLICATION Amendments 4 and 7 (rung 2: a field on a
+content-named object; the fetch is `EXTENSION-CONTENT` by name) · 16.2 on §3, 14.1, 15.2 and the process proposal's
+`run` (rung 4: what a runner offers, read from its record) · 16.3 on PACKAGE A4 (rung 1: no new mechanism). **No wire
+form; no landed change.** Field names settle with the first two runners that build them.
+
+## 17. Amendment 6 — 2026-12-11: the audit of Amendment 5. `view` goes, `bound` stays and is a caller's input, two mounts in one place are ruled, and a stack's closure is stated here
+
+**Amendment 5 was a first pass, written to be audited before anyone built on it. This is that audit.** It walked §16
+against the composition ladder, the glossary, the drafts it touches, the platforms' own documentation and the study's
+six cases. **One field is removed, one rule is corrected for security, three rules are added, and one open question is
+answered.** Nothing in §16's model changes: a program's runtime binding is a stack whose input mounts are bound by
+content.
+
+### 17.1 `view` is removed: the form of `at` already says it `[MUST]` (replaces 16.2's field; answers Q-16a)
+
+**Remove-one.** Delete `view: "private"` and nothing is lost: a native stack whose mount names an absolute `at` needs
+exactly what the field asked for, and one whose mounts are all relative never needs it. The field restated what the
+mounts say, so two homes could disagree (a `view` with no absolute mount, an absolute mount with no `view`). **And the
+word collides**: the core's *view* is the request's view (core §6.5), a resolution scope in which a miss is a refusal,
+never a fallback, and the run 16.2 describes falls through to the host's own files. **§3's environment returns to
+`{ native: tstr }`, and 12.2's native `at` reads:**
+
+- **A relative `at`** places the mount at that path under the run's working directory. **This is the portable binding**:
+  every platform runs it, and it is what a program that finds its libraries relative to itself needs (`$ORIGIN` on
+  Linux, `@rpath` and `@loader_path` on macOS, the application's folder on Windows).
+- **An absolute `at`** places the mount at that path over the host's own file system, for this run only: the host's
+  root stays as it is, the mount covers that path, nothing outside the run changes, and the placement ends with the run.
+- **[MUST]** A runner admits a native stack with an absolute `at` only if its `offered` entry states that it places
+  absolute mounts, which it states only after a run with one passed (15.2). Otherwise `admit` refuses, naming the mount.
+  **No `requires` word**: the stack already says it, and what the payload states is not restated (WORKLOAD §3.1).
+- 16.2's other rules stand, read for an absolute mount: the run records every mount placed; `isolation.files` is false;
+  the run is `hermetic: false` when the program can read a host file no mount names; how the placement is made is the
+  runner's translation, recorded.
+- **Where a runner can offer it.** On Linux, with user namespaces (or a ptrace or interception engine where they are
+  refused). **Not on macOS or Windows without an administrator**, which have no unprivileged per-process file system
+  view; there a stack with an absolute `at` runs only through a guest.
+
+### 17.2 `bound` stays: what it adds, and the defect it closes
+
+**Remove-one names the loss.** Without `bound`, a release whose payload is a stack carries none of its program's bytes:
+every `in` mount is bound at `apply` (WORKLOAD §3.3), a native stack's environment is no content, and its command is
+strings. APPLICATION Amendment 7 says such a release carries *"through its stack, its mounts"*. **Until 16.1 that was
+false**, because a mount named only a place. `bound` is what makes a stack release carry its program and its runtime
+inputs, and what makes the stack's name commit to them.
+
+**It is not a second home for WORKLOAD §3.3's binding.** Each mount is bound in exactly one place, the stack or the
+`apply`, and RN-21 refuses both. This is WORKLOAD §3.1's rule (*what the payload states, the description does not
+restate*) read for `apply`.
+
+**The word is the core's.** A binding is a path's association with a content hash (core §1.7, `EXTENSION-TREE` §2.1),
+and a bound mount is that: `at` → bundle name. Changing what a path is bound to is a rebind in the landed sense too
+(`SYSTEM-COMPOSITION` §1.1). The collision is in this document: 14.1 uses *bounds* for a limit. At the fold, 14.1's verb
+reads *confines*.
+
+### 17.3 ⛔ A bound hash is a caller's input, and a host's holding admits nothing `[MUST]` (corrects 16.1's third bullet)
+
+16.1 says a runner fetches a bound bundle *"like any input, by content from any holder"*. **Read with the host's own
+store, that is a confused deputy.** A caller who knows the hash of a bundle the host holds for someone else writes a
+stack that binds it, applies it, and reads it back from the run's outputs. The caller never had to read it, only to
+name it. **A bound hash is a hash the request names, inside an entity the request named** (core §6.8, *A hash the
+request names is authority to nothing*). 16.1's third bullet reads:
+
+- **[MUST]** A bound mount is an input, and WORKLOAD §4.2's input rule applies unchanged. It binds only a bundle the
+  applying caller supplied or can already read, fetched under the caller's authority. **That the host holds it admits
+  it for no one.** An inadmissible bound hash is answered as a bundle that cannot be obtained (16.1's second rule): the
+  same refusal, naming the mount, at the same step.
+- **A release's bound bundles are admitted through the release.** A person who presses a release is its run's
+  principal, and the person can read their own files. But the hashes were written by the publisher, and a hash an
+  entity carries is its author's claim, not an admission (core §6.8, *Readable*: structure admits only hops whose
+  admission was guaranteed when written). **[MUST]** A bound bundle of a release's stack is admitted only as a member of
+  that release's closure, obtained by the release's road (APPLICATION §3, Amendment 4). A publisher that binds the
+  hash of a file the person holds privately, and does not serve it, gets a run that cannot obtain the mount, never a
+  run that reads the person's file. *Otherwise a stack reads, as its app, a file the person never granted it
+  (APPLICATION §6), and a success or failure tells the publisher whether the person holds the file.*
+- **The same oracle sits in a closure fetch that skips what the store holds**, and it is not this document's. It is
+  ruled in the download draft (`PROPOSAL-A-DOWNLOAD-IS-THE-RELEASE-…` Amendment 1).
+
+### 17.4 Two mounts in one place `[MUST]` (new)
+
+12.2 and 14.2 say where one mount appears, and nothing says what happens when two meet. `mounts` is a map, so a runner
+that resolves an overlap by order resolves it by key, and two runners disagree about which bytes a path holds. Overlaps
+are not exotic. A program built with a stable path per library puts a mount at `/opt/app` and others beneath it. On
+Windows a library's own imports are searched as bare module names from the application's folder, never from the
+importing library's folder, so a program's libraries meet in one directory, merged by `under: true`. **Each case gets
+one answer, decided from the stack alone:**
+
+| two mounts | answer |
+|---|---|
+| one `at`, neither `under` | **refused** at `admit`, naming both |
+| one `at`, both `under` | their top-level entries are presented together. A name both hold **with the same content is presented once**. A name they hold with **different** content is **refused** at `admit`, naming both mounts and the name. *Nothing picks a winner* |
+| one `in` whose `at` lies inside another `in` | the deeper is presented over the shallower, at its path. The order is the paths', never the keys' |
+| any mount whose `at` lies inside an `out`, or an `out` inside another mount | **refused** at `admit`: the `out`'s bundle would depend on what was placed in it |
+
+*Why refused and not resolved.* A merge that silently picks one of two libraries is the failure the binding exists to
+remove, and in a refused stack the clash is visible. The check needs only the bundle names, which `admit` already has
+for bound mounts. For mounts bound at `apply`, the check runs at `apply`. 14.2's rule is unchanged: a name the
+environment already holds stays the environment's.
+
+### 17.5 A stack's closure is stated here `[MUST]` (new; answers 16.4's APPLICATION sentence)
+
+APPLICATION Amendment 4 names a release's closure as *"the payload and, for a file set, every file of it"*. For a stack
+payload that is the stack alone: not its environment and not its bound bundles. A host could then say *installed* while
+holding none of the program. **The closure of a payload is its kind document's to state, and for a stack it is:**
+
+- the stack;
+- its environment's content: a VM spec and every disk it names (VM §2); a container image and its `root` bundle (§5);
+  nothing for `native`;
+- every bound mount's bundle (16.1).
+
+**[MUST]** An environment named by a foreign name (12.6's `{ container: { oci } }`) cannot be held here, so a release
+on one never has a complete closure and is never *installed* (APPLICATION Amendment 4). **[MUST]** A release's stack
+binds every `in` mount. A host shows one with an unbound `in` as not runnable and does not start it, because no `apply`
+supplies a person's binding yet (APPLICATION A7-2 names that road and leaves it undesigned). APPLICATION carries the
+pointer (its Amendment 8).
+
+### 17.6 Who can rebind, by platform
+
+16.3 makes a rebind a new stack, and **its reach differs by platform**. A mechanism assigned to someone must be
+reachable by them, so the table says who can make one:
+
+| platform | a rebind of one library is made by |
+|---|---|
+| Linux | anyone who writes the stack: a publisher, a distributor publishing its own release, a person for their own runs |
+| Windows | the same. Authenticode signs each file, so a library signed by another party still loads, unless the host's application-control policy says otherwise |
+| macOS, Hardened Runtime | **only the program's signer**, or a program built with library validation disabled. Library validation *"prevents a program from loading frameworks, plug-ins, or libraries unless they're either signed by Apple or signed with the same Team ID as the main executable"* (Apple, *Disable Library Validation Entitlement*). A library inside a signed app bundle is also under the bundle's seal |
+
+**So on macOS the signature is a pin inside the bytes.** A patched library costs a re-signing by the publisher, which is
+Nix's cascade at one level. The model is unchanged: the rebind is still a new stack, and its run is still the evidence.
+Only the actor who can make the claim changes.
+
+### 17.7 The study's stable-path lean, attacked: a builder's convention, not the stack's
+
+The study's §6 option 3 (*a stable path per package name, filled by the stack*) was attacked on the four points the
+audit set:
+
+- **Two packages want one name.** Across processes, nothing collides: each stack binds its own, so the names mean
+  something only inside one stack and no registry of names is needed. Inside one process, two contents at one path is
+  17.4's refusal. Windows' one-module-per-name rule is the same limit, stated by the platform.
+- **A program naming `/nix/store` paths and a stable path.** Two mounts, one `under` at `/nix/store`. Each library still
+  finds its own dependencies by its own baked paths, so the stack binds the transitive set, declared and shown by a
+  run, never scanned (§16.1, the study's §4).
+- **Is it something a stack must express?** **No.** The stack expresses `at` and `bound`, and nothing else is needed.
+  The layout of names under a root is a **choice a builder makes** (`SYSTEM-ARCHITECTURE` §13.5b: a choice recorded as
+  a choice, not a necessity). Two builders with two layouts produce bundles that do not mix in one stack, as Nix's and
+  Guix's do not. **The spec carries no stable-path convention.** A builder of our own may adopt one and say so in its
+  own document.
+- **Per platform, the convention's form.** Linux: per-name directories, found by `$ORIGIN`, or by absolute paths under
+  a runner that places them (17.1). macOS: per-name directories found by `@rpath`, under 17.6's signing limit. Windows: a
+  per-name subdirectory works only as a private side-by-side assembly. Otherwise the libraries meet in the program's
+  folder, merged by `under`, and 17.4 rules the clashes.
+
+### 17.8 The six cases, walked as stacks
+
+Each is a concrete change to the stack `S = { native: "x86_64-linux", command: ["app/bin/prog"], mounts: { app:
+{in, at: "app", bound: P}, lib: {in, at: "lib", bound: L} } }`, released as `R`.
+
+| case | the stack | holds? |
+|---|---|---|
+| C1 a patched library `L'` | rebuild: `P'` and `L'`, a new `S'`; or rebind: `S'` = `S` with `lib.bound: L'`, released as `R'` replacing `R`. Only `L'` is fetched; a run of `S'` is the evidence | **yes**; on macOS, 17.6 |
+| C2 the compiler changes | a rebuild: `P'`, `S'`, `R'` | yes |
+| C3 two programs, two versions of one library | two stacks, `lib.bound` differing; each run places its own | yes. Inside one process: 17.4 |
+| C4 one application updates | `R'` with `S'`; the closure difference is fetched (17.5), subject to the download draft's Amendment 1 | yes |
+| C5 the whole system updates and rolls back | unchanged by this amendment: a release pointer and its predecessor. State is not versioned with code, here or anywhere studied | outside |
+| C6 Nix goes away | a Nix-built `S` is `{ nix: { in, at: "/nix/store", under: true, bound: C } }`: it runs wherever a runner places absolute mounts (17.1), with no Nix installed. On macOS it needs `/nix` set up once by an administrator, or a self-relative rebuild; presenting into a host's shared `/nix/store` is the Nix bridge's work, not a runner's placement | yes on Linux; macOS and Windows by guest or rebuild |
+
+### 17.9 The open questions, after the audit
+
+- **Q-16a** is answered by 17.1: the portable binding is a relative `at`, and it is named by the path's form.
+- **Q-16b** (a sealed run). **Lean: no new value.** A run that sees only its mounts is a `container` environment with
+  a minimal image (§5), which already exists. The host's graphics driver is a device the attaching runner presents,
+  as display and sound are (WORKLOAD 11.1). Which devices a desktop program needs is what the closure-bundle experiment
+  measures.
+- **Q-16c** (a mount's place in `env`). **Lean: no substitution.** The working directory is the command's `cwd`, so a
+  relative `at` is a relative path the program can use as it stands. A substitution syntax in `env` would be a small
+  language. A program that needs an absolute path is started by a wrapper in its own mount. Held until a builder's
+  program needs more.
+- **Q-16d** (a stack per platform) is APPLICATION's, and moves to its open questions with the download review.
+
+### 17.10 What changes in the body, and new checks
+
+- §3's environment loses 16.2's `view`. 12.2's native `at` reads 17.1's. 16.1's third bullet reads 17.3's. 14.1's verb
+  reads *confines* at the fold. RN-22, RN-23 and RN-24 are replaced. APPLICATION Amendment 4's closure reads 17.5's.
+- **RN-22** a release whose stack binds `lib`: the host says *installed* only once it holds `lib`'s bundle, and a
+  release whose stack leaves an `in` unbound is shown as not runnable and never started. **RN-23** a native stack with an
+  absolute `at` on a runner whose `offered` does not state absolute placement: refused at `admit`, naming the mount, no
+  run record. **RN-24** a program reading `/opt/app/lib/x`, run with that path bound, on a host that holds a different
+  `/opt/app/lib/x`: the program reads the bound bytes, and after the run the host's file is unchanged and no other
+  process saw the mount. **RN-26** a caller applies a stack binding the hash of a bundle the host holds for another
+  principal: refused exactly as a bundle nobody holds. **RN-27** a release binding the hash of a file the person holds
+  privately and the publisher does not serve: the mount cannot be obtained, and the run never starts. **RN-28** two
+  `under` mounts at one `at` sharing a name: same content, presented once; different content, refused naming both and
+  the name. Nested `in` mounts present the deeper over the shallower, identically on two runners. A mount inside an
+  `out`: refused.
+
+**Realization.** 17.1 rests on 12.2 and 15.2 (rung 4) · 17.3 on core §6.8 and WORKLOAD §4.2 (rung 1: the landed rule,
+applied) · 17.4 on 12.2, 14.2 and bundle names (rung 2) · 17.5 on APPLICATION Amendment 4 and §3, §5 here (rung 2) ·
+17.6 and 17.7 add no rule. **The ledger:** one field removed (`view`), one MUST corrected (17.3), three added (17.1's
+admission, 17.4, 17.5). **No wire form; no landed change.**
+
+## 18. Amendment 7 — 2026-12-11: a run is hermetic when every input is in its input set, and an image's digest names its layers, not the files a command reads
+
+**12.4 and 12.6 disagreed.** 12.4 says a run is hermetic when it read nothing but *"its environment and its `in` mounts,
+each by name"*. 12.6 says a plain step built on an image named by OCI manifest digest is `hermetic: false`. A manifest
+digest is a name, so read together they contradict each other. Two answers were weighed, and **neither is taken. 12.6
+stands, and 12.4 is reworded to say what PACKAGE, VM and WORKLOAD already say.**
+
+### 18.1 The two answers not taken
+
+- **(a)** A manifest digest stands as an input name in PACKAGE §2.5's convergence key, before the OCI bridge exists.
+- **(b)** `hermetic` asks only whether the run read something no name covers. An image named by digest in the
+  environment then leaves a plain step hermetic, and whether the image is an input or the runner is the builder's
+  prediction for the key (PACKAGE A4-2), with a wrong one showing up as two outputs under one key.
+
+### 18.2 Not (b): an image the output is built on is an input, by definition
+
+PACKAGE §2.5 defines an input as *"anything the output may depend on"*, naming *"a base image whose files the output
+is built on"*, and the runner as *"everything the output is claimed not to depend on"*. **Where the line falls is a fact
+about where the step's tools come from, not a choice.** A builder may claim that an image is only the runner, because
+the step's toolchain arrives on `in` mounts and the image supplies only a shell. Moving the runner tests that claim. A step
+whose compiler is the image's has no such claim to make.
+
+Under (b), two builders who compile one source on two images, each pinned, record **one key** and `hermetic: true`.
+Their two outputs then read as a build that is not deterministic (A4-2's second row), when the cause is an input the key
+never held. `hermetic: false` is what tells a reader the other reading is open. **The collapse appears only between two
+parties**: each party's own records are consistent, and no test one party runs on its own fails.
+
+### 18.3 Not (a): a manifest digest names the layers, not the files the command reads
+
+PACKAGE §3 names an input *"as it was laid out for the runner"*. A manifest digest commits to the image's configuration
+and its compressed layer blobs. **The tree the command reads is the runtime's unpacking of those layers, and the
+runtime's settings change it**: containers-storage's `ignore_chown_errors` squashes an image's *"multiple UIDs … down to
+the default uid"*, and its `force_mask` rewrites the permission bits of unpacked files (`containers-storage.conf(5)`).
+One digest on two hosts can present two trees, so a key holding the digest predicts one output where two are possible.
+12.1 closes that gap for an `in` mount with one presentation table. Nothing closes it for an image. In the other
+direction, the same files recompressed get another digest, so a digest also misses agreements that a bundle name would
+find.
+
+*The comparison that motivated (a), with a Nix store path, does not hold either.* PACKAGE §3 lists a store path among the
+foreign identifiers that are **not** input names: a store path is computed from a build's inputs, not from the bytes
+at it.
+
+### 18.4 What 12.4 reads, and 12.6 stands `[MUST]`
+
+**12.4's first sentence reads:** `hermetic` is a property of **one** run. It is true when everything the run read is named
+in its input set by bundle name (PACKAGE §3), apart from an environment the output is claimed not to depend on
+(PACKAGE §2.5's runner). **An environment whose files the output is built on is an input.** It is named in the input
+set by bundle name, or the run is `hermetic: false`. This is VM §6's rule for a disk, and the rule WORKLOAD §3.6 leaves
+to the runner's document, stated once for every environment kind.
+
+**12.6 stands.** Its first bullet's reason reads: the digest names the image's layers and not the files the command
+reads (18.3), and the image is not in the input set. A step whose image is only its runner is unaffected, as 12.6 says.
+
+### 18.5 What a build on an OCI image witnesses
+
+**Every run is a witness** (PACKAGE A4-1). A plain step on an image named by digest is a witness under `hermetic:
+false`. Its image is recorded by digest under the `container` key (§4), so a reader comparing two records sees whether
+their images differed. Pinning every image by digest, pinning packages to a snapshot and splitting each fetch into its
+own step (12.4) make such a step **repeatable**. They do not make it hermetic. There are two roads to that:
+
+1. **The image only as the runner.** A Nix or Guix step, or any step whose toolchain arrives on `in` mounts as bundles,
+   prepared by an earlier step, with the image supplying only what the output is claimed not to depend on. Moving the
+   runner tests that claim.
+2. **The image as a bundle.** When the OCI bridge names an image's unpacked files as a file bundle, presented by 12.1's
+   table (§5's limit stands: an image needing setuid tools is not a file bundle), 12.6's last bullet moves it to
+   `{ container: hash }`, and it can be named as an input (B-395).
+
+### 18.6 What changes in the body, and a new check
+
+- 12.4's first sentence reads 18.4's. 12.6's first bullet gives 18.4's reason. PACKAGE §2.5 and §3, VM §6 and
+  WORKLOAD §3.6 are unchanged: they already say this.
+- **RN-29** one source compiled by a plain step on two images with different toolchains, each pinned by manifest
+  digest: both records are `hermetic: false`, and their `container` keys differ. The same step with its toolchain on an
+  `in` mount, run on the same two images as its runner: both records are `hermetic: true` under one key.
+
+**Realization.** 18.4 rests on PACKAGE §2.5 and §3, VM §6 and WORKLOAD §3.6 (rung 1: no new mechanism; the drafts'
+rule, stated once) · 18.5 on PACKAGE A4-1 and §4 here. **The ledger:** no field added or removed; one MUST reworded (12.4);
+one reason sharpened (12.6). **No wire form; no landed change.**
+
+## 19. Amendment 8 — 2026-12-11: a stack set, one payload for every platform, and a device runs the first entry it can
+
+**From the download review** (APPLICATION Amendment 9, Q21; the download draft's Amendment 2). A release ships one
+version of one program to every platform its publisher builds for, and §3's stack names one environment. The publisher's
+build is already shaped this way: one tag, one checksum file and one update manifest mapping each `{os}_{arch}` to a
+file. *PACKAGE §11 deferred a bundling object "à la the OCI image index" until something multi-arch demanded it. A
+program shipped to five platforms is that demand.*
+
+### 19.1 The record `[MUST]`
+
+```cddl
+stack-set = {                     ; host/workload/stack-set: content, its hash is its name
+  stacks: [+ hash],               ; each a host/workload/stack, in the publisher's order of preference
+}
+```
+
+- **No platform key.** Each stack's environment already says what it runs on: `native`'s `target`, a container image's
+  `arch` (§5), a VM spec's `arch` (VM §2). A key beside each entry would be a second home for that, and two homes can
+  disagree (WORKLOAD §3.1). *The OCI index carries a platform beside each manifest because a manifest's platform sits
+  in a blob behind it. Here the environment is one small record away, and selection reads it (19.4).*
+- **Two entries may serve one platform.** For example, a `container-stack` and a `native-stack` for `x86_64-linux`. The
+  order says which the publisher prefers.
+- Its payload kind is `stack-set`. **The kind of what runs is the selected entry's** (§3), and every rule that reads a
+  payload kind for a run reads that one.
+
+### 19.2 Selection `[MUST]`
+
+- **A host runs the first entry, in order, that a runner its `offered` lists admits** (§4's admission). A person may
+  choose another admissible entry. Selection is the host's local act, and it reads nothing but the set, the entries and
+  `offered`.
+- A set no runner admits is refused at `admit`, naming the platforms its entries offer.
+- **The run record names the entry run**, by the `{kind}_stack` key (§4). Which entry ran is a fact of the run and is
+  never inferred from the device.
+
+### 19.3 Closure `[MUST]` (extends 17.5)
+
+- **To run it** a host needs the set and the **selected entry's** closure (17.5). Nothing from another entry is fetched.
+- **To hold or offer it** a peer holds the set and the closures of the entries it offers, and says which entries those
+  are. A peer that holds only the Linux entry offers the release for Linux only.
+
+### 19.4 Efficiency
+
+Selection fetches the set, each entry's stack and, for a container or VM entry, its environment's record. Each of these
+is a few hundred bytes. **No bound bundle is fetched before an entry is selected.** Fetching only the selected entry
+tells the source the device's platform. Any per-platform download tells it the same, and a host that prefers not to may
+fetch every entry.
+
+### 19.5 One program, three platforms, walked
+
+The release `R` has payload `T = { stacks: [L, M, W] }`:
+
+| entry | the stack | how the program finds its libraries |
+|---|---|---|
+| `L` | `{ native: "x86_64-linux", command: ["app/bin/prog"], mounts: { app: {in, at: "app", bound: P_l}, lib: {in, at: "lib", bound: Q_l} } }` | relative to itself (`$ORIGIN/../../lib`): a relative `at`, the portable road (17.1) |
+| `M` | `{ native: "aarch64-darwin", … app: {at: "Prog.app", bound: P_m} }` | `@rpath` inside the app bundle, which the publisher signed; a rebind is the signer's (17.6) |
+| `W` | `{ native: "x86_64-windows", command: ["app/prog.exe"], mounts: { app: {in, at: "app", under: true, bound: P_w}, dll: {in, at: "app", under: true, bound: Q_w} } }` | the application's folder: the program's DLLs merged beside it, clashes refused (17.4) |
+
+A Linux device runs `L` and fetches `P_l` and `Q_l`. A Windows device runs `W`. Both adopt `R`, so they agree on what is
+installed. A publisher that adds `L2 = { container: I, … }` ahead of `L` gets the container entry on a Linux device
+offering a container runtime, and `L` on one that does not.
+
+### 19.6 What changes in the body, and new checks
+
+- §3 gains `host/workload/stack-set` and the payload kind `stack-set`. 17.5's closure reads 19.3's for a set.
+- **A gap in 17.4, closed `[MUST]`:** its table rules one `at` with neither mount `under` and with both, not with one of
+  each. **One `at`, one mount `under` and one not: refused** at `admit`, naming both. The mount that is not `under`
+  replaces the directory the other would merge into, and nothing picks a winner (17.4's reason).
+- **RN-30** one set `[L, W]` run on a Linux and a Windows host: each record names its own entry, and neither host
+  fetched the other's bound bundles. **RN-31** a set `[C, N]` (a container entry, then a native one, for one platform)
+  on a host offering both: `C` runs; on a host offering only `host/process`: `N` runs. **RN-32** a set whose entries no
+  runner admits: refused at `admit`, naming the entries' platforms, no run record. **RN-33** one `at` with one `under`
+  mount and one not: refused at `admit`, naming both.
+
+**Realization.** 19.1 rests on §3, §5 and VM §2 (rung 2: hash references in content) · 19.2 on §4's admission and 15.2
+(rung 4: what a runner offers, read from its entry) · 19.3 on 17.5. **One new type; one admission rule added to 17.4;
+no operation; no wire form.**

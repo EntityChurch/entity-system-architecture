@@ -123,7 +123,8 @@ build read as two builders disagreeing about one output.*
 introduces it**: its `format` string, its one byte form where its requests are not already a byte string (a request
 held as several files), and how its records spell `target` (§2.5). **[MUST]** A record in a format with no such
 statement is **outside the key** (§2.5) until one exists: two builders cannot be seen to share a request whose
-spelling nobody fixed. **This proposal does not define a request format.** A request vocabulary is defined by the party
+spelling nobody fixed. *Corrected by Amendment 4: such records predict nothing about each other, and are kept and
+read like any record.* **This proposal does not define a request format.** A request vocabulary is defined by the party
 that builds with it, and is proposed here only once a second independent party runs requests in it. What this
 record needs is only that two builders handed **one** request can be seen to have been handed one request.
 
@@ -145,7 +146,8 @@ builder's own record counts **1**.
 - **Distinct parties.** A quorum and any of its members are **one** party: a member's own record does not add to the
   quorum's.
 - **A disagreement** under a key — two outputs — leaves each output's count as it is, and **marks the key disputed**. A
-  consumer reports a disputed key; it never counts one output's records toward the other.
+  consumer reports a disputed key; it never counts one output's records toward the other. *Corrected by Amendment 4
+  (A4-2): no key is disputed; two outputs under one key are evidence the build is not deterministic under it.*
 - **Agreement across keys** — a Nix build and a Guix build reaching one output, or two unrelated builds with one empty
   output — **is not in the count.** It is reported beside it, as records under other keys naming the same bytes. *A
   record under another request says nothing about whether this source produced this output, which is what the count
@@ -198,7 +200,8 @@ disagreement.
 
 **[MUST]** A record with `environment.sandbox: false` **or `environment.hermetic: false`** is **outside the key**: its
 output may depend on the build directory or on something unnamed, so it is neither counted toward a witness count nor
-reported as a disagreement.
+reported as a disagreement. *Corrected by Amendment 4 (A4-1): such a record is a run under those settings, kept and
+read as one; no reader drops it.*
 
 **Across request formats there is no key.** A Nix request and a Guix request are different requests, so this
 extension predicts nothing about them: if they agree, the agreement is reported beside each key's count (above); if
@@ -319,7 +322,9 @@ shipped**:
 - **Re-derivation is a *free* verification gate for Lane A** (the compute corpus, 330/330 three-way, proves
   independent evaluators agree byte-for-byte) — a gate almost no other system can offer. For **Lane B**,
   reproducibility is **empirical, not structural**: two independent `attesting` peers agreeing on one `attested`
-  hash **under one convergence key** is the signal (§2.4), verified by `make verify`, never asserted.
+  hash **under one convergence key** is the signal (§2.4), verified by `make verify`, never asserted. *Corrected by
+  Amendment 4: a `make verify` rebuild is one more run under the key (A1-3), and the signal is read from every record
+  under it, shown with every other output (A4-2, A4-3).*
 
 ## 8. The build contract — hermeticity MUSTs `[the pitfalls, pinned]`
 
@@ -348,8 +353,8 @@ For Lane-B builds (the field's hard-won lessons → MUSTs):
   signature-MUST + no-transitive-trust prevents a relay forging a source claim.
 - **Reproducibility is a claim, not a proof** — a single builder's attestation attests *its* build; only
   independent re-derivation (multiple `attesting` over one `attested`, under one convergence key, §2.4) makes it
-  verifiable. State it honestly;
-  never over-claim (Guix ~75% / nixpkgs ~69–91% are the field's real numbers).
+  verifiable. *Read with Amendment 4 (A4-3): that agreement is shown with every other output under the same key.*
+  State it honestly; never over-claim (Guix ~75% / nixpkgs ~69–91% are the field's real numbers).
 - **Manifest lie** — a builder could claim a false `capability_manifest`; a host SHOULD verify against the artifact
   where the artifact is self-describing (WASM WIT), and admission is still gated by `offered` regardless.
 
@@ -378,14 +383,14 @@ For Lane-B builds (the field's hard-won lessons → MUSTs):
 | P10 | a record found from the output's name alone, at `app/builds/provenance/{attested_hex}/…` (§2) |
 | P11 | one request with three outputs: three records, each with its `output`; no disagreement is reported among them (§2.1) |
 | P12 | two records whose `build_inputs` list one set in two orders, with different `version`s: one key (§2.5) |
-| P13 | a record with `sandbox: false` and a different `attested` under an otherwise equal key: neither counted nor reported as a disagreement (§2.5) |
+| P13 | a record with `sandbox: false` and a different `attested` under an otherwise equal key: neither counted nor reported as a disagreement (§2.5). *Corrected by Amendment 4; see its rows.* |
 | P14 | an input obtained from a holder whose home format is not the floor: the builder recomputes the floor bundle name and refuses a mismatch (§3) |
 | P15 | two records equal but for `target`: two artifacts, no disagreement; equal but for `environment.system`: one key (§2.5) |
 | P16 | two builders partitioning one input set differently between `source_ref` and `build_inputs`: one key (§2.5) |
-| P17 | builders A and B agree on X under one key, C produces Y: X counts 2, Y counts 1, the key is reported disputed (§2.4) |
+| P17 | builders A and B agree on X under one key, C produces Y: X counts 2, Y counts 1, the key is reported disputed (§2.4). *Corrected by Amendment 4; see its rows.* |
 | P18 | a Nix and a Guix record naming one output: each counts 1 under its own key, and the agreement is reported beside the counts, not in them (§2.4) |
 | P19 | a quorum's record and one of its member's records naming one output under one key: count 1 (§2.4) |
-| P20 | a sandboxed build with one unnamed input records `hermetic: false` and is outside the key (§3) |
+| P20 | a sandboxed build with one unnamed input records `hermetic: false` and is outside the key (§3). *Corrected by Amendment 4; see its rows.* |
 | P21 | one request's bytes, hashed by two builders: one `request.hash` (§2.2) |
 - **Validation gate:** not real until a run **builds an artifact hermetically from a source named by entity name,
   mints and signs the attestation, distributes the output by hash, and a second builder attests the same `attested`
@@ -403,7 +408,8 @@ For Lane-B builds (the field's hard-won lessons → MUSTs):
 - **How a base image is named as an input.** An image whose files the output is built on is an input (§2.5), and a
   container image's root file system carries owners and modes a file bundle does not
   (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §1). Its name is a container bridge's to define; until one exists, such a build
-  cannot name that input and is outside the key (§3).
+  cannot name that input and is outside the key (§3). *Corrected by Amendment 4: it records `hermetic: false` and is
+  read as a run under that setting (A4-1, P20).*
 - **Who counts as a party, and which records count** (§2.4). A holder of another builder's record is not its
   `attesting` party; whether a counted record must verify and be live (`EXTENSION-ATTESTATION` §4.1, §4.3 — revoked,
   expired, superseded) is unsaid; a quorum's membership changes, and fetching a quorum's record can lower a count its
@@ -535,6 +541,9 @@ canonical output can read the runs behind it (A4-2). **[MUST NOT]** *Canonical* 
 - A1-3: a `make verify` rebuild is one more run under the key. Its outcome (A2-3: agreed · differs · did not run) is
   reported as that run's evidence, with its settings.
 - A3-1: **superseded** by A4-1 and A4-3.
+- *Missed when this list was written, and pointed at 2026-12-11:* A1-1 (*`false` is outside the key*), A2-3 (*a
+  rebuild outside the key*), §7 (*verified by `make verify`*), §9 (agreement read without the other outputs) and §11
+  (*a base image is outside the key*). **Every entry in this list now has a pointer beside the sentence it replaces.**
 - A3-3: a plan run is a record of a run (*it counts nothing* is struck). A run that produced no output is evidence
   that the run failed, and still mints no `build-provenance` record (A2-3).
 - Rows: **P13** → *a `sandbox: false` record with a different `attested` under an equal key is shown with its settings,
@@ -583,7 +592,8 @@ directory, which is a different output and a different name.
   the delivered file, and where a failed run stopped. **It is not a `build-provenance` record** (a failed run has one,
   and A2-3 mints no attestation without an output). It counts nothing. It is attributable as anything in the builder's
   tree is, by its signed root. Every run is one, whatever its settings, so a run outside the key is still in the tree
-  (A3-1).
+  (A3-1). *Corrected by Amendment 4: *it counts nothing* is struck; a plan run is a record of a run, and no run is
+  outside the evidence (A4-1).*
 - **Where they live.** Under this convention's `app/builds/`: a plan at `app/builds/plans/{plan_hex}` and a run at
   `app/builds/runs/{run_hex}`, each named by the hash of its bytes, beside §2.4's
   `app/builds/provenance/{attested_hex}/{attestation_hex}`. A log is a blob the run names (§2a: *may be kept*).
@@ -664,7 +674,8 @@ reason, is the third. A rebuild that produced no output mints no record, because
 none. So **[MUST NOT]** a rebuild that did not complete be reported as `differs`, or as a pass. *Realization:* Nix's
 `--check` exits 0 for agreement, 104 for a difference, and anything else for a run that failed; Guix's `--check`
 without the chroot rebuilds at the request's own `$out`, finds the valid read-only output there, and fails with
-`EPERM`. That is a run that did not happen, and neither a difference nor a rebuild outside the key (P24).
+`EPERM`. That is a run that did not happen, and neither a difference nor a rebuild outside the key (P24). *Corrected
+by Amendment 4: P24's rebuild is a run under its settings; a run that did not happen is still neither.*
 
 | # | check (added to §10) |
 |---|---|
@@ -703,7 +714,9 @@ key read correctly. The one hole is in how `sandbox` is filled, and it is closed
 - **[MUST NOT]** It be filled from configuration, a flag that was passed, or the build tool's own report.
 - **[MUST]** A builder that cannot make the observation records **`false`**. *`false` is outside the key (§2.5), so an
   unknown state can never put a record into a count. Writing `true` from configuration is worse than omitting the
-  field: it admits exactly the runs the key exists to exclude.*
+  field: it admits exactly the runs the key exists to exclude.* *Corrected by Amendment 4 (A4-1): a `false` record is a
+  run under those settings, kept and read like any other. What `false` protects is the reading: a `true` written from
+  configuration presents an unisolated run as an isolated one, so its difference reads as the build's.*
 - **The "determinism regime" is this field plus the toolchain**, and the toolchain is already named. It is an input,
   named by content (§2.5), and `environment.engine` names the tool. Two toolchains whose defaults differ are two
   input sets, so two keys. *The measurement behind it: one `ar` stable under `rcs` and another not, told apart by
@@ -724,7 +737,8 @@ the shared output is reported beside the counts. That is §2.4, at an input inst
   hashes. **A run that writes its output elsewhere did not run that request**, and its result verifies nothing.
 - **[MUST]** The rebuild's result is its own record: its `attested`, its **effective** `sandbox` (A1-1), and its
   `hermetic`. *It is not a pass/fail reported apart from that state.* A rebuild whose record is **outside the key**
-  shows **neither a disagreement nor agreement**. Its difference is the instrument's, which is what was measured: an
+  shows **neither a disagreement nor agreement**. *Corrected by Amendment 4: it is one more run under the key, its
+  outcome reported as that run's evidence, with its settings.* Its difference is the instrument's, which is what was measured: an
   unsandboxed `--check` manufactured the difference it reported, and pinning the two location-derived values removed it.
 - The verifier's record counts toward nothing it did not already count: **the same builder twice is 1** (§2.4, P3).
   `make verify` shows that the builder reproduces itself. Only a second party raises the count.
@@ -745,7 +759,7 @@ That is A1-1's last point, and it was measured.
 |---|---|
 | P22 | one recipe resolved by two builders to two `request.hash`es: two keys, each count 1, and any shared output reported beside (A1-4) |
 | P23 | a record with `sandbox: true` from a run in which the host path the isolation hides was visible: non-conformant (A1-1) |
-| P24 | a rebuild with `sandbox: false` whose `attested` differs: no disagreement reported, and nothing counted (A1-3) |
+| P24 | a rebuild with `sandbox: false` whose `attested` differs: no disagreement reported, and nothing counted (A1-3). *Corrected by Amendment 4; see its rows.* |
 | P25 | a rebuild that writes to a location other than the one the request fixes: not a verification (A1-3) |
 
 **Not changed, and confirmed by measurement:** `environment.engine` as `{ name, digest }` (BH confirm, A1-1).

@@ -1,6 +1,6 @@
 # PROPOSAL — `EXTENSION-ROLE`: a role mints only under a caller's capability, refuses at issue what its holder could not use, and declares its grant
 
-**Status:** DRAFT 1 — 2026-12-10. ⛔ **R1 is a security fix to landed text.** For build. **Amendment 1 — 2026-12-10 (§8): R1's second rule scoped to what landed §1.3 says role data is, §4.7's policy named administration, R4's signature keep stated, and three readings confirmed.** R1 and R4 are behaviour at a
+**Status:** DRAFT 1 — 2026-12-10. ⛔ **R1 is a security fix to landed text.** For build. **Amendment 1 — 2026-12-10 (§8): R1's second rule scoped to what landed §1.3 says role data is, §4.7's policy named administration, R4's signature keep stated, and three readings confirmed.** **Amendment 2 — 2026-12-11 (§9): R3's refusal is `403 capability_expired`.** R1 and R4 are behaviour at a
 peer that installs ROLE, and R2 and R3 move the code a caller receives. It folds when two implementations have built
 R1–R3 and the rows of §5 agree at them. R2 and R3 rest on `PROPOSAL-POST-0.8.4-N-A-MINT-AT-A-CALLER-S-REQUEST-PASSES-ON-NO-MORE-THAN-THE-CAPABILITY-COULD`
 (`entity-core-protocol`) and fold with it or after it.
@@ -323,3 +323,19 @@ that path from ROLE's grant.
 |---|---|---|
 | a kernel that treated R1 as covering the resolver and `re-derive` | builds nothing for them | — |
 | a kernel whose sweep unbinds `system/signature/*` | — | stops, and drops the path from ROLE's grant |
+
+## §9 Amendment 2 — 2026-12-11: the code R3 answers
+
+**Origin.** Two kernels built §8.4's first and third readings and each answered `403 capability_expired`. §8.4 named no
+code, and its words *"a denial read from the caller's chain"* could be read as `capability_denied`.
+
+**Ruled: `403 capability_expired`.** It is landed `ENTITY-CORE-PROTOCOL` §6.2 *Mints at a caller's request* rule 2 (a
+mint whose `expires_at` would not be later than its `created_at`), applied before the first write as
+`PROPOSAL-POST-0.8.4-N-A-MINT-AT-A-CALLER-S-REQUEST-PASSES-ON-NO-MORE-THAN-THE-CAPABILITY-COULD` Amendment 3 rules. A
+caveat in the chain that forbids the mint is a different condition, and it answers `403 capability_denied`. Where both hold,
+the caveat comes first, as `-N` §2 item 8 orders them. The same code holds at `EXTENSION-IDENTITY`'s `configure`, whatever its
+`controller_grants` holds (`PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ` §23.4).
+
+**Proposed text.** §8.4's first bullet, *"so it is a denial read from the caller's chain"*, becomes *"so it is refused
+from the caller's chain, `403 capability_expired` (core §6.2 rule 2)"*. Nothing else moves. Both kernels that built it
+already answer so.

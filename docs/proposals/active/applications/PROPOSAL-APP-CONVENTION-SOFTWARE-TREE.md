@@ -2,7 +2,7 @@
 
 **Status:** DRAFT 9 — 2026-12-08, **amended the same day (b): W6, a blob that is not canonical is refused where a
 bundle is named, and links are carried but never followed; amended 2026-12-09 (c): W5 refuses `.` and `..`, and the
-name's derivation is numbered** (§11). **The convention is now `APP-CONVENTION-FILE-BUNDLE`. This document keeps its stem,
+name's derivation is numbered; amended 2026-12-11 (d): §2.4, a bundle's listing, so one directory is one fetch** (§11). **The convention is now `APP-CONVENTION-FILE-BUNDLE`. This document keeps its stem,
 `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE`, because other proposals cite it by that stem and by its section numbers, which
 are unchanged.** DRAFT 9 makes the software tree of DRAFTs 5–8 the **one** file model: a person's folder, a repository's
 version, a build's input and output and an app's payload are each a file bundle (§1). It states the criterion for what
@@ -15,7 +15,7 @@ bundle name for every fixture of §9 and merge it as §4 says (T1, T9, T11).
 package-store path, an app payload); whoever names, holds, merges or materializes one; whoever writes a bridge or a build
 record over one.
 **Tier:** applications (`specs/applications/`), an L5 convention (§1a). **Owner segment `app/file-bundle/`. Three
-entry types, one derived name, one held prefix, one merge handler. No wire change, no change to `EXTENSION-TREE`.**
+entry types, one derived name, one held prefix, one merge handler, and one derived listing (§2.4). No wire change, no change to `EXTENSION-TREE`.**
 
 **Proposes:** a new `specs/applications/APP-CONVENTION-FILE-BUNDLE.md`, and amendments to the drafts §7 names.
 
@@ -280,6 +280,66 @@ nothing.**
 the guess offline against a name in a published record. Naming a private source in a published record is a
 publication act, and a party offering to do it says so.
 
+### 2.4 A bundle's listing — one directory in one fetch *(amendment (d), 2026-12-11)*
+
+**Why it exists.** A bundle's trie is keyed by hash bits, not by path (`EXTENSION-TREE` Appendix B), and a directory is
+inferred, never bound (§2). So a reader holding a bundle's root and asking *"what is in `src/net/`?"* walks the whole
+bundle. Measured on a statically published repository: one 16-file directory cost **1 → 601 fetches and 1 KB → 298 KB**
+as the repository grew 16 → 4096 files, while a point read of a known path stayed at 2 → 4 (`PROPOSAL-APP-CONVENTION-REPOS`
+§13.4). A path the reader knows is cheap, and a directory it wants to browse is not. Browsing a repository, a release
+payload or a build output on a site is that second case.
+
+**A listing is derived from the bundle, so it designs no authority.** It is a function of the bindings the bundle name
+is computed over (§2.2: markers, redundant `directory` entries and reserved names removed), and of nothing else.
+
+```cddl
+file-bundle-listing = { type: "app/file-bundle/listing", data: {
+  ( entries: [* listing-entry] //       ; a directory of at most 1024 children, sorted by name
+    pages:   [2* content-hash] ) } }    ; a larger one: its pages, in order
+listing-entry = listing-file / listing-link / listing-dir
+listing-file = { name: tstr, content: content-hash, size: uint, ? executable: true }
+listing-link = { name: tstr, target: bstr }
+listing-dir  = { name: tstr, listing: content-hash }
+```
+
+- **[MUST]** A directory's listing holds one entry per child: a `file` entry as `listing-file` (`content` and
+  `executable` as the entry has them, `size` its blob's `total_size`), a `link` entry as `listing-link`, and a
+  directory, bound empty or inferred, as `listing-dir` naming **that directory's listing**. **[MUST]** Entries are
+  sorted by `name` in bytewise order of its UTF-8 encoding, and each name occurs once. An empty directory's listing is
+  `entries: []`; so is an empty bundle's.
+- **[MUST]** A directory of more than 1024 children carries `pages` instead of `entries`: each page is a listing whose
+  `entries` are the next 1024 children in order, the last page holding the rest. **[MUST NOT]** A page carries `pages`,
+  and a listing carries both fields. *A fixed split makes the listing one value whoever computes it. An insertion
+  rewrites that directory's later pages, never another directory's.*
+- **[MUST]** A listing names its children's listings by hash, so **a listing's root is a commitment to the whole
+  bundle's paths, as a git tree id is.** Two versions that differ in one file at `a/b/c` differ in three listings
+  (`a/b`, `a`, the root) and share every other.
+- **Disposition: hold-and-fetch** (`SPECIFICATION-FORMAT` §8.4.6), in the holder's home format. Two parties of one
+  home format compute byte-identical listings from one bundle, which makes a listing **re-computable by anyone who
+  holds the bundle**: a check, a second publisher, or an aggregator produces the same root or has found a
+  disagreement.
+- **[MUST]** A holder that publishes a listing binds its root at **`app/file-bundle/listing/{name_hex}`**, `{name_hex}`
+  the bundle name (derive-to-meet, as §2.3's), and retains every listing reached from it while it is bound.
+
+**[MUST NOT] A listing is the authority for what a bundle holds.** The bundle's trie is. **[MUST]** A reader that finds
+a listing disagreeing with the trie at any path discards that listing and walks the trie. **[MUST]** A reader that
+presents a file it reached through a listing as a file **of the bundle**, rather than as listed, has checked it: the
+hash of the entry the `listing-file` spells is the hash the trie binds at that path, one point lookup. **[MUST NOT]**
+A reader rejects a bundle because a listing omits a path.
+
+> **Why non-authoritative, and why that costs nothing.** A listing that omits a path cannot be told from one that is
+> complete without walking the trie, which is the cost the listing exists to avoid. So it is held to what
+> `PROPOSAL-APP-CONVENTION-REPOS` §5.2 holds the log to: a reader that needs completeness walks, and gets the same
+> answer slower. What a listing cannot do is put a file into a bundle. The point lookup refuses it, and the party
+> that signed the listing's record (REPOS §13a) is provably wrong at that path.
+
+**Not `EXTENSION-SUBSTITUTE` §2.4's `path_index`.** That index is flat, path → hash over a whole tree, so one directory
+still costs the whole map. It describes the publisher's **current** tree under a `seq`, so it cannot list a directory at
+a tag. A listing is per directory, per bundle, and immutable.
+
+**A listing is not part of the name.** §2.2's derivation is unchanged: no entry, blob, chunking or projection moved, so
+this amendment needs no new derivation number. A bundle with no listing is unchanged.
+
 ## §3 Producing a file bundle — by whoever holds the information
 
 **Each bundle is produced by the party that holds the information it encodes.** None of this is a new operation: each
@@ -440,6 +500,7 @@ holder from that envelope plus the blobs and chunks.
 | §2.1 | well-formed, checked by every party that uses a bundle | the W rules; nothing earlier checks (a peer may validate no type) |
 | §2.2 | the bundle name, floor, all the way down | `EXTENSION-TREE` §3.7.1 and §3's empty-root node; REVISION §6.1's markers; SPEC-FORMAT §8.4.6 |
 | §2.3 | a named bundle held at a prefix keyed by its name | `EXTENSION-REVISION` commit; `EXTENSION-TREE` §3 retention; core §1.2 |
+| §2.4 | a listing per directory, derived from the bundle; never the authority | content put and get by hash; tree put at a keyed path; one `EXTENSION-TREE` point lookup to check an entry. Rung 2, a computation over §2.2's bindings; no operation, no wire form |
 | §3 | one producer per source; the report; lossless | content ingest, tree put, a stat, the parent version's trie |
 | §4 | markers on every version; the merge handler; the check after a merge | REVISION §4.4.4, §4.4.8, §5.1–§5.3, §6.1, §4.4.18; R16–R19 |
 | §5 | a bundle handed by name; entries handed back; materializing | §2.3; a read under the receiver's grant |
@@ -479,6 +540,10 @@ holder from that envelope plus the blobs and chunks.
 | **T20** | ⭐ a bundle whose file's blob declares another pair (`chunking: 0`, or `chunk_size` 4 MiB), and one whose blob declares the canonical pair over a different split of the same bytes, are each **refused by a party that names or holds it**, naming the path and W6; a party materializing either writes the bytes and reports the path |
 | T21 | two parties repair one W6 failure at once: each writes the canonical blob, the merge has nothing to resolve, and the merged version's name equals the bundle written canonically from the start |
 | T23 | a bundle with a path `a/../../x`, one with `a/./b`, and one with a segment `..` alone: each refused by a party that names, holds or materializes it, naming the path and W5; nothing is written outside the root |
+| **T24** | ⭐ **two implementations of one home format compute one listing root for one bundle**, for T1's fixture and for a directory of 1025 children, which is two pages split after the 1024th name; two versions with one bundle name have one listing root |
+| T25 | a listing carrying both `entries` and `pages`, a page carrying `pages`, or entries out of order or repeated: refused by a reader, which walks the trie |
+| T26 | a listing naming a file the trie does not bind, or a wrong `content`: a reader presenting the file as the bundle's checks it, finds the disagreement, discards the listing and walks; it never shows the extra file as the bundle's |
+| T27 | a bundle changed at one path three directories deep has exactly three listings its parent version's bundle does not |
 | T22 | a version binds `A` to a link pointing outside the root; a later version replaces it with a directory and binds `A/x`; a third bundle binds a link `A` and a file `a/x`. Materialized on a file system that folds case, and on one that does not: **no byte is written outside the root**, the case-fold collision is reported, and the name is unchanged by any declined link |
 
 **The routes are the bridges' checks.** That a git import and a NAR lowering of one fixture reach T1's name, that a
@@ -520,6 +585,12 @@ its names in that shape from the start, so nothing it pins is computed twice.
 | O17 | **Which held prefix a name is at.** A name alone does not say whether it is held under `held/entry/` or `held/tree/`, and neither a build record nor a correspondence says which, so a fetcher probes both. Acceptable, or does the reference carry the kind? | the first fetcher of a held bundle |
 
 ## §11 What changed
+
+### DRAFT 9, amended 2026-12-11 (d) — a directory in one fetch
+
+| finding | amendment |
+|---|---|
+| The first static walk of a repository measured one 16-file directory at 601 fetches once the repository held 4096 files (`PROPOSAL-APP-CONVENTION-REPOS` Q11). The cause is in this convention: a directory is inferred, the trie is hash-keyed, so listing one walks the bundle. A repository, a release payload and a build output all have it | **§2.4: a listing per directory**, derived from the bundle, named by hash, so it commits to the whole bundle's paths and shares every unchanged directory with the parent version. Hold-and-fetch; bound at `app/file-bundle/listing/{name_hex}`; never the authority, and a file presented as the bundle's is checked by one point lookup. The name's derivation is unchanged. T24–T27 |
 
 ### DRAFT 9, amended 2026-12-09 (c) — from meta's review of the chain
 

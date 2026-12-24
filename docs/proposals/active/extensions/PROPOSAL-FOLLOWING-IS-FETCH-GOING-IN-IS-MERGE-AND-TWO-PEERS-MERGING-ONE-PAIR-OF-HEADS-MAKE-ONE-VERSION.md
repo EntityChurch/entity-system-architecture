@@ -1,7 +1,7 @@
 # PROPOSAL — following is fetch, going in is merge, and two peers merging one pair of heads make one version
 
-**Status:** DRAFT 2 — 2026-12-10. **For build.** **Amendment 1 (§11, same day): R-7, §5.2's field merge at its two
-undefined edges, and the edges of R-1, R-3 and R-4 that a kernel planning the build found; for build.** **Amendment 2 (§12, same day): R-3's establishment cannot be fooled by a common shallow boundary; R-8, the remote pointer names only a version the remote holds; for build. `push` under R-1 is open (Q9).** DRAFT 1 (same day) went to implementers as questions; two application
+**Status:** DRAFT 2 — 2026-12-10. **For build.** **Amendment 6 (2026-12-12, §16): `status` returns no relationship and walks nothing; a boundary both walks reach hides neither head; for build.** **Amendment 1 (§11, same day): R-7, §5.2's field merge at its two
+undefined edges, and the edges of R-1, R-3 and R-4 that a kernel planning the build found; for build.** **Amendment 2 (§12, same day): R-3's establishment cannot be fooled by a common shallow boundary; R-8, the remote pointer names only a version the remote holds; for build. `push` under R-1 is open (Q9).** **Amendment 5 (2026-12-11, §15): the rule record carries `keep_both_order` and `keep_both_order_beside`; for build.** **Amendment 4 (2026-12-11, §14): `check_relationship` answers `diverged` only from a complete walk, and otherwise `409 shallow_history`; `diverged` includes independent histories; for build.** **Amendment 3 (2026-12-11, §13): R-4's edges (an entry with no `deletion_resolution`; a deletion marker at `.merge-rule`), R-3's deepen, `fetch` at a prefix with no head, `fetch`'s frame budget, and a convention's default bound in the prefix's first version; for build.** DRAFT 1 (same day) went to implementers as questions; two application
 hosts answered it from their folder code, and §10 says what each answer changed. Q4 stays open until a real criss-cross
 is built. It folds with
 `PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX` as `EXTENSION-REVISION` 3.18.
@@ -403,7 +403,7 @@ These are the requirements a set must satisfy.
   projection, and say what its surface tells a person about when a changed rule applies (§4.2).
 - **A transition for a kernel that does not read step 0.** There is no installed base to carry. A kernel that does not
   read the merge base's rule record does not implement 3.18; `REV-RULE-FROM-BASE` is what makes that visible.
-- **H-8's per-call `keep_both_order`.** This draft takes it out of the rule record (§4.3 item 1). Its one named user
+- ⛔ *(Withdrawn by Amendment 5, §15: the order rides the record again.)* **H-8's per-call `keep_both_order`.** This draft takes it out of the rule record (§4.3 item 1). Its one named user
   passes `modified_at`, which `APP-CONVENTION-FILES` Amendment 14 moves out of the file record, and neither host that
   built `keep-both` reads an order field. Whether the per-call field stays is decided with the files rework, in that
   draft.
@@ -647,3 +647,190 @@ remote pointer: only the remote's answer that it holds `local_head` writes it (R
 
 *Row.* **REV-PUSH-POINTER-1:** a `push` to a remote that refuses or does not answer → no pointer is written, and
 `push` does not answer `pushed`. Control: a `fetch` from the same remote writes the pointer to the head it served.
+
+## §13 Amendment 3 to DRAFT 2 (2026-12-11): R-4, R-3 and R-1 at the edges two builds found, and what a folder carries from its first version
+
+**Origin.** One kernel built R3 and R4 of the REVISION order and one application host switched its folders onto R-4
+(their readings `R-10u-2`, `R-10u-4`, `R-11a-1`…`R-11a-3`, `A-11a-1`). Every reading was built as stated. H-8's and
+H-14's edges from the same reports are the kept-version proposal's §3p.
+
+### 13.1 R-4 at two more edges `[MUST]`
+
+| edge | ruled |
+|---|---|
+| **an entry matches the path and names no `deletion_resolution`** | that entry decides the path, and a delete-against-edit takes §2.3's default. The first match decides (§4.3 item 1); a later entry is never consulted for a missing field |
+| **the merge base binds a deletion marker at `.merge-rule`** | **no rule record: step 0 is skipped**, and it is never `409`. A marker has no body, so there is nothing not held (§11.2's fourth row is about an entity that exists and is not held) |
+
+### 13.2 R-3's deepen, and `fetch` at a prefix with no head `[MUST]`
+
+- **What `pull` sends to deepen.** At `409 shallow_history`, `pull` asks the remote's `fetch` for a `frontier` page of
+  the boundary's unheld parents, with no `since`, and reads every page (H-12). The remote pointer stays at the head the
+  first page named (R-8: a frontier page carries no newer version, so a head the remote has since moved to would name a
+  closure this peer has not fetched). Then it merges again. **One deepen per boundary:** if, after every page, the same
+  boundary still decides (§12.1), the answer is `502 incomplete_walk` with `missing_hash` the smallest unheld parent and
+  `declared_by` the boundary.
+- **`fetch` at a prefix that has a history and no head** (a follower that fetched and never went in): `frontier` is
+  checked against the history, the walk runs, and the answer's `head` is absent. A follower may serve what it holds.
+  Following and going in are two acts (R-1).
+
+### 13.3 `fetch` states its frame budget `[MUST]` (proposed text for `EXTENSION-REVISION` §4.4.6)
+
+With no `depth`, §4.4.6's answer was the whole history in one envelope, which a receiver must refuse past its frame
+limit (core §4.10 (a)). **§4.4.6 gains:** *"The responder returns versions in walk order while they fit in one frame,
+and at least one. A cut sets `has_more`, which then means exactly that a version reachable from the walk's start, and
+not at or behind `since`, was not returned (§3f.4)."*
+
+### 13.4 A folder binds its rule record from its first version (for `APP-CONVENTION-FILES`) `[MUST]`
+
+Under R-4 a prefix with no rule record in the merge base falls to each peer's local cascade, whose default is
+`three-way`. A convention whose default is anything else and lives only in a host's code would conflict on every
+collision while two peers each believe they apply it. **So a convention that chooses a default for its prefixes binds
+that default as the prefix's `.merge-rule` in the prefix's first version.** For a person's folder that is
+`APP-CONVENTION-FILES` Amendment 16. *How an existing deployment gets there is that host's own migration; the convention
+states only the design, as for every change here.*
+
+*Rows.* **REV-RULE-MARKER-1:** a merge base binding a deletion marker at `.merge-rule` → step 0 skipped, no `409`.
+**REV-SHALLOW-DEEPEN-2:** a remote that serves the deepen page → base found, merge completes; a remote that serves the page
+without the boundary's parents → `502 incomplete_walk`, `declared_by` the boundary. **REV-FETCH-BUDGET-1:** a history
+larger than one frame, fetched with no `depth` → the first page fits, `has_more` true, and repeating with `frontier`
+returns the rest with nothing twice.
+
+## §14 Amendment 4 to DRAFT 2 (2026-12-11): R-1's four answers at a shallow boundary
+
+**Origin.** One kernel's review of DRAFT 2, with a second kernel's reading beside it. Neither kernel waits on it: R-3 is
+not yet built at either.
+
+### 14.1 The relationship a follower reads is a walk too `[MUST]`
+
+**The defect.** R-1's table (§1.3 item 3) takes a follower's next act from `check_relationship(head, remote pointer)`.
+Landed §3.4 answers `diverged` when neither `is_ancestor` walk finds the other head. That walk stops at a version
+whose parents are not held, as the merge's does. A follower whose fetch is shallower than its distance behind is
+`behind`, but reads `diverged`, and the table tells it to three-way merge. R-3 (§3.3, §11.3, §12.1) names `merge`,
+`pull`'s merge and `find-ancestor`, and not this walk.
+
+**From first principles.** `in_sync`, `behind` and `ahead` are found: the walk reaches the other head, and nothing it
+did not reach can undo that. `diverged` is an absence: neither walk reached the other head. An absence is an answer
+only when the walk was complete. That is R-3's rule, and `EXTENSION-TREE` §3.8's (*the absence of a node is never an
+answer*).
+
+**The rule.** `check_relationship` answers `in_sync`, `behind` or `ahead` whenever its walk finds the other head. It
+answers `diverged` only when neither walk reached a version whose parents are not all held. **Otherwise it has no answer.
+Every operation that returns it or acts on it answers `409 shallow_history`**, with `version` the smallest such version
+either walk reached, compared as unsigned bytes (§11.3's payload). That covers `status` and `pull`'s choice of act, as
+well as R-3's three operations. `pull` deepens, as §13.2 says, and asks again.
+
+**`diverged` includes independent histories.** Two heads with no common ancestor are `diverged`: neither is an ancestor
+of the other. Going in merges them as §4.3 item 4 says. §3.4 names no fifth value, and none is added. A kernel whose
+walk answers *unrelated* answers `diverged`, and only when its walk was complete.
+
+**Proposed text.** §3.4, after the pseudocode: *"`is_ancestor` that reaches a version whose parents are not all held,
+before it finds `potential_ancestor`, has no answer. `check_relationship` returns `diverged` only when neither walk
+reached such a version. Otherwise the operation that asked answers `409 shallow_history` (§3.3) `[MUST]`. Two heads with
+no common ancestor are `diverged`."* R-1's table (§1.3 item 3) gains a note below it: *"At a shallow boundary the
+relationship may have no answer (§3.4), and the follower deepens first."*
+
+*Rows.* **REV-SHALLOW-RELATION-1:** a follower whose head is two versions below the remote's newest fetches at depth 1,
+then asks `status` → `409 shallow_history`, `version` the boundary. Control: the same fetch at full depth → `behind`.
+**REV-SHALLOW-RELATION-2:** a follower whose head descends from the remote pointer, with its own history below the
+pointer not held → `ahead`. The walk from its head finds the pointer, and a found answer is never refused.
+
+## §15 Amendment 5 to DRAFT 2 (2026-12-11): the rule record carries `keep-both`'s order again, and where to read it
+
+**Origin.** An application host measured that a folder's `keep-both` order is a no-op since `APP-CONVENTION-FILES`
+Amendment 14 moved `modified_at` beside the entry (its reading `A-11d-1`). §7 took `keep_both_order` out of the rule
+record for that reason and left the question to the files rework. The kept-version proposal's §3r.1 answers it: the
+order may be read from a declaration beside the entry.
+
+**Ruled: the order is part of a prefix's rule, so it rides the record.** A folder's rule comes from its merge base so
+that both peers apply one rule (R-4). An order supplied only per call is one more input two hosts must agree on, and
+nothing makes them agree: a host that passes it and a host that does not split one pair of heads into two versions.
+
+**The change `[MUST]`.** §4.3 item 1's record gains two fields:
+
+```
+system/revision/merge-rule := {
+  fields: {
+    rules:                  {array_of: "system/revision/merge-config"}
+    keep_both_fields:       {array_of: "primitive/string", optional: true}   ; as H-8
+    keep_both_order:        {type_ref: "primitive/string", optional: true}   ; as H-8 item 3
+    keep_both_order_beside: {type_ref: "primitive/string", optional: true}   ; as kept-version §3r.1
+  }
+}
+```
+
+- **Validated when read, like every field** (§4.3 item 1, *What counts*). A value of the wrong type, or a
+  `keep_both_order_beside` that is not a relative path ending in `/` with no empty, `.` or `..` segment, is read as
+  absent. The ordering falls to the deterministic order, as for any absent field (H-8 item 3).
+- **Precedence is §4.3 item 3's, unchanged.** A per-call value decides first. The record's value decides where the
+  call gives none.
+- **No security change.** Both fields choose among deterministic orders, and the beside read stays inside the prefix.
+  §4.3 item 5's ruling covers what a record may not name, and neither field names a handler.
+
+§7's bullet *"H-8's per-call `keep_both_order`. This draft takes it out of the rule record"* is withdrawn by this
+amendment.
+
+*Row.* **REV-RULE-ORDER-FROM-BASE:** two peers whose merge base binds a `.merge-rule` carrying `keep-both`,
+`keep_both_order` and `keep_both_order_beside`, with no per-call fields; a collision on `content` → both peers put the
+side with the later declared value at the path, and produce one version hash.
+
+## §16 Amendment 6 to DRAFT 2 (2026-12-12): `status` returns no relationship, and a boundary both walks reach hides neither head
+
+**Origin.** Two kernels built §14.1, and one gated DRAFT 2's wire rows at both hash formats. Two readings came back
+from that: `status` has no member that can say `behind`, and §14.1 withholds an answer at a boundary that cannot hide
+either head. Both are this document's text, and both are ruled here.
+
+### 16.1 `status` is not among the operations §14.1 names `[MUST]`
+
+**The defect.** §14.1 says the `409` *"covers `status` and `pull`'s choice of act"*. §4.4.3's `status` returns `head`,
+the remote heads, the conflict count and the pending change count. It returns no relationship and acts on none. Both
+kernels built a walk inside `status` to produce the `409`, and REV-SHALLOW-RELATION-1's control (*full depth →
+`behind`*) has nowhere to appear.
+
+**From first principles.** A read of state does not fail on a walk it does not need. A `status` that answers `409`
+because one remote pointer's history is cut withholds the head and the conflict count from a caller that asked for
+neither. The relationship is already observable wherever something acts on it: `merge` answers `already_in_sync`,
+`fast_forward`, `already_ahead`, or a merge, and `pull` reports the same.
+
+**The rule.** §14.1's *"That covers `status` and `pull`'s choice of act, as well as R-3's three operations"* becomes
+*"That covers `pull`'s choice of act, as well as R-3's three operations"*. `status` walks nothing and answers as
+§4.4.3 says. **No member is added.** A kernel that built the walk into `status` removes it.
+
+**Not added, and why.** A per-remote relationship in `status`. No reader has asked to read the relationship without
+acting on it. A reader that needs one asks for a member by proposal, and that member's answer at a cut history is
+§14.1's.
+
+*Rows, reworded.*
+- **REV-SHALLOW-RELATION-1:** a follower whose head is two versions below the remote's newest fetches at depth 1, then
+  `merge`s the remote pointer → `409 shallow_history`, `version` the boundary. `status` at the same state answers `200`.
+  Control: the same fetch at full depth → `merge` answers `fast_forward`.
+- **REV-SHALLOW-RELATION-2:** a follower whose head descends from the remote pointer, with its own history below the
+  pointer not held → `merge` answers `already_ahead`.
+
+### 16.2 A boundary both walks reach hides neither head `[MUST]`
+
+**The defect.** §14.1 answers `diverged` *"only when neither walk reached a version whose parents are not all held"*.
+Take two diverged heads over a common version `X` whose parent is not held. Both walks reach `X`, so the relationship
+is withheld. `merge` asks the relationship before it looks for a base, so it answers `409 shallow_history` naming `X`,
+although §12.1 makes `X` the base and says that a boundary below every member of the held maximal set *"decides
+nothing"*. That sentence is then reachable from `find-ancestor` only, and a shallow follower deepens its whole history
+before any diverged merge.
+
+**From first principles.** A version that both walks reached is an ancestor of both heads, or one of them. A head `b`
+can hide behind a boundary `X` only if `b` is an ancestor of `X`. But `b`'s own walk reached `X`, so `X` is an ancestor
+of `b`. With content-hashed parents a cycle is impossible, so `b` would be `X`, and the walk would have found it.
+Nothing behind `X` can be either head, so the walk is complete for the question it asks. That is §14.1's own test:
+*an absence is an answer only when the walk was complete.* A boundary reached by only one walk is different, because
+the other head may lie behind it.
+
+**The rule.** §14.1's rule sentence becomes: *"It answers `diverged` only when every version either walk reached whose
+parents are not all held was reached by both walks. A boundary both walks reached hides neither head. Otherwise it has
+no answer."* `version` in the `409` is the smallest boundary reached by exactly one walk, compared as unsigned bytes.
+The proposed §3.4 text changes the same way. **Determinism holds:** an answer of `diverged` is true of the whole DAG,
+so a peer holding more history gives the same answer or gives one where this peer has none. It never gives a different
+one.
+
+*Rows.*
+- **REV-SHALLOW-RELATION-3:** two diverged heads over a common `X` whose parent is not held, and `X` the only held
+  maximal common ancestor → `merge` merges with base `X`. No `409`. Control: the same heads with a boundary that only
+  one walk reaches → `409 shallow_history` naming it.
+- **REV-SHALLOW-COMMON-1's second control** is asserted at `merge` too: base `B`, and the merge completes.

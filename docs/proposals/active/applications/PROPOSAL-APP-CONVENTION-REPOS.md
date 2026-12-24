@@ -3,6 +3,10 @@
 **Status:** DRAFT 5 — 2026-12-04 (DRAFTs 2–4 the same day; DRAFT 1 — 2026-11-28; what changed: §12). **A prototype specification: build against it, and it is refined by
 amendment as hosts build.** It folds once two independent implementations exchange a repository through
 it.
+**Amendment 4 — 2026-12-11:** Q11 closed (§13a): a version's directory listing. One record,
+`app/repos/listing`, takes a reader from a version to its bundle name and the root of the bundle's listing
+(`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.4); a static publication publishes it for the versions it publishes. One
+directory at a version costs a few fetches however large the repository grows.
 **Amendment 3 — 2026-12-10:** §3.2's static route, from the first static walk (§13): a publication holds the refs its
 publisher chooses and the content closure of each, and binds no version; a static reader enters at the repo record;
 creating a repository creates its default branch; the log a static reader reads is §5.1's. Q11 (listing a directory
@@ -121,6 +125,7 @@ convention states for its own.
 | a repository record (§3.1) | `app/repos/{repo_id}/repo` | yes, rarely |
 | a commit record (§3.3) | `app/repos/commits/{version_hash_hex}` | **no** — immutable once written |
 | the log index (§5.1) | `app/repos/{repo_id}/log`, pages at `…/log/{page}` | append-mostly |
+| a listing record (§13a.1) | `app/repos/listings/{version_hash_hex}` | **no** — immutable once written |
 
 **[MUST]** `repo_id` matches `[a-z0-9]+(-[a-z0-9]+)*`, and is unique within the publisher. **A repository's
 identity is the path of its record, `/{publisher}/app/repos/{repo_id}/`**, whose first segment is the publisher.
@@ -576,7 +581,7 @@ bookkeeping is `ext/git/` (`GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.1a). Nothing
 | Q5 | Where does a **signed substitute-entry** for a published repository come from? Mechanism A's trust contract requires the *source entry* be signed, and the one shipped publisher defers it | the publishing implementation · arch to confirm the shape |
 | Q9 | **A commit record across home formats.** A record is keyed by version hash, which is format-relative (REVISION §2.1), so a fork on another home format holds different version hashes and cannot find the upstream author's records, which name hashes it does not hold. Scope §2's *"applies to both"* to one format, or key the record by a name both formats derive? | the first fork across two home formats |
 | Q10 | **A subset bundle's root** — `tree:extract`'s keys, or the subset re-rooted, as a build input is named? `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` O12 | the same run as that question |
-| Q11 | **Listing a directory of a version, statically** (§13.4). A version's trie is keyed by hash, so listing one directory walks the version: measured 1 → 601 fetches and 1 KB → 298 KB for one 16-file directory as the repository grows 16 → 4096 files. A publisher's per-prefix listing is one fetch but names the bound paths, the head's, never a version's. **Lean:** a per-version directory index the author signs, pre-rendered at publish, in the family of §5.1's log | arch |
+| ~~Q11~~ | **Closed in Amendment 4 (§13a): a per-version listing record naming the bundle's listing.** Original question: **Listing a directory of a version, statically** (§13.4). A version's trie is keyed by hash, so listing one directory walks the version: measured 1 → 601 fetches and 1 KB → 298 KB for one 16-file directory as the repository grows 16 → 4096 files. A publisher's per-prefix listing is one fetch but names the bound paths, the head's, never a version's. **Lean:** a per-version directory index the author signs, pre-rendered at publish, in the family of §5.1's log | arch |
 
 ## §11 What this does not establish
 
@@ -700,3 +705,67 @@ file at a path; every pointer resolves; the unpublished branch is not found and 
 **Realization.** 13.1 rests on `EXTENSION-REVISION` §2.1, §3.1 and `EXTENSION-SUBSTITUTE` §7.1 (rung 2: operations an
 extension specifies) · 13.2 on §3.1.1 and REVISION §3.1 · 13.3 on REVISION §4.4.11, §4.4.12, §8.3 · 13.4 on §5.1–§5.2
 and `EXTENSION-TREE` Appendix B. **Designs nothing; no wire form.**
+
+## §13a Amendment 4 — 2026-12-11: a version's directory listing, so browsing a repository is not a walk of it (Q11)
+
+**Q11 closed.** The measurement is §13.4's: a point read stays flat as a repository grows, and one directory of a
+version costs the whole version. The structure that fixes it is a file bundle's, because a release payload and a build
+output have the same hole: **`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.4, a bundle's listing**, one entity per
+directory, derived from the bundle, named by hash. This convention adds one record that gets a reader from a version
+to its listing, and one item to a static publication.
+
+### 13a.1 `app/repos/listing` — from a version to its bundle name and its listing
+
+```cddl
+listing-record = {                      ; type = app/repos/listing
+  version: content-hash,                ; THE system/revision/entry this describes
+  bundle:  content-hash,                ; its bundle name (that proposal §2.2), derivation 1
+  listing: content-hash,                ; the root listing of that bundle (that proposal §2.4)
+}
+```
+
+- **[MUST]** It is bound at **`app/repos/listings/{version_hash_hex}`** under the peer that computed it, and carries a
+  detached signature at `/{signer}/system/signature/{record_hash_hex}`, exactly as a commit record does (§3.3, §3.3.1).
+  **Keyed by version alone**, for §2's reason: the same version in a fork has the same listing.
+- Anyone may write one. It has no `author` field: the path names who computed it, and the signature
+  attributes it. *The listing is a function of the version, so two records for one version that name one `listing` make
+  one claim, made twice.* A reader **[MUST NOT]** attribute a record whose signature it cannot obtain, and treats its
+  listing as unattributed: every file it shows from it as the version's is checked (that proposal §2.4).
+- **[MUST]** It is immutable once written, as a commit record is. A record that names the wrong bundle or listing is
+  shown wrong by recomputation, and its signer is the party that was wrong.
+- **[MUST NOT]** It is bound inside the versioned prefix (§2.1).
+
+**It also hands the reader the version's bundle name**, which is the name a build input carries (§7). Until now a
+reader computed it by walking the version.
+
+### 13a.2 A static publication publishes the listings of the versions it publishes
+
+§13.1's list gains a fifth item: **5. for each published ref's version, when the publisher keeps listings: its listing
+record, the record's signature, and at the content route every listing reached from it** (`EXTENSION-SUBSTITUTE` §7.1,
+Mechanism A). **[SHOULD]** A publisher keeps listings for the versions its refs name. **[MAY]** for any other version.
+
+**A static reader lists a directory at a version** in: the listing record (1), its signature (1), the root listing (1),
+and one listing per directory level below the root. A directory one level below the root is **4 fetches**, where P1
+measured 601 for its 16-file directory at 4096 files. The count grows with the directory's depth, never with the
+repository's size. A reader that cannot fetch the
+record walks the version as before, and gets the same answer (§5.2's floor, applied to listings).
+
+**What the publisher pays.** A commit that changes files in *k* directories adds at most the listings on the paths from
+those directories to the root. Every unchanged directory's listing is shared by content, as an unchanged subtree's
+git tree object is.
+
+### 13a.3 What changes in the body, and new checks
+
+§2's table gains the row `listing record (§13a.1) · app/repos/listings/{version_hash_hex} · no`; §2.2's hold-and-fetch
+list gains `listing.version` and the `{version_hash_hex}` segment; `listing.bundle` is the derive-to-meet name, as §2.2
+already says of bundle names; §13.1 gains item 5; Q11 is closed. **C20** P1's fixture at 4096 files, published with
+listings: a reader holding the origin URL and the repo record lists a 16-file directory at the default branch's version
+in a fetch count independent of the repository's size, and the files it shows are the version's. **C21** two peers
+that each write a listing record for one version name one `bundle` and one `listing`. **C22** a listing record whose
+listing adds a file the version does not bind: a reader presenting that file as the version's checks it, refuses it, and
+walks.
+
+**Realization.** 13a.1 rests on §3.3.1's detached signature and core tree put at a keyed path (rung 1) · the listing
+it names is `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.4, a computation over §2.2's bindings (rung 2) · 13a.2 on
+`EXTENSION-SUBSTITUTE` §7.1 and `EXTENSION-TREE`'s point lookup (rung 2). **One new record, a rung-4 record two hosts
+must agree on. No operation, no wire form.**

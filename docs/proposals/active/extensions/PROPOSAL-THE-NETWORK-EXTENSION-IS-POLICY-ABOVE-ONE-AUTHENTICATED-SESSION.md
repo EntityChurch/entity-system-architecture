@@ -3,7 +3,7 @@
 > **2026-10-20 — N-8 (live `http` as a session over POST) is superseded for `http` by `PROPOSAL-THE-CHANNEL-SET-LIVE-HTTP-IS-ONE-SIGNED-REQUEST-PER-POST-AND-A-BINDING-RUNS-INSIDE-EVERY-TRANSPORT`.** The design is kept as the starting point for a separate session-over-HTTP transport, if one is ever needed. Its successor L-12 (the byte stream at offsets, `PROPOSAL-A-CARRIER-IS-A-TRANSPORT-OR-A-HOLDER-AND-WHAT-IT-HOLDS-IS-SEALED` §6) was dropped without a record at that proposal's supersession; it is recorded there now.
 
 **Proposes:** `EXTENSION-NETWORK`, `EXTENSION-SIGNALING`, `EXTENSION-RELAY` and `GUIDE-CAPABILITIES` revisions that remove the dial-direction authority model and add in-session capability renewal.
-**Status:** DRAFT, revision 3 — 2026-11-25. **N-5 is for build now** (§5); the other items are unchanged from revision 2. Revision 3 rebases N-5 onto the core text its companion landed as (`ENTITY-CORE-PROTOCOL` 0.8.3.26): both ends grant by one rule, *floor ∪ the granter's policy entry*, so revision 2's *"no floor"* is withdrawn, and N-5 now says what the responder does with the dialer's grant (§5). Revision 2 (2026-10-06) took the seats' reviews of the core companion's revision 1 (core §8) into the extension layer: the tie-break's bytes, the `http` binding as a message-class transport, KN-4's trigger, the `EXTENSION-ENCRYPTION` boundary, and the extension homes of the core's new threat model and signing rule (§4).
+**Status:** DRAFT, revision 3 — 2026-11-25. **Revision 4 — 2026-12-11 (§6): N-16, §9.2's `connect/close` EXECUTE retires; a connection closes by core §4.0 *Close*; for build.** **N-5 is for build now** (§5); the other items are unchanged from revision 2. Revision 3 rebases N-5 onto the core text its companion landed as (`ENTITY-CORE-PROTOCOL` 0.8.3.26): both ends grant by one rule, *floor ∪ the granter's policy entry*, so revision 2's *"no floor"* is withdrawn, and N-5 now says what the responder does with the dialer's grant (§5). Revision 2 (2026-10-06) took the seats' reviews of the core companion's revision 1 (core §8) into the extension layer: the tie-break's bytes, the `http` binding as a message-class transport, KN-4's trigger, the `EXTENSION-ENCRYPTION` boundary, and the extension homes of the core's new threat model and signing rule (§4).
 **Target:** `EXTENSION-NETWORK` §1.1, §5.0, §5.4, §6.1, §6.3, §6.5, §6.5.1a, §6.6, §9.2, §10, §10.3 · `EXTENSION-SIGNALING`
 §6.5 (b), §7.4, §11.1 · `EXTENSION-RELAY` (forward and response carriage, relay trust) · `EXTENSION-ENCRYPTION`
 (scope, §13.1, §20) · `EXTENSION-IDENTITY` §8 · `SDK-IDENTITY-INFRASTRUCTURE` §8.3 · `SYSTEM-ARCHITECTURE.md` ·
@@ -142,6 +142,36 @@ delete it.**
 
 A row that asserts a dialed peer receives **nothing** from a serving dialer asserts the withdrawn rule and is re-taken
 as KN-10.
+
+## §6 Revision 4 — 2026-12-11: N-16, a connection closes by core's *Close*
+
+**Origin.** Two kernels, each building core §4.0's closing side, found that `EXTENSION-NETWORK` closes a connection with
+an EXECUTE that nothing serves.
+
+**Landed:** `EXTENSION-NETWORK` §9.2 and §4.4's `handle_close` send `EXECUTE system/protocol/connect` `close` with a
+`reason`, best effort, and §9.1 gives each reason a subscription behaviour at the responder. Core's
+`system/protocol/connect` declares no `close` operation, so a conformant responder answers it `501`, and no
+implementation serves one. Core §4.0 *Close* now says how a session ends: stop admitting (`503 session_closing`), answer
+what was admitted, send `CLOSE`, and what a received `CLOSE` proves on each binding.
+
+| id | change |
+|---|---|
+| **N-16** | **§9.2's EXECUTE retires.** NETWORK's `close` (§4.4) closes the session by core §4.0 *Close* and then updates `system/connection/{peer_id}` as it does today; `handle_close` loses its `execute_remote` call, and §9.2's flow diagram and implementation note are replaced by one sentence citing core §4.0. **§9.1's reasons stay as the value NETWORK records locally**, and lose their responder column: the responder is not told a reason, and treats every close as it treats a lost connection today (subscriptions preserved with a timeout). A peer that wants its subscriptions at the other end gone ends them through `EXTENSION-SUBSCRIPTION`'s own cancel before it closes. Ending a subscription is that extension's act, under its authority, and a close message was never authority for it. N-3's sentence (*"via keepalive failure or transport failure"*) reads *"via core §4.0 *Close*, keepalive failure, or transport failure"* |
+
+**Why not declare `close` on `connect` instead.** It would duplicate §4.0's mechanism with a second one that proves less.
+An EXECUTE answered `200` says nothing about which requests were admitted, and §4.0's drain does. The one thing the
+EXECUTE carried that §4.0 does not, the reason, decided only a subscription deletion, and that is another extension's act.
+
+*Rows.* **NET-CLOSE-1:** NETWORK `close` on a session with one request admitted and unanswered → that request is
+answered, then `CLOSE` is sent, and no `system/protocol/connect` `close` EXECUTE is sent.
+
+**NET-CLOSE-1 at the dialing end (2026-12-11, from a kernel's build).** Core §4.0's drain is the closing end's, whichever
+end dialed. On a session this peer dialed, requests the other end sends back over it are admitted by the dialer's reader,
+and one kernel's dialer-side reader neither refused `503 session_closing` while draining nor counted what it admitted, so
+`CLOSE` went out over requests still running. The row as written drives only a closer that was dialed to. **It gains a
+second arm:** this peer dials B, B sends a request back over that session and it is admitted, then this peer runs NETWORK
+`close` → B's request is answered, a request B sends after the drain began is answered `503 session_closing`, then
+`CLOSE` is sent. Each kernel checks its dialer side against this arm.
 
 ## Cell disclosure
 

@@ -109,7 +109,7 @@ explicit rather than implied.
 | | **Route A — live publisher** | **Route B — static origin** |
 |---|---|---|
 | Change check | dispatch to the publisher | fetch `published-root`, compare `seq` |
-| Delta | `revision:fetch-diff` computes it | walk the trie; dedup skips what is held |
+| Delta | `revision:fetch-diff` computes it | walk the trie; dedup skips what is held (*Admission:* open, below) |
 | Work done by | **publisher** | **reader** |
 | Publisher must be live | **yes** | **no** |
 | Capability needed | **yes** — `revision:fetch-diff` on the prefix | **no** — public origin |
@@ -117,7 +117,12 @@ explicit rather than implied.
 
 **Route B gets its delta for free from content addressing.** There is no diff operation and no
 negotiation: unchanged subtrees are already in the reader's content store and are skipped by the
-walk.
+walk. *Admission:* open. The publisher writes the trie, so it can name the hash of any node, including one the reader
+holds privately; skipping that node because the store holds it tells the publisher the reader holds it, by not asking
+(`ENTITY-CORE-PROTOCOL` §6.8: that the content store holds an entity admits it for no one). The download draft rules the
+same skip for a release (its Amendment 1: skip only members of a closure already obtained by a release's road). For a
+walk of a trie authored by a remote this is an open question of the core's, the same one a REVISION fetch raises, and
+it is not ruled here.
 
 **Proposed guidance `[SHOULD]`:** a follower **SHOULD** prefer Route B for any source it does not
 have a live session with, and **MUST NOT** treat Route A's unavailability as the source being
@@ -130,7 +135,7 @@ unavailable. Route A is an optimization for peers already in session, not the ba
 1. For each entry, fetch the head pointer at `{target_peer_id}/system/peer/published-root`.
 2. Verify the signature against `target_peer_id`. **Reject `seq` lower than `cursor.last_seq`.**
 3. If `seq` unchanged → done. **One request, no walk.**
-4. If `seq` increased → walk from `root_hash`; fetch only nodes not held; advance the cursor.
+4. If `seq` increased → walk from `root_hash`; fetch only nodes not held (*Admission:* open, §4); advance the cursor.
 5. On failure → back off; **do not advance the cursor**; **do not render the source as unchanged**
    (§6 T2).
 

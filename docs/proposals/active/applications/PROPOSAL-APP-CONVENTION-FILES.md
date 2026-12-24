@@ -1,6 +1,6 @@
 # PROPOSAL — `APP-CONVENTION-FILES`: the person's files — a folder is an id with a label, a file is its bytes and nothing a disk observed, and every attachment hangs off the folder
 
-**Status:** DRAFT 6 — 2026-11-13, **amended 2026-11-19** (Amendment 1 to DRAFT 6: A-D6-5, A-D6-6, A-D6-7), **2026-12-09** (**Amendment 15: A13-1's timer rule is withdrawn — when a later run may dial is the host's**), **2026-12-08** (**Amendment 14: a person's file is a file-bundle entry `{content, ? executable: true}`, links travel, `app/files/file` and `app/files/directory` retire, and `media_type` and `modified_at` move to a declaration beside the binding; a person's folder IS a file bundle; §7's Q2 and Q10 closed**), **2026-12-07** (Amendment 13: A10-1's later run may be started by a timer only over a connection already open; a run that must dial waits for data exchange's triggers, and no host limit refuses one), **2026-11-28** (Amendment 12: `get-request`'s input is `app/files/get-request`; a follower's watch is on the head, inside the versions grant; a folder's members cost one grant per pull; a remove names the record it read), **2026-11-27** (Amendment 11: after the person's first Save, an app may save that file again without asking; Q7 does not gate it), **2026-11-21** (Amendment 4: a versions grant alone admits nothing; F-12's byte grant names a resource no grant can hold), **2026-11-23** (Amendment 5: a folder's bytes are read through the folder, at one named handler), **2026-11-26** (**Amendment 10, for build, revised the same day from two implementations' reviews: A10-1 states the outcome (a kept file it lacks is asked for again with no further write; one file's failure does not stop the rest), and A10-8 names what is open, each with its home. A folder is kept current by a pull and then the kept files it lacks, over `app/files`, wherever they run; a peer's own package may be the host; the handler's response is bounded; `app/files` joins the closed `app/` set. Amendments 8 and 9 are withdrawn.** Amendment 9, now withdrawn: a folder kept current by `system/replica`), **2026-11-25** (**Amendment 8, withdrawn by Amendment 10 except A8-5 and A8-6: a folder is kept current by DATA-EXCHANGE's follow, and FILES supplies the rule, the keep selector, the mount and the share grant; the one-handler ruling withdrawn in part; DRAFT for review.** Amendment 6: a folder on three or more of the person's peers is one folder with no origin; **Amendment 7: F-1's adoption rule and Amendment 6's means are withdrawn. The folder a `pull` writes is its caller's `prefix`, chosen under the caller's grant, with any remote**) **and 2026-11-20** (Amendment 2: A-D6-5 waits for L-1, the order is redrawn each round, the order field is not bounded by a clock. Amendment 3: F-1's means named, *My files* removed, content merge by file type is a named hole, a shared space is a folder). **and 2026-12-04** (§7: Q2 answered by `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §7, with the mode-keeping write it owes the disk bridge; Q10 received from it). **A prototype specification: build against it, and it is refined by amendment as
+**Status:** DRAFT 6 — 2026-11-13, **amended 2026-11-19** (Amendment 1 to DRAFT 6: A-D6-5, A-D6-6, A-D6-7), **2026-12-12** (**Amendment 18: a past version's bytes are read through the folder at that version, under the versions grant, and the handler's own proof is the delivery record**), **2026-12-11** (**Amendment 17: A-D6-5's order rides the folder's `.merge-rule`, read from each side's declaration beside the entry**), **2026-12-11** (**Amendment 16: F-13 replaced — a folder's merge rule is its `.merge-rule`, bound from its first version; the record's `merge` field retires**), **2026-12-09** (**Amendment 15: A13-1's timer rule is withdrawn — when a later run may dial is the host's**), **2026-12-08** (**Amendment 14: a person's file is a file-bundle entry `{content, ? executable: true}`, links travel, `app/files/file` and `app/files/directory` retire, and `media_type` and `modified_at` move to a declaration beside the binding; a person's folder IS a file bundle; §7's Q2 and Q10 closed**), **2026-12-07** (Amendment 13: A10-1's later run may be started by a timer only over a connection already open; a run that must dial waits for data exchange's triggers, and no host limit refuses one), **2026-11-28** (Amendment 12: `get-request`'s input is `app/files/get-request`; a follower's watch is on the head, inside the versions grant; a folder's members cost one grant per pull; a remove names the record it read), **2026-11-27** (Amendment 11: after the person's first Save, an app may save that file again without asking; Q7 does not gate it), **2026-11-21** (Amendment 4: a versions grant alone admits nothing; F-12's byte grant names a resource no grant can hold), **2026-11-23** (Amendment 5: a folder's bytes are read through the folder, at one named handler), **2026-11-26** (**Amendment 10, for build, revised the same day from two implementations' reviews: A10-1 states the outcome (a kept file it lacks is asked for again with no further write; one file's failure does not stop the rest), and A10-8 names what is open, each with its home. A folder is kept current by a pull and then the kept files it lacks, over `app/files`, wherever they run; a peer's own package may be the host; the handler's response is bounded; `app/files` joins the closed `app/` set. Amendments 8 and 9 are withdrawn.** Amendment 9, now withdrawn: a folder kept current by `system/replica`), **2026-11-25** (**Amendment 8, withdrawn by Amendment 10 except A8-5 and A8-6: a folder is kept current by DATA-EXCHANGE's follow, and FILES supplies the rule, the keep selector, the mount and the share grant; the one-handler ruling withdrawn in part; DRAFT for review.** Amendment 6: a folder on three or more of the person's peers is one folder with no origin; **Amendment 7: F-1's adoption rule and Amendment 6's means are withdrawn. The folder a `pull` writes is its caller's `prefix`, chosen under the caller's grant, with any remote**) **and 2026-11-20** (Amendment 2: A-D6-5 waits for L-1, the order is redrawn each round, the order field is not bounded by a clock. Amendment 3: F-1's means named, *My files* removed, content merge by file type is a named hole, a shared space is a folder). **and 2026-12-04** (§7: Q2 answered by `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §7, with the mode-keeping write it owes the disk bridge; Q10 received from it). **A prototype specification: build against it, and it is refined by amendment as
 hosts build.** It folds once two independent hosts hold one folder between them through it. *DRAFT 6 makes* keep both
 *the default for a folder (F-13, closing Q6): when two devices each change one file while out of touch, both end with both files, and a
 default folder never holds an open conflict. DRAFT 5 corrects how
@@ -722,6 +722,171 @@ Three sentences:
   the person's own records (A-143's `copy_of`).
 - **§6:** `FILES-KEEP-BOTH`, new. `FILES-RULE-OUTRANKS-CONFIG`'s second arm holds under either resolving rule.
 - **§7:** Q6 closed.
+
+## Amendment 18 to DRAFT 6 (2026-12-12): a displaced version's bytes are read through the folder, at that version, and the handler's own proof is the delivery record
+
+**Origin.** One application host's two-browser leg (its `B-371`). Both members merge one pair of heads at once, both
+bind the same side, and the other side is **displaced at both**. The person whose side holds the path asks for the
+other side's bytes to compare or keep both, and every road answers *not held*. `get-request` serves the record bound
+**now** (A5-1). `fetch-entities` serves trie members, never the blob a record names. H-3, which A5-1 and F-14 pointed
+to, has no record behind its *delivered* (the kept-version proposal's §3i was withdrawn by A10-5). The host's reading
+`A-11i-1` asks what would record delivery so a kernel could read it.
+
+**The ladder, walked** (`PROPOSAL-GUIDE-APPLICATION-COMPOSITION` §0).
+- *Step 1:* no extension operation serves the bytes a record names in a past version. `EXTENSION-REVISION` §4.4.7
+  serves trie members, and H-3 is unlanded.
+- *Step 2:* `EXTENSION-CONTENT` §4.1–§4.2. A handler serves the content it manages through `get-request`, and §4.4
+  step 1 judges the record at the request's resource. A5-1 uses this for the head, and a folder's history is content
+  the same handler manages.
+- *Step 3:* who may read a past version is already decided. F-12 puts it behind the versions grant, because it
+  discloses deleted files.
+
+**The hole is one operation name**, so that a grant can say which of the two disclosures it gives. Designed here: the
+name, its input, and the grant row. **The kernel gets nothing new.**
+
+### A18-1 — the version road `[MUST]`
+
+> **`app/files`, operation `get-version-request`.** The input type is `app/files/get-version-request`:
+> `{version: system/hash, blob_hash: system/hash, hashes: [* system/hash]}`. The output is
+> `system/content/content-response`. **The resource is the file's path**, `files/{id}/…`, and dispatch checks the
+> caller's grant on that path before the body runs. The body serves only what the record at that path **in `version`**
+> says:
+>
+> 1. **`version` is not a version of this folder's history** (`EXTENSION-REVISION` §3.1): every requested hash is
+>    answered as not held.
+> 2. **No file entry is bound at the path in `version`'s tree, or its `content` is not `blob_hash`, or a requested hash
+>    is neither that blob nor one of its chunks:** that hash is answered **exactly as a hash not held**, as A5-1 item 2
+>    answers it.
+> 3. **Otherwise** the blob and the requested chunks are judged by A5-2 against **that** record, and served as `found`
+>    where A5-2 admits them.
+>
+> An input of another type, or one without `version` or `blob_hash`, is `400 invalid_params`, as A12-1 says.
+
+**A displaced side is always a version of the folder's history.** It is a parent of the merge that displaced it.
+
+### A18-2 — who may call it `[MUST]`
+
+**A share that carries the versions grant (F-12, A4-1) grants `app/files` `get-version-request` on `files/{id}/*`,
+beside `fetch` and `fetch-entities`. A share without the versions grant does not.** A past version's bytes include
+files the person deleted, which is exactly the disclosure F-12 puts behind the person's act. Between the person's own
+devices the versions grant is part of the share (F-12), so the version road is too.
+
+### A18-3 — what records the delivery: the handler's own proof, never a kernel record (`A-11i-1`)
+
+**Nothing new in the kernel.** `EXTENSION-CONTENT` §4.4 makes step 1's outcome conformance and its method the
+implementation's: *"What step 1 verifies is Conformance; how … is implementation-defined."* A5-2 already lets a host
+admit by its own record of what it placed. That record is the handler's. It is host-local, and nothing reads it but
+the handler, so it never has to be kernel-readable.
+
+- **[MUST] A host that admits by its own record keys it by the record it placed, not by the path alone**, so that it
+  answers for a record in any version. Keying by the file entry's content hash is enough. A ledger keyed by path answers
+  only for whatever is bound there now.
+- **What the record holds.** A file entry whose bytes this handler admitted: the person's own write, which supplied
+  them, or bytes it fetched and verified by hash from the member whose version named them, through that member's
+  `get-request`.
+- **A5-2's single-person relaxation applies unchanged.** Where no grant the host writes allows a write under
+  `files/`, every record in every version was placed by the person.
+
+### A18-4 — one rule, two rows (`A-12a-3`)
+
+Who may read the bytes a record names is one question everywhere. **Who wrote the record at this path, and does the
+serving handler hold proof of it?** That is `EXTENSION-CONTENT` §4.4 step 1.
+
+| record at the path | who binds it | step 1's proof |
+|---|---|---|
+| a feed entry (`APP-CONVENTION-FEED`) | its author only, under `/{author}/app/feed/` | the record itself, while no grant the host writes lets another party write there |
+| a file in a person's folder, at any version | the person's own writes, and the records their pull brings in from a copy they follow back (F-12) | the handler's own proof (A5-2, A18-3) |
+
+### A18-5 — what is amended
+
+- **A5-1**'s *"A version the folder has moved past is not served through the path. That is the versions grant's, through
+  `fetch-entities` (F-14, H-3)"* reads: *"A version the folder has moved past is not served by `get-request`. It is
+  served by `get-version-request` (A18-1), under the versions grant."*
+- **F-14**'s *"through `fetch-entities` under the versions grant (H-3) or `system/content` `get` under the read grant"*
+  reads: *"through this convention's handler: `get-request` for what the folder holds now (A5-1), and
+  `get-version-request` for a past version (A18-1)"*.
+- **§2a**: F-6's row reads *"at `app/files`: A5-2's admission by the principal that placed the record, and A18-3's
+  proof for a past version"*. F-12's versions entry gains *"`app/files` `get-version-request` (A18-2)"*. F-14's row
+  replaces *"`EXTENSION-REVISION` `fetch-entities` (§4.4.7) under H-3, for versions"* with *"`app/files`
+  `get-version-request` (A18-1), for versions"*.
+- **F-6**'s ⚠ no longer names §8.6a as its mechanism. At the handler, F-6 is A5-2 and A18-3.
+
+### A18-6 — §6 gains three requirements
+
+| id | requirement | mode |
+|---|---|---|
+| `FILES-DISPLACED-READ` | two members merge one pair of heads at once, and both bind the same side. The member whose side holds the path reads the other side's bytes through `get-version-request` at the member that wrote them, and *compare* and *keep both* complete | two peers. **The falsifier for A18-1** |
+| `FILES-VERSION-NEEDS-THE-VERSIONS-GRANT` | a share without the versions grant: `get-version-request` is `403` at dispatch. With it, served | two peers. **The falsifier for A18-2** |
+| `FILES-VERSION-BARE-HASH` ⛔ | a record in a past version naming a hash whose bytes the handler never admitted for that record → its hashes are not held, while the same bytes are held for another folder | one host. **The falsifier for A18-3**; `FILES-BARE-HASH` at a version |
+
+**Realization:** `EXTENSION-CONTENT` §4.2 (the operation), §4.4 (step 1) · `EXTENSION-REVISION` §3.1 (the folder's
+history) · core `system/capability` `configure` for A18-2's grant row. **One operation name and one input type; no
+kernel change.**
+
+## Amendment 17 to DRAFT 6 (2026-12-11): A-D6-5 has its mechanism again — the folder's rule names where its writer's time is
+
+**Origin.** An application host measured A-D6-5 as a no-op since Amendment 14 (its reading `A-11d-1`). Sixteen
+two-peer merges with the order passed per call and without it gave the same result. `keep_both_order` read
+`modified_at` from the entity at the path, and A14-2 moved it beside the entry.
+
+### A17-1 — the default rule carries the order `[MUST]`
+
+A16-1's default record, bound in a folder's first version, becomes `keep-both` with `keep_both_fields: ["content"]`,
+**`keep_both_order: "modified_at"` and `keep_both_order_beside: ".folder/declared/"`**. REVISION reads each side's
+declaration from that side's head, the one with the smallest key, as A14-2's reader rule already picks it
+(`PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX` §3r.1;
+`PROPOSAL-FOLLOWING-IS-FETCH-GOING-IN-IS-MERGE-AND-TWO-PEERS-MERGING-ONE-PAIR-OF-HEADS-MAKE-ONE-VERSION` Amendment 5).
+
+- **A host passes no order per call.** The rule is the folder's, read from the merge base, as A16-1 says. A per-call
+  order would make two hosts' merges of one pair of heads differ.
+- **A16-1's default is replaced:** *"carrying the default (`keep-both`, with `keep_both_fields: ["content"]`)"* reads
+  *"carrying the default (`keep-both`, with `keep_both_fields: ["content"]`, `keep_both_order: "modified_at"` and
+  `keep_both_order_beside: ".folder/declared/"`)"*.
+- **What the order means, named.** By A14-3 a declaration is written once per entry, so the time is *when these bytes
+  were first declared in this folder*. An edit back to bytes the folder already declared ranks by that earlier time.
+  Both copies are kept either way.
+- **Folders a host already made** carry the old default record. They are the host's own to rewrite, as A14-7 says of
+  its stored records. Nothing here is owed for them.
+
+### A17-2 — conformance
+
+`FILES-KEEP-BOTH`'s one-way arm (Amendment 1) is driven again, now through the record: the owner's later edit keeps
+`notes.txt` whichever way the hash order falls, and both devices merging each other's pre-merge heads produce one
+version. **Realization:** REVISION H-8 item 3 with §3r.1's beside read, and R-4's record from the merge base.
+**No new operation.**
+
+## Amendment 16 to DRAFT 6 (2026-12-11): F-13 is replaced — a folder's merge rule is its `.merge-rule`, bound from its first version
+
+**Origin.** `PROPOSAL-FOLLOWING-IS-FETCH-GOING-IN-IS-MERGE-AND-TWO-PEERS-MERGING-ONE-PAIR-OF-HEADS-MAKE-ONE-VERSION` R-4
+(*a shared prefix's rule record travels inside it*) and its §4.4, which names this convention as the case that found it
+and leaves the move to this convention's own revision. An application host built the move (its reading `A-11a-1`):
+under R-4, F-13's *"only the person's act writes the rule"* cannot hold, because a folder with no rule record in its
+merge base falls to each peer's local default, `three-way`, not this convention's `keep-both`.
+
+### A16-1 — the rule `[MUST]`
+
+- **F-13 is replaced:** *"A folder's merge rule is the `system/revision/merge-rule` record at the folder's `.merge-rule`
+  (REVISION R-4). **The folder binds it in its first version**, carrying the default *(⛔ widened by A17-1: it also carries the order)* (`keep-both`, with
+  `keep_both_fields: [\"content\"]`), and the person's choice replaces it by an ordinary version. A merge reads it from the
+  merge base."* F-13's *"applies it only when both sides' records carry the same rule"* retires: reading the rule from
+  the merge base is what makes one rule apply at both peers.
+- The folder record's `merge` field retires. A host neither writes it nor decides from it.
+- **`.merge-rule` is reserved at the folder's top level only.** A person's file of that name there is refused, and the
+  disk bridge reports a disk entry of that name at a mount's root as it reports `.folder`, and never binds it.
+  `notes/.merge-rule` is an ordinary file.
+- **The record's own entries come first:** `.folder` and `.merge-rule` each take `keep-both`, so a label or a rule
+  changed on two devices binds one record under the field rule of the kept-version proposal's §3p.1, rather than a
+  conflict no surface offers to settle.
+
+### A16-2 — conformance
+
+**FILES-RULE-FIRST-1:** a folder created on one device and pulled by a second, each then changing one file while out of
+touch: both end with both files, with no host passing a rule per call. **FILES-RULE-RESERVED-1:** a person's file named
+`.merge-rule` at the folder's top is refused; at `notes/.merge-rule` it is stored. **FILES-RULE-TRAVELS** (R-4's row): a
+rule changed on one device decides from the first merge whose base holds it.
+
+**Realization.** A16-1 rests on REVISION R-4 (a record read from the merge base) and §2.3's strategies, and on the
+disk bridge's reserved-name rule for `.folder` (rung 4). **No new operation, no new field.**
 
 ## Amendment 15 to DRAFT 6 (2026-12-09): when A10-1's later run may dial is the host's, and A13-1's timer rule is withdrawn
 

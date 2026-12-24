@@ -1,7 +1,7 @@
 # PROPOSAL — `host/workload`: what a peer runs — a description by hash, an instance under a supervisor, a job that hands back its outputs, and deploying is replacing it
 
 **Status:** DRAFT 1 — 2026-12-08. **A prototype specification: build against it; operation names and fields are
-settled by the first two builds of it.** What changed from DRAFT 0: §9. **Amendment 2 — 2026-12-10 (§10):** a third lifecycle, `attended`; a grant names the lifecycles it admits; a caller's withdrawal of an attended run ends its request, not the run. PLACEHOLDER (DRAFT 0) 2026-11-20.
+settled by the first two builds of it.** What changed from DRAFT 0: §9. **Amendment 2 — 2026-12-10 (§10):** a third lifecycle, `attended`; a grant names the lifecycles it admits; a caller's withdrawal of an attended run ends its request, not the run. **Amendment 3 — 2026-12-11 (§11):** an attended run is seen and heard through the runner that attaches the person, so no port; a port is a binding through the tree; the run record's limit, `given` and `ended_by: "limit"`; Q8's units. **Amendment 4 — 2026-12-11 (§12):** `attended` is retired; two lifecycles; a person reaches a run through a device bound at `apply` (`terminal`, `display`, `input`, `audio`, `picker`); a grant names the devices; detaching is not ending; a native terminal is a spawned process. PLACEHOLDER (DRAFT 0) 2026-11-20.
 **Amendment 1 — 2026-12-05 — placement:** the namespace is **`host/workload/`**, not `system/workload/`
 (`GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.1a; register `NS-8`). A workload is a foreign program that acts with the host
 account's authority; it fails every one of the guide's §4.0 questions for `system/`, and placing it there would hide
@@ -99,7 +99,7 @@ io-name = tstr .regexp "[a-z0-9]+(-[a-z0-9]+)*"
 - **[MUST] What the payload states, the description does not restate.** Where a payload kind's document gives the
   payload its own inputs, outputs, reach, ports or resources (a VM stack's mounts, its spec's network and resources; a compute
   program's ports), those fields are absent here and the supervisor reads the payload's. Two homes for one fact disagree.
-- **Under a supervisor no person is present** (*replaced by Amendment 2, §10.1: under `job` and `service`*): `files`, `folder_pick` and `opens` are requests it does not provide
+- **Under a supervisor no person is present** (*replaced by Amendment 2, §10.1: under `job` and `service`; and by Amendment 4, 12.6: only where `picker` is bound*): `files`, `folder_pick` and `opens` are requests it does not provide
   (APPLICATION §6).
 
 ### 3.2 The runner
@@ -357,6 +357,9 @@ bound secret's value appears in no record and no log the supervisor writes.
 
 ## 10. Amendment 2 — 2026-12-10: a third lifecycle, `attended`, under the same contract
 
+> **Replaced in part by Amendment 4 (§12):** `attended` is retired. 10.1's table and first two bullets, 10.2's first
+> bullet and 10.3 are replaced by 12.1–12.4; 10.4 and 10.5 stand.
+
 **From a builder's measurement, ruled from §1's own rule.** entity-apps ran one recipe two ways in one host (its
 `docs/plans/builds/RUNS.md` §7b–§7d, BH-21): applied as a job, and opened by a person who drove it and left with `exit`. The
 two runs had one action key and one output, and their records differed only in fields that name the difference
@@ -430,3 +433,142 @@ run: its request ends `caller`, the run's state stays `running`, and a person's 
 
 **Rests on:** §1, §3.1, §3.5, §3.6, §4.2 · APPLICATION §6, R12 · core §4.1, `EXTENSION-NETWORK` §6.1 (the word) ·
 `PROPOSAL-EXTENSION-PACKAGE` §13-A4. **No wire form; no landed change.**
+
+## 11. Amendment 3 — 2026-12-11: a person attached to a run sees and hears it through the runner that attaches them; a port is a binding into the tree
+
+**From entity-apps' BH-37** (`ROUTING-2026-12-10-c-entity-system-architecture-SEVEN-GAPS-WHERE-YOUR-DRAFTS-MEET-OUR-NUMBERS-A-TIME-LIMIT-IN-CONTENT-NO-CAPACITY-FIELD-AND-YOUR-SECOND-WALL-TRIGGER-HAS-FIRED`
+§2; their audit G5) and the runner draft's Amendment 4 (BH-33…35, BH-39). In a tab they run Audacious with sound,
+LÖVE drawing through guest GL, and Qt programs in windows, over Wayland, X11 through a bridge, virgl to WebGL2 and
+PipeWire. §3.4's port vocabulary is COMPUTE-PROGRAM §7's console tier: `display` is a frame snapshot entity, and `audio`
+is deferred. Neither can carry a desktop program's display protocol or a real-time stream.
+
+### 11.1 An `attended` run's display, sound and input are the attaching runner's to present, and need no port `[MUST]`
+
+> **Amendment 4 (§12.2):** read *a run with a device bound* for *an `attended` run*, and `devices` for `attends`.
+
+§10.1 says a person is attached *"through the payload's ports and the person-only requests"*. Read against the runner
+draft's §1, that is wrong for every runner that has a surface of its own:
+
+- **Inside an app-provided runner** the program runs inside a command, which is opaque (runner draft §1). The app is a
+  level of its own, nested in the web engine (runner draft 13.3), and the host already attaches the person to the
+  app's frame. The program draws, plays and takes input inside that frame, and nothing of it crosses the host's
+  boundary. *This is what entity-apps' runner does today.*
+- **On a native host** the runner that attaches the person (a VMM presenting its guest's display and sound devices in a
+  window the host shows) does so as its own translation, as it presents mounts (runner draft 12.1).
+- **[MUST]** An `attended` apply is admitted only on a runner whose `offered` entry says `attends` (runner draft 15.2),
+  which is how §10.2's *"where the host can attach a person to the run now"* is read. A headless runner refuses it.
+- §10.1's *"through the payload's ports"* reads **through the runner that attaches them, and through the payload's
+  ports where a binding crosses the tree (11.2)**.
+
+### 11.2 A port is a binding another party makes through the tree; its `shape` may name a foreign protocol
+
+A port is bound at `host/workload/{name}/ports/{port}` (§3.4), so it exists for **a party other than the attached person**
+to bind: another app, a remote viewer, a compute program reading frames. None of the measured programs needs one.
+
+- **When a consumer appears, `shape` may name a foreign protocol** (a display protocol, a PCM stream), and the binding is
+  the runner's translation. The entity system names the protocol and does not define it, as for any converged domain
+  (`MAP-BUILDING-THE-SYSTEM-WITH-THE-SYSTEM`, *Where each thing sits*).
+- **COMPUTE-PROGRAM §7's `audio` stays deferred**: it is a console port through the tree, and a program playing sound
+  in a runner's own surface is not a consumer of it.
+- *Named, not designed:* a native host showing an `attended` VM stack in its own window. The native host runner work
+  planned so far covers running a stack, not presenting one. This amendment says whose presentation is (the runner's),
+  not who builds it.
+
+### 11.3 The run record and the units, from the runner draft's Amendment 4
+
+- §3.6's `workload-run` gains `? limit_ms: uint` (the limit the run ran under, runner draft 15.1), `? given` (15.3), and
+  `ended_by: "limit"` with `? limit: tstr` (15.4).
+- **§7 Q8 is answered:** `resources.reserve` and `limit` use the runner draft 15.2's units, `{ ? memory_bytes,
+  ? scratch_bytes, ? cpus }`, which are DEVICE §4's. A payload kind whose document states its own resources (a VM
+  spec's) keeps them there (§3.1's rule).
+
+### 11.4 New checks
+
+`WL-18` an `attended` apply on a runner whose `offered` entry lacks `attends`: refused, no run written · `WL-19` a stack
+run `attended` inside an app-provided runner that draws and plays sound: no port is bound under the instance, and the run
+records `lifecycle: "attended"` · `WL-20` a payload whose reserve exceeds a stated ceiling: refused
+`insufficient_capacity`, naming the ceiling, before any run record is written.
+
+**Realization.** 11.1 rests on the runner draft §1, 13.3 and 15.2, and on §10.2 (rung 4) · 11.2 on §3.4 and
+COMPUTE-PROGRAM §7 · 11.3 on DEVICE §4. **No wire form; no landed change.**
+
+---
+
+## 12. Amendment 4 — 2026-12-11: `attended` is retired; a person reaches a run through a device the run binds, as any party does
+
+**The question that found it:** *is a person anything more than another input and output device attached to a run?*
+The builder's own reading said so before §10 was written: *"a profile over one shape"*, with who is attached recorded
+as ports and requests (entity-apps `docs/plans/builds/RUNS.md` §3). §10 then put one source of input, a person, on the
+lifecycle axis, while every other source (a network party, a folder, a secret) is on the binding axis. Each rule §10
+attached to `attended` already has a general home:
+
+| what §10 and §11 attached to `attended` | the general rule that carries it |
+|---|---|
+| the person ends the run (`ended_by: "person"`) | the payload exits (the person typed `exit`), or the device is released and nothing else is attached: `host/process` already ends a spawned process with no input and no watcher as a `hangup` (process proposal §5.4) |
+| no timeout unless `apply` sets one | the time limit is a setting of the run (runner draft 15.1), for every run |
+| `hermetic: false` | §3.6: an input no name covers makes a run non-hermetic, and a bound device is one |
+| the person-only requests (`files`, `folder_pick`, `opens`) | requests answered through a device a person uses: provided where that device is bound |
+| a grant names the lifecycles it admits | the consent argument (§10.2) is about binding devices that face a person, so the grant names the devices |
+| a caller's withdrawal ends its request, not the run | detaching is not ending, for any run another party is still attached to |
+| `attends` in a runner's `offered` entry | the runner lists the device kinds it can present |
+
+### 12.1 Two lifecycles `[MUST]`
+
+§1 stands: **`job` and `service`**, chosen at `apply`. This replaces §10.1's table and its first two bullets.
+`ended_by` drops `"person"` and gains **`"hangup"`**: every bound device was released and nothing else was attached.
+A program a person opens is a `job`: it ends when it exits, and hands back the outputs `apply` bound, if any.
+**`timeout_ms` is optional for every job**; a run with none is bounded by the host's ceiling (runner draft 15.4).
+
+### 12.2 Devices are bound at `apply` `[MUST]`
+
+`apply`'s `bind` gains **`devices`**: device kind → the party attached to it. The kinds are **`terminal`** (a
+pseudo-terminal: bytes both ways and a size), **`display`**, **`input`**, **`audio`** (COMPUTE-PROGRAM §7's console
+roles, reused) and **`picker`** (the person-only requests of APPLICATION §6). Devices are bound at `apply` and never
+written into the description: one description runs with a person attached and without one, which is the measurement
+§10 came from (one recipe run and opened, one key, one output).
+
+- A device is **presented by the runner that attaches it** (11.1, unchanged). A port stays what 11.2 says: a binding
+  another party makes through the tree.
+- **[MUST]** A device the runner cannot present is refused before any run record is written. The runner draft 15.2's
+  `? attends: true` becomes **`? devices: [* device-kind]`**, an `offered` entry claiming only what a run on it has
+  shown.
+- **[MUST]** A run with any device bound records `hermetic: false` (§3.6).
+
+### 12.3 A grant names the devices it admits `[MUST]`
+
+Replaces 10.2's first bullet. A grant over `host/workload/` names the device kinds it may bind, as it names payload
+kinds, and **a wildcard binds none**. 10.2's reason stands unchanged: a caller who can put a program in front of a
+person receives what the person types into the outputs it bound. A host that opens a program because its own person
+pressed something applies under its own authority, for that person (10.2's last bullet, unchanged).
+
+### 12.4 Detaching is not ending `[MUST]`
+
+Replaces 10.3. A caller's withdrawal ends **that caller's** request. It ends the run only when no other party is still
+attached through a bound device; otherwise the run goes on, and it ends by its exit, a `hangup`, its limit, the
+supervisor, or `stop` on the instance. The run record keeps when each withdrawal was asked.
+
+### 12.5 A terminal on a native host is a spawned process (answers runner draft §11 Q6)
+
+A native run with `terminal` bound starts as `host/process` `spawn` with `terminal`, its process record beside the run
+record; a run with no terminal starts as `run`, as runner draft §5 says. A person leaving a terminal is that process's
+`hangup` (process proposal §5.4). **So a remote shell and a recorded session are one process at two layers**: a bare
+`spawn` writes a process record, and the same process under `apply` also writes the run record a provenance chain reads.
+
+### 12.6 What changes in the body, and new checks
+
+- §3.1's last bullet (*"Under a supervisor no person is present"*) reads: the person-only requests are provided only
+  where `picker` is bound. §3.5's `lifecycle` stays `"job" / "service"`. §10.4 stands: the run record copies `lifecycle`,
+  and now also the device kinds bound.
+- §10.1, §10.2's first bullet, §10.3 and 11.1's `attends` bullet are replaced as above. Checks `WL-18` and `WL-19` read
+  `devices` for `attends` and `attended`.
+- `WL-21` a run with `terminal` bound, its only attached party leaves and no other watcher remains: the process gets
+  `hangup`, the run records `ended_by: "hangup"` · `WL-22` an `apply` binding `display` under a grant naming no device
+  kinds: refused, no run written · `WL-23` one description applied with and without `terminal` bound: one action key,
+  and the run records differ only in `devices`, `hermetic` and times.
+
+**Remove-one.** Without a third lifecycle nothing is lost: every rule above has a general home. Keeping it gives a
+person's input a home on the lifecycle axis and every other input a home on the binding axis, two homes for one fact.
+
+**Realization.** 12.1 rests on §1 and runner draft 15.1, 15.4 · 12.2 on 11.1, §3.6, COMPUTE-PROGRAM §7 and APPLICATION §6
+· 12.3 on §4.2's consent rule · 12.4 on runner draft 13.5 · 12.5 on runner draft §5 and process proposal §5.1, §5.4.
+**No wire form; no landed change.**

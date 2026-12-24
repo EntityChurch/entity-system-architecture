@@ -6,7 +6,7 @@ admitted only when the principal supplied it in the operation or may already rea
 exactly as a hash not held. The rule is the core's (`ENTITY-CORE-PROTOCOL` §6.2, by
 `PROPOSAL-POST-0.8.3.33-L-A-HASH-THE-CALLER-NAMES-IS-AUTHORITY-TO-NOTHING`). This document lists its instances, about
 thirty sites in nine documents, and gives each one's change.
-**Status:** ⚠ **PARTIALLY FOLDED 2026-11-25 (§17)** — **Amendment 9 — 2026-12-10 (§22): ⛔ §20.2 becomes the one list of sites, with four more (COMPUTE's subgraph record, CONTINUATION's records as §4's row already said, an extension's own records, IDENTITY's peer configuration); §20.1 covers a record an extension writes from its own code; and a record that IS the authority it confers is the administration rule's, not §20's.** **Amendment 8 — 2026-12-10 (§21): §16.3's code is `502 incomplete_walk`, not `incomplete_fetch`.** two instances landed with the core rule (`ENTITY-CORE-PROTOCOL` 0.8.3.35): `EXTENSION-REVISION` 3.17 §9.2 (§15.3's gate and per-path answers) and `EXTENSION-COMPUTE` 3.39 §4.2 (§15.4). Every other row stays here, and the document is not complete. **Amendment 7 — 2026-12-10 (§20): ⛔ a record arms only if its own validating operation wrote it, shown by something a tree `put` cannot produce, and no record arms by an absent field; three more sites (REVISION's apply completion, the keep's member record, ROLE's definition observer).** **Amendment 6 — 2026-12-10 (§19): the COMPUTE row is carried by the COMPUTE road proposal, and the TREE `extract since` row is withdrawn.** **Amendment 5 — 2026-11-30 (§18): a liveness check that could not complete is not a verdict; it withholds and ends nothing.** DRAFT 3, **Amendment 4 — 2026-11-23 (§16): the LOCAL-FILES reverse write is a hole by §15.5's rule and closes before the tag**; one refusal code named; *readable* on a handler's own access. Amendment 3 — 2026-11-22 (§15). **Amendment 2 — 2026-11-21 (§14)**: two of Amendment 1's rows corrected (a disclosure level that named a nonexistent operation; a staging site that named an undeclared field), eleven rows from three builds, and the wildcard check-set rule. DRAFT 3, Amendment 1 — 2026-11-20 (§12, §13): **the first pass.** §12 names the rows that build and fold now with the core
+**Status:** ⚠ **PARTIALLY FOLDED 2026-11-25 (§17)** — **Amendment 11 — 2026-12-12 (§24): ⛔ a proof ends with its record (a signature alone is a replay); *read as absent* is a reader's rule, and a create-if-absent writer treats an unproved record as present.** **Amendment 10 — 2026-12-11 (§23): §22.4's executing handler is the one whose operation makes the access; nothing to read is an answer; §16.1's writer with no principal; a record that arms nothing anchors nothing; an arrival that does not verify is not read and not unbound; own code at three more sites.** **Amendment 9 — 2026-12-10 (§22): ⛔ §20.2 becomes the one list of sites, with four more (COMPUTE's subgraph record, CONTINUATION's records as §4's row already said, an extension's own records, IDENTITY's peer configuration); §20.1 covers a record an extension writes from its own code; and a record that IS the authority it confers is the administration rule's, not §20's.** **Amendment 8 — 2026-12-10 (§21): §16.3's code is `502 incomplete_walk`, not `incomplete_fetch`.** two instances landed with the core rule (`ENTITY-CORE-PROTOCOL` 0.8.3.35): `EXTENSION-REVISION` 3.17 §9.2 (§15.3's gate and per-path answers) and `EXTENSION-COMPUTE` 3.39 §4.2 (§15.4). Every other row stays here, and the document is not complete. **Amendment 7 — 2026-12-10 (§20): ⛔ a record arms only if its own validating operation wrote it, shown by something a tree `put` cannot produce, and no record arms by an absent field; three more sites (REVISION's apply completion, the keep's member record, ROLE's definition observer).** **Amendment 6 — 2026-12-10 (§19): the COMPUTE row is carried by the COMPUTE road proposal, and the TREE `extract since` row is withdrawn.** **Amendment 5 — 2026-11-30 (§18): a liveness check that could not complete is not a verdict; it withholds and ends nothing.** DRAFT 3, **Amendment 4 — 2026-11-23 (§16): the LOCAL-FILES reverse write is a hole by §15.5's rule and closes before the tag**; one refusal code named; *readable* on a handler's own access. Amendment 3 — 2026-11-22 (§15). **Amendment 2 — 2026-11-21 (§14)**: two of Amendment 1's rows corrected (a disclosure level that named a nonexistent operation; a staging site that named an undeclared field), eleven rows from three builds, and the wildcard check-set rule. DRAFT 3, Amendment 1 — 2026-11-20 (§12, §13): **the first pass.** §12 names the rows that build and fold now with the core
 half, rules the review's eight questions, and adds seven rows. The rest of the class moves to
 `PROPOSAL-EVERY-OTHER-OPERATION-THAT-TAKES-A-HASH-IS-AN-INSTANCE-OF-THE-SAME-RULE` (a placeholder). DRAFT 2, Amendment 1 — 2026-11-19 (§11). **DRAFT 2 replaced DRAFT 1 in full.** DRAFT 1 put the rule at the binding, and it failed its
 independent review the same day (§9 keeps that review). DRAFT 2 states the rule once, at the dereference and in the
@@ -871,3 +871,132 @@ Each is in process where its extension's planting road has no wire form at the p
 grant (core §6.8 row 2), never the grant of the handler that dispatched to it. A kernel that judges it under the
 dispatching handler's grant moves. Where that leaves an extension unable to read what its own operation needs, as
 `EXTENSION-ATTESTATION`'s supersede is today, the fix is that extension's declared grant, not a wider predicate.
+
+## §23 Amendment 10 (2026-12-11): which handler executes, a record that arms nothing anchors nothing, and an arrival that does not verify is not read
+
+**Origin.** Three kernels' reports on §20 and §22: one built §22.4 at three sites, one built §22.2's IDENTITY row, one
+built §22.1 at twelve sites. Each was built as stated. Nobody waits on this. The sentences below keep a kernel that reads
+§22.4 or §22.2 literally from undoing what they rest on.
+
+### 23.1 §22.4's *executing handler* is the handler whose operation makes the access `[MUST]`
+
+§22.4 says an own-behalf access is judged under *"the executing handler's own grant … never the grant of the handler
+that dispatched to it"*. An earlier ruling on the tree's row 2 says the opposite in the same words: a handler's own-behalf
+**tree** access is judged under the grant of the handler that dispatched to the tree, never under `system/tree`'s.
+Otherwise any handler borrows the tree's authority by sub-dispatching to it. **Both are one rule.** The handler whose
+operation makes the access is the one whose grant is read. A handler that reads `previous_hash` as a step of its own
+operation makes the access. The tree, serving another handler's `get`, does not: it serves the access of the handler
+that dispatched to it.
+
+**Proposed text.** §22.4's first sentence gains: *"The executing handler is the handler whose operation makes the
+access: never one that dispatched to it, and never one that only serves another handler's access, as the tree serves a
+`get` (core §6.8 row 2)."*
+
+### 23.2 Nothing to read is an answer `[MUST]`
+
+Under §16.4, where the executing handler's grant names no read of a namespace, an own-behalf access admits nothing
+there, and a hash bound only there answers as a hash not held. That is the predicate working, not a gap. An extension
+that needs the read declares it in its grant, as §22.4 says of `EXTENSION-ATTESTATION`. **§16.4 gains:** *"Where the
+executing handler's grant names no such read, nothing is admitted."*
+
+### 23.3 §16.1's writer with no principal `[MUST]`
+
+§16.1 admits the reverse write's blob *"for the principal whose tree write placed the binding"*. A writer with no
+principal is a handler's own-behalf write. It reached the tree by a sub-dispatch, so by §23.1 it was judged under the
+grant of the handler that made it. **That grant, as it stood at the write, is what §16.1 judges the blob under.** It is
+never `DOMAIN-LOCAL-FILES`' grant, which only consumes the binding later. A kernel that does not yet record it admits
+nothing, as §16.1 already permits: the file waits for its bytes. **§16.1 gains, after its rule:** *"Where the write
+had no principal, the blob is judged under the grant of the handler that made the write, as it stood at the write
+(§16.4)."*
+
+### 23.4 A record that arms nothing anchors nothing `[MUST]`
+
+§22.2's IDENTITY row names the arrival hook's controller-capability mint. But `peer_config`'s quorum is also the agent
+anchor every recognition reads, and `EXTENSION-ROLE` §4.7's recognize-on-attestation mints an initial role from it. A
+planted quorum that armed no mint would still have anchored those. **A record without §20.1's proof is read as absent
+by every reader of it, not only by the mint §22.2 names.** For IDENTITY: an unproved peer configuration is *not
+configured* for the arrival mints, the agent anchor, and every recognition that reads the anchor. The identity cluster's
+`EXTENSION-IDENTITY` §7.6 says the record *arms nothing and anchors nothing*.
+
+**`configure` under a chain that leaves every controller capability no lifetime** is refused before its first write,
+`403 capability_expired`, whatever `controller_grants` holds. A controller capability is minted for each controller
+whatever its grants, so an empty `controller_grants` still asks for a mint that can have no lifetime.
+
+### 23.5 An arrival that does not verify is not read, and is not unbound `[MUST]`
+
+`EXTENSION-IDENTITY` §6.3's arrival half seeds a contact's anchor from a `quorum-publish`. One kernel judges an arriving
+publish, in any namespace, and unbinds one that does not verify. Another seeds only from what verifies and writes
+nothing about the rest. **The second.** The check that protects is at the reader: a publish that does not verify
+anchors nothing (§23.4). Unbinding adds no protection, since the same record can be bound again at once. It is a write in
+another party's namespace, triggered by data another party sent. It also destroys a record that may verify later, once
+the identity it names arrives. So IDENTITY's own code writes nothing under `/*/system/quorum/*`, and its declared grant
+names no such write. A kernel that unbinds stops, and drops the path from IDENTITY's grant. IDENTITY's text says so with
+the identity cluster.
+
+### 23.6 Own code at three more sites (core §6.8, `PROPOSAL-POST-0.8.4-C` Amendment 8)
+
+No text moves. Each is the core rule applied, stated so the rows name the same grant.
+
+- **`EXTENSION-TREE` §3.4's root tracker** (the structural summary consumer) is the tree extension's own code: a hook on
+  every write. Its writes at `system/tree/root/*` are under the tree handler's grant. A kernel that runs it as the
+  peer's own act moves, and declares that grant. `EXTENSION-TREE` states the grant its consumer needs with the other
+  declared grants (arch B-515).
+- **`EXTENSION-CONTINUATION`'s sweeps and marker collection** are its own code and go through the same enforcement
+  point as every other site. That its declared grant covers everything today is a finding about the grant, never a
+  reason to leave the writes unjudged. The grant shrinks to CONTINUATION's own records, because each advance runs under
+  the `dispatch_capability` its record keeps (§22.2), not under the handler's grant. Stating that grant is owed with
+  the other declared grants.
+- **`EXTENSION-NETWORK`'s backoff timer** is NETWORK's code and runs under NETWORK's grant, as `-C` Amendment 8 names
+  timers. An earlier ruling that it is the peer's own act is superseded.
+
+## §24 Amendment 11 (2026-12-12): a proof ends with its record, and *read as absent* is a reader's rule
+
+From one kernel that built §20.1 at every site of §22.2 on one mechanism and mutation-checked each arm. It found a live
+replay in its own REVISION `applying` record, and a writer that §23.4's wording would have turned into an identity
+replacement.
+
+### 24.1 ⛔ A proof that outlives its record is a replay `[MUST]`
+
+**The defect.** §20.1 names two ways to tell a record the validating operation wrote: a retained content hash, or the
+peer's signature. It does not say when the proof ends. **A signature never ends.** A record this peer signed, then
+consumed and unbound, arms again when a `put`-holder binds the same bytes back. That makes a one-shot continuation run
+twice and a finished apply re-apply. A replaced peer configuration arms again too, which is a rollback to authority the
+owner withdrew. A retained hash has the same flaw unless the retention is withdrawn when the record is consumed. The
+kernel measured the replay in its own `applying` record, which was signed alone. A raw write put head back at the
+record's `from` and bound the record again, and completion re-applied the version.
+
+**The rule.** §20.1 gains: *"The proof ends with the record. An operation that consumes, replaces or removes the record
+withdraws its proof, so the same bytes bound again arm nothing. A signature proves who wrote the record. It does not
+prove that the record is still armed, so a signature that can outlive its record is paired with something the ending
+operation removes."* The mechanism stays the implementation's.
+
+*Row.* **ARM-REPLAY-1**, at every §22.2 site that consumes or replaces its record. The record is armed and then
+consumed, or replaced by its validating operation. A `put` binds the old bytes at the same path, and the record arms
+nothing. Control: the record before it is consumed arms.
+
+### 24.2 *Read as absent* decides what a reader may act on, not what a writer may replace `[MUST]`
+
+**The edge.** §23.4 reads an unproved record as absent *by every reader of it*. That is right for every reader that
+acts on the record. A writer that writes only where nothing is bound, such as an idempotent bootstrap, is a different
+case. If it reads an unproved peer configuration as absent, it mints a new quorum over an existing identity. Every peer
+configured before the proof existed would hit that on its first start after the upgrade.
+
+**From first principles.** Read as absent, the record grants nothing, and that is the security property. Read as
+present by a writer, the record blocks an overwrite. That can deny a write, but it never grants authority, and the
+owner removes the block with an explicit act. Replacing an identity is irreversible. Refusing to replace one is not.
+
+**The rule.** §23.4 gains: *"Absent answers what a reader may act on, not what a writer may replace. An operation that
+writes only where nothing is bound treats an unproved record as present. It writes over the record only on an explicit
+act of the record's owner, and it reports the record as unproved."* The validating operation itself (`configure`) is
+not such a writer. It replaces the record and proves the new one, as before.
+
+*Row.* **ARM-UNPROVED-WRITER-1:** an unproved peer configuration bound, then the bootstrap writer runs → nothing is
+written, and the answer names the record as unproved. With the owner's explicit act, the writer replaces the record and
+the new record is proved.
+
+### 24.3 The mechanism's names stay the implementation's
+
+The kernel offered its statement type and armed prefix as shared names. **Not taken.** A proof never crosses the wire,
+because a record that arrives by sync carries no proof of this peer's and arms nothing (§22.2's *arriving by sync*).
+Two kernels can therefore differ in the mechanism and agree on every row. A shared name would be a convention with no
+reader.

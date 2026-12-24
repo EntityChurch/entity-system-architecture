@@ -1,6 +1,6 @@
 # GUIDE-CONFORMANCE — How conformance is verified across implementations
 
-**Version**: 1.1
+**Version**: 1.2
 **Status**: Draft
 
 > **If we ever split this:** the natural cut is `GUIDE-CORE-CONFORMANCE` (this file's job — core protocol: wire + connect/auth + security floor) vs a future `GUIDE-EXTENSIONS-CONFORMANCE` (per-extension behavioral suites). Single file for now; no rename needed yet.
@@ -699,7 +699,7 @@ Both use `primitive/any` params/results, ECF. Mechanism, reentry model, and cont
   1. **Authorization first.** The handler-grant gate (§1.4 PD-2, and the narrow grant below) decides before any route is chosen. An unauthorized dispatch is `403` whatever is reachable, and a dial therefore carries only what the narrow grant allows.
   2. **P's transport profiles are read from this peer's own tree**, at `system/peer/transport/{h}/` (`{h}` is the lowercase hex of the content hash of P's `system/peer` entity), in `EXTENSION-NETWORK` §6.5.1a's order: priority ascending, then profile id. Each is dialed, expecting P, until one establishes. §4.7's initiator checks run in the handshake, and a failure ends that session with nothing sent.
   3. **No usable profile, or no establishment: `503 service_unavailable`**, with a message that says which.
-  4. **The EXECUTE carries no `resource`** (optional, `ENTITY-CORE-PROTOCOL` §3.2), and it carries a `capability` like every authored EXECUTE: on the presented arm the credential in params, and on the ambient arm the grant P delivered when this peer authenticated (`ENTITY-CORE-PROTOCOL` §1.4 PD-2, §4.4). An EXECUTE with no `capability` is refused by P, `403`.
+  4. **The EXECUTE carries no `resource`** (optional, `ENTITY-CORE-PROTOCOL` §3.2), and it carries a `capability` like every authored EXECUTE: on the presented arm, the credential in params. **On the ambient arm nothing is sent.** The narrow grant (below) names no `peers`, which is the local peer only (`ENTITY-CORE-PROTOCOL` §1.4: *a handler whose grant carries no `peers` scope cannot sub-dispatch at a foreign peer*), so step 1 refuses a foreign target at this peer's own gate. That refusal is what the ambient arm exists to show, and the same holds for the caller on the reentry road. An EXECUTE with no `capability` is refused by P, `403`. A sender-side check that an ambient send carries the grant its target delivered needs a send whose gate passes with no credential presented. The scaffold cannot give one, so that check is driven through an extension's operation whose grant reaches the target.
   5. **The dialed session is open after the answer**, so a check can drive the dialing end's `renew` down it. Whether the peer then pools it, reuses it or closes it later is the peer's (`ENTITY-CORE-PROTOCOL` §4.0: *how long a session lives is the peer's*). A session whose establishment failed is never kept.
 - **result**: `{ status: uint, result: <downstream result entity> }`
 

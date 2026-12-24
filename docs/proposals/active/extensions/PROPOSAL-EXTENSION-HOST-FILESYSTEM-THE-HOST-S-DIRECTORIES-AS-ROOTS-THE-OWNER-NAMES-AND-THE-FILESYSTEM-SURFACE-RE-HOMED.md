@@ -154,7 +154,13 @@ parent symlink, a leaf symlink, a prefix-sharing sibling · `HFS-5` a root namin
 1. **Root configuration's home.** `system/config/host/filesystem/{root}` follows v1.5. The alternative is a record
    beside the root under `host/`, which would keep everything about the host under one prefix.
 2. **When `local/files` is deprecated** — once a consumer of each kind (a synchronizing host, a file pane) runs on this
-   extension.
+   extension. *(Lean revised 2026-12-11: **cutover, not coexistence.**)* No installed base constrains this extension,
+   so the change is written as the only design, with no migration window. Two rules here exist only to manage a
+   window: §4.5 and `HFS-6`. While both prefixes are served, whether a wildcard grant reaches a directory depends on
+   which prefix its root was configured under, and a reviewer reading the grant cannot tell. The cutover renames the
+   prefix at every implementation and adds §4.2's rule; the operations and the v1.6 surface carry over unchanged.
+   Removing §4.5 and `HFS-6` is this draft's next amendment, together with the sentence in
+   `GUIDE-BRIDGE-EXTENSION-DEVELOPMENT` §6.3 that prescribes a successor alongside the old name.
 3. **Root names a convention reserves.** None today.
 
 ## 10. Not in this proposal

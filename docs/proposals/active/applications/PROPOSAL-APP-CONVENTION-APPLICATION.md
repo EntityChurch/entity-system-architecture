@@ -1,6 +1,6 @@
 # PROPOSAL — `APP-CONVENTION-APPLICATION`: the app wrapper — release, catalog, datasets, requests, and the adoption record
 
-**Status:** DRAFT 7 — 2026-11-10, **amendment 1 2026-11-13** (`tags`, `derivation`, a file set dedups code), **amendment 2 2026-11-20** (*the same app* is the same code and the same ask; holding is not claiming; a release hash shown for comparison is 64 bits), **amendment 4 2026-11-27** (a release's closure is named, and *installed* means adopted and holding it), **amendment 5 2026-11-28** (the request key is `slots`, the term is *app slot*, and an app slot is not a mount), **amendment 6 2026-12-08** (a payload that is files is named by its bundle name, so a release names the output its build attested; `app/application/file-set` is retired). **A prototype specification: build against it, and it is refined by
+**Status:** DRAFT 7 — 2026-11-10, **amendment 1 2026-11-13** (`tags`, `derivation`, a file set dedups code), **amendment 2 2026-11-20** (*the same app* is the same code and the same ask; holding is not claiming; a release hash shown for comparison is 64 bits), **amendment 4 2026-11-27** (a release's closure is named, and *installed* means adopted and holding it), **amendment 9 2026-12-11** (one release for every platform, its payload a stack set; what a device is shown and asked reads the entry it runs; taking an update of a native program is the person's act), **amendment 8 2026-12-11** (a payload's closure is its kind document's to state; a stack release binds every `in` and its bound bundles are admitted only through its closure), **amendment 5 2026-11-28** (the request key is `slots`, the term is *app slot*, and an app slot is not a mount), **amendment 6 2026-12-08** (a payload that is files is named by its bundle name, so a release names the output its build attested; `app/application/file-set` is retired), **amendment 7 2026-12-11** (a `requires` word is a widening or an ability, `wasm-suspend` admitted; the stack kinds are release payload kinds and `native` becomes `native-stack`). **A prototype specification: build against it, and it is refined by
 amendment as hosts and app publishers build.** It folds once two independent hosts exchange apps
 through it. *DRAFT 4 is DRAFT 3 after both hosts built it and the deployed suite's publisher read it cold:
 a `web-document` payload may be more than one file, so code a release ships is never assembled at run
@@ -927,6 +927,186 @@ descriptions.
   one yet. The worker-origin fact is measured; the rest of the browser binding's form is reasoned.
 
 ---
+
+## Amendment 9 to DRAFT 7 (2026-12-11): one release for every platform, what a device is shown and asked reads the entry it runs, and taking an update of a native program is the person's act
+
+From the download review (`PROPOSAL-A-DOWNLOAD-IS-THE-RELEASE-ITS-SETUP-TRAVELS-BESIDE-IT-ANY-OF-YOUR-PEERS-CAN-OFFER-BOTH-AND-AN-UPDATE-FETCHES-ONLY-WHAT-CHANGED`
+Amendment 2). **Answers Q21** (A8-3's question, renumbered here).
+
+### A9-1 — one release, its payload a stack set `[MUST]` (answers Q21)
+
+A publisher ships one version to several platforms. **The release stays one**, and its payload may be a stack set
+(the runner draft's 19.1, payload kind `stack-set`). Each device runs the first entry a runner it offers admits (19.2).
+
+- **Why not one release per platform.** A release is the unit of five things: the publisher's signature, the catalog's
+  one entry per `id` (§2.4), the `replaces` chain (§2.5), the adoption, and the person's grant of its requests (§6).
+  Split per platform, a person's Linux and Windows devices would adopt two release hashes for one version. They could
+  not agree on what is installed, which is what §2.5 pins the adoption record for (§10 Q3), and *the same app* would fall
+  back to `id`, a label the publisher can reuse. Split, the person would also be asked for the same requests once per
+  device.
+- **Installed** (Amendment 4, A8-1) means holding the set and the **selected entry's** closure (19.3). When the
+  selected entry changes, a host is not *installed* again until it holds the new entry's closure.
+
+### A9-2 — what a device is shown and asked reads the entry it runs `[MUST]`
+
+- **Evidence is per entry.** Each entry's outputs are built and keyed for its own platform (PACKAGE §2.5's `target`;
+  BRIDGE-NIX §10: an aarch64 and an x86_64 result are two requests, never comparable bytes). **[MUST]** A host shows,
+  for a release, the build evidence for the entry it runs. It **[MUST NOT]** show a count over the release, or another
+  entry's count as this one's. *Five builders of the Linux entry say nothing about the Windows program a person is about
+  to run.*
+- **A7-2's telling and its asking again read the selected entry's kind.** **[MUST]** A host runs a stack-set release
+  only under a kind the person was told about. **[MUST]** When the entry a host would select changes to one whose runner
+  isolates less, the host asks again before it runs, **whatever changed**: an update, or a runner the host stopped
+  offering. *Removing a container runtime must not turn a sandboxed app into a native one silently.*
+
+### A9-3 — taking an update of a native program is the person's act `[MUST]`
+
+§2.5 says *"taking an update rewrites `app`. Not taking it is the absence of an act"*, and does not say whose act it is.
+**Learning that a newer release exists is not taking it.** When a host follows a publisher's catalog is its own choice
+(DX 21-2).
+
+- **[MUST]** A host takes an update whose selected entry is a `native-stack` only by the person's act, shown with the
+  release it replaces. *The person's press authorized the release they pressed to run as the host account (A7-2). The
+  next release is new code, and an update taken without the person would let the publisher's key run code as the host
+  account on every machine that adopted it, which is what A7-2 makes the person's choice.*
+- For a kind that runs under its runner's isolation, taking an update without the person's act is the person's setting
+  (Q4). R6 still asks again for a request the adoption did not grant, and A9-2 still asks again for a wider kind.
+
+### A9-4 — conformance
+
+**APP-48** one stack-set release adopted on a Linux and a Windows device: one adoption hash on both; each runs its own
+entry and is *installed* holding only its own entry's closure. **APP-49** a release whose Linux entry has three
+builders' records and whose Windows entry has none: the Windows device shows none. **APP-50** a set `[container,
+native]` adopted on a host offering both; the container runtime removed: the host asks before running the native entry.
+**APP-51** an update of a `native-stack` release found by the host: shown, not taken, until the person acts; an update
+of a `container-stack` release under a setting that takes updates: taken, its requests unchanged.
+
+**Realization.** A9-1 rests on §2.4, §2.5, §6 and the runner draft's 19 (rung 2) · A9-2 on PACKAGE §2.5, A7-2 and the
+runner draft's 14.1 (rung 4) · A9-3 on A7-2 and DX 21-2 (rung 1: no new mechanism; a rule on whose act it is).
+**No new field; no wire form.**
+
+## Amendment 8 to DRAFT 7 (2026-12-11): a payload's closure is its kind document's to state, and a stack release carries its program
+
+From the runner draft's audit of its Amendment 5 (`PROPOSAL-SYSTEM-RUNNER-ONE-INTERFACE-FOR-EVERY-RUNNER-A-STACK-IS-AN-ENVIRONMENT-PLUS-A-COMMAND-AND-A-RUNNER-MAY-BE-AN-APP`
+§17). **Two sentences here were narrower than A7-2 made them.**
+
+### A8-1 — the closure reads the payload's own `[MUST]` (amends Amendment 4's first row)
+
+Amendment 4 names *"the `payload` and, for a file set, every file of it (§5.2)"*. For a stack payload (A7-2) that is the
+stack alone, without its environment or the bundles its mounts bind, so a host could say *installed* while holding none
+of the program. **The row reads:** *the `payload` and everything its payload kind's document states as its closure*.
+For a `web-document` file set, every file of it (§5.2). For a stack, the runner draft's 17.5: the stack, its
+environment's content, and every bound mount's bundle. **One home per kind**: the kind document states what its payload
+references, and this convention does not restate it.
+
+- **[MUST]** A release whose stack's environment is a foreign name (the runner draft's 12.6, an OCI digest) has a
+  closure no host can hold, and is never *installed*. A host may still run it where a runner admits it, and says it is
+  not held.
+
+### A8-2 — what A7-2's *"through its stack, its mounts"* needed
+
+A7-2 says a release whose payload is a stack carries its mounts. **Until the runner draft's 16.1 a mount carried no
+content**: every input was bound at `apply`, so a `native-stack` release named no program bytes at all. With 16.1 a
+stack binds its mounts by content, and A7-2's sentence is true of the mounts the stack binds.
+
+- **[MUST]** A host does not start a stack release with an `in` mount its stack leaves unbound, and shows it as not
+  runnable. A person's binding (a slot, a pick) does not reach an `attended` stack yet *(`attended` is retired by the workload draft's Amendment 4: read *a run with a device bound*.)*. A7-2 names that road and leaves
+  it undesigned, and the first stack app that opens a person's files is still its trigger.
+- **[MUST]** A bound bundle is admitted for the run only as a member of the release's closure, obtained by the release's
+  road (§3), never because the person's store holds it (the runner draft's 17.3).
+
+### A8-3 — open, and conformance
+
+- **Q21** *(new; numbered Q18 until Amendment 9, a number A6-5 already held; answered by A9-1)* **One release, a stack per platform?** A release's `payload` is one hash, and a native stack names one
+  `target`. One release per target, or a payload that maps target to stack? **Lean:** decided with the download review,
+  which already ships a program per platform.
+- **APP-41** a release whose stack binds `lib`: *installed* only once `lib`'s bundle is held. **APP-42** a release whose
+  stack's environment is an OCI digest: never *installed*. **APP-43** a stack release with an unbound `in`: never
+  started, shown as not runnable.
+
+**Realization.** A8-1 rests on Amendment 4 and the runner draft's 17.5 (rung 2: hash references in content) · A8-2 on
+WORKLOAD §3.3 and core §6.8 (rung 1). **No wire form.**
+
+## Amendment 7 to DRAFT 7 (2026-12-11): `requires` has two classes of word, and a stack is a payload kind a person can adopt
+
+**From entity-apps' BH-36 and BH-38** (`ROUTING-2026-12-10-c-entity-system-architecture-SEVEN-GAPS-WHERE-YOUR-DRAFTS-MEET-OUR-NUMBERS-A-TIME-LIMIT-IN-CONTENT-NO-CAPACITY-FIELD-AND-YOUR-SECOND-WALL-TRIGGER-HAS-FIRED`
+§2; their audit G4, G6).
+
+### A7-1 — a `requires` word is a widening or an ability, and one test says which `[MUST]`
+
+§5.1's three words are capabilities a host **provides by policy**: a runner that has `eval` can withhold it from one frame
+and give it to the next, which is why R5 forbids providing one a release did not list. **An engine feature is not
+that.** The unkernel machine needs JavaScript Promise Integration, and so does the local-AI app's WebAssembly build
+(entity-apps `Unkernel.checkSupport`, `sdk/platform/llm.js`). WebKitGTK 2.50, the engine in the Linux desktop host,
+has none (their `RUNS.md` §7e V5). Today a host admits the release and the app refuses at start. A word for it is owed.
+**But a Chromium-family engine cannot withhold it from one frame**, so under R5 as written, adding the word would put
+every such host in breach the moment a release omitted it.
+
+- **The test** `[MUST]`: *can a runner that has the capability withhold it from one payload while it provides it to
+  another?* If it can, the word is a **widening**, and R4 and R5 both govern it. If it cannot, the word is an
+  **ability**: R4 governs it (a host without it does not run the release), and R5 does not, because a host cannot
+  provide or withhold what its engine simply is.
+- **[MUST]** Each word's class is stated where the word is defined, and a word is admitted with its class.
+- **[MUST]** A runner's `offered` entry lists the abilities it has, and it lists one only after a run that used it
+  succeeded (the runner draft 15.2: an `offered` entry claims only what a run on it has shown). An
+  engine's version or name is not evidence of an ability.
+
+| word | class | means | for `web-document` |
+|---|---|---|---|
+| `eval`, `wasm`, `worker` | widening | §5.1 | §5.1 |
+| **`wasm-suspend`** | **ability** | the payload's WebAssembly suspends while waiting on an asynchronous host call | JavaScript Promise Integration |
+| *`shared-memory`* | *widening* | *threads of the payload share memory, and it reads time finely* | *cross-origin isolation (`SharedArrayBuffer`, high-resolution timers)* |
+
+- **`wasm-suspend` is admitted now**: two consumers, one measured refusal.
+- **`shared-memory` is classed now and admitted on its first measured refusal**, as entity-apps asked. Its class is
+  decided because it is a widening: a host chooses it by response headers per document. Today it is declared only as a
+  frame permission (`x-frame`), and that is where a host's R5 check cannot see it.
+- **Not admitted:** memory64 (no need shown); WebRTC (which of the apps need it is not inventoried, so no consumer is
+  named).
+- **Spelling** follows `STYLE-NAMING-CONVENTIONS`: a value, kebab case, kind-neutral, with the kind's meaning in its column.
+
+### A7-2 — a stack is a release payload kind `[MUST]`
+
+§5 lists four kinds. The runner draft's §9 says that when it folds, §5 lists the stack kinds *"as workload payloads"*.
+Whether *Nix Audacious* is an app turns on which.
+
+**It is an app.** The two drafts between them leave nothing that tells a stack apart from a `web-document` here:
+
+- the web engine is a runner (the runner draft 13.1), as a VM runner is;
+- a person opening a release is an `attended` run (the workload draft §10.1) on that release's runner, whatever its kind; *(since the workload draft 12.1–12.2: a `job` with the person's devices bound)*
+- §5 already says *"a host gains a kind by gaining a runtime"*, and a release's catalog, adoption and requests are about
+  a person and a publisher, not about what runs the payload.
+
+So:
+
+- **§5 gains `virtual-machine-stack`, `container-stack` and `native-stack`** as release payload kinds, each with its
+  document the runner draft's §3 (and the VM draft's §4). The reserved `native` row is replaced by `native-stack`.
+- The runner draft's §9 reads *"§5 lists the stack kinds"*, without *"as workload payloads"*. **One list of payload
+  kinds** serves a release and a workload description (register `RT-22`, one vocabulary).
+- A release whose payload is a stack carries its `requires` (A7-1) and, through its stack, its mounts. Its display and
+  sound are its runner's to present (the workload draft 11.1).
+- ⛔ **[MUST]** A host does not start a `native-stack` release until the person has been told that it runs **with the
+  host account's authority and no sandbox** (the runner draft §3, §4), and never on adoption alone. A `virtual-machine-stack`
+  or `container-stack` release runs under its runner's isolation, which the run record states (the runner draft 14.1).
+  *The pressing person is the only party whose choice can authorize code that arrived as data to run as the host
+  account* (`B-474`).
+- ⛔ **[MUST]** An update whose release changes its payload kind to `native-stack`, or to any kind whose runner isolates
+  less, is asked again before it runs, as R6 asks again for a request the adoption did not grant. *Otherwise a
+  publisher widens an app's authority from a sandboxed stack to the host account by an update the person never sees,
+  which is the route R6 exists to close.*
+- **Named, not designed:** how a person's slot or picked folder reaches an `attended` stack *(`attended` is retired by the workload draft's Amendment 4: read *a run with a device bound*.)*. Amendment 5 keeps a slot an
+  authorization and not a mount, and the runner draft §6 gives an app-provided run no slot. The first stack app that
+  opens a person's files is the trigger.
+
+### A7-3 — conformance
+
+**APP-44** a `web-document` release requiring `wasm-suspend` on a runner whose `offered` does not list it: not run, held
+and shown (R4) · **APP-45** a release omitting `wasm-suspend` on a runner that has it: runs, and the host is not in
+breach of R5 · **APP-46** a release omitting a widening the host could provide: not provided (R5) · **APP-47** a
+`native-stack` release adopted and never pressed: never started; pressed: the person is told first. *Numbered APP-30…APP-33 until Amendment 9; §9 already held those numbers.*
+
+**Realization.** A7-1 rests on R4, R5 and the runner draft's `offered` (rung 4) · A7-2 on the runner draft §3, 13.1 and
+the workload draft §10.1, 11.1 (rung 4). **No wire form.**
 
 ## Amendment 6 to DRAFT 7 (2026-12-08): a payload that is files is a file bundle, so a release names the output its build attested
 

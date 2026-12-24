@@ -11,7 +11,7 @@ its patterns, in the prefix's frame; (H-7) `pull` declares its params, and `pull
 `deletion_resolution` beside the per-call `strategy`, so a caller that holds a prefix's rule can apply it to one merge
 without writing a peer-wide config.
 **Retargeted 2026-11-25: this draft now folds as `EXTENSION-REVISION` 3.18.** Landed 3.17 is a different revision (§9.2, the history gate). Wherever the corpus says *REVISION 3.17* and an H-item, it means this draft.
-**Status:** DRAFT 4 — 2026-11-11 (DRAFT 1 — 2026-11-06; DRAFT 2 adds H-5; DRAFT 3 adds H-6; DRAFT 4 adds H-7; amended 2026-11-19 with H-8; amended 2026-11-20 with H-9 to H-12, from an application host's three findings and one gap of ours; **amended 2026-11-21 (§3f): H-10 withdrawn and replaced, H-11 and H-12 sharpened, H-13 added**). **Amended 2026-11-25 (§3h): H-3 and H-4 rewritten on core §6.8 and the binding-admission proposal, partial holding, and a `keep` selector on `pull`; DRAFT for review.** **Amended 2026-11-26 (§3i): §3h.2–§3h.5 withdrawn and replaced. A byte is reached by a named hop, each prefix keeps a record of the bytes it holds, records bind before bytes, and the selector is evaluated against the head; DRAFT for review, not for build.** **§3i withdrawn 2026-11-26 (`APP-CONVENTION-FILES` Amendment 10): a folder's bytes travel by `app/files` `get-request`, which the hosts built. §3h.2–§3h.5 stay withdrawn. H-3 and H-4 stay not ready, and both they and §3i are inputs to a later design round, not build.** **Amended 2026-12-10 (§3j): ⛔ completing an unfinished apply (H-11) is not the peer's own act. It runs under the capability the apply ran under, which the `applying` record keeps. Security; for build.** **H-5 to H-13 are ready to build.** **Amended 2026-12-10 (§3k), for build: H-14 (a failed `pull` names which party failed: transport codes as themselves, `502 remote_refused` with the remote's status and code, `502 incomplete_walk`), H-15 (`pull` starts from its remote pointer; an unheld `since` walks as absent), H-16 (§6.3's steps name `pull`, hygiene).** **Amended 2026-12-10 (§3l): ⛔ only an `applying` record the apply itself wrote arms its completion (H11-AUTH-3).** **(§3m): H-17, §9.5 names the tracking-config write (wording).** **(§3o): H-14's first row at its two edges (a dial that reaches no responder; an answer that is not the declared envelope), and §3n.1's grantee is the local peer.** **H-1 and H-2 are ready to build. H-3 and H-4 are NOT**: their delivery rule (§2.2)
+**Status:** DRAFT 4 — 2026-11-11 (DRAFT 1 — 2026-11-06; DRAFT 2 adds H-5; DRAFT 3 adds H-6; DRAFT 4 adds H-7; amended 2026-11-19 with H-8; amended 2026-11-20 with H-9 to H-12, from an application host's three findings and one gap of ours; **amended 2026-11-21 (§3f): H-10 withdrawn and replaced, H-11 and H-12 sharpened, H-13 added**). **Amended 2026-11-25 (§3h): H-3 and H-4 rewritten on core §6.8 and the binding-admission proposal, partial holding, and a `keep` selector on `pull`; DRAFT for review.** **Amended 2026-11-26 (§3i): §3h.2–§3h.5 withdrawn and replaced. A byte is reached by a named hop, each prefix keeps a record of the bytes it holds, records bind before bytes, and the selector is evaluated against the head; DRAFT for review, not for build.** **§3i withdrawn 2026-11-26 (`APP-CONVENTION-FILES` Amendment 10): a folder's bytes travel by `app/files` `get-request`, which the hosts built. §3h.2–§3h.5 stay withdrawn. H-3 and H-4 stay not ready, and both they and §3i are inputs to a later design round, not build.** **Amended 2026-12-10 (§3j): ⛔ completing an unfinished apply (H-11) is not the peer's own act. It runs under the capability the apply ran under, which the `applying` record keeps. Security; for build.** **H-5 to H-13 are ready to build.** **Amended 2026-12-10 (§3k), for build: H-14 (a failed `pull` names which party failed: transport codes as themselves, `502 remote_refused` with the remote's status and code, `502 incomplete_walk`), H-15 (`pull` starts from its remote pointer; an unheld `since` walks as absent), H-16 (§6.3's steps name `pull`, hygiene).** **Amended 2026-12-10 (§3l): ⛔ only an `applying` record the apply itself wrote arms its completion (H11-AUTH-3).** **(§3m): H-17, §9.5 names the tracking-config write (wording).** **(§3o): H-14's first row at its two edges (a dial that reaches no responder; an answer that is not the declared envelope), and §3n.1's grantee is the local peer.** **Amended 2026-12-11 (§3p): H-8 at three edges (conflicts only outside `keep_both_fields`; an empty or malformed list; which side keeps the path), and H-14 two more rows (a deepen answered `404`; this peer's own outbound refusal).** **Amended 2026-12-11 (§3q): H-8's `hex8` is the digest's; §3p.2's known limit is a row not met, not a second answer; a stale `cherry-pick` or `revert` omits `version`; for build.** **Amended 2026-12-11 (§3r): H-8's order may be read from a declaration beside the entry (`keep_both_order_beside`); an open-only `pull` with no session is `no_open_connection` before its own gate; H-11 item 3 at four edges (a foreign head, a durable proof, no version of a half-applied prefix, no authority no decision); for build.** **Amended 2026-12-12 (§3s): a settlement that keeps the bound side settles no other peer, and an application may carry it; REV-PULL-OPEN-ONLY-FIRST and REV-STALE-PICK-1 are in-process rows; a folder's displaced bytes leave H-3 for the folder's handler; for build.** **H-1 and H-2 are ready to build. H-3 and H-4 are NOT**: their delivery rule (§2.2)
 did not survive an independent review, which found that the binding primitives it rests on can bind a hash nobody
 supplied (§2.3); that floor is now its own proposal, `PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ`. Build H-1 and H-2. Do not build §2.2 as written.
 **Target:** `EXTENSION-REVISION` §4.4.4, §4.4.5, §4.4.7, §4.4.8, §4.4.9, §4.4.12, §4.4.15, §4.4.16, §4.4.17, §6.6, §7.3,
@@ -577,6 +577,8 @@ versions to keep.
    path. A segment with no `.`, or one whose only `.` is its first character, keeps today's form.
 5. **§11.2's requirements table** names the two fields (MUST accept them).
 
+> ⛔ **Amended by §3r.1:** FILES' order now rides its `.merge-rule` record, with `keep_both_order_beside: ".folder/declared/"`, and item 3 may read the field from a declaration beside the entry.
+
 `APP-CONVENTION-FILES` (Amendment 1 to DRAFT 6) passes `keep_both_fields: ["content"]` and
 `keep_both_order: "modified_at"`.
 
@@ -654,7 +656,7 @@ kernel that follows this text, measured with two peers. H-12 is a gap of our own
      *Transient head-vs-tree inconsistency* paragraph and the *"disable auto-version during the merge"* workaround are
      removed with it.
   3. **A transcription that does not finish is completed or rolled back before the peer serves the prefix**
-     (`SYSTEM-COMPOSITION` §6.7.4.1). It is never captured as a version. Where the store offers an atomic batch, the
+     (`SYSTEM-COMPOSITION` §6.7.4.1). It is never captured as a version *(⛔ sharpened by §3r.3 item 3: while its record is bound, auto-version records no version under the prefix)*. Where the store offers an atomic batch, the
      apply SHOULD be one batch. Otherwise the transcription records the version it is applying before it starts, at
      `system/revision/{H}/applying`, and removes it when head advances. A peer that finds it at start completes the
      apply: re-applying a version's bindings is idempotent.
@@ -1252,7 +1254,7 @@ this. The flaw is in §3j, which reads the capability from the record.
 
 - **The completion arms only an `applying` record the apply itself wrote**, and the handler tells such a record by
   something a tree `put` cannot produce: it keeps the record's content hash beside the retained chain when the apply
-  writes it, or the record carries the peer's signature. The mechanism is the implementation's. The rule is
+  writes it, or the record carries the peer's signature *(⛔ §3r.3 item 2: a retained hash qualifies only where the retention is durable)*. The mechanism is the implementation's. The rule is
   `PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ` §20.1.
 - **Any other `applying` record completes nothing and binds nothing.** The handler removes it under its own grant, and
   head stays where it is. That includes a record whose `capability` names a chain the handler retained for some other
@@ -1423,3 +1425,266 @@ grantee is the identity of the peer that performs the completion: the local peer
 same rule for a standing capability). So granter and grantee are both the local peer, the scope is `put` on the bindings
 of the prefix being applied, it carries no expiry, it is recorded at issuance, and its signature is kept. *When it ends*
 is §3n.1's, unchanged: the handler drops the retained chain when it removes the record.
+
+## §3p Amendment 2026-12-11 — H-8 where the field merge leaves conflicts only outside `keep_both_fields`, and H-14 at two more edges
+
+**Origin.** One kernel's build reports on R3 and R4 of the REVISION order (its readings `R-10u-1`, `-3`, `-5` and
+`R-11a-4`, `-5`). Each was built as stated, and nobody waits on this.
+
+### 3p.1 H-8 item 1, at three edges `[MUST]`
+
+| edge | ruled | why |
+|---|---|---|
+| **the field merge leaves conflicts, and none is on a field `keep_both_fields` names** | **One entity is bound at the path:** each conflicting field from the side that would keep the path, every other field as the field merge decided. Nothing is kept beside it | Taking the whole first side would drop the other side's change to a field only it made. A conflict entity would leave open a conflict that the prefix's own rule chose not to raise. Every peer ranks the sides one way (§2.4), so one entity results |
+| **`keep_both_fields` is empty, or holds an entry that is not a `primitive/string`** | **Read as absent: every field.** As for a malformed `rules` (FOLLOWING §11.2), a malformed value is still a record and falls to the default, never to peer-local config | An empty list would make `keep-both` never keep both, which with the row above is a field merge resolved silently by order: a strategy §2.3 does not offer. A rule record chooses only among §2.3's strategies (FOLLOWING §4.3 item 5), so an edge value cannot make a new one |
+| **where both are kept, which side keeps the path** | **The deterministic order (§2.4): the smaller version hash**, whatever a peer's own `merge_order` setting says. A per-call `keep_both_order` still decides first (H-8 item 3; FOLLOWING §4.3 item 3's precedence) | A peer-local order would give one pair of heads two results. Under `deterministic` it is the side it always was |
+
+### 3p.2 H-14, two more rows `[MUST]`
+
+| what happened | the answer `pull` gives |
+|---|---|
+| **The remote answers a `frontier` that its own versions declared** (a deepen, FOLLOWING 13.2) **with `404 version_not_found`** | **`502 incomplete_walk`**, with `missing_hash` the version it refused and `declared_by` the version that declared it. It did not serve what its own history declares, which is H-14's fourth row and its remedy (none). It is not `remote_refused`: the remote's error is about a version the puller only knows because the remote named it |
+| **This peer refused its own outbound act before anything was sent** (its handler grant does not reach the remote, `PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ` §1.4 PD-2) | **that refusal, as itself** (`403 capability_denied`), never `remote_refused`. The remedy is a grant **here**. Telling it apart from the remote's `403` is the dispatcher's, and a kernel that cannot yet do so reports it as a known limit, not as the remote's refusal |
+
+H-14's table gains both rows. *Rows:* `REV-PULL-DEEPEN-404`: a remote whose served version declares a parent it then
+answers `404` for → `502 incomplete_walk`, `missing_hash` that parent. `REV-PULL-OWN-GATE`: a follower whose handler grant
+does not cover the remote → `403 capability_denied` before any dial, and the remote sees no request.
+
+## §3q Amendment 2026-12-11 — the kept copy's `hex8` is the digest's, what a known limit permits, and a stale pick names no version
+
+**Origin.** Three kernels' reports on H-8, H-11 and §3p. One kernel named the kept copy from the hash's first four
+bytes, format code included, where the other two took the digest's: one pair of heads merged to two trees. Every item is
+for build. Nobody waits on it.
+
+### 3q.1 H-8 item 4: `hex8` is the first eight hex characters of the digest `[MUST]`
+
+Landed §2.3 says *"the first 8 hex characters of the second entity's content hash"*, §5.1's pseudocode
+`hex(remote_hash)[0:8]`, and H-8 item 4 *"as today"*. Read literally, each takes the format code, so every name would
+begin with that code's two hex characters, which carry no entropy. Two kernels take the digest. **`hex8` is the first
+eight lowercase hex characters of the entity's content hash digest, the bytes after the format code.** It is unique
+for the same reason as before, and one value at every peer whatever the format.
+
+**Proposed text.** §2.3: *"… the first 8 hex characters of the second entity's content hash **digest** (the bytes after
+its format code)"*. §5.1: `hash_prefix = hex(digest(remote_hash))[0:8]`. H-8 item 4: *"`hex8` is the first 8 lowercase
+hex characters of the content hash digest of the entity that does not keep the path."*
+
+*Row.* `REV-KEEP-BOTH-NAME` gains: a keep-both at a SHA-256 peer and at a SHA-384 peer, of entities whose digests begin
+`3fa9c0d2` → both name the copy `….keep-both-3fa9c0d2…`, from the digest, never beginning with the format code.
+
+### 3q.2 §3p.2's *known limit* is a statement in the conformance report, not a second answer
+
+§3p.2's second row: a kernel that cannot yet tell its own outbound refusal from the remote's *"reports it as a known
+limit, not as the remote's refusal"*. Read two ways: the conformance report names the row as not met, or the wire
+answer must stop saying `remote_refused`. **The first.** A kernel that cannot tell the two `403`s apart misreports one of
+them whatever it answers. Answering every `403` as its own would break §3p.2's first row and H-14's second, which a
+remote's refusal depends on. So until the dispatcher marks its own refusals, the kernel keeps answering as it does,
+and **reports `REV-PULL-OWN-GATE` as a known limit: a row not met, named, never a pass.** The fix is the dispatcher's.
+
+**Proposed text.** In §3p.2's second row, *"reports it as a known limit, not as the remote's refusal"* becomes
+*"reports `REV-PULL-OWN-GATE` as a known limit, a row it does not meet; its answers do not change until it can tell the
+two apart."*
+
+### 3q.3 A stale `cherry-pick` or `revert` names no version `[MUST]`
+
+H-11 item 2 (head last, by compare-and-swap) and §3n.3 give `cherry-pick` and `revert` the outcome `merge` already has:
+head moved under the apply, the version is built and not adopted, and the answer is `200` with `status`
+`stale_local_head_retry`. `merge-result`'s `version` is optional, and a stale merge omits it. **`cherry-pick-result`
+and `revert-result` declare `version` required.** A kernel that fills it names a version head does not name, which a
+reader takes for the new head. A kernel that fills it with a zero hash names nothing.
+
+**Ruled.** In both result types `version` becomes optional, and a `stale_local_head_retry` answer omits it.
+`source` and `reverted` stay required: the request names them, so they are known whatever happened. `status` gains
+`"stale_local_head_retry"` in both comments.
+
+*Row.* **REV-STALE-PICK-1:** a `cherry-pick` and a `revert` whose head moves between their read and their compare-and-swap
+→ `200`, `status: "stale_local_head_retry"`, no `version`, `source` (or `reverted`) the version the request named; head
+is what moved it there.
+
+## §3r Amendment 2026-12-11 (b) — `keep_both_order` reads a declaration beside the entry, an open-only `pull` with no session was not attempted, and an unfinished apply at four edges
+
+**Origin.** An application host's measurement (its readings `A-11d-1`, `A-11b-1`) and one kernel's build of H-11 item 3
+(its readings `R-11g-1` to `R-11g-4`). Each is for build.
+
+### 3r.1 H-8 item 3: the order field may be read from a declaration beside the entry `[MUST]`
+
+**The defect, measured.** H-8 item 3 reads `keep_both_order`'s field from the colliding entity's `data`.
+`APP-CONVENTION-FILES` Amendment 14 moved `modified_at` off the entity at a person's file path, into a declaration bound
+beside it at `.folder/declared/{entry_hex}/{declaration_hex}`. The move was right: a time inside the entry made one
+file's bytes a different entity for every writer, which defeats dedup. Since that move, every file lacks the field on both
+sides, so the order always falls to the hash order. A host ran sixteen two-peer merges with the order passed and not
+passed, and got the same result in all sixteen. A-D6-5 is a `[MUST]` with no mechanism behind it.
+
+**From first principles.** The order exists for one property: both devices put the same side at the path, and that side
+is the newer change (§3d.2). Two changes that collide are concurrent by definition, so their causal order says nothing,
+and a version carries no time (`EXTENSION-REVISION` §1.2: *"metadata is tree content"*). The only time that exists is
+the one a writer declared. Wherever a convention keeps metadata out of the entry to keep the entry's hash its bytes, that
+time is in the tree beside the entry. Landed REVISION already reads time this way: `lww` *"compares timestamps from
+metadata entities in the trie (if the application convention includes them)"*, and never says how the convention names
+them. **A merge that has both heads holds both heads' declarations**, so an order read from each side's own head is
+computed alike on every device.
+
+**Where the order is chosen: the rule record, not the call.** A folder's rule is now its `.merge-rule` record, read
+from the merge base (`PROPOSAL-FOLLOWING-IS-FETCH-GOING-IN-IS-MERGE-AND-TWO-PEERS-MERGING-ONE-PAIR-OF-HEADS-MAKE-ONE-VERSION`
+R-4; FILES Amendment 16), so both peers apply one rule. An order passed per call would be one more thing two hosts must
+agree on and nothing makes them agree: a host that passes it and a host that does not split one pair of heads into two
+versions. That draft's §7 took `keep_both_order` out of the record because its only user's field had moved, and left
+the question to the files rework. This is that answer: **the order goes back into the record, with the beside path.**
+
+**The change.**
+1. **`system/revision/merge-rule` gains `keep_both_order` and `keep_both_order_beside`** (FOLLOWING Amendment 5), and
+   `merge-params` and `pull-params` gain `keep_both_order_beside` beside H-8 item 2's fields. Per call, both stay
+   per-call and are never written. Which one decides when both are present is FOLLOWING §4.3 item 3's precedence, as for
+   every other rule field. `keep_both_order_beside` is a path relative to the prefix, ending in `/`, with no empty, `.`
+   or `..` segment and no leading `/`. Any other value is read as absent, so the read never leaves the prefix.
+2. **When it is given**, the rank of the entity a side binds at the path is read from that side's head: the entity bound
+   at the smallest key, compared as bytes, under `{prefix}{keep_both_order_beside}{entity_hex}/`. `{entity_hex}` is the
+   colliding entity's content hash in the floor format, as a derive-to-meet segment (`SPECIFICATION-FORMAT` §8.4.6).
+   Its `data`'s `keep_both_order` field is the rank, by item 3's rules: greater unsigned value keeps the path, and a value
+   that is absent, equal, or not a `primitive/uint` falls to the deterministic order.
+3. **When it is not given**, item 3 is unchanged: the field is read from the colliding entity's own `data`.
+4. **Nothing under the beside path is read as a file or merged differently.** It is ordinary tree content, merged by the
+   same call's rules. The read happens before that content is bound, against each side's head.
+
+**What it inherits, named.** Under `APP-CONVENTION-FILES` A14-3 a writer whose entry already has a declaration adds
+none, so the declared time is *when these bytes were first declared in this folder*. A side that edits back to bytes the
+folder already declared ranks by that earlier time, and can lose the path to a concurrent edit made before it. Both
+copies are kept, so nothing is lost, and the case is rare. A party that writes into the folder can plant a declaration
+for the other side's entry, which is the name capture FILES Amendment 2 already names. It needs the same grant, and it
+captures the name, never the bytes.
+
+**Rests on:** core tree `get` over a version's trie (the merge already reads both heads' tries) · the floor-format hash
+(`SPECIFICATION-FORMAT` §8.4.6) · H-8 items 2–3. **One new per-call field. No new operation, no stored state.**
+
+**Replaces.** §3d.3's closing sentence becomes: *`APP-CONVENTION-FILES`' default rule record carries
+`keep_both_fields: ["content"]`, `keep_both_order: "modified_at"` and `keep_both_order_beside: ".folder/declared/"`*
+(FILES Amendment 17). §3d.3 item 5 names the third field.
+
+*Rows.* **REV-KEEP-BOTH-ORDER-BESIDE:** two entries colliding on `content`. Each side's head binds a declaration for its
+own entry under `.d/{entry_hex}/`, and the later `modified_at` belongs to the side the hash order ranks second.
+`merge` with `keep_both_order: "modified_at"` and `keep_both_order_beside: ".d/"` puts the later one at the path, both
+when passed per call and when carried by the merge base's `.merge-rule`. Without `keep_both_order_beside`, the hash order
+decides. Two declarations under one entry: the smallest key's value decides. `keep_both_order_beside: "../x/"`: read as
+absent, the hash order decides. One peer, wire-observable. **REV-KEEP-BOTH-CONVERGES** gains the beside arm: two peers each merging the other's
+pre-merge head produce one version hash.
+
+### 3r.2 H-14: an open-only `pull` with no session open was not attempted, whatever its own gate would say `[MUST]`
+
+**The edge.** A `pull` under the SDK's open-only option, to a remote this peer holds no session with. Two of H-14's rows
+could answer: `503 no_open_connection` (*not attempted*, §3k.1) and this peer's own outbound refusal (`403
+capability_denied`, §3p.2). One kernel's outbound gate judges first. Its handler grant names no `peers`, which only a
+credential held from an open session relaxes, so the gate refuses. The refusal then reaches the caller as the remote's
+`502 remote_refused`, and the host tells the person *they turned down the sync* about a member nobody asked.
+
+**Ruled: the option is read first.** The outbound gate judges a send. With no session, and the option forbidding a
+dial, no send can be made, so there is nothing for the gate to judge. *Not attempted* is true in every case, and the
+option's whole purpose is to let the caller tell *nobody was asked* from *something refused*. The alternative (answer
+`no_open_connection` only where opening a session would have satisfied the gate) is also never false. But it makes the
+answer depend on which of the gate's dimensions failed, and the information it adds arrives anyway, at the first pull
+over an open session. The general rule is the option's: `PROPOSAL-SDK-AN-OPEN-ONLY-EXECUTE-BEGINS-NO-SESSION-FOR-ANYTHING-IT-CAUSES-AND-NEVER-REACHES-THE-WIRE`
+Amendment 2.
+
+H-14 gains the row:
+
+| what happened | the answer `pull` gives |
+|---|---|
+| **The caller dispatched under the open-only option, no session was open with the remote, and this peer's own outbound gate would also refuse** | **`503 no_open_connection`, as itself.** The gate is not consulted for a send that cannot be made |
+
+*Row.* **REV-PULL-OPEN-ONLY-FIRST:** an open-only `pull` from a remote with no session open, under a handler grant that
+does not reach the remote → `503 no_open_connection`, and the remote sees nothing. Control: the same `pull` without the
+option → this peer's own `403 capability_denied` before any dial (`REV-PULL-OWN-GATE`).
+
+### 3r.3 H-11 item 3, at four edges `[MUST]`
+
+1. **Head is neither the version nor `from`** (`R-11g-1`). Something else moved the prefix after the apply stopped.
+   **The record is removed, and nothing more is bound. Head stays where it is.** Every binding that landed was
+   conditional (§3f.3), so it is a live write like any other, and the next auto-version records it. Refusing every later
+   operation until a person repairs head protects nothing the conditional bind does not already protect. A kernel that
+   answers an error here moves.
+2. **§3l's two mechanisms are not equal across a restart** (`R-11g-2`). A retained content hash proves that the apply
+   wrote the record only where the retention itself survives a restart. A kernel whose retentions are rebuilt from what
+   is bound would, after a restart, vouch for whatever a `put`-holder bound there. **§3l.1's first bullet gains:**
+   *"A retained hash qualifies only where the retention is durable. Otherwise the record carries the peer's signature."*
+3. **No version is taken of a half-applied prefix on a running peer** (`R-11g-3`). An apply that fails without a crash
+   (a store error, a refused binding) leaves its record, and the next live write would otherwise version the half-applied
+   tree. **While a record that §3l would arm is bound for a prefix, auto-version records no version under it**, until
+   completion or withdrawal removes the record. **A record §3l would not arm suppresses nothing**, so a forged record
+   cannot be used to stop a prefix's versioning. The predicate is §3l's, applied at one more site. **H-11 item 3's
+   *"never captured as a version"* names this half.**
+4. **A completion that has neither REVISION's grant nor its serve bound decides nothing** (`R-11g-4`). It is a row-1
+   access with a ceiling, so without both it cannot be checked. It binds nothing and leaves the record for a context
+   that has both. No production road reaches it. Recorded so the case is not silent.
+
+**Replaces.** §3e.3 item 3's *"It is never captured as a version"* reads: *"It is never captured as a version: while its
+record is bound, auto-version records no version under the prefix (§3r.3 item 3)."* §3l.1's first bullet gains item 2's
+sentence.
+
+*Rows.* The kernel that raised these built and mutation-checked them: `REV-APPLY-RECOVERS` (a restart, and a running
+peer), the H11-AUTH-2 and H11-AUTH-4 controls, H11-AUTH-1 and -3 with an unsigned record, and a replay of a finished
+apply's own signed record. **REV-APPLY-FOREIGN-HEAD** (new, item 1): an apply stopped half way, then head moved by
+another act → the record is removed, nothing more is bound, head unchanged, and the next revision operation succeeds.
+**REV-APPLY-FORGED-NO-SUPPRESS** (new, item 3): a record that §3l would not arm, then a live write → the write is
+versioned. In process, as H11-AUTH-2.
+
+**Version:** with H-11, at the `EXTENSION-REVISION` fold.
+
+## §3s Amendment 2026-12-12 — a settlement that keeps the bound side settles no other peer, two rows measured in process, and a folder's displaced bytes leave H-3
+
+From one kernel that built §3f.2's settle and its record half, an application host that built the road this amendment
+names and measured both halves on two peers, and a second kernel that wrote DRAFT 2's wire rows and found two it cannot
+drive.
+
+### 3s.1 §3f.2's settle cannot see a settlement that keeps the bound side `[MUST]`
+
+**The edge.** A conflicted path binds one side, the merge's `local`. When the person who settles keeps that side, their
+version binds the path exactly as the merge did. A follower that fast-forwards onto it sees no rebinding, so by §3f.2
+(as §3g.3 reads it: *a* conflict, whoever recorded it) its own conflict stays open. Under `deterministic` ordering
+that is every settlement whose chosen side sorted first. At an application that holds a member back while their
+conflict is open, the folder stalls until a second person makes the choice the first already made.
+
+**Why the trigger stays.** §3f.1 is right that a version makes no claim about whether a path is settled. A version that
+leaves the path as the merge left it means *"settled, keeping that side"* or *"not settled yet, and something else
+edited"*, and nothing in it tells the two apart. Settling on descent alone would close conflicts nobody chose.
+
+**The rule.** §3f.2 gains, after its second sentence:
+
+> *A settlement that keeps the value the path already binds rebinds nothing, and settles no other peer's conflict by
+> this rule. That peer settles it by its own `resolve`. An application that carries a member's settlement MAY resolve
+> this peer's conflict to the value the path already binds, when this peer is at that member's head and the member's
+> own record says nothing is open. That is sound only where every peer holding the conflicted merge records the conflict
+> (the first sentence); before that, a member that followed without choosing reads as settled.*
+
+**Security.** The carried resolve changes no binding at the path. A member who writes a false *settled* can only stop
+this peer's person being asked about a path the member could already overwrite under the same share. That grants
+nothing the share did not already give. The displaced side stays in the history (H-1).
+
+*Rows.* At the kernel: `REV-FF-SETTLES-REBIND`, where both peers record one conflict, one settles to the side that
+rebinds the path, and the other's fast-forward removes its conflict. `REV-FF-KEEPS-BOUND-SIDE` is the same settlement
+to the bound side, after which the other keeps its conflict. At an application (`APP-CONVENTION-FILES`):
+`FILES-CARRIED-SETTLEMENT` has both arms over two peers, and its converse, where a member that followed without
+choosing settles nothing.
+
+**`A-11h-1`** (whose conflicts a fast-forward settles) needed no new ruling. §3g.3 already reads *a* conflict.
+
+### 3s.2 Two DRAFT 2 rows are measured in process `[MUST]`
+
+`GUIDE-CONFORMANCE` §5.2b.1's authoring rule says that where no conformance client can construct a row's state, the
+satisfaction mode is stated at the row. Two rows are in that position:
+
+| row | why no wire caller reaches it | mode |
+|---|---|---|
+| **REV-PULL-OPEN-ONLY-FIRST** (§3r.2) | open-only is a mark a host sets on its own dispatch. No field a wire caller sends puts a `pull` under it | in process, in each kernel's suite, with the mutation that reads the option below the gate executed and dated |
+| **REV-STALE-PICK-1** (§3q.3) | head has to move between the operation's read and its compare-and-swap. Over the wire that is a race, never a row | in process, with a hook that moves head at that point, and the mutation that fills `version` executed and dated |
+
+A seat reports each one beside its gate result as an in-process row. It is never counted as a wire PASS. **No seam is
+added for either.** Each would be a wire surface whose only purpose is a test, and §5.2b.1's mode exists so that none is
+needed.
+
+### 3s.3 A folder's displaced bytes are served by the folder's handler, not by H-3
+
+H-3 named `fetch-entities` as the road to a prefix's bytes, and *delivered into the prefix* as its admission. No
+kernel-readable record of delivery exists (§3i was withdrawn), and `APP-CONVENTION-FILES` Amendment 10 made the folder's
+handler the byte road for both browsing and keeping. **A version's bytes in a person's folder now ride the same handler**
+(`APP-CONVENTION-FILES` Amendment 18). Its admission is `EXTENSION-CONTENT` §4.4 step 1, against the record at the
+path in that version, and the handler's own proof stands in for a kernel's record. **H-3 stays open as the general
+kernel road for a prefix with no handler in front of it.** No convention rests on it now, and nothing in this
+proposal's fold waits for it.

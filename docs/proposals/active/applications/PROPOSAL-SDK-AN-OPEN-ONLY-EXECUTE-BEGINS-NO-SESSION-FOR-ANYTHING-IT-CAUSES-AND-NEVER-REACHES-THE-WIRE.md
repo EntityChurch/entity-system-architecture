@@ -4,6 +4,7 @@
 It folds when two kernels that offer the SDK surface have built S1–S2 and rows SDK-OPEN-ONLY-1 to -7 (§6) agree at
 both.
 **Amendment 1 — 2026-12-10** (§9): a `deliver_to` on the caller's own peer is out of SDK-OPEN-ONLY-4. It reaches no wire, so the option has nothing to withhold there.
+**Amendment 2 — 2026-12-11** (§10): with no session open, the option is read before this peer's own outbound gate, so the answer is `no_open_connection`, never the gate's refusal.
 **Kind**: proposal · **Authority**: non-binding · **Governed-by**: `SPECIFICATION-FORMAT.md`
 **Tier:** sdk.
 **Target:** `SDK-OPERATIONS` 1.19 → 1.20: a new §4.1.4, a sentence in §3's preamble, a new §12.6, §16.1.
@@ -249,3 +250,31 @@ it. A kernel may still carry the option on the local road, and nothing observes 
 
 **Proposed text, §6 after SDK-OPEN-ONLY-4.** *"A `deliver_to` on the caller's own peer is delivered in process and
 reaches no wire, so it has no row. What its recipient does next is the recipient's own act."*
+
+---
+
+## §10 Amendment 2 — 2026-12-11: the option is read before this peer's own outbound gate
+
+**Origin.** An application host's measurement (its reading `A-11b-1`): an open-only `pull` with no session open was
+refused by the kernel's own outbound gate before the option was read. It reached the caller as a remote's refusal, so the
+host told the person a member *turned down the sync* when nobody had been asked.
+
+**Landed:** `SDK-OPERATIONS` §4.1.2 (sub-dispatch authorization gates on the executing handler's grant, unchanged) ·
+§5's row for it here: *"the option narrows how a sub-dispatch travels, never what it may do."*
+
+**Ruled.** A sub-dispatch under the option, to a target this peer holds no session with, is refused `503
+no_open_connection` **before the outbound gate judges it**. The gate judges a send, and under the option with no session
+there is none to judge. The answer is true whatever the grant says: nothing was attempted. The caller learns about a
+grant that does not reach the target at its first dispatch over an open session, where the gate refuses it as itself.
+The order changes no authority. The gate still judges every send that is made, and the option still never widens one.
+
+**Proposed text, S1 (§4.1.4), a bullet after *The ladder*:** *"**Before the outbound gate.** A dispatch under the option
+whose target has no session is refused `no_open_connection` before §4.1.2's authorization is evaluated. That
+authorization judges a send, and none is made."*
+
+*Row.* **SDK-OPEN-ONLY-8:** an open-only `execute` whose handler sub-dispatches to a peer with no session open, under a
+handler grant that does not reach that peer → `503 no_open_connection`, and the peer sees nothing. Control: the same
+call without the option → the gate's own `403 capability_denied` before any dial.
+
+**Its first consumer:** `EXTENSION-REVISION`'s `pull` (`PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX`
+§3r.2).
