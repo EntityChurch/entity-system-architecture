@@ -1,8 +1,8 @@
 # PROPOSAL — `APP-CONVENTION-SEMANTIC-CONTENT-SITE`: a link to an address that is not a page opens what it names in the reader, and a static page carries a form a plain browser can follow
 
-**Status:** DRAFT 1, Amendment 2 — 2026-12-23 (§7.2: a reader reads its own form back at the page's base or at a base it already holds for the peer the link names; §7.1: a link to another peer is projected to that peer's own origin, page or not; a producer names a road for a peer that is not its own; which spelling a page carries). **For build.** Hosts build from this draft; it folds when validated (§6).
+**Status:** DRAFT 1, Amendment 3 — 2026-12-23 (§7.3: a reader with no road to the peer a link names hands it on at the form the static copy projects it to, else says it cannot follow, and never shows the address as read; Amendment 2, §7.2: a reader reads its own form back at the page's base or at a base it already holds for the peer the link names; §7.1: a link to another peer is projected to that peer's own origin, page or not; a producer names a road for a peer that is not its own; which spelling a page carries). **For build.** Hosts build from this draft; it folds when validated (§6).
 **Kind**: proposal · **Authority**: non-binding until folded · **Governed-by**: `SPECIFICATION-FORMAT.md`
-**Tier:** applications, an amendment to an L5 convention. **Five reader rules (one a `MAY`), one producer rule and one
+**Tier:** applications, an amendment to an L5 convention. **Six reader rules (one a `MAY`; LR-10 from Amendment 3), one producer rule and one
 projection rule. No new type, no operation, no new string form.**
 **Proposes:** an amendment to `APP-CONVENTION-SEMANTIC-CONTENT-SITE` (*SITE*) v0.5.2 → v0.5.3: §3.1's link paragraph
 gains what following a fully-qualified link does (§2.1–§2.4 of this draft), §11 gains the projection of a link that
@@ -350,3 +350,41 @@ carries, but **MUST NOT** infer a reference from another host's URL by its shape
 
 **§5 gains:** LR-7, the base is known | the reader's own host configuration, or a record signed for the named peer
 (`EXTENSION-NETWORK` §6.5.1c), held before the link is read.
+
+### §7.3 Amendment 3 — 2026-12-23: a reader with no road to the peer a link names sends it where the static copy sends it, or says it cannot follow
+
+**What a deployment split found.** Once a site is published under one peer and the addresses its pages link to are
+served under another, on another domain, **every such link names a peer the reader on the site's domain may hold no
+road to.** LR-2 has the reader follow the reference in place. Read with no road, the reader opens the right window
+over nothing and shows it empty. That is LR-3's failure: the click appears to work and shows *not there* when the
+truth is *not reachable from here*. Amendment 1 already answered this for the static copy (LR-6: another peer's
+reference goes to an origin known to serve that peer). It did not say what the live reader does.
+
+**LR-10 — a reference the reader cannot reach is handed to its projection `[MUST]`.** A reader following a reference
+(LR-2) whose peer it holds **no road to** (not the page's own publisher, not a peer its host's configuration or a
+record signed for that peer places, `EXTENSION-NETWORK` §6.5.1c) **MUST** do one of two things, and **MUST NOT** show
+the address as if it had been read:
+
+- **hand the link on as leaving the system, at the form LR-6 projects it to**: the host's form at an origin known to
+  serve that peer, or at the reference's `via` `origin` hint, carrying the reference unchanged (REFERENCE §3.2). The
+  person reaches the address at that peer's own front door;
+- **or, with no such origin, tell the person it could not be followed** (LR-3), as distinct from *nothing here shows
+  this kind of address* and from a refusal.
+
+*Why the hint may be used here and not in LR-7.* LR-7 bars a hint from deciding that a foreign URL is followed **in
+place**, because that would make the hint the reason the reader reads an address at a base it never held. Here the
+reader reads nothing: it hands on a link to the same address, at the origin the static copy already uses. Drop the
+hint and the result is LR-3's report, never another address. REFERENCE §2.3's *"reaches the same answer or fails"*
+holds.
+*Remove it and what is lost:* a cross-domain link in a live page shows an empty view, read by the person as a site with
+nothing in it.
+
+**Rows, amending §3.** **SITE-LINK-8** (LR-10): a reader on a domain whose deployment places only its own peer follows
+`entity+ref://{Q}/app/repos?via=origin:https://{q}` and hands on `https://{q}/?open=entity+ref://{Q}/app/repos`, the
+carried reference byte-identical to the original; the same reference without the hint reports *could not be
+followed*; a reference to the page's own publisher opens in place, as SITE-LINK-2. **Mutations:** the window opened in
+place over no road (empty); the hint's origin read from in place; the reference re-serialized.
+
+**One correction, to a ruling outside this draft.** A path in a page (`/sites/`) is a page of this site (SITE §3.1),
+read as one by every reader. A link meaning *the static copy*, which lives at one domain, is that domain's `https` URL,
+leaving the system like any other.

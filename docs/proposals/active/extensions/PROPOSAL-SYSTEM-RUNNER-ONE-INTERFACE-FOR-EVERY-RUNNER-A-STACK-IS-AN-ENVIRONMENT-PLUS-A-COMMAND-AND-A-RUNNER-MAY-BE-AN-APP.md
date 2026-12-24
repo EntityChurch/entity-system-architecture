@@ -1,6 +1,6 @@
 # PROPOSAL — runners: one interface for every runner, a stack is an environment plus a command, and a runner may be an app
 
-**Status:** **Amendment 12 — 2026-12-16 (§23): the live checks (37) and the fold condition: with `host/workload`.** DRAFT 1 — 2026-12-08, **Amendment 1 2026-12-09** (§12: inputs presented one way by every runner, a mount says where it appears, `isolation` derived per property beside an observed `sandbox`, `instance` on every run, an interim OCI environment). **Amendment 2 2026-12-10** (§13: the web engine is a runner; the two contracts are two seams; §6's web binding is the shipped hand, provisionally; a withdrawal is bounded). **Amendment 3 2026-12-10** (§14: a property is isolated where a level that holds bounds it; a mount may be presented under a directory its environment fills, by declaration, never by its contents). **Amendment 4 2026-12-11** (§15: the time limit and the resources a run is given are settings of the run, never the stack's; a runner states its ceilings in `offered`; a run that ends on a wall names it; each level of the chain states its own facts). **Amendment 5 2026-12-11, first pass** (§16: a mount may be bound in the stack, so a release carries its runtime inputs; a native environment may give a private view, so a mount appears at an absolute path; a rebind is a new stack, shown by running). **Amendment 6 2026-12-11, the audit of Amendment 5** (§17: `view` removed, since a native mount's absolute `at` says it; a bound hash is a caller's input, admitted only as supplied or readable, and a release's only through its closure; two mounts in one place are ruled; a stack's closure is stated; who can rebind, by platform). **Amendment 7 2026-12-11** (§18: a run is hermetic when every input is in its input set by bundle name; an image the output is built on is an input, and its OCI digest names its layers, not the files the command reads, so 12.6 stands and 12.4 is reworded). **Amendment 11 2026-12-15** (§22: the stack is a request format, `{kind}-stack`, whose request is the stack and whose runner is the runner chain; 15.5's key sentence read). **Amendment 10 2026-12-13** (§21: a ceiling that refuses, `processes`, does not end a run; a failure after it was observed reached ends `limit`, a success ends as the payload ended). **Amendment 9 2026-12-13** (§20, from the first build: an OCI image under the `container` key is the hash of a small entity naming its digest; a container step's `engine`; a stack is closed, so a runner refuses a member it does not implement; `processes` is a ceiling; two notes on 12.1). **Amendment 8 2026-12-11** (§19: a stack set, one payload for every platform; a device runs the first entry a runner it offers admits; the closure to run is the selected entry's). A host may build against it; field and message names are settled by the first two
+**Status:** **Amendment 13 — 2026-12-23 (§24): the stack, whole, in one place: one CDDL block, one byte form, and what is never in it.** **Amendment 12 — 2026-12-16 (§23): the live checks (37) and the fold condition: with `host/workload`.** DRAFT 1 — 2026-12-08, **Amendment 1 2026-12-09** (§12: inputs presented one way by every runner, a mount says where it appears, `isolation` derived per property beside an observed `sandbox`, `instance` on every run, an interim OCI environment). **Amendment 2 2026-12-10** (§13: the web engine is a runner; the two contracts are two seams; §6's web binding is the shipped hand, provisionally; a withdrawal is bounded). **Amendment 3 2026-12-10** (§14: a property is isolated where a level that holds bounds it; a mount may be presented under a directory its environment fills, by declaration, never by its contents). **Amendment 4 2026-12-11** (§15: the time limit and the resources a run is given are settings of the run, never the stack's; a runner states its ceilings in `offered`; a run that ends on a wall names it; each level of the chain states its own facts). **Amendment 5 2026-12-11, first pass** (§16: a mount may be bound in the stack, so a release carries its runtime inputs; a native environment may give a private view, so a mount appears at an absolute path; a rebind is a new stack, shown by running). **Amendment 6 2026-12-11, the audit of Amendment 5** (§17: `view` removed, since a native mount's absolute `at` says it; a bound hash is a caller's input, admitted only as supplied or readable, and a release's only through its closure; two mounts in one place are ruled; a stack's closure is stated; who can rebind, by platform). **Amendment 7 2026-12-11** (§18: a run is hermetic when every input is in its input set by bundle name; an image the output is built on is an input, and its OCI digest names its layers, not the files the command reads, so 12.6 stands and 12.4 is reworded). **Amendment 11 2026-12-15** (§22: the stack is a request format, `{kind}-stack`, whose request is the stack and whose runner is the runner chain; 15.5's key sentence read). **Amendment 10 2026-12-13** (§21: a ceiling that refuses, `processes`, does not end a run; a failure after it was observed reached ends `limit`, a success ends as the payload ended). **Amendment 9 2026-12-13** (§20, from the first build: an OCI image under the `container` key is the hash of a small entity naming its digest; a container step's `engine`; a stack is closed, so a runner refuses a member it does not implement; `processes` is a ceiling; two notes on 12.1). **Amendment 8 2026-12-11** (§19: a stack set, one payload for every platform; a device runs the first entry a runner it offers admits; the closure to run is the selected entry's). A host may build against it; field and message names are settled by the first two
 runners of each kind. **2026-12-08:** §6's person's-files seam re-read: a person's file is a file-bundle entry and
 carries the flag (`PROPOSAL-APP-CONVENTION-FILES` Amendment 14); what remains is the contract's requests (SOFTWARE-TREE O8).
 **Kind**: proposal · **Authority**: non-binding until folded · **Governed-by**: `SPECIFICATION-FORMAT.md`
@@ -1252,3 +1252,49 @@ source (a lower bound): one kernel cites four (`RN-34`, `RN-35`, `RN-36`, `RUN-C
 **The tables come first,** since a kernel's runner tests that name no row id are invisible to that measurement.
 
 **Realization.** Rests on §10 and every amendment's checks. No field, operation or code.
+
+## 24. Amendment 13 — 2026-12-23: the stack, whole, in one place `[MUST]` (reads §3, 12.2, 12.6, 14.2, 15.1, 15.3, 16.1, 17.1, 20.1, 20.3)
+
+**Why.** A stack's hash is a `plain` build step's request (22.1) and the name two hosts' records meet under. Its shape
+was §3 as amended by eight later sections, and a second reader assembling it from them put 20.1's
+`host/workload/oci-image` hash, which is the **run record's** `runner.container`, in the stack's environment. Both
+hosts then hashed one stack two ways and nothing in either failed. **This section is the stack's one definition.**
+§3's block and the amendments it lists are read through it, and none of them changes.
+
+```cddl
+workload-stack = {                            ; type host/workload/stack: content, its hash is its name
+  environment: { virtual_machine: hash }      ; a VM spec, its own kernel (VM §2)
+             / { container: hash }            ; an image held as a bundle (§5), once the OCI bridge names one
+             / { container: { oci: tstr } }   ; "sha256:" and 64 lowercase hex, an OCI manifest digest (12.6)
+             / { native: tstr },              ; an OS×arch target, PACKAGE §2's spelling (§3, 17.1)
+  command:     [+ tstr],                      ; argv, executed directly (§3)
+  ? env:       { + tstr => tstr },            ; never a secret (WORKLOAD §6)
+  ? workdir:   tstr,
+  mounts:      { * io-name => mount },
+}
+
+mount = {
+  dir:      "in" / "out",
+  at:       tstr,                             ; absolute in the environment; for native, relative or absolute (17.1)
+  ? is:     "file",                           ; an out that is one file (12.2)
+  ? under:  true,                             ; an in mount only (14.2)
+  ? bound:  hash,                             ; an in mount only: its bundle, in the stack (16.1, 17.3)
+}
+```
+
+- **[MUST]** **One byte form.** The stack is an entity in the floor format (`SPECIFICATION-FORMAT` §8.4.6), so two
+  hosts holding entities in two formats name one stack one way. **An optional member that carries nothing is absent**:
+  no empty `env`, no `is` other than `"file"`, no `under: false`. A `hash` is the core's hash value, never hex text.
+- **Not in it, and never:** a time limit (15.1), the resources a run is given (15.3), a runner, an instance (12.5),
+  20.1's `host/workload/oci-image` hash (the run record's `runner.container`, not the environment), or anything that
+  says where to obtain the image. **Where a host obtains an environment it does not hold is a road**, never part of the
+  name. A build file says it beside the stack (`APP-CONVENTION-BUILD-FILE` D3e).
+- **Closed** (20.3): a runner refuses a member it does not implement, naming it, before a run record.
+- **A later amendment changes this block**, and says so here, rather than adding a section that this one must be read
+  through.
+
+**Check.** **RN-37**: one stack written by two hosts from one description (container by digest, an `env`, four mounts,
+one `is: "file"`) hashes to one value at both; the same description with no `env` is written with the member absent.
+**Mutations:** 20.1's image hash in `environment.container` (the reading this section fixes); an empty `env` written.
+
+**Realization.** Rests on §3 and the amendments named, and on the floor format. No new field or operation.

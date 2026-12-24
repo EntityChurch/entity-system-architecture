@@ -1,6 +1,6 @@
 # PROPOSAL — the build record (`APP-CONVENTION-BUILDS`; filed as EXTENSION-PACKAGE): which builds agree, which should, and how many builders stand behind an output
 
-**Status:** DRAFT 6 (2026-12-04, amended the same day, **2026-12-05: Amendment 1, §13-A1, 2026-12-06: Amendment 2, §13-A2, and 2026-12-08: Amendment 3, §13-A3, and Amendment 4, §13-A4 (every run is evidence; canonical is a publisher's act), and 2026-12-09: Amendment 5, §13-A5 (tools show every record; a request introduced here is an entity), 2026-12-15: Amendment 6, §13-A6 (a format's statement fixes what runs; a run is found from its inputs; the record carries `isolation` and `instance`), and 2026-12-20: Amendment 7, §13-A7 (what a peer may collect; a key's evidence is removed whole or not at all, and never while its output is held), each read over the body**; DRAFTs 2–5 the same day; DRAFT 1 2026-07-24; what changed: §13). **A prototype
+**Status:** DRAFT 6 (2026-12-04, amended the same day, **2026-12-05: Amendment 1, §13-A1, 2026-12-06: Amendment 2, §13-A2, and 2026-12-08: Amendment 3, §13-A3, and Amendment 4, §13-A4 (every run is evidence; canonical is a publisher's act), and 2026-12-09: Amendment 5, §13-A5 (tools show every record; a request introduced here is an entity), 2026-12-15: Amendment 6, §13-A6 (a format's statement fixes what runs; a run is found from its inputs; the record carries `isolation` and `instance`), and 2026-12-20: Amendment 7, §13-A7 (what a peer may collect; a key's evidence is removed whole or not at all, and never while its output is held), and 2026-12-23: Amendment 8, §13-A8 (a release index names each artifact by its build record's name, and is how a publisher says which outputs ship; A8-3 the same day: the release index is its own type, `app/releases/index`, bound at that path; §8: pin by digest only an environment the build did not make), each read over the body**; DRAFTs 2–5 the same day; DRAFT 1 2026-07-24; what changed: §13). **A prototype
 specification: build against it, and it is refined by amendment as builders build.** It folds when two independent
 builders attest one artifact through it and a consumer counts them (§10). *The file keeps its first stem because
 routed packets cite it by that stem; what it proposes is the convention named in the title.*
@@ -330,8 +330,11 @@ shipped**:
 
 For Lane-B builds (the field's hard-won lessons → MUSTs):
 
-- **Record the settings truthfully; every run is evidence** (A4, A5-1). Pin the build environment by **digest**
-  (`environment.engine`; a base image the output is built on is an input, §2.5, named by content, never a tag); **no
+- **Record the settings truthfully; every run is evidence** (A4, A5-1). Pin by **digest** a build environment **the build did not make**
+  (`environment.engine`; a base image the output is built on is an input, §2.5, named by content, never a tag). *An
+  environment the build makes from a recipe it reads is a step's output with a record of its own, never a digest
+  written in (`APP-CONVENTION-BUILD-FILE` D3e; reworded 2026-12-23, when a build pinned its own image and so recorded
+  nothing of how it was made)*; **no
   network in the build step** (every input is named in `source_ref` / `build_inputs`, §3.2); **record
   `environment.sandbox` and `environment.hermetic` truthfully**; `SOURCE_DATE_EPOCH` and stripped timestamps and paths;
   deterministic output. A record with either `false` is a run under those settings, read as one: the output may depend
@@ -451,6 +454,58 @@ For Lane-B builds (the field's hard-won lessons → MUSTs):
 source, environment, recipe, and manifest, distributed by the existing substituter and release manifest — so the
 only genuinely-new surface is one attestation kind plus a hermetic-build contract, and reproducibility is proven,
 for entity-native artifacts, by the re-derivation gate almost no other supply chain can offer.*
+
+## 13-A8. Amendment 8 to DRAFT 6 — 2026-12-23: a release index names each artifact by its build record's name, and is how a publisher says which outputs ship
+
+**Why.** A4-4 makes *canonical* a publisher's act and §5 gives it a form, the release index. Neither says which name an
+index entry carries, and A3-5 measured that two names for the same bytes keep a release from reaching its build. A
+publisher without an index took its downloads from the shape of the build: the one step no other step consumes. That
+is a guess, and it became a constraint on how the build was written (`APP-CONVENTION-BUILD-FILE` Am. 8, 17.5).
+
+**A8-1 — an index entry names its artifact by its bundle name `[MUST]`.** A §5 release index (`EXTENSION-REGISTRY`
+§6a.7 `binding-manifest`, unchanged) binds each `name/version` entry to the artifact's **bundle name, as §2.1 names the
+output** (for one file, its `file` entry's hash). So a reader holding an index entry finds the records that attest it
+(`EXTENSION-ATTESTATION` `find_attestations_targeting`) with no second name to translate. A plain digest a site serves
+beside a download (a `.sha256`) is a convenience for a reader outside the system, and is not the index's name.
+
+**A8-2 — the index is the publisher's, and no build record designates a release `[MUST NOT]`.** The index is signed by
+the publisher that ships the release (§7: freshness by `seq`, key-pinned). Which outputs it names is that publisher's
+act (A4-4): **a reader [MUST NOT] infer a release from the records**, from the steps of a build, or from which outputs
+other steps consumed. Outputs of several runs and several steps may be named by one index.
+
+**A8-3 — the release index is a type of its own, signed as a registry manifest is, and bound at one path `[MUST]`**
+(2026-12-23, the same day; corrects A8-1's *`binding-manifest`, unchanged*). A registry's binding-manifest maps a name
+to a **registry binding's** hash, and its reader treats every value that way (`EXTENSION-REGISTRY` §6a.7). A8-1 put an
+artifact's bundle name in the same type, so one type carried two meanings for its values, and a registry resolver
+handed a release index would read each download as a binding and fall through. **One type, one meaning:**
+
+```cddl
+release-index = {                         ; type app/releases/index
+  seq:           uint,                    ; freshness, inside the signed bytes (§7; SUBSTITUTE §7.2)
+  snapshot_at:   uint,                    ; ms since epoch, the publisher's clock; orders nothing, seq does
+  ? predecessor: hash,                    ; the previous index this publisher signed
+  releases:      { + tstr => hash },      ; "name/version" → the artifact's bundle name (A8-1)
+}
+```
+
+- **The mechanism is §6a.7's**, unchanged: signed by the publisher over the entity's floor-format hash, checked against
+  a peer id the reader pinned, `seq` never below the highest seen, a missing, stale or invalid index read as no index.
+  **No `coverage`**: an index names what this release ships and says nothing of any other name. **No `registry_id`**:
+  the signer is the publisher.
+- **`name`** is the deliverable's name (`APP-CONVENTION-BUILD-FILE` D3, `[a-z0-9]+(-[a-z0-9]+)*`), and **`version`**
+  the release's, non-empty, with no `/`.
+- **[MUST]** **The publisher binds its current index at `app/releases/index`** in its own tree, and keeps the
+  signature through `system/signature:keep` **before** binding it, so a reader that reaches the index finds its
+  signature on the first read (as `EXTENSION-REGISTRY` §6a.8 does for a binding). Earlier indexes are reached through
+  `predecessor`.
+
+**What it reads in the body:** A3-5's seam is closed for a release published by an index. It stays open for
+`PROPOSAL-APP-CONVENTION-APPLICATION`'s `payload`, which names a release by `content-hash`, and is owed with that
+amendment.
+
+**Rests on:** §2.1, §5, §7, A3-5, A4-4 · `EXTENSION-REGISTRY` §6a.7 · `EXTENSION-ATTESTATION` §5.4 ·
+`APP-CONVENTION-BUILD-FILE` Am. 8. **A8-1 and A8-2: no new kind, field, or wire form. A8-3 adds one type,
+`app/releases/index`, over §6a.7's signing mechanism, and one path.**
 
 ## 13-A7. Amendment 7 to DRAFT 6 — 2026-12-20: what a peer may collect (`GUIDE-GC` §9), and the unit it removes is a key's evidence
 
@@ -722,7 +777,7 @@ directory, which is a different output and a different name.
   (A3-1). *Corrected by Amendment 4: *it counts nothing* is struck; a plan run is a record of a run, and no run is
   outside the evidence (A4-1).*
 - **Where they live.** Under this convention's `app/builds/`: a plan at `app/builds/plans/{plan_hex}` and a run at
-  `app/builds/runs/{run_hex}`, each named by the hash of its bytes, beside §2.4's
+  `app/builds/plan-runs/{run_hex}` (*`runs/` is WORKLOAD 23.4's, each job's run; corrected 2026-12-23*), each named by the hash of its bytes, beside §2.4's
   `app/builds/provenance/{attested_hex}/{attestation_hex}`. A log is a blob the run names (§2a: *may be kept*).
 - ⚠ **Open, for the statement to answer:** a plan names its runners by digest. §2.5 places the runner outside the key
   for a substrate whose inputs are named (Nix, Guix with the package set named), and inside it where the image's files
