@@ -4,6 +4,12 @@
 amendment as hosts build.** It folds once two independent implementations exchange a repository through
 it.
 
+> **Under review (2026-12-04), read before building §2.1 and §3.2:** DRAFT 2 drops the head pin (§3.2). A reader
+> learns a repository's refs by asking its author (`EXTENSION-REVISION` §6.3, §4.4.6), in a response the author signs
+> (core §3.3); statically, the refs sit under the published root. §2.1's *circular* argument does not hold, but its
+> conclusion does, for another reason: commit records inside the versioned prefix break §7.2's convergence of
+> concurrent merges. See `EXPLORATION-REPOSITORIES-FORKS-AND-BUILDS-READ-FROM-SOURCE-WHAT-EXISTS-WHAT-THE-FIELD-LEARNED-AND-THE-SIX-DESIGN-QUESTIONS` §13.
+
 **Kind**: proposal · **Authority**: non-binding until folded; the MUSTs below bind the specification this
 proposes, not any shipped binary · **Governed-by**: `SPECIFICATION-FORMAT.md`
 **Audience**: whoever publishes a repository, whoever consumes one, and the build track.

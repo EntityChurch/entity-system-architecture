@@ -10,7 +10,7 @@ this one describes the **inventory** (what exists). Both are needed and only the
 > you are about to explore has a row here, read that row's document first — and if it does not, add
 > the row when you write it.
 
-**`explorations/` — 122**
+**`explorations/` — 123**
 
 *(That count is gated: `spec ledger` compares it against the directory it names, the same rung that
 holds `docs/proposals/INDEX.md`. Run it after adding or moving a document.)*
@@ -219,6 +219,7 @@ unowned.** The index had rows for identity, rotation and freshness and none for 
 | `EXPLORATION-SPIKE-FILES-FOLDERS-AND-THE-SWARM-WHAT-A-SYNC-FOLDER-IS-AND-WHAT-BITTORRENT-ALREADY-MAPS-TO` | SPIKE. Four nouns (file · folder · sync folder · shared folder), only the first a new type; BitTorrent mapped row by row — the gaps are the tracker (provisional), the swarm (absent) and seeding (a decision here, not a side effect); multi-holder fetch is mostly local policy, one batch-presence operation is cross-peer |
 | `EXPLORATION-SPIKE-LIVE-STREAMS-AND-MULTIPLAYER-THE-HOUSE-RADIO-THE-CHESS-GAME-AND-THE-STREAM-THE-LEGACY-IMPLEMENTATION-HAD` | SPIKE. The legacy stream design (a request opened with `stream: true`, channels, capability inherited at open) and what carries forward; the house radio (segmented-as-content first, media track second); turn-based chess as chat's per-author-log shape; invitation-scoped app matching; a terminal into an environment |
 | `EXPLORATION-SPIKE-REPO-BUILD-ENVIRONMENT-SOURCE-TO-ARTIFACT-TO-RUNNING-MACHINE-AND-THE-VM-THAT-IS-ALREADY-A-TREE` | SPIKE. Repo = a revision-versioned prefix plus the missing noun; build = (source, environment, recipe) hashes → artifact, recorded by build provenance, the recipe entity missing; environment = no live type, but a deployed browser VM's disk is already a path → sha tree and its network, files and console are app requests |
+| `EXPLORATION-REPOSITORIES-FORKS-AND-BUILDS-READ-FROM-SOURCE-WHAT-EXISTS-WHAT-THE-FIELD-LEARNED-AND-THE-SIX-DESIGN-QUESTIONS` | Repositories, forks, builds and who-changed-what, read from source across the app seat, this corpus, the implementations and the field (git, Radicle, Tangled, Guix, Nix, Trustix, SLSA, GPL). Nothing records authorship shareably; no fork exists; nothing links a binary to its source. Seven errors in this corpus (E1–E7). Six design questions D1–D6, none decided |
 | `EXPLORATION-FULL-STACK-DISCOVERY-INFRA-AND-ENTITY-CHAT` | discovery → managed infrastructure → entity-chat as one stack |
 | `ANALYSIS-LANDSCAPE-COMPLETENESS-AND-ENTITY-NATIVE-TRANSLATION` | Landscape completeness + the entity-native translation principle |
 | `ANALYSIS-CORE-CATALOGUE-DUPLICATION-AND-DRIFT` | ~~38 duplicated types, 13 drifted~~ — **struck through in its own title; read before citing** |
