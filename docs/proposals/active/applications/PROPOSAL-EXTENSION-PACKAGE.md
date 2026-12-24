@@ -1,6 +1,6 @@
 # PROPOSAL — the build record (`APP-CONVENTION-BUILDS`; filed as EXTENSION-PACKAGE): which builds agree, which should, and how many builders stand behind an output
 
-**Status:** DRAFT 6 (2026-12-04, amended the same day, **2026-12-05: Amendment 1, §13-A1, 2026-12-06: Amendment 2, §13-A2, and 2026-12-08: Amendment 3, §13-A3, and Amendment 4, §13-A4 (every run is evidence; canonical is a publisher's act), and 2026-12-09: Amendment 5, §13-A5 (tools show every record; a request introduced here is an entity), each read over the body**; DRAFTs 2–5 the same day; DRAFT 1 2026-07-24; what changed: §13). **A prototype
+**Status:** DRAFT 6 (2026-12-04, amended the same day, **2026-12-05: Amendment 1, §13-A1, 2026-12-06: Amendment 2, §13-A2, and 2026-12-08: Amendment 3, §13-A3, and Amendment 4, §13-A4 (every run is evidence; canonical is a publisher's act), and 2026-12-09: Amendment 5, §13-A5 (tools show every record; a request introduced here is an entity), and 2026-12-15: Amendment 6, §13-A6 (a format's statement fixes what runs; a run is found from its inputs; the record carries `isolation` and `instance`), each read over the body**; DRAFTs 2–5 the same day; DRAFT 1 2026-07-24; what changed: §13). **A prototype
 specification: build against it, and it is refined by amendment as builders build.** It folds when two independent
 builders attest one artifact through it and a consumer counts them (§10). *The file keeps its first stem because
 routed packets cite it by that stem; what it proposes is the convention named in the title.*
@@ -451,6 +451,78 @@ For Lane-B builds (the field's hard-won lessons → MUSTs):
 source, environment, recipe, and manifest, distributed by the existing substituter and release manifest — so the
 only genuinely-new surface is one attestation kind plus a hermetic-build contract, and reproducibility is proven,
 for entity-native artifacts, by the re-derivation gate almost no other supply chain can offer.*
+
+## 13-A6. Amendment 6 to DRAFT 6 — 2026-12-15: a format's statement fixes what runs; a run is found from its inputs; the record carries `isolation` and `instance`
+
+**From reading the first runner's records against this convention** (a rootless container supervisor that mints one
+record per output and keeps every run at `app/builds/runs/`). Its records follow §2 and WORKLOAD §4.6 as written. Each
+item below is a place where the text it followed was short.
+
+**A6-1 — a request format's statement fixes everything the run executes but the runner `[MUST]`.** §2.5 puts the runner
+outside the key, and §2's `environment.runner` includes *"what the builder wrote from the request before running it"*.
+That holds only where the request decides what runs. In the first runner's own end-to-end check the request is one line
+of prose and the build is the stack's command, which `environment.runner` carries as `container_stack`, outside the key.
+**Two builders handed one request and one input set, running two different commands, share one key**, and their two
+outputs read as a build that is not deterministic (A4-2's second row) when the cause is a request the key never held. It
+is 18.2's collapse in the runner draft, one level up: each party's own records are consistent, and only a second party
+shows it. **So §2.2's statement gains one item:**
+
+- **[MUST]** The statement says **which parts of the stack that runs a request are the runner**: chosen by the builder,
+  and claimed not to move the output. **Every other part of what the run executes is fixed by the request's bytes**,
+  either because it is in them or because the statement derives it from them. **[MUST]** A builder recording a run
+  under a stated format refuses a stack that differs from the request in a part the statement fixes.
+- A Nix or Guix format states the whole stack as the runner: the derivation names its own builder and arguments, and
+  the stack only invokes it (`PROPOSAL-A-DOWNLOAD-IS-THE-RELEASE-…` A2-1 reads this case, and stands).
+- **The stack can itself be the request.** The runner draft states that format (its §22): `{kind}-stack`, where
+  `request.hash` is the stack's hash and only the runner chain (`{kind}_runner`) is the runner. A plain step, whose
+  command *is* its recipe, is recorded under it.
+- An unstated format's records still predict nothing about each other (§2.2, as A4 reads it). This item is why that
+  rule is not a formality.
+
+**A6-2 — a run is found from any input it was handed `[MUST]`.** §2 binds a record by its output so that a holder of an
+output finds the records about it. **The reverse road was never laid:** a holder of a source, typically a repository
+version's bundle name (`PROPOSAL-APP-CONVENTION-REPOS` §7), cannot find what was built from it. The two lookups that
+look like they answer it do not:
+- `find_attestations_targeting` (`EXTENSION-ATTESTATION` §5.4) matches `attested` only.
+- `EXTENSION-QUERY` §2.2's reverse hash index finds a hash through the holder's type definition, and `properties` is
+  `map_of: primitive/any`, so `source_ref.hash` is not visible to it. A static publication runs no query handler at all.
+
+So the road is a path, for the reason §2 gives for the output's:
+- **[MUST]** A builder binds each run it keeps (A3-3, A4-1) at **`app/builds/inputs/{input_hex}/{run_hex}`** as well, for
+  every input the run was handed, `{input_hex}` the bundle name it was named by (§3). One entity at several paths; the
+  store holds it once.
+- A reader holding a version's bundle name lists that prefix and gets **every run that read it**, failed ones included.
+  From a run, its outputs are read as its type states them (WORKLOAD §3.6 for a workload run), and from each output its
+  records, at `app/builds/provenance/{attested_hex}/`.
+- **Runs, not records, are indexed.** A record bound a second time is returned twice by every `find_attestations_*`
+  call, and a failed run has no record to index.
+- `{input_hex}` is **derive-to-meet** (§2's table): two builders handed one tree compute one prefix.
+- A source that reached the runner as the `source` of one run and as a build input of another is found by both: the
+  index is over the input set, as the key is (§2.5).
+
+**A6-3 — the record carries `isolation` and `instance` `[MUST]`.** A5-1 names them among the settings a tool presents,
+and A5-3 says a record carries `isolation` beside `sandbox`. §2's CDDL never gained either, and WORKLOAD §4.6 maps only
+`system`, `sandbox` and `hermetic`. The runner built what the CDDL says. `environment` gains:
+
+```cddl
+      ? isolation: { network: bool, files: bool, privilege: bool },  ; the runner draft 12.3, 14.1: derived per property
+      ? instance:  "fresh" / "shared",                               ; the runner draft 12.5
+```
+
+**[MUST]** A builder whose run record carries them copies them into each record, verbatim. Absent, they are read as not
+stated (A5-3), never as `false`.
+
+**Rows.** **P30** two runs with one request file and one input set, whose stacks' commands differ, under an unstated
+format: their records predict nothing about each other, and the reader says so. Under `container-stack`, the two
+requests differ. **P31** a run whose input `T` is a repository version's bundle name: the run is bound at
+`app/builds/inputs/{T}/{run_hex}`, and a reader holding only `T` reaches the run, its outputs and their records. **P32**
+a failed run is found from its inputs as a succeeded one is. **P33** a record minted from a run carrying `isolation` and
+`instance` carries both, equal to the run's.
+
+**Rests on:** §2, §2.2, §2.5, §3, A3-3, A4-1, A5-1, A5-3 · `EXTENSION-ATTESTATION` §5.4 · `EXTENSION-QUERY` §2.2 · the
+runner draft 12.3, 12.5, 14.1, 18.2, §22 · WORKLOAD §3.6, §4.6. **Realization:** A6-1 and A6-3 are rung 4 (fields and a
+rule of a record two hosts compare); A6-2 is rung 4 on a core tree binding, the shape §2's output path already has. **No
+new kind, no new operation, no wire form.**
 
 ## 13-A5. Amendment 5 to DRAFT 6 — 2026-12-09: a reader's tools show every record; a request this ecosystem introduces is an entity; A4 is in the body
 

@@ -815,7 +815,7 @@ admit by its own record of what it placed. That record is the handler's. It is h
 the handler, so it never has to be kernel-readable.
 
 - **[MUST] A host that admits by its own record keys it by the record it placed, not by the path alone**, so that it
-  answers for a record in any version. Keying by the file entry's content hash is enough. A ledger keyed by path answers
+  answers for a record in any version. Keying by the file entry's content hash is enough. *Read 2026-12-15 with REPOS Amendment 10 (13g.1): enough only where the handler serves one person's folders. A host serving several people's folders through one `app/files` keys it by (the folder's prefix, the record), or one person's collaborator names another's private bytes.* A ledger keyed by path answers
   only for whatever is bound there now.
 - **What the record holds.** A file entry whose bytes this handler admitted: the person's own write, which supplied
   them, or bytes it fetched and verified by hash from the member whose version named them, through that member's

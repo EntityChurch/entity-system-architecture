@@ -1,8 +1,8 @@
 # Query Extension — Normative Specification
 
-**Version**: 1.12
+**Version**: 1.13
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.4.10+), ENTITY-NATIVE-TYPE-SYSTEM.md (v4.0+), EXTENSION-SUBSCRIPTION.md (v3.5+, for tree change event semantics)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.4.16+), ENTITY-NATIVE-TYPE-SYSTEM.md (v4.0+), EXTENSION-SUBSCRIPTION.md (v3.5+, for tree change event semantics)
 
 **The dependency contract** (per `GUIDE-EXTENSION-DEVELOPMENT.md` §3.3 — *"an implementer scanning
 the spec should be able to answer 'what does installing this extension touch' from the header
@@ -305,7 +305,7 @@ For tree-bound entities, the content-store event fires first (populating content
 
 **Cost.** Content-side: O(indexed_fields + hash_refs + ancestor_prefixes_for_zone) per content-store event. Tree-side: O(path_refs) per tree-change event, plus O(1) for the path annotation.
 
-**Conformance.** Maintenance on content-store events is MUST when the implementation supports `allowances.scope: "content_store"` queries (§5.5.2); otherwise MAY. Maintenance on tree-change events is MUST at Level 1.
+**Conformance.** Maintenance on content-store events is MUST when the implementation supports `scope: "content_store"` queries (§5.5.2); otherwise MAY. Maintenance on tree-change events is MUST at Level 1.
 
 Query index maintenance runs as the first emit pathway consumer for tree-change events (transparent, no emission), and at position 1 on content-store events after persistence (transparent, no emission), as specified in SYSTEM-COMPOSITION.md §2.2. This ensures indexes are current before any subsequent consumer queries them. The query extension exposes both a handler (for explicit EXECUTE dispatch to `system/query`) and a synchronous emit consumer (for index maintenance) — see SYSTEM-COMPOSITION.md §2.6.
 
@@ -342,7 +342,7 @@ rebuild_indexes():
 
 Rebuild cost: O(all content-store entities) for Phase 1 + O(all tree bindings) for Phase 2. This is the recovery mechanism for corrupted or lost indexes. Acceptable for startup; not for normal operation.
 
-Implementations that do not support `allowances.scope: "content_store"` MAY skip Phase 1's work for non-tree-bound entities: iterate `tree.all_bindings()`, resolve each entity, and call both content-side and tree-side index update functions in a single pass. The choice is implementation-defined based on which query scopes are supported.
+Implementations that do not support `scope: "content_store"` queries MAY skip Phase 1's work for non-tree-bound entities: iterate `tree.all_bindings()`, resolve each entity, and call both content-side and tree-side index update functions in a single pass. The choice is implementation-defined based on which query scopes are supported.
 
 ---
 
@@ -390,6 +390,10 @@ system/query/expression := {
     include_entities:  {type_ref: "primitive/bool", optional: true}
                        ; If true, result is returned as a system/envelope with matched
                        ; entities in its included map. Default: false.
+
+    scope:             {type_ref: "primitive/string", optional: true}
+                       ; "tree" (default) or "content_store". Which entities the query
+                       ; may return (§5.5.2). Any other value: 400 invalid_scope.
   }
 }
 ```
@@ -552,27 +556,34 @@ EXECUTE system/query  operation: "find"
 
 ```
 handle_find(ctx, expression):
-  ; 1. Resolve query constraints and allowances.
-  ;    The dispatch layer already ran check_permission (core §5.2) to authorize
-  ;    this EXECUTE. The query handler needs the constraints and allowances from
-  ;    the matching grant entry. Implementations MUST expose the matching grant's
-  ;    constraints and allowances to the handler, either through the execution
-  ;    context or by re-evaluating grant matching within the handler.
-  ;    If the matching grant has no constraints/allowances fields, defaults apply.
-  constraints = ctx.matching_grant.constraints or {}
-  allowances  = ctx.matching_grant.allowances or {}
-  scope = allowances.scope or "tree"
-
-  ; 2. Content store scope REQUIRES type_scope on the grant constraints
-  if scope == "content_store" and constraints.type_scope is null:
-    return error(403, "content_store_requires_type_scope")
-
-  ; 3. Validate type_filter against type_scope (fail fast)
-  ;    Uses matches_scope from core protocol §5.2 — same function used for
-  ;    id-scope matching on operations and peers dimensions.
-  if constraints.type_scope is not null and expression.type_filter is not null:
-    if not matches_scope(expression.type_filter, constraints.type_scope, "system/capability/id-scope", ctx.local_peer_id):
-      return error(403, "type_not_authorized")
+  ; 1. The authorizing entry (ENTITY-CORE-PROTOCOL.md §5.2). `ctx.passing` is the
+  ;    entries check_permission passed, in order. The query asks for its scope,
+  ;    its types and its count (§5.5's table); absent fields ask for the defaults.
+  scope = expression.scope or "tree"
+  if scope not in ["tree", "content_store"]:
+    return error(400, "invalid_scope")
+  asked_types = expression.type_filter or "*"
+  asked_count = min(expression.limit or DEFAULT_QUERY_LIMIT, MAX_QUERY_LIMIT)
+  ;    admits_scope: "tree" by every passing entry; "content_store" only by an
+  ;    entry whose allowances.scope is "content_store" and which carries
+  ;    allowances.content_store_types (§5.5). admits_types: type_scope covers
+  ;    every type asked_types matches (absent: every type), and for a
+  ;    content-store query content_store_types covers them too. admits_count:
+  ;    the entry's cap (step 8) is at least asked_count; count asks no count.
+  entry = first e in ctx.passing where
+            admits_scope(e, scope) and admits_types(e, asked_types, scope)
+            and admits_count(e, asked_count)
+  if entry is null:                       ; none admits as asked: a narrowing term
+    entry = first e in ctx.passing where  ; may narrow, a refusing one may not
+              admits_scope(e, scope)
+              and (expression.type_filter is null
+                   or admits_types(e, asked_types, scope))
+  if entry is null:
+    return refusal_of(ctx.passing[0], scope, expression.type_filter)  ; §5.5's order
+  if scope == "content_store" and not supports_content_store_queries:
+    return error(501, "unsupported_scope")   ; after admission, never a tree-only 200
+  constraints = entry.constraints or {}
+  allowances  = entry.allowances or {}
 
   ; 4. Validate expression structure
   if expression.field_filters is not null and expression.type_filter is null:
@@ -590,10 +601,15 @@ handle_find(ctx, expression):
   filtered = []
   for candidate in candidates:
 
-    ; 6a. Type check (when type_scope is set on constraints)
+    ; 6a. Type check (when type_scope is set on constraints), and a result with
+    ;     no path only when content_store_types covers its type
     if constraints.type_scope is not null:
       if not matches_scope(candidate.type, constraints.type_scope, "system/capability/id-scope", ctx.local_peer_id):
         continue  ; type not authorized — skip silently
+    if candidate.path is null:
+      if scope != "content_store" or not matches_scope(candidate.type,
+           allowances.content_store_types, "system/capability/id-scope", ctx.local_peer_id):
+        continue
 
     ; 6b. Path check
     if scope == "tree":
@@ -603,11 +619,11 @@ handle_find(ctx, expression):
                                "system/tree", ctx.local_peer_id): continue
     else:  ; content_store
       ; Content store scope: path check for entities that HAVE paths,
-      ; pathless entities authorized by type_scope (checked in 6a)
+      ; pathless entities authorized by content_store_types (checked in 6a)
       if candidate.path is not null:
         if not check_caller_path("get", candidate.path, ctx.capability, ctx.serve_bound,
                                  "system/tree", ctx.local_peer_id): continue
-      ; Pathless entities: if we reach here, type_scope passed (6a) — authorized
+      ; Pathless entities: if we reach here, 6a passed — authorized
 
     filtered.add(candidate)
 
@@ -619,11 +635,10 @@ handle_find(ctx, expression):
   sort_key = expression.order_by or "path"
   sort(filtered, sort_key, expression.descending or false, nulls_last=true)
 
-  ; 8. Apply limits — grant constraint caps the query limit
-  effective_limit = min(
-    expression.limit or DEFAULT_QUERY_LIMIT,
-    constraints.max_results or MAX_QUERY_LIMIT
-  )
+  ; 8. Apply limits. A present max_results above MAX_QUERY_LIMIT is MAX_QUERY_LIMIT
+  ;    (ENTITY-CORE-PROTOCOL.md §3.6: a constraint never admits more than its absence).
+  cap = min(constraints.max_results or MAX_QUERY_LIMIT, MAX_QUERY_LIMIT)
+  effective_limit = min(expression.limit or DEFAULT_QUERY_LIMIT, cap)
 
   ; 9. Paginate
   ;    Cursor encodes position in the sorted, filtered result set.
@@ -653,9 +668,9 @@ handle_find(ctx, expression):
 
 **Implementation notes on the algorithm:**
 
-**Constraint and allowance access (step 1).** The dispatch layer runs `check_permission` (core §5.2) which returns ALLOW/DENY. The query handler additionally needs the matching grant's `constraints` and `allowances` fields. Implementations SHOULD pass the matching grant entry through the execution context (e.g., `ctx.matching_grant`). The entry is the one ENTITY-CORE-PROTOCOL.md §5.2 names: the first entry of the presented capability's `grants`, in order, that passes every test of `check_permission`'s loop. A handler applies that entry's terms and no other's `[MUST]` (§5.2, *a handler applies the terms of the grant entry that authorized the access*). A handler that re-derives it runs that same loop over the same request; it never selects an entry by matching grant fields itself. Each result's read (step 6b) is a separate access with its own entry.
+**The authorizing entry (step 1).** The handler needs the entries `check_permission` passed, in order (`ctx.passing`), or re-runs that loop over the same request and keeps them. It never selects an entry by matching grant dimensions itself. Each result's read (step 6b) is a separate access with its own entry, judged by `check_caller_path` over the whole capability.
 
-**Pattern matching (step 3, 6a).** Both steps use `matches_scope` from ENTITY-CORE-PROTOCOL.md (§5.2) — the same function that evaluates `id-scope` include/exclude patterns for operations and peers dimensions. `type_scope` is declared `system/capability/id-scope` (§5.5.1), so the call site passes that `dimension_type` and a type name is matched literally, never through the §5.4 path transforms (v1.10). `type_filter` in the expression supports the same pattern syntax as `matches_pattern` (core §5.4): exact match, trailing `/*` for prefix match, bare `*` for match-all. When a glob `type_filter` (e.g., `"app/*"`) is checked against a `type_scope` (e.g., `{include: ["app/user", "app/order"]}`), the check asks: "is every type matching `app/*` authorized?" This is conservative — if the type_scope doesn't include the wildcard `"app/*"` or broader, the check fails. Callers should use specific type names when type_scope is narrow.
+**Pattern matching (steps 1, 6a).** Both steps use `matches_scope` from ENTITY-CORE-PROTOCOL.md (§5.2) — the same function that evaluates `id-scope` include/exclude patterns for operations and peers dimensions. `type_scope` is declared `system/capability/id-scope` (§5.5.1), so the call site passes that `dimension_type` and a type name is matched literally, never through the §5.4 path transforms (v1.10). `type_filter` in the expression supports the same pattern syntax as `matches_pattern` (core §5.4): exact match, trailing `/*` for prefix match, bare `*` for match-all. When a glob `type_filter` (e.g., `"app/*"`) is checked against a `type_scope` (e.g., `{include: ["app/user", "app/order"]}`), the check asks: "is every type matching `app/*` authorized?" This is conservative — if the type_scope doesn't include the wildcard `"app/*"` or broader, the check fails. Callers should use specific type names when type_scope is narrow.
 
 **Index intersection (step 5).** When multiple filters are present (e.g., `type_filter` + `ref_filter` + `path_prefix`), the implementation intersects results from each index. Strategy is implementation-defined. Typical approach: query the most selective index first, then filter candidates against remaining criteria. The spec does not mandate an execution order.
 
@@ -679,7 +694,7 @@ EXECUTE system/query  operation: "count"
 → Returns: {type: "primitive/uint", data: 42}
 ```
 
-The count is exact and capability-filtered. Computing `count` requires evaluating the full result set and applying capability checks — same cost as `find` without materialization. The `limit`, `cursor`, `order_by`, `descending`, and `include_entities` fields are silently ignored for `count`.
+The count is exact and capability-filtered. Computing `count` requires evaluating the full result set and applying capability checks — same cost as `find` without materialization. The `limit`, `cursor`, `order_by`, `descending`, and `include_entities` fields are silently ignored for `count`. `count` selects its entry as `find`'s step 1 does, with no count term: **`count` asks no count**, so `max_results` neither admits nor narrows it (§5.5).
 
 ### 5.4 Error Conditions
 
@@ -690,12 +705,29 @@ The count is exact and capability-filtered. Computing `count` requires evaluatin
 | 400 | `cross_type_comparison` | Operator value type doesn't match field's declared type |
 | 400 | `invalid_cursor` | Cursor is expired, malformed, or from a different query/ordering |
 | 400 | `empty_query` | No filter fields present (no `type_filter`, `path_prefix`, `field_filters`, `ref_filter`, or `path_filter`) — would match all entities. This is a DoS-prevention gate against unbounded scans; implementations SHOULD reject rather than performing a full scan. Field-present-with-empty-value (e.g., `path_prefix: ""`) is a legitimate filter per §4.1 and does NOT trigger this gate. |
-| 403 | `type_not_authorized` | `type_filter` does not match `type_scope` on the grant's constraints |
-| 403 | `content_store_requires_type_scope` | `allowances.scope: "content_store"` on grant but `constraints.type_scope` is absent |
+| 400 | `invalid_scope` | `scope` is not `"tree"` or `"content_store"` |
+| 403 | `scope_not_authorized` | the query names `scope: "content_store"` and the first passing entry carries no `allowances.scope: "content_store"` |
+| 403 | `content_store_requires_types` | the query names `scope: "content_store"` and the first passing entry carries `allowances.scope: "content_store"` and no `allowances.content_store_types` |
+| 403 | `type_not_authorized` | a named `type_filter` is not covered by the first passing entry's `type_scope`, or, for a content-store query, by its `content_store_types` |
+| 501 | `unsupported_scope` | the query names `scope: "content_store"`, an entry admits it, and this peer does not support content-store queries (§3.1). Answered after admission, never a `200` carrying tree-bound results only |
 
 ### 5.5 Capability Integration
 
 The query handler uses the standard four-dimension capability model. Query-specific behavior is controlled via the `constraints` and `allowances` fields on grant entries. Constraints narrow access (absent = unconstrained). Allowances expand access (absent = most restricted). See ENTITY-CORE-PROTOCOL.md §5.6 for the general model.
+
+**What a query asks for, and what an entry's terms do with it `[MUST]`** (ENTITY-CORE-PROTOCOL.md §5.2: the authorizing entry is the first that admits everything the request asks for). A query asks for:
+
+| term | the query asks for | the entry's term | kind |
+|---|---|---|---|
+| scope | `expression.scope`, or `"tree"` | `"tree"` is admitted by every passing entry. `"content_store"` is admitted only by an entry whose `allowances.scope` is `"content_store"` **and** which carries `allowances.content_store_types`, an id-scope of the types it may return without a path | refuses |
+| types | `expression.type_filter`, or every type (`"*"`) | `constraints.type_scope` admits it when it covers every type the filter matches, a glob filter included; absent admits every type. **For a content-store query, `allowances.content_store_types` must also cover every type the filter matches.** A result with no path is returned only when `allowances.content_store_types` covers its type | refuses when `type_filter` is named, both terms; **narrows** (filters results, step 6a) when it is not |
+| count | `expression.limit`, or `DEFAULT_QUERY_LIMIT`; at most `MAX_QUERY_LIMIT` | `constraints.max_results`, read as `MAX_QUERY_LIMIT` when absent or larger, admits it when it is at least that | narrows (clamps, step 8) |
+
+The terms of the authorizing entry apply whole: one entry's `type_scope` and `max_results`, never one entry's of each. When no passing entry admits the query, the answer is the first passing entry's: `scope_not_authorized`, `content_store_requires_types` or `type_not_authorized`, in the table's order. **`count` asks no count** (§5.3). **A named glob `type_filter` that `type_scope` covers only in part is refused, not filtered**: the caller named the types it asks for, and an entry that excludes one of them does not admit the ask. A caller that wants whatever its grant allows names no `type_filter`.
+
+**An unreadable `content_store_types`** (an unknown field inside the id-scope, or not an id-scope) **is read as absent** (ENTITY-CORE-PROTOCOL.md §3.6): a content-store query is refused `content_store_requires_types`, and the entry's other terms still grant what they grant. An unreadable `type_scope` or `max_results` still makes the entry unreadable for QUERY, as any constraint does.
+
+**Why the content store is an allowance and not a constraint's presence.** Core §5.6 lets a delegate add a `constraints` key and never an `allowances` key. If `type_scope`'s presence admitted the content store, a holder refused it could delegate the same entry plus `type_scope: {include: ["*"]}`, and the delegate would read every type. The types a granter opens to pathless reads are part of what it grants, where a delegate cannot add them.
 
 **Grant example (tree-scoped):**
 ```
@@ -713,8 +745,7 @@ The query handler uses the standard four-dimension capability model. Query-speci
   handlers:    {include: ["system/query"]},
   resources:   {include: ["*"]},
   operations:  {include: ["find", "count"]},
-  constraints: {type_scope: {include: ["*"]}},
-  allowances:  {scope: "content_store"}
+  allowances:  {scope: "content_store", content_store_types: {include: ["*"]}}
 }
 ```
 
@@ -724,21 +755,25 @@ The query handler uses the standard four-dimension capability model. Query-speci
 system/query/constraints := {
   fields: {
     max_results: {type_ref: "primitive/uint", optional: true}
-                 ; Maximum results per query. Null = implementation default.
+                 ; Maximum results per query. Absent = MAX_QUERY_LIMIT; a value
+                 ; above MAX_QUERY_LIMIT reads as MAX_QUERY_LIMIT (§5.2 step 8).
 
     type_scope:  {type_ref: "system/capability/id-scope", optional: true}
                  ; Which entity types can be queried.
                  ; Uses id-scope {include, exclude} with glob matching.
-                 ; REQUIRED when scope allowance is "content_store".
-                 ; Null with tree scope = any type at authorized paths.
+                 ; Null = any type at authorized paths.
   }
 }
 
 system/query/allowances := {
   fields: {
     scope:       {type_ref: "primitive/string", optional: true}
-                 ; "content_store" grants access to non-tree-bound entities.
-                 ; Absent = tree scope only (default, most restricted).
+                 ; "content_store" admits a query naming scope: "content_store",
+                 ; beside content_store_types. Absent = tree scope only.
+
+    content_store_types: {type_ref: "system/capability/id-scope", optional: true}
+                 ; The types a content-store query may return without a path;
+                 ; read only beside scope: "content_store". Unreadable = absent.
   }
 }
 ```
@@ -747,16 +782,16 @@ system/query/allowances := {
 
 #### 5.5.2 Two Query Scopes
 
-**Tree scope (default).** No `allowances`, or `allowances.scope` absent. Query results are restricted to entities bound in the tree at paths the caller's `resources` scope covers. Every result has a non-null `path`. Capability filtering uses `check_caller_path` (ENTITY-CORE-PROTOCOL.md §6.3) per result — the caller's capability and the query handler's serve bound — as tree listing is.
+**Tree scope (default).** The query names no `scope`, or `scope: "tree"`. Query results are restricted to entities bound in the tree at paths the caller's `resources` scope covers. Every result has a non-null `path`. Capability filtering uses `check_caller_path` (ENTITY-CORE-PROTOCOL.md §6.3) per result — the caller's capability and the query handler's serve bound — as tree listing is.
 
-**Content store scope.** `allowances.scope: "content_store"`. Query results can include entities from the content store regardless of tree binding. Results for entities not bound in the tree have `path: null`. `type_scope` is REQUIRED on the constraints — the granter must explicitly declare which types are accessible without path filtering.
+**Content store scope.** The query names `scope: "content_store"`, and an entry admits it only with `allowances.scope: "content_store"` and `allowances.content_store_types`. Query results can include entities from the content store regardless of tree binding. Results for entities not bound in the tree have `path: null`. The granter must explicitly declare which types are accessible without path filtering, in `allowances.content_store_types`, a declaration a delegate cannot add.
 
 | Aspect | Tree scope | Content store scope |
 |--------|-----------|-------------------|
 | Results | Tree-bound entities only | All entities (including unbound) |
 | Path filtering | Per-result `check_caller_path` | Applied to entities with paths; pathless entities pass if type authorized |
-| Type filtering | Optional (via `type_scope`) | Required (via `type_scope`) |
-| Default | Yes (no allowances needed) | No (explicit `scope` allowance required) |
+| Type filtering | Optional (via `type_scope`) | Required for pathless results (via `content_store_types`) |
+| Default | Yes: the query names no scope | No: the query names it, and the entry carries both allowances |
 | `path_prefix` | Restricts to subtree | Restricts tree-bound results; unbound results unaffected |
 
 #### 5.5.3 Result Invariants
@@ -770,13 +805,13 @@ system/query/allowances := {
 The core attenuation algorithm (ENTITY-CORE-PROTOCOL.md §5.6) enforces structural invariants for query constraints and allowances:
 
 - **Key retention**: `max_results` and `type_scope` cannot be dropped from constraints if parent has them.
-- **Key containment**: `scope` cannot be added to allowances if parent doesn't have it.
+- **Key containment**: `scope` and `content_store_types` cannot be added to allowances if parent doesn't have them.
 - **Byte equality**: All constraint and allowance values must be byte-identical between parent and child.
 
 With byte equality (the conformance default), constraint and allowance values are frozen during delegation — the delegatee gets exactly the parent's `max_results`, `type_scope`, and `scope` values. This is sufficient for most delegation scenarios.
 
 If an implementation provides handler-mediated attenuation relaxation (ENTITY-CORE-PROTOCOL.md §5.6), the query handler would additionally verify:
-- `max_results`: delegated value MUST be less than or equal to parent's value. Null (unlimited) can delegate to any value. A specific value cannot delegate to null.
+- `max_results`: delegated value MUST be at most the parent's, an absent one counting as `MAX_QUERY_LIMIT`. An absent `max_results` is `MAX_QUERY_LIMIT`, never unlimited (§5.2 step 8).
 - `type_scope`: delegated include set MUST be a subset of parent's include set. Delegated exclude set MAY add entries. Cannot widen type access.
 - `scope`: "content_store" can delegate to "content_store" (same). Cannot widen "tree" to "content_store" (the core already prevents this — adding the key would fail the allowance containment check).
 
@@ -810,9 +845,9 @@ A query matching many entities (filtered down to few visible results) takes long
 
 ### 6.3 Content Store Scope Privileges
 
-Content store scope (`allowances.scope: "content_store"`) is a significant privilege escalation — it grants access to entities not visible through the tree. Granters SHOULD:
+Content store scope (a query naming `scope: "content_store"`, admitted by `allowances.scope: "content_store"` and `allowances.content_store_types`) is a significant privilege escalation — it grants access to entities not visible through the tree. Granters SHOULD:
 - Only grant content store scope to trusted system components (GC, sync engine, admin tools)
-- Always set `type_scope` to the narrowest necessary set
+- Always set `content_store_types` to the narrowest necessary set
 - Prefer tree scope for application-level queries
 
 The reversed default (no allowances = tree scope) ensures that a grant for the query handler without explicit allowances does not accidentally expose content store access.
@@ -965,4 +1000,4 @@ The reverse hash index enables cascade for hash references (find referrers, rebu
 
 ---
 
-*EXTENSION-QUERY.md — Draft specification for the entity system query extension. v1.12: *Constraint and allowance access* names the entry core §5.2 names (the first entry in `grants` order that passes `check_permission`) in place of *the same grant must match*; a handler that re-derives it runs that loop, and each result read is its own access; core floor 0.8.4.10. v1.10: steps 3 and 6a pass `matches_scope` its `dimension_type` (`system/capability/id-scope`, the declared type of `type_scope`), the argument core §5.2 has required since 0.8.2.22; no behaviour change for a reader who already matched type names literally. v1.6: split index maintenance across content-store events (bulk work — type/reverse/field/zone) and tree-change events (path annotation + path link index); §3.4 rebuild walks both content store and tree; §2.1 type index now has two normative entry forms (tree-bound, content-side). v1.5: added §2.5 path-prefix zone summaries (Tier A, SHOULD at Level 2) and §2.4.1 adaptive index promotion (Tier C, informative).*
+*EXTENSION-QUERY.md — Draft specification for the entity system query extension. v1.13: a query names its `scope`, and the authorizing entry is the first that admits its scope, types and count (§4.1, §5.2, §5.5); the content store is admitted by `allowances.content_store_types` beside `allowances.scope`, never by `type_scope`'s presence; `400 invalid_scope`, `403 scope_not_authorized`, `403 content_store_requires_types` (replacing `content_store_requires_type_scope`) and `501 unsupported_scope`. **Four changes in what an existing grant answers:** a grant carrying `allowances.scope: "content_store"` no longer makes a query that names no `scope` a content-store query (it is a tree query); a content-store grant that writes its types only in `type_scope` is refused `content_store_requires_types`; a `max_results` above `MAX_QUERY_LIMIT` answers `MAX_QUERY_LIMIT`; a named glob `type_filter` that `type_scope` partly excludes is refused, where it was filtered. Core floor 0.8.4.16. v1.12: *Constraint and allowance access* names the entry core §5.2 names (the first entry in `grants` order that passes `check_permission`) in place of *the same grant must match*; a handler that re-derives it runs that loop, and each result read is its own access; core floor 0.8.4.10. v1.10: steps 3 and 6a pass `matches_scope` its `dimension_type` (`system/capability/id-scope`, the declared type of `type_scope`), the argument core §5.2 has required since 0.8.2.22; no behaviour change for a reader who already matched type names literally. v1.6: split index maintenance across content-store events (bulk work — type/reverse/field/zone) and tree-change events (path annotation + path link index); §3.4 rebuild walks both content store and tree; §2.1 type index now has two normative entry forms (tree-bound, content-side). v1.5: added §2.5 path-prefix zone summaries (Tier A, SHOULD at Level 2) and §2.4.1 adaptive index promotion (Tier C, informative).*

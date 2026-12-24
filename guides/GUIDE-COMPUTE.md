@@ -1,9 +1,11 @@
 # Compute Extension: User Guide
 
-**Version**: 1.1
+**Version**: 1.2
 **Audience:** Application developers who want to add computation to entity trees.
 **Spec reference:** EXTENSION-COMPUTE.md v3.19c
 
+> **v1.2: §6.2 read against v3.42.** An explicit `eval` gets the content-store tier only when it names `content_store_access: true` and its authorizing entry carries the allowance. The rest of this guide is as it was.
+>
 > **Updated for v3.18 (standard-IR floor).** Since v3.12 the spec gained the standard-IR floor: three new core inline types (`compute/index`, `compute/length`, `compute/numeric-cast`), the collection stdlib (`map`/`filter`/`fold`) promoted from optional to **MUST-given-COMPUTE**, and a pinned integer-arithmetic model (the WASM/LLVM/JVM model — sign-agnostic `add`/`sub`/`mul`, signed-default `div`/`mod`/`compare`, point-of-use casts). §2, §4, and §10.2 reflect these.
 >
 > **Updated for v3.19 (the value model + navigation + error surface).** Three tranches landed together: **v3.19a** — navigation composes (`field`/`index`/`length` to arbitrary depth, `field` over an entity *or* a record value; §2, §4.5), an evaluated `compute/error` returns at **status 200** as a value (§7.1), and the `filter` lambda arg is renamed `predicate` → **`fn`** (uniform with `map`/`fold`; §10.2). **v3.19b** — `compute/scope` bindings are **`kind`-tagged** and navigation is by kind, not key-shape (§8.3); a new `scope_unreachable` error code (§7.2). **v3.19c** — `compute/construct` **materializes to a normal bare entity** (the compute value model is compute-internal; what reaches the tree/handlers is a plain entity == hand-built), and navigating a materialized `system/hash` field returns the hash (follow it with `lookup/hash`; no auto-resolve) (§8.5). The value model is now pinned and three-way ratified across Go/Rust/Python.
@@ -340,7 +342,7 @@ Use `lookup/tree` when:
 
 At eval time, the sealed set is checked — O(1) membership test. No tree reads, no reverse index, no re-validation. The hash is immutable; the install-time authorization covers all future evaluations.
 
-For explicit eval (no install), `lookup/hash` targeting compute-typed entities always resolves (Tier 1). Non-compute targets in explicit eval require `content_store_access` allowance (Tier 0). Without it, eval returns `not_found`. For ad-hoc external data access without admin privileges, use `lookup/tree`.
+For explicit eval (no install), `lookup/hash` targeting compute-typed entities always resolves (Tier 1). Non-compute targets in explicit eval require the content-store tier (Tier 0): the `eval` names `content_store_access: true` in its params, and the grant entry that authorizes it carries the `content_store_access` allowance (EXTENSION-COMPUTE §5.5). An `eval` that does not ask gets no content-store tier, whatever its grant carries, and the lookup returns `not_found`. For ad-hoc external data access without admin privileges, use `lookup/tree`.
 
 ---
 

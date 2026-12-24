@@ -1,6 +1,6 @@
 # PROPOSAL — a person's device tells another of their peers what to keep, and reads how it is going
 
-**Status:** DRAFT 0 — 2026-11-26; §4 gains K-6 and K-7, 2026-12-07; K-3 gains how each field is known, 2026-12-08; K-6 gains its third subject and K-8 (serving is a grant), 2026-12-08. **Amendment 1, 2026-12-10 (§6): telling a peer to keep a folder is a call to its handler, `app/files:join`, for build; §3's step 1 is corrected.** **Amendment 2, 2026-12-10 (§7): a keep is a standing `pull` its asker could make itself, run under the asker's authority, and it issues no grant; §6.2, §6.3's guard and §6.1's share write are withdrawn.** ⛔ **Not for build, 2026-12-10:** §7.1 arms a keep's authority from a record that a tree `put` on its path can write, and arms the owner's authority when the field is absent. The correction is ruled and arrives as Amendment 3: only a keep record the `join` operation itself wrote arms anything. The rest of the draft is still the question. **The question, stated and walked down the ladder. Not designed, and not for build.**
+**Status:** DRAFT 0 — 2026-11-26; §4 gains K-6 and K-7, 2026-12-07; K-3 gains how each field is known, 2026-12-08; K-6 gains its third subject and K-8 (serving is a grant), 2026-12-08. **Amendment 1, 2026-12-10 (§6): telling a peer to keep a folder is a call to its handler, `app/files:join`, for build; §3's step 1 is corrected.** **Amendment 2, 2026-12-10 (§7): a keep is a standing `pull` its asker could make itself, run under the asker's authority, and it issues no grant; §6.2, §6.3's guard and §6.1's share write are withdrawn.** **Amendment 3, 2026-12-15 (§8): K-6, one keep declaration for any subject. `app/keep/declaration` at `/{keeper}/keeps/{kind}/{subject}/{from}`, written only by `app/keep` `keep`, one per (subject, source); the follow folds into it, the catalog gets its own, the folder member record and `join` retire. §8 is for build.** ~~⛔ **Not for build, 2026-12-10:** §7.1 arms a keep's authority from a record that a tree `put` on its path can write, and arms the owner's authority when the field is absent. The correction is ruled and arrives as Amendment 3: only a keep record the `join` operation itself wrote arms anything. The rest of the draft is still the question. **The question, stated and walked down the ladder. Not designed, and not for build.**~~ *(superseded by §8.7: the member record retires, and §8.4 carries the rule)*
 It is designed when file sync's second increment starts, from the shapes the hosts already run. Until then a peer
 with no application is configured locally, which is a first step and not the answer.
 
@@ -355,3 +355,176 @@ Every standing authority scenario, with its verdict under this amendment.
 | 7.4 in step, derived | `EXTENSION-REVISION` §3.4, §7.2 | 1 |
 
 **Designed at the hole: one field, `authority`, on a record §6 already has.**
+
+## §8 Amendment 3 — 2026-12-15: K-6, one keep declaration for any subject
+
+**Why.** A host built the keep loop for three subjects (a followed feed, a folder, a conversation) and spiked one record
+type in place of the three declarations. Written as one type and read by one reader, the three declarations gave the
+loop the same kept set with nothing lost. **No subject had a keep setting of its own:** two of the three records were
+empty, and the folder's merge rule turned out to be the subject's, not the keep's. A survey of the corpus counted
+**eight** shapes of standing declaration, one per convention or host (`app/feed/follow`, `app/share/follow`,
+`app/files/member`, a conversation keep, host-private records and others), each readable only by the code that wrote
+it. That is §2's defect in kind, at eight sites. The keeping mechanism already states the rule they all meet
+(`PROPOSAL-KEEPING-A-COPY-CURRENT-IS-ONE-MECHANISM-AND-THE-ABSENCE-IT-MUST-EXPLAIN-IS-WHAT-SHAPES-IT` §6.6: *a declared
+intent is a durable record with its own withdrawal act*; §20-6: *the reader's own record, never a field of the subject,
+never another act's record standing in for it*). **This amendment designs the one record and the one operation that
+writes it, and nothing else.** It decides K-1, K-2 (in part) and K-6, and corrects this draft's status line: no
+Amendment 3 for the folder member record is owed, because that record retires here (8.7).
+
+### 8.1 The ladder, walked (`PROPOSAL-GUIDE-APPLICATION-COMPOSITION` §0)
+
+| step | what | rests on | rung |
+|---|---|---|---|
+| keeping a subject current | one pass over one subject | `PROPOSAL-SDK-DATA-EXCHANGE-…` §2–§4 (the entry point, a kind, the duty) | 1–3 |
+| following a versioned prefix | `fetch`, then `merge` when the follower chooses | `EXTENSION-REVISION` §6.3 | 1 |
+| the authority a keep runs under | a standing capability armed at the call | `ENTITY-CORE-PROTOCOL` §6.3 `check_caller_path`, §6.8; §7.1 here | 1 |
+| what arms | only a record the validating operation itself wrote | `PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ` Am. 7 §20 | 1 |
+| **the declaration's record and path** | **two hosts, and the person's other devices, must read one record** | **none: the hole** | **4** |
+
+### 8.2 One declaration per (subject, source) `[MUST]` (K-6, granularity)
+
+**[MUST]** A keep declaration names **one subject and one source**. A subject kept from three sources is three
+declarations.
+
+- **Withdrawal is the same kind of act as addition** (§6.6 of the keeping mechanism). Stopping one source removes one
+  record. With a source list, stopping one source would be an edit, not a withdrawal.
+- **Each declaration carries its own authority** (§7.1). Two askers keeping one subject from two sources arm two
+  capabilities. One record holding both would need an authority per entry, which is two records in one.
+- **Two of the person's devices declaring at once write two paths**, never a read-modify-write of one record
+  (`tree = path → hash`).
+- **The order of sources is not the declaration's.** The walker orders sources by leg (writer before republisher), and
+  that order is read from each source (the keeping mechanism, 20-7). A within-leg preference, if one is ever needed, is
+  a named field on each declaration, added by amendment.
+
+### 8.3 The record `[MUST]` (K-1, K-2, K-6)
+
+```cddl
+keep-declaration = {                    ; type = app/keep/declaration
+  kind:        tstr,                    ; the kind that keeps this subject (8.5); kebab-case
+  subject:     tstr,                    ; the kind's key for the subject, one path segment (8.5)
+  from:        peer-id,                 ; the source this declaration keeps it from
+  authority:   system/hash,             ; the capability armed at the call (8.4); REQUIRED
+  ? via:       tstr,                    ; how the subject was reached, as typed or scanned; display only
+  since:       uint,                    ; ms since epoch, the declaring host's clock; orders nothing
+}
+```
+
+- **[MUST]** It is bound at **`/{keeper}/keeps/{kind}/{subject}/{from}`**. The path is derived from the record's own
+  three keys, so asking twice binds one path and any host reconstructs it from what it already holds.
+- **[MUST]** `kind`, `subject` and `from` in the data equal the path's three segments. A record whose data and path
+  disagree is not a keep: no pass runs for it, and the status says so.
+- **There is no `settings` map, and its absence is deliberate.** No kind has a keep setting today. An open map whose
+  unknown keys every reader ignores is where private shapes grow back, and a setting one host writes and another
+  silently ignores is two answers across one boundary. **A setting is a named field, added by amendment when it is
+  ruled**: K-2's byte choice, and K-7's placement. Unknown fields are ignored, as everywhere.
+- **`since` is shown to a person and nothing else** (`APP-CONVENTION-REPOS` §3.3.2's rule for `authored_at`).
+
+**Why `keeps/`, a root of its own** (`GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.0's four questions):
+- **Audience is the person, never a stranger.** That rules out `app/{convention}/`, which §4.1b defines as published
+  data. A static publication of it would publish who a person follows, which FEED §2.4 makes the reader's private
+  data.
+- **Not one host's.** That rules out `app/{app-id}/` (K-1), which is §2's defect.
+- **Layer: the application tier.** The operation that writes it is registered by the shared SDK, not by an extension
+  (8.4), so `system/` is not the place.
+- **The same collision as `files/`** (§4.2a): a person's data landing under one application's id. §4.2a's answer was a
+  root named for the domain, and this is that answer again.
+- **Sync: bound to this peer.** A declaration says what *this* peer keeps. It never travels with the subject (F-14) and
+  is not synced to the person's other peers.
+
+### 8.4 One operation writes it, and only what it wrote arms `[MUST]`
+
+**[MUST]** A keep declaration is written and withdrawn only by handler **`app/keep`**, a name in
+`GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.1b's closed set so that no application's state can occupy it:
+
+| operation | input | output | resource |
+|---|---|---|---|
+| `keep` | `app/keep/keep` `{ kind, subject, from, ? via }` | `app/keep/kept` `{ kind, subject, from }` | `/{keeper}/keeps/{kind}/{subject}/{from}` |
+| `drop` | `app/keep/drop` `{ kind, subject, from }` | `app/keep/dropped` `{ kind, subject, from }` | the same |
+
+- **[MUST] At `keep`, before anything is written**, the keeper checks that the capability the call was admitted under
+  covers every operation **the kind's pass performs at the keeper** (8.5). Otherwise the answer is **`403
+  capability_denied`**, the same whether or not the subject is held, and nothing is written. This is §7.1's check,
+  stated once for every kind: **a keep is the standing form of a pass its asker could make once, and it confers nothing
+  more.**
+- **[MUST] That capability is the declaration's `authority`**, retained with its chain (§7.1). A `keep` for the same
+  path replaces `authority` and changes nothing else.
+- **[MUST] Only a declaration this operation wrote arms anything.** A record bound at a `keeps/` path by a tree `put`
+  names a capability and arms nothing, even if the capability it names is live. The keeper shows which records its
+  operation wrote by something a `put` cannot produce (binding-admits Am. 7 §20; for example, retention keyed on the
+  record's content hash). **No record arms by an absent field:** `authority` is required, and the owner's own keep is
+  made by the same operation, under the owner's capability.
+- **[MUST] `drop` removes the declaration** under a capability that would admit a `keep` of the same path. After it, no
+  pass runs and the retained chain is released.
+- **A keep issues no grant** (§7.2, unchanged).
+- **The `kind` must be one the keeper registers.** A declaration of an unregistered kind is answered `400
+  invalid_params` at the call, and no record is written.
+
+### 8.5 Each kind names its subject key and its pass `[MUST]`
+
+**[MUST]** A convention that defines a kind states its **subject key** (one path segment) and **the operations its
+pass performs at the keeper**, which `keep` checks. The first five, for their conventions to adopt:
+
+| kind | subject key | `from` | the pass at the keeper | today's declaration, until its convention adopts this |
+|---|---|---|---|---|
+| `feed` | the author's peer-id | the author, or a republisher | read the source's feed; bind the copy at the author's address | `app/feed/follow` (8.6) |
+| `folder` | the folder id | the peer whose `files/{id}/` is followed | `EXTENSION-REVISION` `fetch` with `remote`, then `merge` into `/{keeper}/files/{id}/` (`put` on it, §7.1) | `app/files/member` (retires, 8.7) |
+| `conversation` | the conversation's genesis hash, hex | another member | read the member's messages; bind them at the member's address | a host-private conversation keep |
+| `catalog` | the publisher's peer-id | the publisher, or a republisher | read the publisher's catalog | an adoption standing in for it (8.6) |
+| `repository` | `repo_id` | the repository's publisher | `EXTENSION-REVISION` `fetch` of the repository's prefix; the closure (`APP-CONVENTION-REPOS` §4.1) | none |
+
+### 8.6 Two declarations that stand in today
+
+- **The follow (K-6).** FEED §2.4's `app/feed/follow` is the feed kind's declaration, and it meets §6.6. **It folds
+  into this record.** A follow is a declaration of kind `feed`, and FEED keeps only its subject vocabulary. The follow
+  carries two things this record does not take:
+  - `label` is a petname for the author, so it belongs where petnames live (`EXTENSION-REGISTRY` §6.5, a local name
+    binding). Unfollowing someone never forgets what you call them.
+  - `via` moves here.
+
+  This is a FEED delta, folded with this convention. Until it folds, a host reads the follow as the feed kind's
+  declaration (`PROPOSAL-SDK-DATA-EXCHANGE-…` §3: *a kind provides its declarations*).
+- **The catalog (§20-6).** An adoption says *this host runs this release*. Used as the keep, it ties *run it* to *track
+  its updates*, and *pin this version* cannot be said. **[MUST]** Tracking a publisher's catalog is a declaration of
+  kind `catalog`, one per (publisher, source). **An adoption with no catalog declaration is a pinned install.**
+
+### 8.7 What retires
+
+- **The folder member record and `app/files:join`** (§6, §7). Keeping a folder is a declaration of kind `folder`,
+  written by `keep`. §7.1's authority rule and §7.2's no-grant rule stand, now stated in 8.4 for every kind. §6.1's
+  resource path and record type are withdrawn.
+- **This draft's status line**, which said a correction arrives as Amendment 3 for the member record. That record
+  retires instead, and 8.4 carries the rule.
+
+### 8.8 Checks
+
+| id | requirement | mode |
+|---|---|---|
+| `KEEP-ONE-1` | Three kinds declared through `keep` (feed, folder, conversation) are read by one reader as the same kept set their own declarations gave | one host |
+| `KEEP-ONE-2` | A record planted at `/{K}/keeps/folder/{F}/{R}` by a tree `put`, naming a live capability of another asker: **no pass runs**, and the status says the record is not one the operation wrote. **The falsifier for 8.4** | two peers |
+| `KEEP-ONE-3` | `keep` by a caller whose capability does not cover the kind's pass: `403 capability_denied`, identical whether or not the subject is held; nothing written | two peers |
+| `KEEP-ONE-4` | `keep` twice for one path binds one record. `drop` removes it, and no later pass runs | one host |
+| `KEEP-ONE-5` | A second host on the keeping peer reads every declaration the first wrote, with no knowledge of the first host | two hosts, one peer |
+| `KEEP-ONE-6` | A data/path mismatch (`kind`, `subject` or `from`) runs no pass and is reported | one host |
+
+### 8.9 Realization
+
+| rule | rests on | rung |
+|---|---|---|
+| 8.2 one per (subject, source) | the keeping mechanism §6.6, 20-7; §7.1 | 4 |
+| 8.3 the record and its path | `GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.0, §4.2a | 4 |
+| 8.4 `keep` / `drop` | `SDK-OPERATIONS` §11.6 (dynamic registration); `ENTITY-CORE-PROTOCOL` §5.1, §6.3, §6.8 | 1 |
+| 8.4 only what it wrote arms | binding-admits Am. 7 §20 | 1 |
+| 8.5 each kind's pass | `PROPOSAL-SDK-DATA-EXCHANGE-…` §3; `EXTENSION-REVISION` §6.3 | 1–3 |
+| 8.6 the petname | `EXTENSION-REGISTRY` §6.5 | 1 |
+
+**Designed at the hole: one record type, its path, and two operations.**
+
+### 8.10 Open
+
+| # | question |
+|---|---|
+| K-2 | Which bytes a keep holds (F-14's choice): the first named field when a host needs it |
+| K-3 | The status record's path beside a declaration, for every kind (§7.4's table stands for its content) |
+| K-7 | Which peer a device tells: a declaration beside the keep, unchanged |
+| K-10 | A keep at a peer **another person** runs (a friend or a hosting service keeping your copy). `keep` checks the asker's capability, so the mechanism admits it; whether a person's surface ever offers it is not decided |
+| K-11 | Where the guide records `keeps/` (§4.1c's table, or a §4.2b beside `files/`), and `app/keep` in §4.1b: written into the guide at fold |

@@ -1,6 +1,6 @@
 # Revision Extension: Auto-Version User Guide (Exploratory)
 
-**Version**: 1.1
+**Version**: 1.3
 **Status**: Draft
 
 **Audience:** Application developers integrating the revision extension. Not a spec. The spec (EXTENSION-REVISION.md + SYSTEM-COMPOSITION.md + EXTENSION-TREE.md) is normative; this guide is descriptive.
@@ -57,7 +57,7 @@ The `merge_order` knob has two values. Under the new default, you get `"determin
 
 **Caller-perspective** means "when A merges from B, A's branch is labeled 'local' and B's is 'remote'." It produces git-like history where your perspective is preserved. In a single-authority deployment (one server, many clients that push to it), this is fine — the server is always the caller.
 
-**In peer-to-peer,** each peer is its own caller, so the same merge computed on A and B labels the branches differently, and non-commutative merge strategies produce different results. The DAG diverges silently — the hashes differ, sync sees them as different versions, and the system tries to merge the merges. In mesh topologies this oscillates.
+**In peer-to-peer,** each peer is its own caller, so the same merge computed on A and B labels the branches differently, and non-commutative merge strategies produce different results. The DAG diverges silently — the hashes differ, sync sees them as different versions, and the system tries to merge the merges. In mesh topologies they can keep merging each other's merges. (Heads that reach the **same files** by different histories are a separate case, and they always settle: EXTENSION-REVISION 3.20 names their merge by the content versions under them, so a stale view makes no new version.)
 
 **Deterministic** hashes the branch contents to decide which is "local" and which is "remote" regardless of who's computing the merge. All peers get the same answer. The tradeoff: your history doesn't read "A merged B"; it reads "whichever-hash-sorts-lower merged whichever-hash-sorts-higher." Cosmetic, not semantic.
 
@@ -272,7 +272,7 @@ If two peers report different heads for the same prefix and aren't converging un
 
 4. **Check for overlapping prefix configs.** If you meant one DAG but got multiple, you may be looking at different DAGs on each peer.
 
-5. **Check the DAG depth under oscillation.** `oscillation_depth: 4` is the default; under a 3+ peer mesh with caller-perspective, raise to `2N`. With deterministic this is moot.
+5. **Check the merge order if two peers keep making merge versions.** Under `caller-perspective`, two peers with a genuine conflict and an asymmetric strategy can make a new merge version each round. Switch to `deterministic`: two peers merging one pair of heads then make one version, and the next pull is a fast-forward. (Before EXTENSION-REVISION 3.19 this step said to raise `oscillation_depth`; that member is no longer read.) If the merge versions have **one trie root** (the same files, different histories), the order is not the cause: since 3.20 those heads settle by themselves, and a peer that still mints one every round has not built 3.20's same-root rule.
 
 ---
 

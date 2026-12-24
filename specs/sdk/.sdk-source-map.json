@@ -9,7 +9,7 @@
         "system/query/expression",
         "system/query/field-predicate"
       ],
-      "digest": "sha256:592c06e14772f82f832af0074c4cbbd4",
+      "digest": "sha256:31e0201a68c61f7e2a6f7a7cad2e3f3a",
       "source": "specs/extensions/EXTENSION-QUERY.md",
       "why": "SA-4: the operator list restated here spelled not-equal `neq`; the normative registry spells it `not_eq`. Loud failure (400 invalid_operator), one debugging session per SDK author."
     },

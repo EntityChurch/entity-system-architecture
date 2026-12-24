@@ -1,6 +1,6 @@
 # Revision Extension: User Guide
 
-**Version**: 1.1
+**Version**: 1.3
 **Status**: Draft
 **Audience:** Application developers who know git and want version control over entity tree subtrees. No assumption that they've read the spec.
 **Prerequisite for:** GUIDE-REVISION-AUTO-VERSION (auto-versioning, cross-peer sync composition)
@@ -168,11 +168,12 @@ The merge operation:
    - Same on both sides: no conflict.
    - Only one side changed: take the changed side.
    - Both changed differently: apply the merge strategy (see [Merge strategies](#42-merge-strategies)).
-4. Checks for oscillation (has this trie root appeared in recent ancestry?).
-5. Creates a merge version entry with `parents: [head, remote_version]` (sorted by hash).
-6. Applies the merged bindings to the tree.
+4. Creates a merge version entry with `parents: [head, remote_version]` (sorted by hash).
+5. Applies the merged bindings to the tree.
 
-Returns one of: `merged` (clean), `merged_with_conflicts` (some paths conflicted), `fast_forward` (head advanced without merge commit), `already_in_sync`, `already_ahead`, `converged_identical` (trie roots already match), or `oscillation_detected`.
+Two heads with the same trie root skip all of this: see [Two heads with one root](#48-two-heads-with-one-root).
+
+Returns one of: `merged` (clean), `merged_with_conflicts` (some paths conflicted), `fast_forward` (head advanced without merge commit), `already_in_sync`, `already_ahead`, `converged_identical` (the two heads have one trie root; `version` names the head after, §4.8), or `stale_local_head_retry` (another writer moved head first; nothing was applied, so ask again). There is no `oscillation_detected`: no merge can repeat an ancestor. The `deterministic` order makes two peers merging one pair of heads make one version, and §4.8 settles heads with one root.
 
 ### 4.2 Merge strategies
 
@@ -253,11 +254,11 @@ When the current head is an ancestor of the remote version, merge is a fast-forw
 
 When the remote version is an ancestor of the current head, there is nothing to merge. Returned status: `already_ahead`.
 
-### 4.8 Oscillation detection
+### 4.8 Two heads with one root
 
-Before committing a merge version, the handler checks whether the proposed trie root has appeared in recent ancestry (configurable depth, default 4). If so, the merge is producing no forward progress — the system falls through to conflict entities instead of committing a cycling version.
+Two peers that follow each other often reach the same files by different histories: both made the same edit, or each merged the other's work. Their heads then have one trie root and different parents. Since EXTENSION-REVISION 3.20 a merge of such heads never keeps "the higher one" (that silently dropped one side's versions from the history) and never makes a cross-link of the two heads themselves (with each side reading the other's head one merge late, that made a new version every round, forever).
 
-Oscillation requires all four conditions simultaneously: bidirectional sync, genuine conflict, asymmetric resolution strategy, AND caller-perspective ordering. With the default `deterministic` ordering, oscillation cannot occur.
+Instead the handler looks at the **content versions** under both heads, the versions that actually changed files rather than merely joining histories, and keeps the ones nothing else under them descends from. If one remains, head moves to it. If several remain, head moves to one version whose parents are exactly those, `{root, sorted(parents)}`. Either way the answer is `converged_identical` with `version` naming the new head. Two peers holding the same content versions compute the same head hash, so their next exchange is `already_in_sync`. A head moves only when new content arrives, so two followers settle as soon as the writes stop.
 
 ---
 
@@ -393,7 +394,6 @@ data:
     - "*.cache"
   exclude_types:                   # entity types to skip
     - "your-app/ephemeral"
-  oscillation_depth: 4             # DAG levels to check for merge cycling (default 4)
 ```
 
 ### 9.1 Writing config
@@ -424,7 +424,7 @@ The handler validates before writing:
 | V2 | Auto-version excludes include all required system patterns (see §9.2) |
 | V3 | Auto-version excludes include `system/tree/root/*` when prefix encompasses it |
 | V4 | `merge_order` is `"deterministic"` or `"caller-perspective"` |
-| V5 | `oscillation_depth` >= 2 |
+| V5 | *retired in 3.19*: `oscillation_depth` is no longer read |
 
 The config operation also coordinates tracking-config writes. When enabling auto-version, tracking-config is written FIRST (so reads during the window find a populated root). When disabling, the revision config is written FIRST (so auto-version stops before tracking is removed).
 

@@ -1,7 +1,7 @@
 # PROPOSAL — `host/workload`: what a peer runs — a description by hash, an instance under a supervisor, a job that hands back its outputs, and deploying is replacing it
 
 **Status:** DRAFT 1 — 2026-12-08. **A prototype specification: build against it; operation names and fields are
-settled by the first two builds of it.** What changed from DRAFT 0: §9. **Amendment 7 — 2026-12-14 (§15):** what `apply` asks of a grant entry under core `-P` DRAFT 2: the description's payload kind and devices; an entry that admits neither never hides one that does. **Amendment 6 — 2026-12-13 (§14):** an allowance is the grant writer's to fill (`"*"` admits every kind and device; the consent reason is withdrawn); a run's outputs are read under the grants over their paths; `owner` is `author`. **Amendment 2 — 2026-12-10 (§10):** a third lifecycle, `attended`; a grant names the lifecycles it admits; a caller's withdrawal of an attended run ends its request, not the run. **Amendment 3 — 2026-12-11 (§11):** an attended run is seen and heard through the runner that attaches the person, so no port; a port is a binding through the tree; the run record's limit, `given` and `ended_by: "limit"`; Q8's units. **Amendment 4 — 2026-12-11 (§12):** `attended` is retired; two lifecycles; a person reaches a run through a device bound at `apply` (`terminal`, `display`, `input`, `audio`, `picker`); a grant names the devices; detaching is not ending; a native terminal is a spawned process. **Amendment 5 — 2026-12-13 (§13), from the first build (the `job` lifecycle on rootless podman):** payload kinds and devices are `allowances`; the runner half of `offered` lives at `host/workload/offered/{kind}`; a build step names its request and source at `apply`; two refusals get their own code; a terminal on any runner is a process record. PLACEHOLDER (DRAFT 0) 2026-11-20.
+settled by the first two builds of it.** What changed from DRAFT 0: §9. **Amendment 9 — 2026-12-15 (§17):** a caller supplies the description and its stack in `apply`; nothing of the caller's is written to the runner's tree first. **Amendment 8 — 2026-12-15 (§16):** a build step under the stack's own format names no request input; a run carries `isolation` and `instance` into its records and is bound under each input. **Amendment 7 — 2026-12-14 (§15):** what `apply` asks of a grant entry under core `-P` DRAFT 2: the description's payload kind and devices; an entry that admits neither never hides one that does. **Amendment 6 — 2026-12-13 (§14):** an allowance is the grant writer's to fill (`"*"` admits every kind and device; the consent reason is withdrawn); a run's outputs are read under the grants over their paths; `owner` is `author`. **Amendment 2 — 2026-12-10 (§10):** a third lifecycle, `attended`; a grant names the lifecycles it admits; a caller's withdrawal of an attended run ends its request, not the run. **Amendment 3 — 2026-12-11 (§11):** an attended run is seen and heard through the runner that attaches the person, so no port; a port is a binding through the tree; the run record's limit, `given` and `ended_by: "limit"`; Q8's units. **Amendment 4 — 2026-12-11 (§12):** `attended` is retired; two lifecycles; a person reaches a run through a device bound at `apply` (`terminal`, `display`, `input`, `audio`, `picker`); a grant names the devices; detaching is not ending; a native terminal is a spawned process. **Amendment 5 — 2026-12-13 (§13), from the first build (the `job` lifecycle on rootless podman):** payload kinds and devices are `allowances`; the runner half of `offered` lives at `host/workload/offered/{kind}`; a build step names its request and source at `apply`; two refusals get their own code; a terminal on any runner is a process record. PLACEHOLDER (DRAFT 0) 2026-11-20.
 **Amendment 1 — 2026-12-05 — placement:** the namespace is **`host/workload/`**, not `system/workload/`
 (`GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.1a; register `NS-8`). A workload is a foreign program that acts with the host
 account's authority; it fails every one of the guide's §4.0 questions for `system/`, and placing it there would hide
@@ -714,3 +714,77 @@ description in either order.
 - **`WL-1`:** its wildcard arm gains a control: the same grant followed by an entry naming the kind admits `apply`.
 
 **Realization.** Rests on core §5.2 as `-P` DRAFT 2 amends it, core §3.6, and 14.1 here. No other change.
+
+## 16. Amendment 8 — 2026-12-15: a build step whose request is its stack, and what a run hands its records
+
+**From reading the first supervisor's records against PACKAGE** (PACKAGE A6, the runner draft §22).
+
+### 16.1 `build.request` is absent when the format is the stack's `[MUST]` (amends 13.3)
+
+13.3's `build` becomes `{ ? request: tstr, source: tstr, format: tstr, ? target: tstr }`.
+- **`format` is the payload kind of the stack run** (`container-stack`, …; the runner draft 22.1): **`request` is
+  absent**, and `request.hash` is the run's `{kind}_stack`. `target` is absent or `""`.
+- **Any other format:** `request` names a bound input, as 13.3 says, and the format's statement fixes what of the stack
+  is the runner (PACKAGE A6-1).
+- **[MUST]** Refused `invalid_params` before a run record: a `{kind}-stack` format with a `request`, or naming a kind
+  other than the payload's; another format with no `request`; a `target` other than `""` under a `{kind}-stack`
+  format.
+
+### 16.2 The records a run hands on `[MUST]` (amends §4.6)
+
+§4.6's table gains two rows:
+
+| the run | PACKAGE |
+|---|---|
+| `isolation`, `instance` (the runner draft 12.3, 12.5) | `environment.isolation`, `.instance`, verbatim (PACKAGE A6-3) |
+| the ended run, kept at `app/builds/runs/{run_hex}` | also bound at `app/builds/inputs/{input_hex}/{run_hex}` for each value of `inputs` (PACKAGE A6-2) |
+
+The row *`request` and `target` are not the run's* reads: under a `{kind}-stack` format the request is the run's
+payload (16.1).
+
+### 16.3 New checks
+
+- **`WL-28`** `apply` with `build: {source: "src", format: "container-stack"}`: each record's `request` is
+  `{format: "container-stack", hash: <the run's container_stack>}`, `target` `""`.
+- **`WL-29`** each refusal of 16.1, each before a run record.
+- **`WL-30`** a run handed `src` = `T`: the ended run is at `app/builds/inputs/{T}/{run_hex}`, a failed run too.
+
+**Realization.** 16.1 rests on 13.3 and the runner draft 22.1 · 16.2 on §3.6, §4.6 and PACKAGE A6-2, A6-3. No field is
+added to the run; one becomes optional in `apply`. **No landed change.**
+
+## 17. Amendment 9 — 2026-12-15: a caller supplies what it applies
+
+**From the first host to offer builds to a window** (its manager holds no tree write on the host, by its own rule). An
+`apply` names a description, whose payload names a stack, and every rule so far has the supervisor read them from its
+own store. **On a host where the caller writes nothing, a caller could apply only what the host already held.**
+
+### 17.1 The description and its stack are supplied in `apply` `[MUST]`
+
+`ENTITY-CORE-PROTOCOL` §6.8 already has the road: an entity is admitted when **its bytes arrived in this operation,
+from the principal**, and the peer computed its hash.
+
+- **[MUST]** `apply` admits the description, the stack its payload names (a stack set and each entry, §19 of the runner
+  draft), and the environment entity the stack names (`host/workload/oci-image`, the runner draft 20.1) when each is
+  **supplied** in the request or **readable** by the caller at a path the request names. The supervisor computes each
+  hash and stores what it admitted. **That the store already holds one admits it for no one**: a description the host
+  holds for another caller is not this caller's to apply by naming its hash.
+- **The request input** of a non-stack format (16.1) is a one-file bundle, small, and is supplied the same way.
+- **Inputs stay as they are** (§4.2): a tree the caller can read, at the held prefix. A repository's versions reach it
+  by REPOS 13g.3.
+- **Not taken:** the host reading a recipe file from a repository version and minting the description itself. The
+  host would run, as its own act, what any collaborator committed: the confused deputy REPOS 13f.4 refuses. **A file
+  in the repository may still hold the stack**: the caller reads it through `app/repos` and supplies it. Where it
+  lives is the caller's choice until two hosts must agree on it.
+- **Refusals** are §4.1's, at the same step: a hash neither supplied nor readable is answered as not held (`404
+  entity_not_found`, before a run record), never as refused, so the answer says nothing about what the host holds.
+
+### 17.2 New checks
+
+- **`WL-31`** a caller with no write on the host applies a `container-stack` it supplies with its description: one
+  run, its record's `container_stack` the supplied stack's hash.
+- **`WL-32`** a caller names, without supplying it, a description the host holds for another caller: `404
+  entity_not_found`, no run record (red when the store's holding admits it).
+
+**Realization.** Rests on `ENTITY-CORE-PROTOCOL` §6.8 (*Supplied*, *Readable*, and *that the content store holds it
+admits it for no one*), §4.1 and §4.2 here, and the runner draft §3, 19.1, 20.1. No field, operation or code.
+**No landed change.**

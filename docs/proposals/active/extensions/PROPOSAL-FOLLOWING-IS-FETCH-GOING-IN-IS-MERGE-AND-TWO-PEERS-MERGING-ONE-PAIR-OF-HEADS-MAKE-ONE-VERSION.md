@@ -1,6 +1,6 @@
 # PROPOSAL — following is fetch, going in is merge, and two peers merging one pair of heads make one version
 
-**Status:** ⭐ **FOLDED 2026-12-14 as `EXTENSION-REVISION` 3.18** · **Amendment 8 (2026-12-14, §18): seven corrections to the folded text from three kernels' per-row runs; for build, folds as 3.19**, with `PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX` and the REVISION rows of `PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ`: R-1 to R-8 and Amendments 1–7, every row in 3.18 §11.2a. The glossary's *follow chain* is retired for *following*. **Still open here:** Q4 (a recursive merge base, when a real criss-cross shows the smallest-hash base is not enough) and Q9 (what `push` is under R-1; until a build needs it, R-8 holds and 3.18 §4.4.9 says so). DRAFT 2 — 2026-12-10. **For build.** **Amendment 7 (2026-12-13, §17): REVISION's outbound `fetch` entry declares `peers: ["*"]` in §9.4, and the two own-gate rows state their posture; for build.** **Amendment 6 (2026-12-12, §16): `status` returns no relationship and walks nothing; a boundary both walks reach hides neither head; for build.** **Amendment 1 (§11, same day): R-7, §5.2's field merge at its two
+**Status:** ⭐ **FOLDED 2026-12-14 as `EXTENSION-REVISION` 3.18; Amendments 8 and 9 FOLDED 2026-12-15 as 3.19 (§20); Amendment 10 FOLDED 2026-12-15 as 3.20 (§21)**, its condition met at go, rust and py (`-STALE` and `-KEEPS-LINEAGE` red under their mutations at two kernels; `-MUTUAL-FOLLOW-SETTLES` reported as a rate: red at go over ~450 rounds and at py under fixed one-round staleness, green 10/10 at rust under the pair mint and red 10/10 under `max`). It **stays in `active/`** for Q9, open until a build meets it. · **Amendment 11 (2026-12-15, §22): a merge decides from content, never from a version hash; a criss-cross merges against a recursive virtual base. Q4 answered.** · **Amendment 10 (2026-12-15, §21): two heads with one root go in by one cross-link, named by the content versions under them.** · **Amendment 9 (2026-12-15, §19): the head writers' serialization holds across nested prefixes.** · **Amendment 8 (2026-12-14, §18): seven corrections to the folded text from three kernels' per-row runs**, with `PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX` and the REVISION rows of `PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ`: R-1 to R-8 and Amendments 1–7, every row in 3.18 §11.2a. The glossary's *follow chain* is retired for *following*. **Still open here:** Q4 (a recursive merge base, when a real criss-cross shows the smallest-hash base is not enough) and Q9 (what `push` is under R-1; until a build needs it, R-8 holds and 3.18 §4.4.9 says so). DRAFT 2 — 2026-12-10. **For build.** **Amendment 7 (2026-12-13, §17): REVISION's outbound `fetch` entry declares `peers: ["*"]` in §9.4, and the two own-gate rows state their posture; for build.** **Amendment 6 (2026-12-12, §16): `status` returns no relationship and walks nothing; a boundary both walks reach hides neither head; for build.** **Amendment 1 (§11, same day): R-7, §5.2's field merge at its two
 undefined edges, and the edges of R-1, R-3 and R-4 that a kernel planning the build found; for build.** **Amendment 2 (§12, same day): R-3's establishment cannot be fooled by a common shallow boundary; R-8, the remote pointer names only a version the remote holds; for build. `push` under R-1 is open (Q9).** **Amendment 5 (2026-12-11, §15): the rule record carries `keep_both_order` and `keep_both_order_beside`; for build.** **Amendment 4 (2026-12-11, §14): `check_relationship` answers `diverged` only from a complete walk, and otherwise `409 shallow_history`; `diverged` includes independent histories; for build.** **Amendment 3 (2026-12-11, §13): R-4's edges (an entry with no `deletion_resolution`; a deletion marker at `.merge-rule`), R-3's deepen, `fetch` at a prefix with no head, `fetch`'s frame budget, and a convention's default bound in the prefix's first version; for build.** DRAFT 1 (same day) went to implementers as questions; two application
 hosts answered it from their folder code, and §10 says what each answer changed. Q4 stays open until a real criss-cross
 is built. It folds with
@@ -483,7 +483,7 @@ These are the requirements a set must satisfy.
 - **Q2** *Answered in DRAFT 2.* Hash order. The rule record carries no order field (§4.3 item 1, §7).
 - **Q3** *Answered in DRAFT 2.* Refuse, as §3.3 item 1 has it. A `merge` that deepens is a `merge` that opens a
   connection, from under a caller who treats `merge` as local. `pull` already dials, and deepens there.
-- **Q4** *Open.* Is the smallest-hash merge base good enough until a recursive base is needed (§3.3 item 3)? A real
+- **Q4** *Answered 2026-12-15 by Amendment 11 (§22.4): no; a criss-cross merges against a recursive virtual base.* Is the smallest-hash merge base good enough until a recursive base is needed (§3.3 item 3)? A real
   criss-cross from two implementations would answer this. Two hosts have offered the fixtures: a two- and three-peer
   harness on one lineage, three-member tests on the other.
 - **Q5** *Answered in Amendment 2 (§12.1).* §11.3's *"every path from both heads has reached a member of C"* is satisfied when a member of C is
@@ -978,3 +978,298 @@ writers (§4.4.4 invariant (2)), the cascade (§2.3, §5.1), the pull table (§4
 new operation, field or code. R18-6 removes one status, one field and one validation row.
 **Folds as** `EXTENSION-REVISION` 3.19 once the kernel that moves under R18-2 has built it and the rows above run at
 two kernels.
+
+## §19 Amendment 9 (2026-12-15): the head writers' serialization holds across nested prefixes `[MUST]` (§4.4.4 invariant (2))
+
+**From two kernels' builds of R18-2.** R18-2 serializes every writer of a prefix's head from its read of head to its
+advance. Built with one lock per prefix, it deadlocks. A transcription of `/` holds `/`'s lock and binds `data/sub/x`,
+which fires `data/sub/`'s auto-version, which waits on `data/sub/`'s lock. A transcription of `data/sub/` holds that
+lock and binds a path `/`'s config versions, whose emit waits on `/`'s. Each holds what the other waits on. Nesting
+runs both ways (a covering config fires for a nested write, and a nested config for a covering transcription's write),
+so no lock order removes it. Both kernels that built R18-2 hold one section per peer for every head writer.
+
+**Invariant (2) gains:** *the serialization MUST NOT deadlock when writers of nested prefixes run at once; a writer's
+own writes may trigger a writer of a covering or a nested prefix, and those run within its section.* One section per
+peer is one conformant way. Its cost is that head writers of unrelated prefixes take turns. A section holds only local
+work (bindings, a trie build, the head write) and never a network wait: a `fetch` or `pull`'s transfer runs outside it.
+
+*Row.* **`REV-NESTED-HEADS-1`:** configs at `/` and at `data/sub/`. Two merges start at once, one into each, each
+binding paths the other's config versions. Both complete, each answering a version or `stale_local_head_retry`, and
+every binding either is in a version or was never applied. A per-prefix lock with no nesting rule deadlocks here.
+
+**Realization.** Rests on §4.4.4 invariant (2) as R18-2 states it, and on §6.1's auto-version emit. No new operation,
+field or code. **Folds with Amendment 8 as 3.19.**
+
+## §20 Folded — 2026-12-15: Amendments 8 and 9 as `EXTENSION-REVISION` 3.19
+
+| item | site |
+|---|---|
+| R18-1 | §4.4.6 *The walk*: *The order* (topological; Kahn's order the reference); the frame budget cuts in that order |
+| R18-2 | §4.4.4 invariant (2): every head writer serialized from read to advance, *"compare-and-swap OR a mutex"* removed; the head check before the first binding; `transcribe` returns `STALE` before binding and writes head last with no CAS |
+| R18-3 | §5.1: the precedence for a delete against an edit; `resolve_leaf_conflict` reads a deletion marker as a delete and sends every delete against an edit to `deletion_resolution_for`, never `default_three_way`; §4.4.4's comment |
+| R18-4 | §4.4.8's table: *any `frontier` that a version the remote served declared*; §4.4.6 client mode: a caller's frontier answered `404` is `502 remote_refused` |
+| R18-5 | §4.4.4 `conditional_bind` compares live values (`live()`) |
+| R18-6 | removed: the pseudocode block, `detect_oscillation`, *Traversal flexibility*, *Oscillation detection*, *Oscillation recovery*, `oscillation_detected` in §4.5, `oscillation_depth` in §2.4, V5 (retired, not renumbered). Invariant (3) restated as the cross-link rule, with why no candidate can repeat an ancestor |
+| R18-7 | §2.2: `version_local` is *the version on the `local` side (§2.4's order)* |
+| Am. 9 | §4.4.4 invariant (2): the serialization does not deadlock across nested prefixes |
+| §11.2a | rows `REV-STALE-APPLIES-NOTHING`, `REV-NESTED-HEADS-1`, `REV-DELETE-VS-EDIT-DEFAULT`, `REV-REVERT-REBINDS-DELETED`, `REV-FRONTIER-CALLER-404`; `REV-FETCH-BUDGET-1` over merges; `REV-STALE-PICK-1` reworded |
+
+**The fold condition, met:** the kernel that moved under R18-2 has built it (rust, `-14-n`), and R18-1 to R18-6 run at
+go and at rust, each with rows red under their mutations. R18-7 is text; py is the kernel that moves.
+
+**Carried with it, from core `-O`** (`ENTITY-CORE-PROTOCOL` 0.8.4.15, implemented): §4.4.8's *Not attempted* row
+(`503 no_open_connection` under the open-only option) is deleted, and `REV-PULL-OPEN-ONLY-FIRST` is retired. The core
+removed both; REVISION still stated them. Core floor 0.8.4.15.
+
+
+**Also corrected, as guide changes:** `GUIDE-REVISION` 1.2 (the merge statuses, the config example, V5) and
+`GUIDE-REVISION-AUTO-VERSION` 1.2 (the divergence checklist's step 5) taught `oscillation_detected` and
+`oscillation_depth`. They now teach `stale_local_head_retry` and the `deterministic` order.
+
+## §21 Amendment 10 (2026-12-15): two heads with one root go in by one cross-link, named by the content versions under them `[MUST]` (§4.4.4, §6.3, §7.2)
+
+**DRAFT 1, for build.** It amends a landed MUST, invariant (3), and the content-identity branch of §4.4.4's
+pseudocode, and corrects a sentence R18-6 folded at 3.19.
+
+### 21.1 What was measured, and the two readings it exposed
+
+Two auto-versioned peers, each following the other on one folder, were given a burst of writes on both sides. In
+every run of the burst posture they locked: the files were identical at both, no path conflicted, and each peer
+minted about 90 versions a second for as long as the run lasted. Each pull read the other's head one merge stale. So
+each merge took a pair the other side never took, and each result was a new version with the same root, which woke
+the other side.
+
+**The landed text says two incompatible things about that merge**, and the kernels split along the line between them:
+
+- **Invariant (3)**: a merge reaching an existing root with different parents **MUST** be committed as a cross-link.
+  A kernel reading it this way mints `{root, sorted[local, remote]}` for every pair, and a stale view gives a new pair
+  every round. **This is the storm.**
+- **The pseudocode's content-identity check** (a SHOULD in §11.2): when the two roots are equal, head moves to
+  `max(local, remote)` and nothing is minted. A kernel reading it this way never storms. **But it drops a lineage.**
+  When the two heads cover different content versions, the lower head's own versions are no longer under head. Its
+  history loses them, and a third peer still holding them merges against an older base. Worked case: A writes `f=1`
+  then `f=2`, B writes `f=2`, and A adopts B's head. C, which took `f=1` from A and then edited `g`, merges with A.
+  The base is now the version before `f=1`, so `f` conflicts (`1` against `2`) where a base under both would have
+  merged cleanly.
+
+The study that introduced the check (structural version entries, v2.1) assumed both heads were merges of one pair of
+content versions, so the winner had both as parents. Structural entries made exactly that case `in_sync` before the
+branch is reached. **The only same-root case that reaches the branch is the one where `max` drops a content version.**
+
+No cross-implementation row drives a same-root merge, so the two readings were never compared. 3.19 did not cause
+the storm. The branch that mints on every pair predates it, and the old oscillation check never covered this case.
+
+### 21.2 Considered: only the lower head mints
+
+When the two heads have one root and neither descends from the other, the side whose head is lower in byte order mints
+`{local, remote}`. The other answers without a version, and fast-forwards when that cross-link arrives. This keeps
+every lineage, and with fresh views exactly one side mints. **It does not prove termination.** Under stale views, A at
+`a` reading `b'` and B at `b` reading `a'` both mint when `a < b'` and `b < a'`. Byte order is not monotone along
+descent, so nothing rules that out. A chase becomes improbable but stays possible. It also leaves a one-way follower
+whose head is higher waiting for a cross-link that never comes. **Not adopted**: a rule whose termination is
+probable is not a convergence guarantee.
+
+### 21.3 The rule `[MUST]`
+
+**A cross-link** is a version with two or more parents, each of whose `root` is its own. **Every other version is a
+content version.** The test reads only the version and its parents' entries.
+
+**The content versions under a version**, `under(v)`: `{v}` for a content version. For a cross-link, it is the union
+of `under(p)` over its parents, keeping only the members that no other member descends from.
+
+**When `merge` finds the two heads diverged with one root:**
+
+1. `N` = the members of `under(local_head) ∪ under(remote)` that no other member descends from.
+2. The target `X` is `N`'s one member when `N` has one, and otherwise the version `{root, parents: sorted(N)}`.
+3. If `X` is `local_head`, nothing is written. Otherwise `X` is stored and head moves to `X` under invariant (2),
+   binding nothing: both versions have one root, so the live tree already matches.
+4. The answer is `200 converged_identical`, with `version: X`. Under `dry_run` nothing is stored or moved, and the
+   answer is the same.
+
+`X` is a content-addressed function of `N`, so two peers computing it store the same entity. A parent this peer does
+not hold, or an ancestry walk that meets a shallow boundary, answers `409 shallow_history`, as any merge does (§3.3).
+
+**Invariant (3) is restated.** A merge of two heads with **different** roots whose result reaches an existing root
+is committed as `{root, sorted[local, remote]}`. Its parents' roots differ, so it is a content version. Two heads with
+**one** root go in by step 1–4 above, never by `max(local, remote)` and never by a cross-link of the two heads
+themselves. The pseudocode's content-identity branch becomes steps 1–4. The §11.2 row *Content-identity check in
+merge* is a MUST.
+
+### 21.4 Why it settles, and what it keeps
+
+1. **No lineage is dropped.** Every content version under the old head is under the new one. Only a cross-link can
+   leave head's ancestry, and a cross-link carries no content.
+2. **One cover, one head.** `X` depends only on the set of content versions under the two heads. Two peers whose heads
+   cover the same content versions hold the same `X`, which is the same hash, so `check_relationship` answers
+   `in_sync`.
+3. **Head moves only when its cover grows.** The exception is one step to replace a cross-link not built by this
+   rule. That step may move head to a content version the replaced cross-link descends from, when the
+   cross-link's cover is that one version: the content is the same, and nothing under the old head is lost. With no write, no content version is made, the cover cannot grow without bound, and every peer stops. **The
+   cross-links a peer mints are bounded by the content versions it learns of**, never by how often it exchanges. A
+   storm (no writes, versions without end) cannot occur.
+4. **A stale view only lags.** A stale remote head covers a subset of what the fresh one covers, so it can delay the
+   growth and never fork it.
+5. **Every follow graph in which each peer reaches each other** (two mutual follows, a ring, a mesh) ends at one `X`
+   once its heads have one root. When writes stop, each peer's cover holds every other's. Heads with different roots
+   go in by a content merge (§5), under §7.2's conditions, unchanged here. This amendment claims nothing new about
+   them.
+
+A cross-link built by this rule has only content versions as parents, so `under(X)` is its parent list and costs no
+walk.
+
+### 21.5 Debouncing a follow (R-15g-2)
+
+§6.3 already lets a follower rate-limit the continuation that drives its follow, so waiting for a quiet head before
+pulling is allowed. It is not a fix. The rule above settles without it, and no row may depend on it.
+
+### 21.6 Corrections carried, every home of the rule
+
+| site | today | becomes |
+|---|---|---|
+| §4.4.4 invariant (3) | every same-root merge is committed | §21.3's restatement |
+| §4.4.4 pseudocode, content-identity branch | `max(local, remote)`, no version | steps 1–4 |
+| §4.4.4 *Two peers that keep merging each other's merges* (R18-6, 3.19) | *"what stops that is the `deterministic` order"* | `deterministic` order makes one pair one version; **same-root heads settle by §21.3, because a cross-link is named by the content versions under it** |
+| §4.5 `merge-result` | `version` on `converged_identical` unstated | `converged_identical` names `version`, the head after |
+| §6.3 *Bidirectional sync* | *"Loops terminate because re-fetching a version already in the content store is a no-op"* | loops terminate because a head moves only when the content versions under it grow (§21.4) |
+| §7.2 *Convergence is guaranteed* item 3 | *"the number of distinct heads … is monotonically non-increasing"* | holds for one pair; same-root heads by §21.4 |
+| §7.2 *Asymmetric strategy caveat*, last sentence | *"Oscillation detection (§4.4.4) catches and halts any cycling"* (removed at 3.19, left here) | deleted |
+| §11.2 | *Content-identity check in merge*: SHOULD | MUST, as §21.3 |
+| `GUIDE-REVISION` §4.5 statuses, §4.8 *Oscillation detection* (left at 3.19) | teaches a removed check, and that `deterministic` prevents cycling | §4.8 replaced by *Two heads with one root* |
+| `GUIDE-REVISION-AUTO-VERSION` §1 (*"In mesh topologies this oscillates"*), §9 step 5 | `deterministic` is what stops repeated merges | adds the same-root case and §21.3 |
+| §4.4.1 `handle_commit` pseudocode (found 12-15: the rule has two homes and the pseudocode is the narrower one; not this amendment's rule, carried so 3.20 fixes it) | builds a version on every call; §6.2's *"Implementations MUST apply a dedup check in `revision/commit`"* is stated only there | the dedup step written where the version is built: a fresh root equal to head's answers head, and nothing is stored |
+
+### 21.7 Rows, the requirements a check set satisfies (§11.2a)
+
+| row | requirement |
+|---|---|
+| `REV-SAME-ROOT-ONE-CROSS-LINK` | two peers with content heads `a`, `b`, one root, neither descending: a merge each way leaves both heads at `{root, sorted[a, b]}`, one hash; the next merge each way answers `in_sync` |
+| `REV-SAME-ROOT-STALE` | a head that is a cross-link of `a` and `b0`, where `b0` is an ancestor of `b`, merged with `b`: head is `{root, sorted[a, b]}`, and no version names `b0` beside `b` |
+| `REV-SAME-ROOT-KEEPS-LINEAGE` | after either merge above, `a` and `b` are both ancestors of head at both peers (red under `max(local, remote)`) |
+| `REV-MUTUAL-FOLLOW-SETTLES` | two mutual standing follows on one auto-versioned prefix under a burst on both sides: after the last write, both heads stop changing, are one hash, and the versions minted after the last write are bounded by the content versions the burst wrote (red under a cross-link of the two heads) |
+| `REV-SAME-ROOT-RING` | three members in a chain, each holding a content head of one root: every member ends at one head, with all three content versions under it |
+
+**Realization.** Rests on `EXTENSION-REVISION`'s own operations: the version entry (§2.1: root and sorted parents),
+the ancestry walk (§3.2, §3.4), the head writers (§4.4.4 invariant (2)) and `merge`'s answer (§4.5). No new
+operation, field or code. One existing status now names a version.
+**Configuration space:** no new choice. A peer cannot opt out, because the rule is what makes two peers' heads one hash.
+**Folds as** `EXTENSION-REVISION` 3.20 once the kernels holding the two readings have both built it, and
+`REV-MUTUAL-FOLLOW-SETTLES`, `REV-SAME-ROOT-KEEPS-LINEAGE` and `REV-SAME-ROOT-STALE` run at two kernels, each red
+under its mutation. **`REV-SAME-ROOT-STALE` is the deterministic one.** It builds the storm's state directly, and it is
+red under the storm's mint on every run. `REV-MUTUAL-FOLLOW-SETTLES` is red under that mutation only when two pulls
+happen to read each other's heads one merge stale, which a burst makes likely and never certain. A kernel reports
+that row's red as the rounds run and the red rate, never one run (added 12-15, from the first kernel's build).
+
+## §22 Amendment 11 (2026-12-15): a merge decides from content, never from a version hash, and a criss-cross merges against a recursive virtual base `[MUST]` (§2.2, §2.3, §2.4, §3.3, §4.4.10, §7.2)
+
+**Answers Q4.** R-3 chose the smallest-hash merge base and named the recursive base as *"the better result … replaceable
+in a later revision without breaking any stored version"*, open *"until a real criss-cross is built"*. A many-peer
+harness built one.
+
+### 22.1 What was measured
+
+Four peers in a mesh, two writing one path with different content each round (`S14`, go's many-peer phase 1). After the
+last write, four heads over **two roots** that differ only in which content holds the conflicted name; every peer holds
+the same `keep-both` copies. Each merge across the two families conflicts at that path. **The side that keeps the name
+is the side with the smaller version hash** (§2.3, from KEPT §3p.1), every merge mints a new version, and so the winner
+flips from merge to merge: the mesh never has one root, which §21.4 item 5 requires and does not claim. A second kernel
+built to the text has the same behaviour (rust `keep_both_ranked`). With the rank by content hash at one kernel, the
+storm went from 1/8 red to 0/12, still with runs that minted thousands of versions before settling: the merge base is
+the other degree of freedom. Two peers had no conflict at N = 2 because there every merge of one pair of heads is
+**one** version (§7.2); at N ≥ 3 different pairs meet in different orders.
+
+### 22.2 The rule
+
+**[MUST] Every choice a merge makes at a path is a function of the entities at that path in the merge base, the local
+head and the remote head, and of the prefix's rule. It never reads a version hash.** A version hash is minted by
+merging, so it encodes the order merges ran in. A rule that reads one keeps §7.2's guarantee (two peers merging one
+pair of heads make one version) and loses order-independence (the same writes, met in a different order, make the same
+root), which is what a graph of three or more peers needs. Three sites read one:
+
+1. `keep-both`'s fallback order (§2.3: *"the smaller version hash"*);
+2. the side bound at a path an unresolved conflict leaves, and the side `source-wins` and `target-wins` take, both
+   from `normalize_merge_sides` under `deterministic` (§2.4);
+3. the merge base on a criss-cross (§3.3: *"the member of M whose hash is smallest"*).
+
+### 22.3 The order at a path `[MUST]`
+
+Under `merge_order: deterministic`, wherever a merge chooses between the two sides' entities at a path, **`low` is the
+entity whose content hash is smaller** (floor format, compared as unsigned bytes) **and `high` the other.** Two
+different entities have two hashes, so the order is total; two equal entities are not a conflict.
+
+- **`keep-both`**: where `keep_both_order` does not decide, `low` keeps the path and `high` goes beside it.
+- **An unresolved conflict** (the default three-way on an overlap, `manual`): `low` is bound at the path, and is the
+  conflict entity's `local`. `caller_side` still says which side was the caller's.
+- **`source-wins` takes `high`, `target-wins` takes `low`.** Under `deterministic` they never meant *incoming* or
+  *mine*; they are a fixed pick, and now a pick from content. A deployment that means *incoming wins* uses
+  `caller-perspective` with an authoritative peer (§2.4).
+- **`deletion_resolution` is unchanged**: it reads which side deleted, never the order.
+- `normalize_merge_sides` still orders the two heads, and that order now decides nothing at a path. It only sets
+  `caller_side`.
+
+### 22.4 The merge base `[MUST]`
+
+*M* is §3.3's maximal common ancestors, found as §3.3 says, shallow boundaries included.
+
+- **One member:** it is the merge base, as now.
+- **More than one:** the base is a **virtual base**. Order *M* by **root** (content hash, unsigned bytes); members
+  with one root count once. Fold left: the first member is the running base; each next member is merged into it as
+  §5 merges two heads, where the base of that inner merge is found by this same rule over the DAG, and the running
+  base is the virtual version `{root, parents: sorted(the members folded so far)}`.
+- **An inner merge invents nothing `[MUST]`.** Where it would leave a conflict, or keep both, the virtual base binds the
+  inner base's entity at that path, or nothing where the inner base binds nothing, and no binding beside it. *A
+  binding the base had and a side lacks reads as that side's deletion, so a copy invented in a base would be deleted
+  by the merge that uses it.*
+- **The rule record** for the outer merge is read from the virtual base's root (§5.1 step 0), and each inner merge reads
+  its own base's.
+- **What names the base:** `{root: <the virtual base's root>, parents: sorted(M)}`, content-addressed, so every peer
+  computes one hash. `find-ancestor` answers it, and a conflict entity's `base` carries it. A peer **[MAY]** store it;
+  it **[MUST NOT]** become a head.
+- **It ends.** Every member of *M* is a proper ancestor of a head, and each inner merge's base is a proper ancestor of
+  its members, so the recursion descends a finite DAG. A walk at any depth that meets a deciding shallow boundary
+  answers `409 shallow_history` as §3.3 says.
+
+*Not taken:* the member of *M* with the smallest **root**. It reads content, but it is arbitrary between members: with
+`A` resolved on both sides and a later edit `A'` on one, a base holding `B` sees both sides changed and conflicts on a
+path nobody edited concurrently, and keeps the superseded `A` beside `A'`. The virtual base holds what both sides
+already agree on, so it does not.
+
+### 22.5 What this claims, and what it leaves to measurement
+
+- **Claimed, by construction:** a merge's result reads only roots in the DAG under its two heads and the prefix's rule,
+  and no hash a merge minted. Two concurrent writes at a path resolve to one entity wherever, and in whatever order,
+  they meet: `low` at the path, `high` beside it under `keep-both`.
+- **Not claimed:** that every order of merging one set of writes reaches one root. Three-way merge is not associative in
+  general, and no text here proves it for these strategies. **It is the claim the many-peer set measures** (K3 at S5,
+  S8, S10, S14), each red under the version-hash rank and reported as a rate (§21.7's practice). §21.4 item 5 then
+  holds when those rows hold.
+
+### 22.6 Every home of the rule
+
+| home | today | reads |
+|---|---|---|
+| `EXTENSION-REVISION` §2.3 `keep_both_order` | *"the smaller version hash"* | 22.3's `low` |
+| §2.2 *Side-channel storage* | *"the entity at the path is the `local` side"*, local by version order | `low`, and `local` = `low` |
+| §2.4 *Merge side ordering* and its table | *"Asymmetric … Convergent in all topologies"* under `deterministic` | **false at N ≥ 3 as written**; true per path under 22.3 |
+| §3.3 *The merge base is one version* | the smallest-hash member of *M* | 22.4 |
+| §4.4.10 `find-ancestor` | one version | 22.4's named base |
+| §7.2 *Conditions* (b), (d), (e) | base by §3.3; order `deterministic` | adds **(g)**: no choice at a path reads a version hash (22.2) |
+| the pseudocode: `normalize_merge_sides`, `find_merge_base`, `apply_strategy` | version order | 22.3, 22.4 |
+| KEPT §3p.1, row three | *"the smaller version hash"* | a pointer to 22.3 |
+
+### 22.7 Rows, the requirements a check set satisfies
+
+| row | requirement |
+|---|---|
+| `REV-KEEP-BOTH-BY-CONTENT` | concurrent writes `X`, `Y` at one path, merged through two different orders at three peers: one entity at the path at every peer, the smaller content hash; the other beside it under one name (red under the version-hash rank) |
+| `REV-CONFLICT-SIDE-BY-CONTENT` | one unresolved conflict reached by two pairs of heads whose version-hash order is opposite: one entity at the path in both results |
+| `REV-CRISS-CROSS-VIRTUAL-BASE` | *M* = {`P`, `Q`}, `A` and `B` written concurrently and resolved on both sides, a later edit `A'` on one side: the merge binds `A'`, no conflict, no copy (red under the smallest-hash base when that base holds `B`) |
+| `REV-VIRTUAL-BASE-INVENTS-NOTHING` | an inner merge with a conflict: the virtual base binds the inner base's entity there, and no `.keep-both-` path |
+| `REV-VIRTUAL-BASE-ORDER` | *M* of three members: one virtual root at two kernels; `find-ancestor` one hash |
+
+**Many-peer:** K3 at S5 (N = 3, 5), S8, S10, S14 green over runs, each red under `version-rank` and `smallest-base`.
+
+**Realization.** Rests on §2.1 (a version is root and sorted parents), §3.2–§3.3 (the ancestry walk and *M*), §5 (the
+merge itself) and content hashes. No field, operation or code. **No stored version changes:** a version names its
+root, and the rule decides only merges made after it. **Configuration space:** none. A peer cannot opt out, since a
+peer that ranks by version hash keeps the mesh from one root. **Folds as** `EXTENSION-REVISION` 3.21 once two kernels
+run the rows above, red under their mutations.

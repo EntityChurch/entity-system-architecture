@@ -1,8 +1,8 @@
 # EXTENSION-SUBSTITUTE
 
-**Version**: 1.5
+**Version**: 1.6
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.4.10+); EXTENSION-CONTENT.md (v3.6+) — this extension exists to be consulted on CONTENT's local-miss path and hooks it at §5; without CONTENT there is no miss to substitute for. (The dependency is one-directional: not installing this leaves CONTENT's 404 behavior unchanged, §1.)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.4.16+); EXTENSION-CONTENT.md (v3.6+) — this extension exists to be consulted on CONTENT's local-miss path and hooks it at §5; without CONTENT there is no miss to substitute for. (The dependency is one-directional: not installing this leaves CONTENT's 404 behavior unchanged, §1.)
 **Related**: convention extensions registering `system/substitute/<type>:try` (§6; the v1 `http` convention ships here as §7); `EXTENSION-BRIDGE-HTTP.md` **(planned — not yet authored)** (Mechanism B — structurally distinct from this spec's Mechanism A, see the disambiguation above); `GUIDE-BRIDGE-EXTENSION-DEVELOPMENT.md` (what a bridge specification answers)
 **Tier:** Operational — Tier 2b (network), beside RELAY / NETWORK / REGISTRY / ROUTE / SIGNALING and consulted on CONTENT's local-miss path, per `SYSTEM-ARCHITECTURE.md` §13.1. *(This line restates §13.1, which owns the classification; it previously read "Tier 1 (CDN release v1 critical path)", which named a build priority in the classification's vocabulary. Build order is `ROADMAP-EXTENSIONS.md`'s.)*
 
@@ -27,7 +27,8 @@ alone"*). Every entry below is derived from this document's own sections, cited 
 kind-ownership table (`EXTENSION-ATTESTATION.md` §3.2).
 
 **Owned handler ops:**
-- `system/substitute/sources:consult` (§3, §8) — the chain-consultation handler.
+- `system/substitute/sources:consult` (§3, §8) — the chain-consultation handler. It declares `constraint_keys:
+  ["source_peer_id", "substitute_types"]` (§8).
 - **`system/substitute/<type>:try` is a CONTRACT this extension defines and other extensions
   implement** (§6): `try(entry, hash) → bytes | not_found | error`.
 
@@ -211,8 +212,12 @@ substitute_consult(hash, requester, cap_chain):
               and signature_valid(e))         ; §4
     .sort_by(e => e.data.priority)            ; ascending
 
-  ; (5) Consult in order
+  ; (5) Consult in order. Each source is its own access (§8): a source no
+  ;     entry of the consult grant admits is not consulted.
   for entry in entries:
+    if not admits_source(ctx.passing, hash.claimed_source_peer_id,
+                         entry.data.substitute_type):
+      continue
     handler_uri = "system/substitute/" + entry.data.substitute_type
     result = invoke(handler_uri + ":try", { entry, hash }, cap_chain)
     if result is cap_denied:    return cap_denied        ; ABORT chain (§4, §8)
@@ -379,7 +384,7 @@ Three-cap composition, checked in cheapest-first order:
 | the convention handler's own fetch cap | convention (§7) | The outbound fetch. For the `http` type (Mechanism A) this is an inline GET + hash-verify; it does **NOT** use `bridge-http-fetch`. Checked as `(handler, operation)` + constraints via V7 §5.2 per the named-capability-mapping ruling. |
 | `system/capability/system/content:ingest` | CONTENT | Landing the fetched bytes into a namespace |
 
-**The consult-cap is not a string-presence flag.** It is shorthand for a grant on `(handler = system/substitute/sources, operation = "consult", resource = ctx.resource_target)` (the triggering EXECUTE's target namespace — consume `ctx.resource_target`, not a static path), checked by V7 §5.2 `check_permission`. The `constraints` it narrows by are those of the entry that check matched (ENTITY-CORE-PROTOCOL.md §5.2: a handler applies the terms of the grant entry that authorized the access), never another entry's. **Fail closed:** absent a matching grant, the chain is NOT consulted (404); "caller holds any token" is not a match. This closes the arbitrary-caller-triggered-outbound-fetch + forced-ingestion hole. The consult-cap MAY narrow via `constraints` (byte-equal under delegation, V7 §5.6): `source_peer_id` (restrict to specific publishers), `substitute_types` (restrict to specific handlers).
+**The consult-cap is not a string-presence flag.** It is shorthand for a grant on `(handler = system/substitute/sources, operation = "consult", resource = ctx.resource_target)` (the triggering EXECUTE's target namespace — consume `ctx.resource_target`, not a static path), checked by V7 §5.2 `check_permission`. **Each source the chain consults is its own access `[MUST]`**, and asks for the claimed `source_peer_id` and that source's `substitute_type`. An entry admits it when its `source_peer_id` is absent or equal to the claimed one, and its `substitute_types` is absent or holds that type: both terms **refuse**. The authorizing entry for that source is the first passing entry that admits it (ENTITY-CORE-PROTOCOL.md §5.2), and its terms apply whole. A source no entry admits is not consulted (§3 step 5), and a consult whose every source is refused this way ends as an exhausted chain (§3.2). **Fail closed:** absent a matching grant, the chain is NOT consulted (404); "caller holds any token" is not a match. This closes the arbitrary-caller-triggered-outbound-fetch + forced-ingestion hole. The consult-cap MAY narrow via `constraints` (byte-equal under delegation, V7 §5.6), and the handler declares both keys (`constraint_keys`, core §3.7): **`source_peer_id: system/hash`**, one publisher, and **`substitute_types: [tstr]`**, the convention types it may consult. A grant for several publishers writes an entry for each: a grant grants what each of its entries grants (core §5.2). Both constraints admit every source when absent and one value or set when present, so a delegate that adds either admits no more than its holder (core §3.6).
 
 Composes orthogonally with CONTENT §6.4's namespace-cap matrix — the consult-cap is a side-effect gate in the capability namespace, not a read/ingest axis of the content matrix.
 
@@ -463,6 +468,8 @@ Wildcard / bare-hash substitution; transitive substitute following; cross-peer c
 ---
 
 ## Document History
+
+**v1.6 — each source the chain consults is its own access** (§3 step 5, §8): the consult's authorizing entry for a source is the first that admits its claimed `source_peer_id` and its `substitute_type`, and a source no entry admits is not consulted. The handler declares `source_peer_id` and `substitute_types` as its `constraint_keys`, with their types; under v1.5 an entry carrying either was unreadable at a handler that declared only what it enforced. A grant for several publishers writes an entry for each. Core floor 0.8.4.16.
 
 **v1.5 — the consult-cap's `constraints` are the matched entry's** (§8): the entry `check_permission` matched for the consult, never another entry's (`ENTITY-CORE-PROTOCOL.md` §5.2). Core floor 0.8.4.10.
 

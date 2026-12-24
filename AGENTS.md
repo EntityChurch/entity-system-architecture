@@ -271,7 +271,7 @@ is the one place that names the archive's location — do not scatter that path 
 
 ## Setup / environment & build & test
 
-**No build here** — prose specs and guides. **The gates live in `entity-system-arch-tools` (ours).**
+**No build, and nothing on the host outside this tree** — prose. **The gates live in `entity-system-arch-tools`.**
 ⭐ **Fixing one is in scope from here**: a false finding, a missing rule, or a gate that cannot reach
 the corpus is fixed there **in the same session**, `make test` green.
 

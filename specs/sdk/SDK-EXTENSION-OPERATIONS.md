@@ -1,6 +1,6 @@
 # SDK Extension Operations — Draft
 
-**Version**: 0.17
+**Version**: 0.18
 **Status**: Active
 **Depends**: SDK-OPERATIONS.md (v1.7+), ENTITY-CORE-PROTOCOL.md (v7.40+), SYSTEM-COMPOSITION.md (v1.5+), EXTENSION-COMPUTE.md (v3.18+); SDK-IDENTITY-INFRASTRUCTURE.md (v0.1+) for the identity stack
 
@@ -546,6 +546,9 @@ find(expression: QueryExpression) → QueryResult
     order_by:     string?        ; Field to sort by
     limit:        uint?
     cursor:       string?        ; Pagination
+    scope:        string?        ; "tree" (default) or "content_store": which entities
+                                 ; the query may return (EXTENSION-QUERY 1.13 §4.1, §5.5).
+                                 ; A grant's allowances admit a scope; they never choose it
   }
 
   QueryResult := {                 ; = system/query/result (EXTENSION-QUERY §4.3, normative)
@@ -725,6 +728,7 @@ install(params: InstallParams) → InstallResult
   InstallParams := {
     root_expression_path: string  ; Path to the root expression entity
     result_path:          string? ; Where results are written (default: {root}/result)
+    content_store_access: bool?   ; asks for the content-store tier (EXTENSION-COMPUTE 3.42 §5.5)
   }
 
   InstallResult := {
@@ -841,8 +845,8 @@ SDKs **SHOULD** expose typed L3 wrappers around the L1 `execute(...)` plumbing f
 
 | Wrapper | L1 equivalent | Typed surface (semantic) |
 |---|---|---|
-| `eval(expression_hash, scope?, budget?, depth?) → ComputeResult` | `execute("system/compute", "eval", {expression: hash, scope?, budget?, depth?})` | One-shot evaluation; returns the result value (or a propagated `compute/error` at status 200 per §7.1). |
-| `install(root_hash, result_path, triggers?, grant?) → SubgraphHandle` | `execute("system/compute", "install", {root: hash, result_path, triggers?, grant?})` | Install a reactive subgraph; the engine wires triggers and writes results to `result_path`. The returned handle exposes the subgraph path for inspection / `uninstall`. |
+| `eval(expression_hash, scope?, budget?, max_depth?, content_store_access?) → ComputeResult` | `execute("system/compute", "eval", {expression: hash, scope?, budget?, max_depth?, content_store_access?})` | One-shot evaluation; returns the result value (or a propagated `compute/error` at status 200 per §7.1). |
+| `install(root_hash, result_path, triggers?, grant?, content_store_access?) → SubgraphHandle` | `execute("system/compute", "install", {root: hash, result_path, triggers?, grant?, content_store_access?})` | Install a reactive subgraph; the engine wires triggers and writes results to `result_path`. The returned handle exposes the subgraph path for inspection / `uninstall`. |
 | `uninstall(subgraph_path) → ()` | `execute("system/compute", "uninstall", {subgraph_path})` | Tear down a reactive subgraph; reverses install (removes triggers, leaves the most recent result in place per the extension spec). |
 
 These wrappers are L3 ergonomic surface; they do not change the protocol contract. Impls **MAY** add typed overloads (e.g., `install_with_grant`, `eval_in_scope`) — the three above are the convergence baseline. See `GUIDE-COMPUTE-PROGRAMMING.md` for usage patterns.
@@ -1341,6 +1345,7 @@ This applies to: continuation `install`, subscription `subscribe`, role `assign`
 
 ## 17. Document History
 
+- **v0.18:** §6's `QueryExpression` gains `scope` (`EXTENSION-QUERY.md` 1.13 §4.1): a query names whether it is a tree or a content-store query, and a grant's allowances admit that, never choose it. §7's `InstallParams` and the L3 `eval`/`install` wrappers gain `content_store_access`, and the `eval` wrapper's depth ask is `max_depth`, the field `EXTENSION-COMPUTE.md` 3.42 §3.2 names; this table read `depth`, which no COMPUTE version carried.
 - **v0.17:** `ApplyClosure`'s closure comes from a lambda reached by hash or a closure in scope, and `LowerRecurse` lowers recursion by self-application, following `EXTENSION-COMPUTE.md` 3.41 (§4.8): code read through a tree path runs with no authority.
 - **v0.16:** §2's mirror chain, §3's walkthrough and §4's `fetch-diff` base follow `EXTENSION-SUBSCRIPTION.md` 3.23 (§2.2, *Bootstrap*): `expected_hash` is present on a created event, null or `ZERO_HASH` (`ENTITY-CORE-PROTOCOL.md` 0.8.3.42, §1.2, §3.9).
 - **v0.15:** `EXTENSION-ONCE`'s `execute` is listed in §14.1. Informative; no normative token moved.

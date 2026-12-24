@@ -1,6 +1,6 @@
 # PROPOSAL — `EXTENSION-HOST-FILESYSTEM`: the host's directories as roots the owner names, and the filesystem surface re-homed under `host/`
 
-**Status:** DRAFT 1 — 2026-12-05. ⭐ **Folded 2026-12-13 into `specs/extra-extensions/EXTENSION-HOST-FILESYSTEM.md` v0.1, at the owners' direction:** `DOMAIN-LOCAL-FILES` v1.6 copied and re-homed per §3, with §4.1–§4.4, §4.6, §12.1–§12.2, §13.1–§13.3 and the read-through draft's §11c (L-10) written in. **Removed at the fold, as §13.1 said:** §4.5, `HFS-3`, `HFS-6` (they managed a window of two prefixes, and there is none). **Not folded, still open here:** §9 items 1 and 3, §12.3 items 1–4 (DRAFT 2: the root record, the two views, subtree questions). **Decided at the fold:** a watcher's configuration sits at `system/config/host/filesystem/{root}/watcher`, beside its root's. ⭐ **Amendments 6–9 folded 2026-12-14 as 0.4**, fast-tracked at the owners' direction because §6.4 deleted data (§17.1, §18.1–§18.3, §18.5, §19, §20; `watch` on a changed root answers `409 conflict`, §20.3). **Not folded:** §18.4, a direction for DRAFT 2's folder-sync design. **Amendment 9 — 2026-12-14 (§20):** a re-hold of the same set, the same paths bound to the same entities, keeps its `hold`. **Amendment 8 — 2026-12-14 (§19):** a hold is released by naming the hold, not its count; a deleted entity this peer cannot read or compare keeps the file. ⛔ **Amendment 7 — 2026-12-14 (§18): §6.4's premise is false and it deletes data.** A mount point with nothing mounted is present and empty, not absent. An enumeration counts only for the root identity it was taken from; a mass unbind waits for the owner; a reverse delete moves to a trash and only when the disk holds what the tree deleted; deletion travels only as an explicit version. **Amendment 6 — 2026-12-14 (§17):** a rescan after lost events also unbinds what is gone, once it completes (§6.4's evidence). **Amendment 5 — 2026-12-13 (§16):** the text 0.1 inherited from `DOMAIN-LOCAL-FILES` v1.5, reviewed section by section; the read-through draft's safety rules fold as 0.3. **Amendment 4 — 2026-12-13 (§15):** this extension's tree is `host/filesystem/`, and nothing places a root anywhere else (no `prefix`, no `folder`); a folder and a root are linked by keeping two prefixes the same under grants; what does that is open, and its cost under many file changes decides it. **Amendment 3 — 2026-12-13 (§14):** the grant is read as the core reads it (§4.2 withdrawn), and what roots never serve is a configured exclusion list (L-10 withdrawn); root names lose the peer-id clause; `watch` names its root; root configuration and watcher state are separate subtrees. **Amendment 2 — 2026-12-13 (§13):** ⛔ **`DOMAIN-LOCAL-FILES` is frozen; every filesystem rule lands here.** The drafts written against it retarget to this extension and fold here, never there. L-10 is this extension's rule, with three clarifications, and `exclude` is not access control. **Amendment 1 — 2026-12-13 (§12):** a whole disk is a root like any other; knowing what is on a disk (`list`) is not bringing it in; the peer's own state is outside every root (`HFS-7`); DRAFT 2's additions. **Written by reference, on purpose.** The filesystem surface already exists and is
+**Status:** ⭐ **Amendment 10 folded 2026-12-15 as 0.5** (§21: A10-1…A10-5; `HFS-21`, `HFS-22`; `HFS-8` and `HFS-9` corrected), its condition met by A10-4 built at two kernels. **The proposal stays in `active/`** for what is still open here: §9 items 1 and 3, §12.3, §15.3 and §18.4 (DRAFT 2: the root record, the two views, folder sync). DRAFT 1 — 2026-12-05. ⭐ **Folded 2026-12-13 into `specs/extra-extensions/EXTENSION-HOST-FILESYSTEM.md` v0.1, at the owners' direction:** `DOMAIN-LOCAL-FILES` v1.6 copied and re-homed per §3, with §4.1–§4.4, §4.6, §12.1–§12.2, §13.1–§13.3 and the read-through draft's §11c (L-10) written in. **Removed at the fold, as §13.1 said:** §4.5, `HFS-3`, `HFS-6` (they managed a window of two prefixes, and there is none). **Not folded, still open here:** §9 items 1 and 3, §12.3 items 1–4 (DRAFT 2: the root record, the two views, subtree questions). **Decided at the fold:** a watcher's configuration sits at `system/config/host/filesystem/{root}/watcher`, beside its root's. ⭐ **Amendments 6–9 folded 2026-12-14 as 0.4**, fast-tracked at the owners' direction because §6.4 deleted data (§17.1, §18.1–§18.3, §18.5, §19, §20; `watch` on a changed root answers `409 conflict`, §20.3). **Not folded:** §18.4, a direction for DRAFT 2's folder-sync design. **Amendment 9 — 2026-12-14 (§20):** a re-hold of the same set, the same paths bound to the same entities, keeps its `hold`. **Amendment 8 — 2026-12-14 (§19):** a hold is released by naming the hold, not its count; a deleted entity this peer cannot read or compare keeps the file. ⛔ **Amendment 7 — 2026-12-14 (§18): §6.4's premise is false and it deletes data.** A mount point with nothing mounted is present and empty, not absent. An enumeration counts only for the root identity it was taken from; a mass unbind waits for the owner; a reverse delete moves to a trash and only when the disk holds what the tree deleted; deletion travels only as an explicit version. **Amendment 6 — 2026-12-14 (§17):** a rescan after lost events also unbinds what is gone, once it completes (§6.4's evidence). **Amendment 5 — 2026-12-13 (§16):** the text 0.1 inherited from `DOMAIN-LOCAL-FILES` v1.5, reviewed section by section; the read-through draft's safety rules fold as 0.3. **Amendment 4 — 2026-12-13 (§15):** this extension's tree is `host/filesystem/`, and nothing places a root anywhere else (no `prefix`, no `folder`); a folder and a root are linked by keeping two prefixes the same under grants; what does that is open, and its cost under many file changes decides it. **Amendment 3 — 2026-12-13 (§14):** the grant is read as the core reads it (§4.2 withdrawn), and what roots never serve is a configured exclusion list (L-10 withdrawn); root names lose the peer-id clause; `watch` names its root; root configuration and watcher state are separate subtrees. **Amendment 2 — 2026-12-13 (§13):** ⛔ **`DOMAIN-LOCAL-FILES` is frozen; every filesystem rule lands here.** The drafts written against it retarget to this extension and fold here, never there. L-10 is this extension's rule, with three clarifications, and `exclude` is not access control. **Amendment 1 — 2026-12-13 (§12):** a whole disk is a root like any other; knowing what is on a disk (`list`) is not bringing it in; the peer's own state is outside every root (`HFS-7`); DRAFT 2's additions. **Written by reference, on purpose.** The filesystem surface already exists and is
 being built: `DOMAIN-LOCAL-FILES` v1.5 is landed and its v1.6 draft (`PROPOSAL-A-READ-DOES-NOT-COPY-THE-FILE-…`) is the
 build target for file synchronization. This document does not restate that surface. It says where the same surface
 lives when it is named for what it is, and the few rules that change because of where it lives. A host may build
@@ -723,3 +723,75 @@ refuses it until the owner writes its configuration again.
 
 **Realization.** 20.1 rests on 19.1 here and the bindings §6.4's enumeration compares. 20.3 rests on core §3.3 and
 18.1. No new operation or field.
+
+## 21. Amendment 10 — 2026-12-15: §8.5a's two codes, the order a collision is decided in, and who signals a pending write
+
+**From two kernels' builds of 0.4.** Both built §8.5a, and both came back with the same two readings on the codes.
+One reported five readings of its own. Each item states what the builds found. Folds as `EXTENSION-HOST-FILESYSTEM`
+0.5 when A10-4, as corrected, is built at two kernels.
+
+### A10-1 A path that is not NFC is `400 malformed_resource`; a name the disk cannot hold apart is `409 conflict` `[MUST]` (§8.5a, §4.0)
+
+- **A request naming a path that is not NFC is `400 malformed_resource`**, on `read`, `write`, `list`, `delete` and
+  `get-request`. No name is bound in that form, and answering it would serve a disk entry under a second name (a lazy
+  populate on `read` would bind it). It is a request-shape fault, which is how §3 uses `malformed_resource`. The
+  handler never normalizes the caller's path itself: the answer would then name a path the caller did not send.
+- **A request the disk cannot hold apart from another entry is `409 conflict`, never `404`.** §4.0 reserves `404` for
+  the operating system saying the file does not exist, and here it says the opposite. `409 conflict` is the code a
+  disk-state conflict already uses.
+
+*Rows.* **`HFS-21`** a `read` naming a decomposed form of a bound NFC name: `400 malformed_resource`, and nothing is
+bound under the decomposed form. **`HFS-22`** a planted collision (two disk names, one NFC form): a `write` to the
+unbound one is `409 conflict` (local evidence per implementation, as §8.3's containment rows are).
+
+### A10-2 *"The file indexed first"* is the first in bytes order of the disk names `[MUST]` (§8.5a)
+
+One walk can meet both names of a collision, and §8.5a gave no order. **A directory's entries are indexed in the bytes
+order of their disk names**, and across restarts the disk-state record's collision entry decides (§5.6), never a new
+walk's order. Both kernels already walk this way.
+
+### A10-3 `HFS-9`'s control is evidence, and evidence of every file is held `[Correction]` (§10)
+
+`HFS-9`'s control read *"a present, readable, empty root unbinds its files"*. Amendment 7 holds every all-files
+unbind until the owner names the hold (§6.4). **The control reads: *a present, readable, empty root is positive
+evidence; its unbinds are held (§6.4).*** No behaviour changes.
+
+### A10-4 The signal fires at admission, whoever stored the bytes; the kernel need not fetch; and a restored pending entry guards its path `[MUST]` (§5.3, §5.6)
+
+⛔ **Corrected the same day.** As first written, this item said a recorded pending write runs after a restart because a
+reverse write runs under the handler's grant (§9), so the record held the whole write. **That read §9 without
+`PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ` Amendment 4**, under which a reverse
+write's blob must be admitted **for its writer**: held is not admitted. The writer's admission is the request's own and
+is not persisted. Persisting it would arm standing authority from a record, which is the shape that amendment's §20
+forbids. Both builds read it the second way, and they were right.
+
+- **The signal fires once the file's chunks are admitted for its writer, not only held.** Under binding-admission
+  Am. 4 a held hash needs a binding at `system/content/{hex}` the writer may `get`, and an ingest binds after it
+  stores. A signal at *held* runs the write one step early, finds it unadmitted, and nothing fires again. The signal is
+  local, an event and never a poll: the content store's put and a binding at `system/content/{hex}` are each one.
+- **The signal binds whoever stores the bytes.** The kernel need not fetch. A kernel with no fetcher wakes on the store
+  and the binding; the handler MAY fetch missing chunks under its own grant (§9's *content store fetch* row).
+- **A pending entry restored after a restart guards its path, and its write lands when the path is written again.**
+  The record (path, the entity hash the tree holds, what the disk held) keeps the watcher off the path (§5.6). The
+  write is not admitted for anyone after the restart, so it fails closed.
+- **A write whose bytes are held but never readable by its writer is pending too**, until the tree path changes. The
+  tree keeps the binding and the disk keeps its file. **It never covers a write the disk already holds**: when the disk
+  holds the entity at the path (this peer saw it there, or the disk's bytes are its blob at this peer's chunking),
+  nothing is written and nothing is pending. A peer's own writes come back to the reverse write with no principal, and
+  without this they would be frozen as pending.
+
+### A10-5 `HFS-8` on a peer without `watch` asserts §10.1's answer `[Correction]` (§10)
+
+Added at the fold, from a third kernel's full run (py `-15-a`, P-15a-2). §10.1 makes `watch` MUST-iff-declared: a peer
+with no watcher omits it from its manifest and is conformant. `HFS-8` expected `200` from `watch` and scored that peer
+F. **For a peer whose manifest omits `watch`, `HFS-8` asserts that `watch` answers `501 unsupported_operation`**
+(§10.1), and it passes. It is never scored F for the omission, and it is never a skip. No behaviour changes.
+
+### Readings recorded, nothing changed
+
+- §6.4's *"a rescan reconciles both ways"* after a restart: a file deleted while the peer was down is not unbound by
+  the first rescan after it, as already ruled conformant. The cost is known.
+- §5.4's trash location is the host's, as §5.4 says.
+
+**Realization.** Rests on §3, §4.0, §5.3, §5.6, §6.4, §8.5a and §9 as 0.4 states them. No new operation, field or code;
+two codes already in §3's set are named for two conditions.

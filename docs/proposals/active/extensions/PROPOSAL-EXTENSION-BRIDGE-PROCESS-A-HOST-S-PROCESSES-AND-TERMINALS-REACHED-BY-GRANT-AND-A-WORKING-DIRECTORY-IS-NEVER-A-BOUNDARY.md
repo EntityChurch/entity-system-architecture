@@ -796,6 +796,8 @@ capability_denied`. `PROC-2c` (17.4) stands as written and is no longer held.
 
 ### 18.3 The grants this makes expressible (informative)
 
+*Replaced by §19.4, which writes each read as one entry per handler. An entry naming two handlers here reaches the grantee as nothing.*
+
 ```
 ; Bob's own terminals: start bash under host/process/bob/, type into it, resize it, signal it, read it, watch it
 {handlers: {include: ["host/process"]}, resources: {include: ["host/process/bob/*"]},
@@ -891,21 +893,29 @@ record's `within` (13.2) says which ones the supervisor wrote.
 {handlers: {include: ["host/process"]}, resources: {include: ["host/process/bob/*"]},
  operations: {include: ["spawn", "input", "resize", "signal"]},
  allowances: {programs: ["/bin/bash"], terminal: true}}
-{handlers: {include: ["system/tree", "system/subscription"]},
- resources: {include: ["host/process/bob/*", "host/process-output/bob/*"]},
- operations: {include: ["get", "subscribe"]}}
+{handlers: {include: ["system/tree"]},
+ resources: {include: ["host/process/bob/*", "host/process-output/bob/*"]}, operations: {include: ["get"]}}
+{handlers: {include: ["system/subscription"]},
+ resources: {include: ["host/process/bob/*", "host/process-output/bob/*"]}, operations: {include: ["subscribe"]}}
 
 ; list every process; read no output, start nothing, type into nothing
 {handlers: {include: ["system/tree"]}, resources: {include: ["host/process/*"]}, operations: {include: ["get"]}}
 
 ; watch one process, and nothing else
-{handlers: {include: ["system/tree", "system/subscription"]},
- resources: {include: ["host/process-output/{prefix}{id}/*"]}, operations: {include: ["get", "subscribe"]}}
+{handlers: {include: ["system/tree"]}, resources: {include: ["host/process-output/{prefix}{id}/*"]},
+ operations: {include: ["get"]}}
+{handlers: {include: ["system/subscription"]}, resources: {include: ["host/process-output/{prefix}{id}/*"]},
+ operations: {include: ["subscribe"]}}
 
 ; drive one process without reading it
 {handlers: {include: ["host/process"]}, resources: {include: ["host/process/{prefix}{id}"]},
  operations: {include: ["input", "resize"]}}
 ```
+
+**One entry per handler (2026-12-15).** Each read is two entries: one names `system/tree` with `get`, the other
+`system/subscription` with `subscribe`. Two builds advertise a grant one entry per handler, and keep an entry only if a
+single advertised entry covers it. So an entry naming both handlers reached the grantee as nothing at both builds.
+Copy the two-entry form.
 
 ### 19.5 Checks
 

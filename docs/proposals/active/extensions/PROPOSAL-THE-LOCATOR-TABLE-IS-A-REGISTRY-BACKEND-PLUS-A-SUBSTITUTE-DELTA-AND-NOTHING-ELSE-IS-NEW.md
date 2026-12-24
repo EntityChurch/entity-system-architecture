@@ -1077,6 +1077,17 @@ order.** ⚠ **And the same floor refuses the whole zero-config LAN path** (`htt
 how at least one app-tier seat pairs devices today — so the convention has a second driver that has
 nothing to do with the locator.
 
+> **2026-12-15 — narrowed.** Three more drivers were named for this convention: a clone between two peers, a build
+> input on another peer, and a compare of a past version. **None of them needs it.** Each is a read anchored at a
+> repository, so `PROPOSAL-APP-CONVENTION-REPOS` Amendment 9 (§13f) carries it through the handler's own read, at the
+> head and at any version. A caller's build input cannot come from a peer's own substitute sources anyway: the chain
+> fetches under the consulting peer's authority, and a read made for a caller admits only from a source the operation
+> names (core §6.8, *Supplied*; REPOS §13f.4). **What is left here is the hash with no anchor**, a holder known only
+> from a claim. Its likely shape is small: an endpoint of a holder peer and a content namespace there, and a `:try`
+> that is `system/content:get` at that holder under that namespace (`EXTENSION-CONTENT` §6.2, §6.4). **The LAN
+> driver above is unexamined:** pairing over a peer session reads through the same handlers and needs no substitute,
+> and whether the seat named here fetches by HTTP from a LAN address has not been re-read.
+
 ### Item 3 ⚠ §3 step 3 and §4's wildcard refusal — the delta is small but it is a v1 reversal
 
 Both clauses are correct *as v1 scope statements*. The question is whether they become

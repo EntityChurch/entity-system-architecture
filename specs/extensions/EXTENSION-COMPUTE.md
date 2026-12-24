@@ -1,8 +1,8 @@
 # Compute Extension — Normative Specification
 
-**Version**: 3.41
+**Version**: 3.42
 **Status**: Active
-**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.4.13+)
+**Depends**: ENTITY-CORE-PROTOCOL.md (0.8.4.16+)
 
 **The dependency contract** (per `GUIDE-EXTENSION-DEVELOPMENT.md` §3.3 — *"an implementer scanning
 the spec should be able to answer 'what does installing this extension touch' from the header
@@ -151,7 +151,7 @@ For explicit eval, the subgraph root is the expression URI (the tree path target
 
 #### compute/lookup/hash
 
-Read a value from the content store by content hash. Pure — the hash is immutable, so the result is deterministic. Requires install-time authorization via path hint, or the `content_store_access` allowance on install's authorizing entry (§3.3, §4.2).
+Read a value from the content store by content hash. Pure — the hash is immutable, so the result is deterministic. Requires install-time authorization via path hint, or an install that names `content_store_access: true` and whose authorizing entry carries the `content_store_access` allowance (§3.3, §4.2, §5.5).
 
 ```
 compute/lookup/hash := {
@@ -169,7 +169,7 @@ If the target entity at `hash` is itself a compute expression (§4.7), it is eva
 
 Pure at eval time. Install-time path-hint validation reads from the tree, but that is an authorization step, not part of evaluation — install is inherently impure (writes subgraph metadata). The purity classification applies to eval behavior: a content store read of an immutable hash. No reactive dependency is registered — hash references never change.
 
-**Explicit eval.** `compute/lookup/hash` targeting non-compute entities in explicit eval (no installed subgraph) requires `content_store_access` (Tier 0). Without it, eval returns `not_found`. For ad-hoc external data access without admin privileges, use `compute/lookup/tree`.
+**Explicit eval.** `compute/lookup/hash` targeting non-compute entities in explicit eval (no installed subgraph) requires the content-store tier (Tier 0): the `eval` names `content_store_access: true`, and its authorizing entry carries the `content_store_access` allowance (§5.5). Without the ask, eval returns `not_found`; with the ask and no entry carrying the allowance, `403 capability_denied`. For ad-hoc external data access without admin privileges, use `compute/lookup/tree`.
 
 #### compute/apply
 
@@ -565,6 +565,7 @@ system/compute/subgraph := {
     installed_by:         {type_ref: "system/hash"}
     result_path:          {type_ref: "system/tree/path"}
     status:               {type_ref: "primitive/string"}
+    content_store_access: {type_ref: "primitive/bool", optional: true}
   }
 }
 ```
@@ -577,6 +578,7 @@ system/compute/subgraph := {
 | `installed_by` | Content hash of the installer's identity entity |
 | `result_path` | Tree path where reactive results are written |
 | `status` | `"active"` (normal) or `"frozen"` (error condition — `compute/error` at result_path, reactive triggers skipped) |
+| `content_store_access` | `true` when the install request named `content_store_access: true`; absent otherwise, never `false`. **An ask, never authority:** §7.2 re-derives the installation's entry from it among the installation grant's entries, which §7.2 verifies, and it admits nothing that grant does not (§5.5) |
 
 ### 2.6 Install/Uninstall Request and Response Types
 
@@ -587,6 +589,9 @@ system/compute/install-request := {
                   ; Override for result storage path.
                   ; Default: {root_expression_path}/result
                   ; Handler-write target — created under the handler's grant.
+    content_store_access: {type_ref: "primitive/bool", optional: true}
+                  ; An ask, never authority: the installation's authorizing
+                  ; entry must carry the allowance (§3.3, §5.5).
   }
 }
 
@@ -649,7 +654,8 @@ Receives an EXECUTE requesting evaluation of a compute expression.
 ```
 handle_eval(ctx, params):
   ; The expression path comes from EXECUTE.resource per the path-as-resource
-  ; convention (V7 §3.2). params optionally carries operation knobs (budget).
+  ; convention (V7 §3.2). params optionally carries operation knobs: budget,
+  ; max_depth and content_store_access, each an ask (§5.2, §5.5).
   ; ENTITY-CORE-PROTOCOL.md §3.3: absent and ambiguous are different inputs with
   ; different remedies, and the code selects the remedy. Collapsing them is
   ; non-conformant on the absent case.
@@ -675,8 +681,19 @@ handle_eval(ctx, params):
   if not is_compute_expression(expression):
     return error(400, "invalid_expression", "Entity at path is not a compute expression")
 
+  ; The authorizing entry is the first passing entry that admits the ask
+  ; (ENTITY-CORE-PROTOCOL.md §5.2; §5.2, §5.5 here).
+  asks_cs = params.content_store_access == true
+  entry = compute_entry(ctx.passing, asks_cs,
+                        asked_ops(params, ctx.bounds), asked_depth(params))
+  if entry is null:
+    return error(403, "capability_denied",
+      "no grant entry admits content_store_access")
+  ctx.authorizing_entry = entry
+  ctx.has_content_store_access = asks_cs          ; Tier 0 only when asked (§4.2)
+
   ; Initialize budget
-  budget = init_budget(params, ctx.authorizing_entry, ctx.bounds)   ; §5.2
+  budget = init_budget(params, entry, ctx.bounds)   ; §5.2
 
   ; Set subgraph root for relative path resolution.
   ; For explicit eval, the root is the expression URI — the tree path of the
@@ -708,7 +725,7 @@ EXECUTE {
   uri:       "entity://peer/system/compute"
   operation: "eval"
   resource:  {targets: ["local/data/my-expression"]}
-  params:    <empty primitive/any, or {budget: ...}>
+  params:    <empty primitive/any, or {budget, max_depth, content_store_access}>
 }
 ```
 
@@ -744,6 +761,16 @@ handle_install(ctx, params):
     return error(404, "not_found", "No expression at path")
   if not is_compute_expression(expression):
     return error(400, "invalid_expression", "Entity at path is not a compute expression")
+
+  ; The authorizing entry (§5.2): install asks for the content-store tier when
+  ; it names content_store_access, and for the default limits every
+  ; re-evaluation runs at. §7.2 re-derives the same entry from the same ask.
+  asks_cs = params.content_store_access == true
+  install_entry = compute_entry(ctx.passing, asks_cs,
+                                peer_default_max_ops, peer_default_max_depth)
+  if install_entry is null:
+    return error(403, "capability_denied",
+      "no grant entry admits content_store_access")
 
   ; Phase 1: Audit the subgraph
   impure_ops = audit_subgraph(expression, ctx)
@@ -791,11 +818,11 @@ handle_install(ctx, params):
         return error(403, "capability_denied",
           "Caller grant does not cover tree GET at: " + entry.path)
       authorized_data_hashes.add(entry.hash)
-    else if carries_allowance(install_entry, "content_store_access"):
-      ; install_entry: the entry of the caller's grants that install's
-      ; check_permission matched (ENTITY-CORE-PROTOCOL.md §6.8), the one
-      ; §7.2's install_entry_of re-derives for every re-evaluation.
-      ; No path hint, but install's authorizing entry carries the allowance:
+    else if asks_cs:
+      ; install_entry: the first passing entry that admits install's ask
+      ; (§5.2), the one §7.2's install_entry_of re-derives for every
+      ; re-evaluation. No path hint, and install asked for the content store
+      ; and its authorizing entry admits it:
       ; every evaluation of this installation resolves the hash at Tier 0
       ; (§4.2), reading the same entry (§7.2). Nothing to authorize here.
       continue
@@ -820,6 +847,8 @@ handle_install(ctx, params):
       authorized_data_hashes: list(authorized_data_hashes)
     }
   }
+  if asks_cs:                                      ; one value, one encoding:
+    subgraph_entity.data.content_store_access = true   ; absent otherwise
   ; The compute handler MUST store the installation grant's whole chain for later
   ; (§3.3, "Stored authority keeps its chain's signatures"): re-evaluation (§7.2)
   ; verifies the stored token from them before each run, which needs every link, and the install
@@ -1782,9 +1811,9 @@ resolve(hash, ctx):
   ; 2. Check content store (access-gated)
   ;    Default: tree-scoped — resolve only if the hash corresponds to an entity
   ;    reachable through tree paths covered by the evaluation capability.
-  ;    Extended: if the grant entry that authorized this evaluation carries
-  ;    the content_store_access allowance (ENTITY-CORE-PROTOCOL.md §5.2),
-  ;    resolve directly from the content store.
+  ;    Extended: if the evaluation asked for the content-store tier and the
+  ;    grant entry that authorized it admits that (§5.5;
+  ;    ENTITY-CORE-PROTOCOL.md §5.2), resolve directly from the content store.
   if ctx.has_content_store_access:
     entity = ctx.content_store.get(hash)
   else:
@@ -1878,7 +1907,7 @@ implementation-defined" guidance, which let impl-defined cost leak into the obse
 |------|-----------|------|
 | Envelope included | Pre-authorized (sent together) | Always available during EXECUTE eval |
 | Tree-scoped (default) | Hash reachable via tree paths under the capability | Default for reactive re-evaluation |
-| Content store (allowance) | Direct hash resolution from content store | Requires `allowances.content_store_access` on the grant entry that authorized the evaluation: dispatch's matched entry for an explicit `eval`, `install`'s for a re-evaluation (ENTITY-CORE-PROTOCOL.md §5.2). The allowance is carried only by the value `true`; any other value, an absent key, or `allowances` that do not decode carry nothing. |
+| Content store (allowance) | Direct hash resolution from content store | Requires `allowances.content_store_access` on the grant entry that authorized the evaluation (ENTITY-CORE-PROTOCOL.md §5.2): the explicit `eval`'s, or `install`'s for a re-evaluation. **And the evaluation asks for it**: an `eval` or `install` naming `content_store_access: true`, a re-evaluation whose subgraph record carries it (§5.5). The allowance is carried only by the value `true`; any other value, an absent key, or `allowances` that do not decode carry nothing. |
 
 The tree-scoped default prevents compute from being a content store bypass vector. The `content_store_access` allowance is opt-in — the installer explicitly grants it at installation time.
 
@@ -2060,24 +2089,44 @@ Every call to `evaluate()` decrements `operations` by 1. Recursive calls decreme
 Compute resource limits are carried in a grant entry's `constraints` (ENTITY-CORE-PROTOCOL.md §3.6) under the `system/compute` namespace key, and are read from the entry that authorized the evaluation (ENTITY-CORE-PROTOCOL.md §5.2). This uses the established core protocol mechanism for handler-interpreted narrowing fields without introducing a new capability field.
 
 ```
+; What an evaluation asks for (§5.5). An ask is read at most at the peer's
+; default: no entry's limit is above it (§5.5), so an ask above it is one no
+; entry could admit, and reading it so changes no budget, only which entry
+; is selected.
+asked_ops(params, bounds):
+  return min(params.budget or infinity, bounds.budget or peer_default_max_ops,
+             peer_default_max_ops)
+asked_depth(params):
+  return min(params.max_depth or peer_default_max_depth, peer_default_max_depth)
+
+; A limit an entry grants. A present limit above the peer's default is the
+; default (ENTITY-CORE-PROTOCOL.md §3.6: a constraint never admits more than
+; its absence).
+ops_limit(entry):
+  c = entry.constraints?["system/compute"] or {}
+  return min(c.max_compute_operations or peer_default_max_ops, peer_default_max_ops)
+depth_limit(entry):
+  c = entry.constraints?["system/compute"] or {}
+  return min(c.max_compute_depth or peer_default_max_depth, peer_default_max_depth)
+
+; The authorizing entry (ENTITY-CORE-PROTOCOL.md §5.2). `passing` is the
+; entries check_permission passed, in order. content_store_access refuses;
+; the two limits narrow.
+compute_entry(passing, asks_cs, asked_ops, asked_depth):
+  admits_cs(e) = not asks_cs or carries_allowance(e, "content_store_access")
+  entry = first e in passing where admits_cs(e)
+            and ops_limit(e) >= asked_ops and depth_limit(e) >= asked_depth
+  if entry is null:                     ; none admits as asked: the limits
+    entry = first e in passing where admits_cs(e)   ; narrow, the allowance does not
+  return entry                          ; null: refused (403 capability_denied)
+
 init_budget(params, entry, bounds):
-  ; entry: the grant entry that authorized this evaluation
-  ; (ENTITY-CORE-PROTOCOL.md §5.2: a handler applies the terms of the grant
-  ; entry that authorized the access) -- dispatch's matched entry for an
-  ; explicit eval; install's for a re-evaluation (§7.4).
-  ; Request budget (from explicit params) and bounds budget (from wire)
-  request_budget = params.budget or infinity
-  bounds_budget  = bounds.budget or peer_default_max_ops
-
-  ; Compute-specific resource limits from capability constraints
-  ; Constraint key is the full extension namespace: "system/compute"
-  compute_constraints = entry.constraints?["system/compute"] or {}
-  compute_ops_limit   = compute_constraints.max_compute_operations or peer_default_max_ops
-  compute_depth_limit = compute_constraints.max_compute_depth or peer_default_max_depth
-
+  ; entry: the grant entry that authorized this evaluation (compute_entry
+  ; above): the first that admits the ask, or, when none does, the first that
+  ; admits everything else. When it admits the ask, both minimums are the ask.
   return {
-    operations: min(request_budget, bounds_budget, compute_ops_limit)
-    depth:      compute_depth_limit
+    operations: min(asked_ops(params, bounds), ops_limit(entry))
+    depth:      min(asked_depth(params), depth_limit(entry))
   }
 ```
 
@@ -2127,6 +2176,8 @@ Implementations MUST NOT assume cross-peer budget accounting unless the `budget_
 
 The compute extension places resource limits in a grant entry's `constraints` (ENTITY-CORE-PROTOCOL.md §3.6), under the `system/compute` key. This is the established core protocol mechanism for handler-interpreted narrowing fields.
 
+**What an evaluation asks of an entry `[MUST]`** (ENTITY-CORE-PROTOCOL.md §5.2). An `eval` or `install` naming `content_store_access: true` asks for it, and an entry admits it only with `allowances.content_store_access: true`: that term **refuses**, at both operations, with `403 capability_denied` when no passing entry admits it. One that does not name it asks for no content-store tier and gets none, whatever its entry carries. Its pathless lookups resolve by the other tiers or answer `not_found`, and `install`'s Phase 2b refuses a pathless lookup it audits. A re-evaluation asks for it when its subgraph record carries `content_store_access: true` (§2.5). **The request names the ask because selection cannot infer it**: helpers are referenced by hash and reached at run time (§4.8), so a pathless lookup inside one is invisible when the entry is chosen. Every evaluation asks for `asked_ops` operations and `asked_depth` depth (§5.2), and an entry admits that when its `constraints["system/compute"]` limits, each absent one read as the peer's default, are at least the ask: those terms **narrow**. The evaluation is bounded at the ask when an entry admits it. When none does, the first entry that admits everything else authorizes it, and its limits bound it below the ask. A re-evaluation asks for the peer's defaults.
+
 ```
 grant_entry.constraints["system/compute"] := {
   max_compute_operations: uint   ; Maximum evaluation steps per invocation
@@ -2136,7 +2187,7 @@ grant_entry.constraints["system/compute"] := {
 
 **Namespace convention.** The constraint key is the full extension namespace (`system/compute`, not bare `compute`) to avoid collision with other extensions. Any extension adding constraints SHOULD use its full `system/{extension}` path as the constraint key.
 
-**Per-key fallback.** Each constraint key is independently optional. Absent keys fall back to peer-wide defaults (§9.3):
+**Per-key fallback.** Each constraint key is independently optional. Absent keys fall back to peer-wide defaults (§9.3), and a present key above its default reads as the default:
 - `peer_default_max_ops` — default 100,000
 - `peer_default_max_depth` — default 1,024
 
@@ -2403,10 +2454,14 @@ re_evaluate(expression_uri, subgraph_path, emission_context):
     entity_tree.put(subgraph_path, subgraph)
     return
   installation_grant = content_store.get(subgraph.data.installation_grant)
-  ; The entry install's check_permission matched (§3.3): recorded at install,
-  ; or re-derived by the same check over the same request, since the token is
-  ; signed and its grants order is fixed (ENTITY-CORE-PROTOCOL.md §5.2).
+  ; Install's authorizing entry (§3.3): re-derived by the same check over the
+  ; same request and compute_entry over install's ask, which the subgraph
+  ; records (§2.5), since the token is signed and its grants order is fixed
+  ; (ENTITY-CORE-PROTOCOL.md §5.2).
   installation_entry = install_entry_of(subgraph, installation_grant)
+  ;   = compute_entry(passing(installation_grant, install's request),
+  ;                   subgraph.data.content_store_access == true,
+  ;                   peer_default_max_ops, peer_default_max_depth)
 
   ; The installation runs the expression install audited, never another (§4.8).
   bound = entity_tree.get_hash(expression_uri)
@@ -2427,7 +2482,8 @@ re_evaluate(expression_uri, subgraph_path, emission_context):
   eval_ctx = {
     capability: installation_grant,
     authorizing_entry: installation_entry,          ; its terms, and no other entry's
-    has_content_store_access: carries_allowance(installation_entry, "content_store_access"),
+    has_content_store_access: subgraph.data.content_store_access == true,
+                                                     ; asked at install; admitted by installation_entry
     author: local_peer_identity,
     chain_id: emission_context.chain_id
   }
@@ -2543,13 +2599,14 @@ Reactive re-evaluations get independent budgets, consistent with how subscriptio
 
 ```
 reactive_budget(emission_context, installation_entry):
-  ; The entry install's check_permission matched (§7.2): a re-evaluation runs
-  ; under the installation's access, so that entry's terms apply and no other
-  ; entry's (ENTITY-CORE-PROTOCOL.md §5.2) — same rule as init_budget (§5.2)
-  compute_constraints = installation_entry.constraints?["system/compute"] or {}
+  ; Install's authorizing entry (§7.2): a re-evaluation runs under the
+  ; installation's access, so that entry's terms apply and no other entry's
+  ; (ENTITY-CORE-PROTOCOL.md §5.2) — same rule as init_budget (§5.2)
+  ; A re-evaluation asks for the peer's defaults, and a present limit above
+  ; the default reads as the default (§5.2's ops_limit, depth_limit).
   return {
-    operations: compute_constraints.max_compute_operations or peer_default_max_ops
-    depth:      compute_constraints.max_compute_depth or peer_default_max_depth
+    operations: ops_limit(installation_entry)
+    depth:      depth_limit(installation_entry)
     chain_id:   emission_context.chain_id        ; Inherited for causal tracing
   }
 ```
@@ -2913,6 +2970,8 @@ conformance ledger for the residual coverage items.)*
 ---
 
 ## Document History
+
+**v3.42 — an evaluation says what it asks of a grant entry, and the first entry that admits the ask authorizes it** (§2.5, §3.2, §3.3, §4.2, §5.2, §5.5, §7.2, §7.4). `eval` gains `max_depth`, and `eval` and `install` gain `content_store_access`, each an ask; the subgraph record carries install's `content_store_access` ask, only as `true`. The authorizing entry is the first passing entry that admits the ask (`compute_entry`): `content_store_access` refuses with `403 capability_denied`, and the two limits narrow. **An ask is read at most at the peer's default, and a present limit above the default reads as the default**, so a grant that set a limit above the default now gets the default, and an entry that grants more than the default no longer raises an evaluation that does not ask for more. An evaluation that wants the content store names `content_store_access`; a caller that wants a larger depth names `max_depth`, a larger budget `params.budget` and `bounds.budget`, each up to the default. Core floor 0.8.4.16.
 
 **v3.41 — code that arrives as data runs with no authority, an installation runs the expression it audited, and the content-store allowance is `true`** (§1.1, §2.1, §2.3, §2.5, §3.3, §4.1, §4.2, §4.8, §6.2, §7.1, §7.2, §9.1, §10.1). A re-evaluation ran whatever was bound at the root path when it fired, not the expression install audited, and an expression read through `compute/lookup/tree` ran under the reader's capability and in the reader's scope; whoever could write either path had their code run under authority they did not hold. The new §4.8 states the rule once `[MUST]`: an evaluation's authority runs only code it was supplied — the root `eval` names, the expression an installation audited, an entity-native handler's recorded expression, and what those reach by content hash. An expression read through the tree is evaluated with no authority and in an empty scope; a closure runs with authority only if its hash is in the evaluation's authorized set, the closures built or reached by hash in a frame with authority; a frame without authority confers none, and resolves by hash only what a frame without authority put into the content store. §4.2 defines `created_by_evaluation`, and an entity-native dispatch has no Tier 0. A re-evaluation and the index rebuild run `root_expression`; a root path bound to another hash writes the new code `root_expression_changed` and freezes, and the root path is a dependency of its own subgraph. Recursion is by self-application, and helpers are referenced by hash. The `content_store_access` allowance is carried only by the value `true`, and `install` admits a `compute/lookup/hash` with no path hint when its authorizing entry carries it (§3.3 Phase 2b), the entry every re-evaluation reads. Core floor 0.8.4.13.
 

@@ -3,7 +3,10 @@
 **Status:** DRAFT 5 — 2026-12-04 (DRAFTs 2–4 the same day; DRAFT 1 — 2026-11-28; what changed: §12). **A prototype specification: build against it, and it is refined by
 amendment as hosts build.** It folds once two independent implementations exchange a repository through
 it.
-**Amendment 5 — 2026-12-13 (§13b):** `repo_id` MUST NOT be `commits`, `listings` or `catalog`, the three names §2 binds beside the repositories. From the first writer.
+**Amendment 10 — 2026-12-15 (§13g):** 13f.2's proof is keyed by the record **within the repository**; a directory's commit goes in as one act, never through a checkout; a host that builds a repository's versions holds their bundles. **Amendment 9 — 2026-12-15 (§13f):** a repository's bytes are read through the handler `app/repos`: `get-request` for the head and `get-version-request` for any version of the prefix's history, FILES A18-1's shape. It serves a blob only for a record whose bytes it admitted for that record (supplied by the host's own commit, or fetched from the party whose version named it), never because the store holds it. §4.1's live clone moves bytes through it. The peer-to-peer substitute is a different road (§13f.4). Rows C29–C31; Q14, Q15 open.
+**Amendment 8 — 2026-12-15 (§13e):** a directory committed into a repository has a base, the version it was last written from or committed as, and a commit from it is that base's child, going in by merge when the head has moved; with no base, a commit that differs from the head is refused. A directory whose every path is excluded is not in the version. A record with `exclude` has a prefix ending in `/`. No form for a name at any depth (Q13). Rows C27, C28.
+**Amendment 7 — 2026-12-15 (§13d):** a writer binds a version's commit record once; a repository's selection is the record's `exclude`, in `EXTENSION-REVISION` §2.4's grammar, and §9.3's *"ignore semantics are the implementation's"* is withdrawn; a condensed history is a chain of its own, which joins the full one by one version per shared root. Rows C25, C26; Q12 open. **Configuration space (Am. 7):** removes one choice, which files of a directory a committer selects; the repository declares it.
+**Amendment 6 — 2026-12-15 (§13c):** a version is committed from a direct read of the directory, and a bundle produced through a root that pins a name form is reported lowered; Amendment 5's row is C23. **Amendment 5 — 2026-12-13 (§13b):** `repo_id` MUST NOT be `commits`, `listings` or `catalog`, the three names §2 binds beside the repositories. From the first writer.
 **Amendment 4 — 2026-12-11:** Q11 closed (§13a): a version's directory listing. One record,
 `app/repos/listing`, takes a reader from a version to its bundle name and the root of the bundle's listing
 (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.4); a static publication publishes it for the versions it publishes. One
@@ -491,6 +494,11 @@ lowering of a version (§4.2), never its name.**
 **A foreign commit id is a bridge's statement about a version**, never a field here, never in a build record, and
 never the name.
 
+**What it hands back** *(2026-12-15, `PROPOSAL-EXTENSION-PACKAGE` A6-2)*: every run a builder keeps is bound under each
+input it was handed, at `app/builds/inputs/{input_hex}/{run_hex}`. A reader holding a version computes its bundle name
+and lists that prefix at a builder, to find every run that read the version, failed ones included, and from each run
+its outputs and their records. No field is added here.
+
 ## §5a Realization — what each rule rests on
 
 | § | rule | rests on |
@@ -788,7 +796,395 @@ a sub-prefix would move every path the first writer and the static publisher (P1
 key reaches. **The rule for a namespace that mixes fixed names with caller-chosen ids is to reserve the fixed ones.**
 So any fixed name a later amendment adds beside the repositories joins this list in the same amendment.
 
-*Row.* **C21:** creating a repository named `commits`, `listings` or `catalog` is refused, and a `repo` record found
+*Row.* **C23** *(numbered C21 until Amendment 6, §13c.2)***:** creating a repository named `commits`, `listings` or `catalog` is refused, and a `repo` record found
 at `app/repos/catalog/repo` is not listed as a repository.
 
 **Realization.** §2's table. **No operation; no landed change.**
+
+## §13c Amendment 6 — 2026-12-15: a version is committed from a direct read, and the second C21 is C23
+
+**From an implementation's review of the forge and build chain.** Two items; neither adds a record.
+
+### 13c.1 A version is committed from a direct read of the directory `[MUST]` (A6-1; §2.2)
+
+§2.2's *"committing from a working directory is producing a file bundle"* did not say through which road. A host that
+reads the directory through a `EXTENSION-HOST-FILESYSTEM` root gets every name NFC (its §8.5a binds them so), while a
+direct read and a git import keep names as bytes. For any decomposed name (every accented name created on macOS), the
+two roads give two bundle names for one directory, and checks C10 and C14 then pass or fail by road.
+
+- **[MUST] A version is committed from a direct read of the directory** (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §3, its
+  first row): names as the source holds them, modes as the file system reports them.
+- **This convention pins no name form for its versioned prefix.** A repository is read by tools that keep names as
+  bytes, git and NAR among them, and a build input named by a bundle name (§7) must get the same name whether the
+  version was committed natively or imported from git.
+- **A bundle produced through a root that binds names in a pinned form** is a production into that form: its report
+  lists each renamed name as **lowered** (that proposal §3.2), and it is a different bundle from the directory's. It
+  may be committed, and it is not lossless.
+
+*Row.* **C24:** one directory holding a decomposed name, committed by a direct read and imported from git: **one bundle
+name**. The same directory committed through a host-filesystem root: a different bundle name, and the production reports
+that name lowered.
+
+### 13c.2 Amendment 5's row is C23 (A6-2; §13b)
+
+Amendment 4 (§13a.3) numbered its rows C20–C22, and Amendment 5 then numbered its own row C21 again. **Amendment 5's row
+is C23:** creating a repository named `commits`, `listings` or `catalog` is refused. §13a.3's C21 keeps its number.
+
+**Realization.** 13c.1 rests on `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2 (the name-form note), §3 and §3.2, and on
+`EXTENSION-HOST-FILESYSTEM` §8.5a. No new record, field or operation.
+
+## §13d Amendment 7 — 2026-12-15: a commit record is written once; a repository's selection is its declared `exclude`; a condensed history is a chain of its own
+
+**From go's first pass at `ext/repos`, built against the first writer, and a question from a host about publishing one
+version per release.** One new optional field. No operation, no new record.
+
+### 13d.1 A writer binds a version's commit record once `[MUST]` (A7-1; §3.3)
+
+§3.3 keys a commit record by the version it describes, under its writer. A commit that changes nothing answers the
+head it already has (`EXTENSION-REVISION` §6.2's dedup), so a writer that annotates every commit rebinds that key with a
+second record. Both records verify: each has its own detached signature, keyed by its own hash (§3.3.1). Nothing orders
+them (§3.3.2). A reader that fetched the first and a reader that fetched the second hold two signed statements by one
+author about one version, and neither can tell which stands.
+
+- **[MUST]** A writer binds `app/repos/commits/{version_hash_hex}` at most once. A commit whose answer is a version that
+  already has this writer's record writes no record. **[MUST NOT]** A writer rebinds that path.
+- Another party with something to say about the same version writes its own record in its own namespace (§3.3),
+  unchanged.
+- A second message for an unchanged directory has no home in this draft. A host tells the person nothing changed.
+
+*Row.* **C25:** one writer commits an unchanged directory twice, with two messages: one version, one record, the
+first; the record's path is bound once.
+
+### 13d.2 A repository's selection is its declared `exclude` `[MUST]` (A7-2; §9.3)
+
+§9.3 left the choice of which files of a directory a version holds to each implementation. Two cases show that the
+choice crosses a peer boundary:
+
+1. **Two publishers committing one directory reach one root only if they choose the same files** (C10). Today two
+   implementations meet there because the second took the first's rule. A third that chooses differently fails C10
+   and is conformant.
+2. **Two peers following each other on one repository, choosing differently, do not converge.** The peer that leaves a
+   path out commits a version without it. `GUIDE-REVISION-AUTO-VERSION` §9 already names different excludes as a cause
+   of heads that do not converge, and says to make them agree. Nothing records what they should agree on.
+
+`EXTENSION-REVISION` already has the mechanism: §2.4's `exclude`, patterns relative to the prefix read by §2.4's
+`glob_match`, applied when a version is built (§4.4.1). What is missing is the place where the repository states which
+patterns apply.
+
+- **The repo record gains `? exclude: [* tstr]`** (§3.1): patterns in `EXTENSION-REVISION` §2.4's `glob_match`
+  grammar, relative to `prefix`.
+- **[MUST]** A peer committing to a repository builds each version under the record's `exclude`, and no other: its
+  `system/revision` config for the prefix carries exactly those patterns, or none when the field is absent. A version
+  holds every path of the direct read (§13c.1) that no pattern matches, empty directories included.
+- **[MUST NOT]** A committer applies a selection rule of its own: a `.gitignore`, a fixed list of build directories, a
+  git index. A host **[MAY]** read such a file once, when it creates a repository, to propose the record's `exclude`.
+  The record it writes is what binds, and the file is not read again.
+- A peer that creates a repository from another's (a clone, §4.1; a fork, §4.3) takes that repository's `exclude`.
+- §9.3's sentence *"Ignore semantics are the implementation's"* is withdrawn.
+
+**C10's fixture is a directory and an `exclude`.** *Row.* **C26:** two implementations commit one directory under one
+`exclude` that holds a directory pattern and a pattern at depth (`.git/*`, `*.o`): one root. The same directory with
+`exclude` absent: one root, holding every file and every empty directory.
+
+**Open, Q12:** two peers following each other whose records' `exclude` differ, for instance after one person changes
+theirs. Does a follow take the followed record's patterns, or does each peer keep its own and the difference show up as
+§9's divergence? To settle when a host first changes `exclude` on a followed repository.
+
+### 13d.3 A condensed history is a chain of its own, and it joins the full one at each root they share (A7-3; §3.2.1, §13.1)
+
+A publisher that publishes one version per release, out of a history that has many, has two choices with different
+consequences. This section states them; it adds no rule.
+
+1. **Publish the release refs of the full history.** §13.1 item 3 then publishes every ancestor's version entry and
+   trie, because a ref's closure is its whole ancestry. Nothing is condensed. A publication that leaves the ancestors
+   out leaves a reader at a shallow boundary between two releases (`EXTENSION-REVISION` §3.4). §3.2.1's descent check
+   between them then has no answer, so §13.1 does not permit it.
+2. **Mint a chain of its own:** one version per release, `{root, parents: [the previous release's version]}`. Its
+   roots are the full history's roots at those releases, so every blob and every trie is shared, and only the
+   version entries are new. **It is a different history.** A reader holding a release of one is offered the other's
+   head as *different, not newer* (§3.2.1).
+
+**Joining them later is one version per shared root.** Two heads with one root go in by one cross-link named by the
+content versions under them (`PROPOSAL-FOLLOWING-IS-FETCH-GOING-IN-IS-MERGE-AND-TWO-PEERS-MERGING-ONE-PAIR-OF-HEADS-MAKE-ONE-VERSION`
+§21.3, Amendment 10, building). Merging the full history's release version into the condensed one gives
+`{root, sorted[condensed, full]}`. It descends from the condensed head, so that history's reader is offered it as newer,
+and both lineages are under it. No path conflicts, because the roots are equal. **So it is one repository whose history
+later gains a second lineage, never two views of one history.** Publishing commits authored fresh at a release boundary
+is case 2.
+
+### 13d.4 What changes in the body, and the realization
+
+§3.3 gains 13d.1's rule after its first MUST. §3.1's `repo` gains `exclude`. §9.3 loses its last sentence and points at
+13d.2. §13.1 gains a pointer to 13d.3. §8 gains C25 and C26. §10 gains Q12.
+
+**Realization.** 13d.1 rests on `EXTENSION-REVISION` §6.2 (a commit that changes nothing answers the head) and on §3.3
+and §3.3.1 here. 13d.2 rests on `EXTENSION-REVISION` §2.4 (`exclude`, `glob_match`) and §4.4.1 (a version is built
+under its config's excludes), and on §13c.1. 13d.3 rests on `EXTENSION-REVISION` §2.1 and §3.4, §13.1 and §3.2.1 here,
+and FOLLOWING Amendment 10 §21.3. One optional field. No operation, code or record.
+
+## §13e Amendment 8 — 2026-12-15: a directory committed into a repository has a base; what a version holds of a directory whose every path is excluded; `exclude` needs a prefix that ends in `/`
+
+**From go's build of Amendment 7 and its first two-peer run with a directory.** No record, field or operation.
+
+### 13e.1 A directory has a base, and a commit from it is a child of that base `[MUST]` (A8-1; §13c.1)
+
+§13c.1 commits a version from a direct read of a directory. When the prefix also receives versions by another road (a
+standing follow, a pull, a second writer on the same peer), the directory is a **working copy**: a version's content
+plus the edits made in it since. A commit that does not know which version that is cannot tell *edited here* from
+*not yet received here*, and commits the directory as a child of the head. **Every path the head moved since the
+directory was last written then reverts, as a fast-forward, at every peer that follows**, and no conflict is raised.
+One implementation reproduced it: two peers following each other; one commits an edit; the other's follow takes it;
+the other then commits its own directory, which never saw the edit. The edit is gone at both. The history still holds
+it, and nothing tells either person.
+
+- **[MUST]** A host that commits a directory into a repository holds the directory's **base**: the version the
+  directory was last written from or last committed as. The base is host state, per directory and repository. It is
+  never published and never bound under the versioned prefix (§2.1's reason applies).
+- **[MUST]** The version a commit from the directory makes has the base as its parent. When the head is the base, that
+  is `EXTENSION-REVISION` §4.4.1's ordinary commit. When the head has moved past the base, the new version and the head
+  are two heads whose merge base is the base, and the new version goes in by `EXTENSION-REVISION` §4.4.4's merge under
+  the prefix's configured strategy. A conflict is the strategy's, resolved by §4.4.5, as between two peers. The base
+  moves to the version the directory is next written from.
+- A directory whose direct read has the base's bundle name has nothing to commit (C25's rule). A host **[MAY]** then
+  write the head to the directory and move the base.
+- **[MUST]** A host that holds no base for a directory (a first run against an existing repository; lost host state)
+  commits it only when the direct read's bundle name is the head's. Otherwise it **refuses, naming the head**; the
+  directory is written from a version first, and that version becomes its base. **Failing closed is the point**: the
+  behaviour it replaces reads as success.
+- A repository created from a directory has the first version as that directory's base.
+
+**Nothing changes for a repository only one directory writes:** its base is its head at every commit. The rule is
+about the directory, not the follow, so it binds any host that commits a directly read directory into a prefix that
+can move without it.
+
+*Rows.* **C27:** peers A and B follow each other on one repository. B edits `f` and commits; A's follow takes it; A's
+directory, written from the version before B's and since edited only at `g`, is committed. At both peers the final head
+holds B's `f` and A's `g`. Red when the directory's version is made a child of the head. **C28:** a host with no base
+for a directory whose direct read differs from the head refuses the commit, and the refusal names the head.
+
+### 13e.2 A directory whose every path is excluded is not in the version (A8-2; §13d.2)
+
+§13d.2's *"empty directories included"* means a directory with no entry **on disk**. A file bundle holds files, links
+and empty directories, and a non-empty directory is implied by its contents (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE`
+§2). So:
+
+- a directory whose every entry is excluded (`build/` holding only `x.o` under `*.o`; `.git` under `.git/*`) is **not**
+  in the version. It was never empty; it is unselected;
+- a directory empty on disk **is** in the version unless a pattern matches its own path. `cache/*` names nothing under
+  an empty `cache`, so `cache` stays; the exact pattern `tmp` leaves an empty `tmp` out.
+
+Emptiness is read before the patterns are applied, never after: an implementation that applies the patterns first gets
+`build` and `.git` as empty-directory entries and a different root. *C26's vector is this reading (one implementation
+pinned it): `[".git/*", "*.o"]` over a fixture holding `build/x.o` gives a version with no `build`.*
+
+### 13e.3 A repository with an `exclude` has a prefix that ends in `/` `[MUST]` (A8-3; §3.1.1)
+
+§13d.2 puts the record's patterns on the prefix's `system/revision` config, and `EXTENSION-REVISION` §4.4.17 **V1**
+refuses a config whose prefix does not end in `/`. A record with `exclude` on such a prefix asks for a config no peer can
+write.
+
+- **[MUST]** A repo record carrying `exclude` has a `prefix` ending in `/`. A writer refuses to write one that does
+  not, and a reader refuses to read one. A record without `exclude` is unchanged.
+
+### 13e.4 A name at any depth: not in this amendment (A8-4; §13d.2)
+
+`EXTENSION-REVISION` §2.4's four forms cannot say *a directory of this name at any depth* (`node_modules/`, `target/`,
+`__pycache__/`), which is the commonest unanchored `.gitignore` line, and its grammar is closed on purpose: the forms
+decide a version's root. **This amendment adds no form.** A host proposing a record's `exclude` from a `.gitignore`
+(§13d.2's MAY) **[MAY]** name each directory the line matches in the directory it reads, as `<path>/*`, and shows the
+person the line itself as unsaid. A matching directory created later is versioned until the record changes.
+
+**Open, Q13:** a fifth form in `EXTENSION-REVISION` §2.4, *a segment equal to `<literal>`*, which keeps the matcher
+deterministic. It is a change to every kernel's matcher and to REVISION's text, so it is a REVISION proposal, not this
+convention's.
+
+### 13e.5 What changes in the body, and the realization
+
+§13c.1 gains 13e.1 after its first MUST. §13d.2's *"empty directories included"* gains 13e.2's reading. §3.1.1 gains
+13e.3. §8 gains C27 and C28, and C26 gains 13e.2's case. §10 gains Q13.
+
+**Realization.** 13e.1 rests on `EXTENSION-REVISION` §4.4.11 (a branch at the base), §4.4.1 (a commit on it), §4.4.10
+(the merge base) and §4.4.4–§4.4.5 (the merge and its conflicts), and on §13c.1 and §13d.1 here. 13e.2 rests on
+`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2 and §13d.2. 13e.3 rests on `EXTENSION-REVISION` §4.4.17 V1. No new record,
+field or operation.
+
+## §13f Amendment 9 — 2026-12-15: a repository's bytes are read through `app/repos`, at the head and at any version of its history, and the handler serves a blob only for a record whose bytes it admitted
+
+**From the first compare against a live peer, and a held ask to name the serve handler.** A compare between two versions
+failed on every changed and removed file, because the one byte road a repository has serves the head's files only.
+Two implementations had built that road under a prototype name, and one held its next step until the name was given.
+One handler name and two operations, both `EXTENSION-CONTENT` §4.2's convention. No record, no field, no kernel change.
+
+**The ladder, walked** (`PROPOSAL-GUIDE-APPLICATION-COMPOSITION` §0).
+- *Step 1:* no extension operation serves the bytes a record names. `EXTENSION-REVISION` §4.4.7 `fetch-entities`
+  serves the nodes of a version's trie and the leaves it binds, never the blob a leaf names (its step 3 checks trie
+  membership), and `ENTITY-CORE-PROTOCOL` §6.8 says why that is right: a hash inside an entity admits nothing by
+  itself. So §4.1's *"live, a clone is `revision/fetch` then `revision/fetch-entities`"* moves every version and every
+  file entry, and no file's bytes.
+- *Step 2:* `EXTENSION-CONTENT` §4.1–§4.4. A handler serves the content its records name through `get-request`, and
+  §4.4 step 1 judges the record at the request's resource. `APP-CONVENTION-FILES` Amendment 18 (A18-1) added the form
+  for a past version of a folder. A repository is the same object: a revision-versioned prefix of file entries.
+- *Step 3:* who may read a repository's history is already decided. A reader is granted `fetch` and `fetch-entities`
+  on the prefix (§4.1), and those disclose every retained version. The version road discloses nothing more.
+
+**The hole is a name**, and one admission rule that came with it (13f.2).
+
+### 13f.1 `app/repos`: the head, and any version of the history `[MUST]` (A9-1; §4.1)
+
+| name | kind | operations | resource |
+|---|---|---|---|
+| `app/repos` | handler | `get-request` · `get-version-request` (`EXTENSION-CONTENT` §4.2) | a file's path under a repository's versioned prefix |
+
+The dispatch checks the caller's grant on the path before the body runs. Both operations answer
+`system/content/content-response`.
+
+- **`get-request`**, input `app/repos/get-request` = `{blob_hash, hashes}`. It serves what the record bound at the
+  path **now** says:
+  1. no `app/file-bundle/file` bound at the path: `404 not_found`, the answer a tree `get` of the path gives;
+  2. the record's `content` is not `blob_hash`, or a requested hash is neither that blob nor one of its chunks: that
+     hash is answered **exactly as a hash not held**, in `missing`;
+  3. otherwise the blob and the requested chunks are judged by 13f.2 against that record, and served as `found` where
+     it admits them.
+- **`get-version-request`**, input `app/repos/get-version-request` = `{version, blob_hash, hashes}`. It serves what
+  the record at the path **in `version`** says:
+  1. `version` is not a version of this prefix's history (`EXTENSION-REVISION` §3.1): every requested hash is answered
+     as not held;
+  2. no file entry is bound at the path in `version`'s tree, or its `content` is not `blob_hash`, or a requested hash is
+     neither that blob nor one of its chunks: that hash is answered exactly as a hash not held;
+  3. otherwise as `get-request`'s item 3, against **that** record.
+
+  `version` is a version hash, never a bundle name: the history is keyed by version.
+- An input of another type, or one without `blob_hash` (or, for `get-version-request`, without `version`), is
+  `400 invalid_params`.
+- **The shape is FILES A18-1's, field for field**, so one client reads a folder's past and a repository's past the
+  same way, at a different handler.
+
+### 13f.2 The handler serves a blob only for a record whose bytes it admitted `[MUST]` (A9-2; FILES A5-2, A18-3)
+
+**The record at a path names a blob, and whoever placed the record chose the hash.** In a repository, the host's own
+commits are not the only things that place records: every version a follow or a pull merges binds file entries another
+party wrote (C3, §13e.1). A collaborator who knows the hash of bytes the host holds for some other reason (a private
+file, another repository) writes a file entry naming it, and the host's merge binds it. A handler that serves any held
+blob a bound record names then serves those bytes to whoever reads the repository, the collaborator included. **That
+the store holds a blob admits it for no one** (`ENTITY-CORE-PROTOCOL` §6.8).
+
+- **[MUST]** `app/repos` serves a blob and its chunks for a record only when it admitted those bytes **for that
+  record**: supplied by the host's own commit (§13c.1's direct read), or fetched for that record from the party whose
+  version named it, through that party's `app/repos` (13f.1), and verified by hash. Otherwise the record's hashes are
+  answered as not held, and the record is a file whose bytes this host does not have.
+- **[MUST]** A host keys that proof by the record, not by the path. The file entry's content hash is enough
+  (FILES A18-3), so the proof answers for that record in every version that binds it.
+  *Corrected by Amendment 10 (13g.1): keyed by the record **within the repository**; the entry alone is not enough where
+  one host serves several repositories.*
+- **When the bound record is enough.** A repository into which no other party's version is ever merged (no follow, no
+  pull, no second writer) holds only records the host's own commits placed. A host that relies on this **MUST** enforce
+  it: the first time it merges another party's version, it admits by its own record.
+
+### 13f.3 A clone moves the bytes through `app/repos` (A9-3; §4.1 amended)
+
+§4.1's first sentence reads: *"**Live, a clone is `revision/fetch` then `revision/fetch-entities` against the author**
+(`EXTENSION-REVISION` §4.4.6, §4.4.7), which bring the versions, their tries and their file entries, **and then the
+bytes of each file it wants through the author's `app/repos`**: `get-request` for the head, `get-version-request` for any
+other version (§13f.1), under the grants the author gives."* A clone **[MAY]** fetch bytes when they are first wanted.
+Until then the file is not held here, and 13f.2 serves nothing for it.
+
+**What a reader is granted.** A host that lets a party read a repository grants `system/tree` `get` on the records
+(§2), the refs and the prefix (a listing is a `get` of a path ending in `/`; the tree handler has no other read,
+`ENTITY-CORE-PROTOCOL` §6.3); `system/revision` `fetch` and `fetch-entities` on the prefix; and `app/repos`
+`get-request` and `get-version-request` on `{prefix}*`. **[MUST NOT]** It writes a `system/content` grant for the
+purpose: the bytes are read through the files (FILES A5-1's rule, for the same reason).
+
+### 13f.4 Why this is not the peer-to-peer substitute (A9-4)
+
+`EXTENSION-SUBSTITUTE` §2.1 names a `peer-to-peer` type that no extension defines, and it had been taken for this
+road. **It is a different road.** The substitute chain runs on the consulting peer's own miss, from sources that
+peer configured, under that peer's own authority (§8, §10 there). A read made **for a caller** admits a hash only
+from a source the operation names, under a read the caller is authorized for there (`ENTITY-CORE-PROTOCOL` §6.8,
+*Supplied*). A peer's own substitute sources are neither, so a runner fetching a caller's build input from them would
+be `PROPOSAL-SYSTEM-RUNNER-ONE-INTERFACE-FOR-EVERY-RUNNER-A-STACK-IS-AN-ENVIRONMENT-PLUS-A-COMMAND-AND-A-RUNNER-MAY-BE-AN-APP`
+17.3's confused deputy, across two peers.
+
+**A build input reaches a runner** by the caller's own write into it, or by the runner's own follow of the repository,
+whose copy the caller may read there (`PROPOSAL-SYSTEM-WORKLOAD-WHAT-A-PEER-HOSTS-A-DESCRIPTION-BY-HASH-AN-INSTANCE-UNDER-A-SUPERVISOR-AND-DEPLOYING-IS-REPLACING-IT`
+§4.2). The follow moves bytes through 13f.1. **None of the three cases the substitute was wanted for (a clone between
+peers, a build input on another peer, a compare) needs it.** What does need a peer-shaped substitute is a hash with no
+anchor at all: a holder known only from a locator's claim. That is not this convention's.
+
+### 13f.5 What changes in the body, new checks, and the realization
+
+§4.1 per 13f.3. §5a's §4.1 row gains `EXTENSION-CONTENT` §4.2, §4.4 and `ENTITY-CORE-PROTOCOL` §6.8. §8 gains:
+
+| row | check |
+|---|---|
+| **C29** | A commits `f` in v1 and changes it in v2. B, granted read, asks `get-version-request` at `f` in v1 and gets v1's bytes; `get-request` at `f` naming v1's blob answers its hashes as not held. **The falsifier for A9-1** |
+| **C30** ⛔ | B's repository merges a version from A whose `x` names a blob that B holds only for another prefix, which A never served. A reader of B's repository, A included, asks `get-request` at `x`: every hash is `missing`, while the same bytes stay held for the other prefix. Red when the handler serves any held blob a bound record names. **The falsifier for A9-2**; FILES' `FILES-VERSION-BARE-HASH`, for a repository |
+| **C31** | a live clone of a repository with three versions, through `fetch`, `fetch-entities` and `app/repos`, reproduces every version's bytes. Control: `fetch` and `fetch-entities` alone hold every file entry and no blob |
+
+§10 gains:
+- **Q14**: should `get-version-request` be stated once in `EXTENSION-CONTENT` §4.2, beside `get-request`, as the
+  convention for any handler whose prefix is revision-versioned? FILES and this convention carry it now with one
+  shape, and one SDK already decodes it for any handler. *Whose:* arch, at the fold of either.
+- **Q15**: §3.4's `content_namespace` says where a repository's blobs are bound, and no rule binds or reads anything
+  there. Two implementations write `repos` as a default. The byte road does not use it, and neither does a static
+  publication (§13.1 publishes the closure at the content route). *Lean:* remove it at the next draft, unless a reader
+  names a use. *Whose:* arch.
+
+**Realization.** 13f.1 rests on `EXTENSION-CONTENT` §4.2 (the operation convention) and §4.4 (steps 1 and 2), and on
+`EXTENSION-REVISION` §3.1 (the prefix's history) for item 1 of the version form. 13f.2 rests on `ENTITY-CORE-PROTOCOL`
+§6.8 (*Supplied*; *that the content store holds it admits it for no one*) and on §13c.1 here. 13f.3 rests on
+`EXTENSION-REVISION` §4.4.6–§4.4.7 and 13f.1, and its grant row on core `system/capability` `configure`. **Rung 2
+throughout: `EXTENSION-CONTENT`'s convention, applied.** One handler name, two operation inputs, no kernel change.
+
+## §13g Amendment 10 — 2026-12-15: the proof is keyed within the repository, a directory's commit is one act, and a host that builds holds what it builds
+
+**From the first two builds of Amendment 9 and Amendment 8, and from the builds view.**
+
+### 13g.1 13f.2's proof is keyed by the record within the repository `[MUST]` (A10-1; corrects 13f.2's second MUST)
+
+A file entry is `{content, ? executable}`: it names no path and no repository. **A host serves several repositories,
+with different readers.** B holds a private repository with `secret.txt`, entry `{content: S}`, admitted there
+rightly. A, a collaborator in a second repository B follows, knows `S`'s hash, binds `{content: S}` at `x.txt` and
+commits without ever holding the bytes. B's merge binds **the same entity**. Keyed by the entry alone, B finds it
+admitted and serves `S` to every reader of the shared repository, A included.
+
+- **[MUST]** The proof is keyed by **(the versioned prefix, the record)**. It still answers for that record in every
+  version of that repository, which is what 13f.2 was for (*not by the path*).
+- **The same holds wherever one handler serves several principals' prefixes.** FILES A18-3's *"the entry's hash is
+  enough"* is true for a handler that serves one person's folders, and not for a host that serves several people's
+  through one `app/files`. The FILES proposal carries the pointer.
+- Rows: **C30** gains its mutation: keyed by the entry alone, it is red.
+
+*Two kernels built this key independently, one from the other's report and one from the case itself, and both found
+the entry-only key red under C30.*
+
+### 13g.2 A directory's commit goes in as one act `[MUST]` (A10-2; corrects 13e.5's realization)
+
+13e.5 realized 13e.1 as *a branch at the base, a commit on it, the merge*. **Built with a checkout, that leaves a window
+in which a standing follow's pull merges into the checked-out branch;** the directory's commit then reverts that edit
+there, and the merge carries the revert back: the silent revert Amendment 8 exists to stop. `EXTENSION-REVISION` §7.2
+condition (f) already says a merge is one act.
+
+- **[MUST]** The host builds the directory's version itself, `{root: <what a commit over the base records, deletion
+  markers included>, parents: [base]}`, and merges it into the head in **one** `merge`, carrying the version as its
+  own act's supplied entity (`ENTITY-CORE-PROTOCOL` §6.8 *Supplied*). Nothing is checked out.
+- 13e.5's realization reads: `EXTENSION-REVISION` §2.1 (the version entry), §4.4.4–§4.4.5 (the merge and its
+  conflicts), §4.4.10 (the merge base). The branch (§4.4.11) and the commit on it (§4.4.1) are struck.
+
+### 13g.3 A host that builds a repository's versions holds the bundles it builds `[MUST]` (A10-3; §7)
+
+A build input is named by the version's bundle name (§7), and the supervisor admits an input bound at the held prefix
+(`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.3; WORKLOAD §4.2). A version bound under its repository prefix is not
+held, so a host that offers builds of its repositories had no input to give.
+
+- **[MUST]** A host that offers builds of a repository holds the bundle of each version it offers to build, at the held
+  prefix, as its own act. The bundle is the version's trie with deletion markers removed, every byte already in the
+  store: one binding per version, no copy.
+- **Not taken now:** admitting a version readable under a repository prefix as an input (a second anchor in WORKLOAD's
+  admission). It is the right authority for a host that builds for **several** principals, because the held prefix is
+  one namespace for all of them (13g.1's shape). Filed for when a host serves more than one person's builds.
+
+### 13g.4 Realization
+
+13g.1 rests on `ENTITY-CORE-PROTOCOL` §6.8 and 13f.2. 13g.2 rests on `EXTENSION-REVISION` §2.1, §4.4.4, §7.2 (f) and
+core §6.8 *Supplied*. 13g.3 rests on `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2–§2.3 and WORKLOAD §4.2. **No new
+record, field or operation.**

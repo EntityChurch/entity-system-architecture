@@ -1,6 +1,6 @@
 # PROPOSAL — every handler says what a request asks of a grant entry, and a query names its scope
 
-**Status:** DRAFT 3, Amendment 2 — 2026-12-14, **build it**, with core `-P` DRAFT 4. The fold waits for both builds and
+**Status:** FOLDED 2026-12-15 as `EXTENSION-QUERY` 1.13, `EXTENSION-COMPUTE` 3.42 and `EXTENSION-SUBSTITUTE` 1.6, with core `-P` at `ENTITY-CORE-PROTOCOL` 0.8.4.16 (§8). DRAFT 3, Amendment 2 — 2026-12-14, with core `-P` DRAFT 4. The fold waits for both builds and
 for a model run over these handler readings, and goes out with `-P`. **Amendment 2 (§7)** reads an ask at most at the
 peer's default, so an ask no entry can grant does not let order pick the entry; a peer that keeps no content-store
 index answers `501 unsupported_scope`; and `C-P-5`'s negative arm is the install's refusal. **Amendment 1 (§6)** states two readings an
@@ -422,3 +422,40 @@ each has a check that fails without it.
 - **`Q-P-12`** a peer that does not support content-store queries, `[{find, allowances: {scope: "content_store",
   content_store_types: ["*"]}}]`, `find` naming `scope: "content_store"`: `501 unsupported_scope`. The same query under
   `[{find}]`: `403 scope_not_authorized`, as `Q-P-5`.
+
+---
+
+## §8 Folded — 2026-12-15
+
+**§1, §2 and §2a fold as `EXTENSION-QUERY` 1.13, `EXTENSION-COMPUTE` 3.42 and `EXTENSION-SUBSTITUTE` 1.6**, as
+Amendments 1 and 2 leave them, in one release with core `-P` (`ENTITY-CORE-PROTOCOL` 0.8.4.16).
+
+**The fold condition, met:** two implementations built DRAFT 3 with both amendments, each check red under its
+mutation, and the model run over these readings holds M1–M5, the Requirement and both answer properties, with each
+amendment load-bearing.
+
+| item | site |
+|---|---|
+| §1.1 | QUERY §4.1: `scope` |
+| §1.2 | QUERY §5.5: *What a query asks for, and what an entry's terms do with it*; §5.3: `count` asks no count |
+| §1.3 | QUERY §5.2: step 1 selects the authorizing entry, steps 2–3 removed, step 6a's pathless rule, step 8's cap; the step-1 implementation note |
+| §1.4 | QUERY §5.4 (`invalid_scope`, `scope_not_authorized`, `content_store_requires_types`, `unsupported_scope`); §5.5.1, §5.5.2, §5.5.4; §3.1, §3.4; §6.3 |
+| §2 | COMPUTE §2.5 (`content_store_access`), §3.2 and §3.3 (each selects its entry), §4.2, §5.2 (`asked_ops`, `asked_depth`, `ops_limit`, `depth_limit`, `compute_entry`, `init_budget`), §5.5, §7.2, §7.4; the two §1 descriptions of the content-store tier |
+| §2a | SUBSTITUTE header (`constraint_keys`), §3 step 5 (each source is its own access), §8 |
+
+**Three things the fold states that the draft left implicit, each read from the builds:**
+- **COMPUTE's refusal code.** A `content_store_access` ask no passing entry admits is `403 capability_denied`, as both
+  builds answer it.
+- **COMPUTE's selection, written once.** `compute_entry` in §5.2 is called by `eval`, `install` and §7.2's
+  re-derivation, so the three select alike. Install asks for the peer's default limits, the ones every re-evaluation
+  runs at.
+- **SUBSTITUTE's per-source access needs a site in the algorithm.** §3 step 5 skips a source no entry admits. §8's
+  sentence alone would have left step (2)'s single gate as the only check.
+
+**A ruling this fold keeps:** G-07i-A2 (a reactive re-evaluation is bounded by the entry `install` authorized under, and no other) stands. §7.2 now re-derives that entry with `compute_entry` over install's recorded ask, so it is the same entry install's own selection chose.
+
+**Also moved, because they restate the fields:** `SDK-EXTENSION-OPERATIONS` 0.18 (`QueryExpression` gains `scope`; `InstallParams` and the L3 `eval`/`install` wrappers gain `content_store_access`; the `eval` wrapper's depth ask is `max_depth`, where it read `depth`, a field no COMPUTE version carried).
+
+**Also corrected, as a guide change:** `GUIDE-COMPUTE` §6.2 taught that the allowance alone opens Tier 0 for an
+explicit `eval`. It now says the `eval` names the ask too.
+

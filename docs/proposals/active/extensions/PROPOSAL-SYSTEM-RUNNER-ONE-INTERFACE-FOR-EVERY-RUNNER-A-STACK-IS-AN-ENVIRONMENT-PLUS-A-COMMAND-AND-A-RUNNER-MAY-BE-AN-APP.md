@@ -1,6 +1,6 @@
 # PROPOSAL — runners: one interface for every runner, a stack is an environment plus a command, and a runner may be an app
 
-**Status:** DRAFT 1 — 2026-12-08, **Amendment 1 2026-12-09** (§12: inputs presented one way by every runner, a mount says where it appears, `isolation` derived per property beside an observed `sandbox`, `instance` on every run, an interim OCI environment). **Amendment 2 2026-12-10** (§13: the web engine is a runner; the two contracts are two seams; §6's web binding is the shipped hand, provisionally; a withdrawal is bounded). **Amendment 3 2026-12-10** (§14: a property is isolated where a level that holds bounds it; a mount may be presented under a directory its environment fills, by declaration, never by its contents). **Amendment 4 2026-12-11** (§15: the time limit and the resources a run is given are settings of the run, never the stack's; a runner states its ceilings in `offered`; a run that ends on a wall names it; each level of the chain states its own facts). **Amendment 5 2026-12-11, first pass** (§16: a mount may be bound in the stack, so a release carries its runtime inputs; a native environment may give a private view, so a mount appears at an absolute path; a rebind is a new stack, shown by running). **Amendment 6 2026-12-11, the audit of Amendment 5** (§17: `view` removed, since a native mount's absolute `at` says it; a bound hash is a caller's input, admitted only as supplied or readable, and a release's only through its closure; two mounts in one place are ruled; a stack's closure is stated; who can rebind, by platform). **Amendment 7 2026-12-11** (§18: a run is hermetic when every input is in its input set by bundle name; an image the output is built on is an input, and its OCI digest names its layers, not the files the command reads, so 12.6 stands and 12.4 is reworded). **Amendment 10 2026-12-13** (§21: a ceiling that refuses, `processes`, does not end a run; a failure after it was observed reached ends `limit`, a success ends as the payload ended). **Amendment 9 2026-12-13** (§20, from the first build: an OCI image under the `container` key is the hash of a small entity naming its digest; a container step's `engine`; a stack is closed, so a runner refuses a member it does not implement; `processes` is a ceiling; two notes on 12.1). **Amendment 8 2026-12-11** (§19: a stack set, one payload for every platform; a device runs the first entry a runner it offers admits; the closure to run is the selected entry's). A host may build against it; field and message names are settled by the first two
+**Status:** DRAFT 1 — 2026-12-08, **Amendment 1 2026-12-09** (§12: inputs presented one way by every runner, a mount says where it appears, `isolation` derived per property beside an observed `sandbox`, `instance` on every run, an interim OCI environment). **Amendment 2 2026-12-10** (§13: the web engine is a runner; the two contracts are two seams; §6's web binding is the shipped hand, provisionally; a withdrawal is bounded). **Amendment 3 2026-12-10** (§14: a property is isolated where a level that holds bounds it; a mount may be presented under a directory its environment fills, by declaration, never by its contents). **Amendment 4 2026-12-11** (§15: the time limit and the resources a run is given are settings of the run, never the stack's; a runner states its ceilings in `offered`; a run that ends on a wall names it; each level of the chain states its own facts). **Amendment 5 2026-12-11, first pass** (§16: a mount may be bound in the stack, so a release carries its runtime inputs; a native environment may give a private view, so a mount appears at an absolute path; a rebind is a new stack, shown by running). **Amendment 6 2026-12-11, the audit of Amendment 5** (§17: `view` removed, since a native mount's absolute `at` says it; a bound hash is a caller's input, admitted only as supplied or readable, and a release's only through its closure; two mounts in one place are ruled; a stack's closure is stated; who can rebind, by platform). **Amendment 7 2026-12-11** (§18: a run is hermetic when every input is in its input set by bundle name; an image the output is built on is an input, and its OCI digest names its layers, not the files the command reads, so 12.6 stands and 12.4 is reworded). **Amendment 11 2026-12-15** (§22: the stack is a request format, `{kind}-stack`, whose request is the stack and whose runner is the runner chain; 15.5's key sentence read). **Amendment 10 2026-12-13** (§21: a ceiling that refuses, `processes`, does not end a run; a failure after it was observed reached ends `limit`, a success ends as the payload ended). **Amendment 9 2026-12-13** (§20, from the first build: an OCI image under the `container` key is the hash of a small entity naming its digest; a container step's `engine`; a stack is closed, so a runner refuses a member it does not implement; `processes` is a ceiling; two notes on 12.1). **Amendment 8 2026-12-11** (§19: a stack set, one payload for every platform; a device runs the first entry a runner it offers admits; the closure to run is the selected entry's). A host may build against it; field and message names are settled by the first two
 runners of each kind. **2026-12-08:** §6's person's-files seam re-read: a person's file is a file-bundle entry and
 carries the flag (`PROPOSAL-APP-CONVENTION-FILES` Amendment 14); what remains is the contract's requests (SOFTWARE-TREE O8).
 **Kind**: proposal · **Authority**: non-binding until folded · **Governed-by**: `SPECIFICATION-FORMAT.md`
@@ -625,7 +625,7 @@ crosses the boundary it implements.
 
 - **[MUST]** The host's signature over a run record attests the host's own level: the payload and `in` mounts it handed
   (by name), the `out` mounts it lifted (by name), the log bytes it received, the limit and `given` it set, and the
-  runner it started. **These are the only fields in the convergence key** (PACKAGE §2.5), so nothing in the key moves.
+  runner it started. **These are the only fields in the convergence key** (PACKAGE §2.5), so nothing in the key moves. *Read by Amendment 11 (22.3): every field of the key is among these. The payload is the request under a `{kind}-stack` format and the runner under a format whose statement says so (PACKAGE A6-1).*
 - **[MUST]** Every fact below that level (an inner level's `isolation` and `sandbox`, a `given` the inner level chose, a
   guest kernel) travels as **that level's record or report**, named by hash in the chain (§4), and is read as that
   level's statement. A host that relays a report signs that it received it, never what it says.
@@ -1190,3 +1190,52 @@ exits `0` ends `payload`, and one that exceeds it and exits non-zero ends `limit
 the event is the operating system's.*
 
 **No landed change.**
+
+## 22. Amendment 11 — 2026-12-15: the stack is a request format
+
+**From reading the first runner's build records against PACKAGE.** In its end-to-end check the request is one line of
+prose, and the build is the stack's command, which the record carries under `container_stack`, outside the convergence
+key. PACKAGE A6-1 makes a request format's statement say which parts of the stack are the runner. A plain step has no
+request apart from its stack: **the command is its recipe.** This document introduces the stack, so it states the format
+(PACKAGE §2.2: *"stated by the document that introduces it"*).
+
+### 22.1 The `{kind}-stack` request format `[MUST]`
+
+- **`format`** is the payload kind of the stack that ran (§3): `container-stack`, `virtual-machine-stack`,
+  `native-stack`. For a stack set (§19) it is the selected entry's kind.
+- **The request is the stack**, and **`request.hash` is the stack's hash**, the value of the run's `{kind}_stack` key
+  (§4). The stack is an entity, as PACKAGE A5-2 requires of a format introduced here, so it has one byte form.
+- **`target` is `""`.** The stack's environment says what it runs on (19.1), inside the request, so a second spelling
+  of the platform would be a second home. **[MUST]** A `build.target` other than `""` under this format is refused
+  (WORKLOAD 13.3).
+- **The runner is the runner chain**, `{kind}_runner` (§4), and nothing else. The environment, the command, `env`,
+  `workdir` and the mounts are the request. Two runs of one stack on two runners of one kind, on one input set, are
+  predicted to name one output. That is §8's B2 and N2.
+- **The image is in the request, by whatever name the environment uses.** Under 12.6's interim form that is the OCI
+  digest, so two runs on one digest share a key, and `hermetic` stays `false` (18.4): one digest can present two trees
+  (18.3), and a reader seeing two outputs under the key is told that an unnamed input may explain them. *Road 1 of 18.5
+  (the image only as the runner) is a format whose statement says so. It is not this one.*
+- **A bound mount's bundle** (16.1) is in the request, because the stack names it, and is also an input (17.3), listed
+  in `build_inputs` (PACKAGE §3).
+
+### 22.2 What it does not change
+
+PACKAGE §2.5's key, §2.2 for foreign formats, and the download draft's A2-1 (a Nix request's run is keyed by the
+derivation, not the stack). **One request, two formats:** the same command recorded once as a `container-stack` and once
+inside a Nix derivation is two requests, and agreement between them is reported across keys (PACKAGE §2.4).
+
+### 22.3 15.5's key sentence, read
+
+15.5 lists what a host attests and says *"these are the only fields in the convergence key"*. The list includes the
+limit and `given`, which 15.1 and 15.3 keep out of the key. **It reads: every field of the key is among these.** The
+payload is in the key under this format and is the runner under a format whose statement says so.
+
+### 22.4 New checks
+
+- **RN-34** one `container-stack` with one input set on two container runners: two records under one key, the same
+  `request.hash`, equal to each run's `container_stack`; `target` `""`.
+- **RN-35** two stacks differing only in `command`, one input set: two `request.hash` values, two keys.
+- **RN-36** `build.target: "x86_64-linux"` under `container-stack`: refused `invalid_params` before a run record.
+
+**Realization.** 22.1 rests on §3, §4, 19.1, 18.4 and PACKAGE §2.2, A5-2, A6-1 (rung 4: a format's statement, no new
+field) · 22.3 on 15.1, 15.3 and 15.5. **No wire form; no landed change.**

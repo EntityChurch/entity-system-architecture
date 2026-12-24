@@ -1,6 +1,6 @@
 # Host Filesystem Extension — Normative Specification
 
-**Version**: 0.4
+**Version**: 0.5
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (v7.51+), EXTENSION-CONTENT.md (v3.9+), EXTENSION-TREE.md (v3.1+), EXTENSION-SUBSCRIPTION.md (v3.4+)
 **Optional**: EXTENSION-REVISION.md (v2.0+) — versioning and cross-peer sync
@@ -795,7 +795,9 @@ The streaming-reassembly SHOULD from §4.3 applies symmetrically and is **especi
 
 If chunks are missing from the local content store (a partial sync delivery), `reassemble_content` returns the canonical `503 blob_pending_sync` error per `EXTENSION-CONTENT.md` §3.4. CONTENT §7.1 / §7.2 govern how missing chunks arrive; reverse-write is the consumer, not the fetcher.
 
-**A reverse write waiting for bytes runs when they arrive `[MUST]`.** A chunk arriving is not a tree change, so no subscription fires for it. A reverse write that returned for absent bytes is pending for that path (§5.6). **Whatever fetches a file's bytes for a path under a root signals the handler for that path once the file's chunks are all held**, and the handler runs the pending write. The signal is local to the peer and has no wire form. It is an event, never a poll. A file whose bytes this peer does not keep is never written to the disk, and no placeholder is written.
+**A reverse write waiting for bytes runs when they arrive `[MUST]`.** A chunk arriving is not a tree change, so no subscription fires for it. A reverse write that returned for absent bytes is pending for that path (§5.6). **The handler is signalled for that path once the file's chunks are all admitted for the write's writer `[MUST]`**, not only held: a reverse write's bytes must be admissible for its writer (`ENTITY-CORE-PROTOCOL` §6.8, *a hash the request names is authority to nothing*), and an ingest binds after it stores, so a signal at *held* would run the write one step early, find it unadmitted, and never fire again. **The signal binds whoever stores the bytes:** the content store's put and a binding at `system/content/{hex}` are each one, and the kernel need not fetch. The handler MAY fetch missing chunks under its own grant (§9). The signal is local to the peer and has no wire form. It is an event, never a poll. A file whose bytes this peer does not keep is never written to the disk, and no placeholder is written.
+
+**A write whose bytes are held but never readable by its writer is pending too `[MUST]`**, until the tree path changes. The tree keeps the binding and the disk keeps its file. It never covers a write the disk already holds: when the disk holds the entity at the path (this peer saw it there, or the disk's bytes are its blob at this peer's chunking), nothing is written and nothing is pending, so a peer's own writes, which come back to the reverse write with no principal, are never frozen as pending.
 
 **A reverse write the filesystem refuses is never silent `[MUST]`.** It has no caller to answer. The tree keeps the incoming entity, the tree and the disk diverge, and the refusal is recorded (§5.6). It is retried on the next notification for that path, when the root's watcher starts, or when whoever runs the peer asks; **never in a loop.**
 
@@ -872,6 +874,9 @@ Implementations MAY additionally track which tree paths were recently written by
   reads as *no pending write*, which is the deletion the record exists to prevent.
 - **A pending entry clears** when its write lands, when the tree path changes again, or when the path is unbound. It is
   retried as §5.3 says. Clearing it by hand drops the write and leaves the tree and the disk diverged, visibly.
+- **A pending entry restored after a restart guards its path `[MUST]`**, and its write lands when the path is written
+  again. The writer's admission was the request's own and is not persisted, so the restored write is admitted for
+  nobody and fails closed; persisting the admission would arm standing authority from a record.
 - **A reconciliation never unbinds or rebinds a path while a pending write is recorded for it and the disk still holds
   what the entry recorded.** Reading that absence as a deletion loses the file from the tree. Re-indexing the old file
   rolls the incoming version back and sends the rollback on.
@@ -1187,7 +1192,14 @@ nothing (§2.5).
 - **A name that is not valid UTF-8 is not bound**, and is recorded (§5.6) and reported. ECF requires strict UTF-8.
 - **Two disk names that normalize to one name, or that a case-insensitive disk cannot hold apart, are a collision.**
   Neither file is overwritten on the disk or unbound. The name is bound for the file indexed first, and the collision is
-  recorded (§5.6) and reported.
+  recorded (§5.6) and reported. **"Indexed first" is the first in bytes order of the disk names `[MUST]`:** a
+  directory's entries are indexed in that order, and across restarts the record's collision entry decides, never a new
+  walk's order.
+- **A request naming a path that is not NFC is `400 malformed_resource` `[MUST]`**, on every operation that takes a
+  path (§4.1–§4.4). No name is bound in that form, and answering it would serve a disk entry under a second name. The
+  handler never normalizes the caller's path itself: the answer would then name a path the caller did not send.
+- **A request the disk cannot hold apart from another entry is `409 conflict`, never `404` `[MUST]`.** §4.0 reserves
+  `404` for the operating system saying the file does not exist, and here it says the opposite.
 - **A name the disk hands back in another form** (a disk that normalizes on write) is mapped to the bound name through
   the stat cache (§10.1). It is not a new file.
 
@@ -1296,8 +1308,8 @@ See ENTITY-CORE-PROTOCOL.md §6.8 for the general write authorization model.
 11. **`HFS-4`** §8.3's escapes, per root: `..`, a parent symlink, a leaf symlink, a prefix-sharing sibling. A local test per implementation (§10.1).
 12. **`HFS-5`** a root name that is not one lowercase segment is not configured.
 13. **`HFS-7`** §8.4 per root: with the peer's store on the exclusion list and inside the root, a `read` and a `write` into it are refused (`403 path_traversal_rejected`), a symlink inside the root pointing at it is refused the same way, and a `list` of its parent omits it. *Control:* a sibling reads. Driven over the wire; a key-material arm is a local test per implementation.
-14. **`HFS-8`** a grant whose `resources` is `host/filesystem/a` admits `watch` on root `a`, and is refused on root `b` with `403 capability_denied`, by the core (§4.5).
-15. **`HFS-9`** a root whose directory is absent, or becomes unreadable, unbinds nothing, and its watcher reports `"error"` (§6.4). *Control:* a present, readable, empty root unbinds its files.
+14. **`HFS-8`** a grant whose `resources` is `host/filesystem/a` admits `watch` on root `a`, and is refused on root `b` with `403 capability_denied`, by the core (§4.5). For a peer whose manifest omits `watch`, the row asserts `501 unsupported_operation` (§10.1) and passes: the omission is conformant, never an F and never a skip.
+15. **`HFS-9`** a root whose directory is absent, or becomes unreadable, unbinds nothing, and its watcher reports `"error"` (§6.4). *Control:* a present, readable, empty root is positive evidence; its unbinds are held (§6.4).
 16. **`HFS-10`** a file bound under a root before its bytes arrive is written to the disk when they arrive, with no tree write in between (§5.3).
 17. **`HFS-11`** two implementations paging one directory of NFC names return the same pages (§4.2).
 18. **`HFS-12`** a file the process may not read answers `read` with `403 filesystem_refused`, never `404`, and the watcher does not bind it (§4.0, §6.2).
@@ -1320,6 +1332,10 @@ See ENTITY-CORE-PROTOCOL.md §6.8 for the general write authorization model.
 26. **`HFS-20`** a held root rescanned with nothing changed keeps its `hold`, and a `confirm_hold` written between the
     rescans releases the unbinds. *Control:* one held path rebound to another entity between the rescans → a new
     `hold`, `confirm_hold` cleared, nothing unbound.
+27. **`HFS-21`** a `read` naming the decomposed form of a bound NFC name answers `400 malformed_resource`, and nothing is
+    bound under the decomposed form (§8.5a).
+28. **`HFS-22`** a planted collision (two disk names, one NFC form): a `write` to the unbound one answers `409 conflict`
+    (§8.5a). A local test per implementation, as §8.3's containment rows are.
 
 The architecture team does not pre-author conformance vectors; they emerge from the builds per `GUIDE-EXTENSION-DEVELOPMENT.md` §7.
 
@@ -1369,6 +1385,8 @@ for this handler.
 | (any) | `filesystem_refused` | 403 | The operating system refused an access the grant covered (§4.0). Not a capability denial and not `read_only_root` |
 | (any) | `io_error` | 500 | Any other filesystem failure (§4.0). `ENTITY-CORE-PROTOCOL` §3.3 enumerates this code |
 | `list` | `invalid_params` | 400 | `limit` is 0 (§3.4) |
+| (any path) | `malformed_resource` | 400 | The path named is not NFC (§8.5a). Also a pattern target (§4.0). `ENTITY-CORE-PROTOCOL` §3.3 enumerates this code |
+| (any path) | `conflict` | 409 | The disk cannot hold the named path apart from another entry (§8.5a). `ENTITY-CORE-PROTOCOL` §3.3 enumerates this code |
 | (any) | `path_traversal_rejected` | 403 | The resolved filesystem path escapes the root's `filesystem_root` (§8.3), or reaches a path on the exclusion list (§8.4). One code for both, on purpose |
 
 **404 code naming.** A 404 code is `{noun}_not_found`, the corpus's house form.

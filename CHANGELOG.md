@@ -11,8 +11,13 @@ Development lands on `dev`; `master` carries the last release.
 
 ### Added
 
-- **`specs/extra-extensions/EXTENSION-HOST-FILESYSTEM.md` v0.4 — the host filesystem at `host/filesystem/{root}/`.**
-  It carries `DOMAIN-LOCAL-FILES`' surface under the new prefix, reviewed. **Since v0.3, so that a root that comes up
+- **`specs/extra-extensions/EXTENSION-HOST-FILESYSTEM.md` v0.5 — the host filesystem at `host/filesystem/{root}/`.**
+  It carries `DOMAIN-LOCAL-FILES`' surface under the new prefix, reviewed. **Since v0.4:** a request naming a path that
+  is not NFC is `400 malformed_resource`, and one the disk cannot hold apart from another entry is `409 conflict`, never
+  `404`; of two disk names that collide, the first in bytes order is bound (§8.5a). A pending reverse write runs once
+  its bytes are admitted for its writer, signalled by whatever stores them; a pending entry restored after a restart
+  guards its path and fails closed (§5.3, §5.6). A peer that omits `watch` passes `HFS-8` by answering `501` (§10.5).
+  **Since v0.3, so that a root that comes up
   empty deletes nothing:** writing a root's configuration records the root's identity, and an enumeration of a directory
   of another identity (a mount point with nothing mounted, a directory recreated at the old path) unbinds nothing and
   reports `root_identity_changed`; `watch` on such a root answers `409 conflict` (§2.5, §4.5, §6.4). A completed rescan
@@ -33,6 +38,45 @@ Development lands on `dev`; `master` carries the last release.
   and `include` filter listings and the watcher and refuse nothing (§2.5).
 
 ### Changed in ways that can break an existing caller
+
+- **`EXTENSION-REVISION` 3.20: two heads with one root go in by one version named by the content versions under
+  them.** Two peers following each other used to keep minting versions with identical files when each read the
+  other's head one merge late, or, in the other reading of the text, to keep the higher head and drop one side's
+  versions from the history. A merge of two diverged heads with one root now moves head to the content versions under
+  both that nothing else under them descends from: their one member, or one version whose parents are exactly those.
+  Two peers covering the same content hold the same head, and a head moves only when new content arrives
+  (§4.4.4). `converged_identical` names `version`, the head after (§4.5). `commit` writes no version for an unchanged
+  root (§4.4.1). New rows `REV-SAME-ROOT-ONE-CROSS-LINK`, `-STALE`, `-KEEPS-LINEAGE`, `-RING`,
+  `REV-MUTUAL-FOLLOW-SETTLES`. `GUIDE-REVISION` 1.3 and `GUIDE-REVISION-AUTO-VERSION` 1.3 teach it.
+- **`EXTENSION-REVISION` 3.19: a stale transcription applies nothing, and the oscillation branch is gone.** A merge,
+  `pull`, `cherry-pick` or `revert` whose head moved first answers `stale_local_head_retry` with **nothing applied**;
+  before, its bindings landed and the next unrelated write versioned them. Every writer of a prefix's head is
+  serialized against the others, without deadlocking across nested prefixes. `fetch` returns versions in topological
+  order. A delete against an edit is always decided by `deletion_resolution` (default `preserve-on-conflict`: the edit
+  is kept and no conflict is written), including where a rule record matches nothing. A revert of a deletion binds the
+  path again. **Removed:** `status: "oscillation_detected"`, the config member `oscillation_depth` (a config carrying it
+  is not refused; the member is not read) and the error `config/oscillation-depth-below-minimum`. `503
+  no_open_connection` is no longer a `pull` answer.
+
+- **A handler answers a request with the first grant entry that admits what the request asks for** (`EXTENSION-QUERY`
+  1.13, `EXTENSION-COMPUTE` 3.42, `EXTENSION-SUBSTITUTE` 1.6, with `ENTITY-CORE-PROTOCOL` 0.8.4.16). Each extension now
+  states, for each grant term it reads, what a request asks for and whether the term refuses or narrows, and **a present
+  limit above the handler's default reads as the default.** What an existing grant answers changes in five ways:
+  - **QUERY:** a query names its `scope`. A grant carrying `allowances.scope: "content_store"` no longer makes a query
+    that names no `scope` a content-store query: it is a tree query. A content-store grant writes the types it opens to
+    pathless reads in the new allowance `content_store_types`, and one that writes them only in `type_scope` is refused
+    `403 content_store_requires_types` (which replaces `content_store_requires_type_scope`). A `max_results` above
+    `MAX_QUERY_LIMIT` answers `MAX_QUERY_LIMIT`. A named glob `type_filter` that `type_scope` partly excludes is
+    refused, where it was filtered. New codes: `400 invalid_scope`, `403 scope_not_authorized`, `501
+    unsupported_scope` (a peer that keeps no content-store index).
+  - **COMPUTE:** an `eval` or `install` that wants the content-store tier names `content_store_access: true`, and one
+    that does not gets no content-store tier, whatever its grant carries; a named ask no entry admits is `403
+    capability_denied`. `eval` gains `max_depth`. A grant that set `max_compute_operations` or `max_compute_depth`
+    above the peer's default now gets the default, and an entry granting more than the default no longer raises an
+    evaluation that does not ask for more.
+  - **SUBSTITUTE:** each source the chain consults is its own access. The handler declares `source_peer_id` and
+    `substitute_types` as constraint keys, so an entry carrying either is readable, and a grant for several publishers
+    writes an entry for each.
 
 - **`DOMAIN-LOCAL-FILES` is superseded by `EXTENSION-HOST-FILESYSTEM` and frozen.** A caller addressing `local/files`
   addresses `host/filesystem/{root}/`; a root's configuration moves from `system/config/local/files/{name}` (with a
