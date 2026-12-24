@@ -1,6 +1,6 @@
 # System Revision Extension
 
-**Version**: 3.22
+**Version**: 3.23
 **Status**: Active
 **Depends**: ENTITY-CORE-PROTOCOL.md (0.8.4.15+), EXTENSION-TREE.md (v3.3+), SYSTEM-COMPOSITION.md (v1.5+)
 **Optional**: EXTENSION-HISTORY.md (v1.0+) — enriches versioning with per-path detail
@@ -1538,7 +1538,9 @@ system/revision/fetch-params := {
                     ; and metadata subtree
     remote_prefix: {type_ref: "system/tree/path", optional: true}
                     ; Remote peer's prefix for the same content.
-                    ; Default: same as `prefix` (both peers use the same prefix).
+                    ; Default: `prefix` as the caller gave it, sent
+                    ; unresolved, so the remote resolves it in its own
+                    ; frame (see *The remote's prefix* below).
                     ; When set, the handler uses this prefix when querying
                     ; the remote peer's revision handler (status, fetch-entities).
     remote:        {type_ref: "primitive/string", optional: true}
@@ -1612,6 +1614,7 @@ The client does NOT yet have the full trie or the data entities. It can see whic
 **Client mode `[MUST]`.** With `remote`, this peer fetches from that remote, then `fetch-entities` until every entity the fetched versions' tries name is held, as `pull`'s fetch half does (§4.4.8: every page, the same answers on failure).
 - **It is authorized as `pull` is:** a caller holding only `fetch` is refused `403 capability_denied` before any outbound act. A grant of `fetch` is for reading this peer's history, and must not make this peer dial a third peer and write its references.
 - **A `frontier` its caller supplied** was declared by no version the remote served, so a `404 version_not_found` to it is the remote answering with an error: `502 remote_refused`, `remote_status` 404, `remote_code` `version_not_found` (§4.4.8's table). Only a frontier a served version declared is an `incomplete_walk`.
+- **The remote's prefix `[MUST]`.** The prefix sent to the remote is `remote_prefix`, or else `prefix` **as the caller gave it, never resolved here**. The remote resolves it in its own frame (core §1.4): a peer-relative prefix names the remote's own subtree at that path, and an absolute one names that path as the remote holds it. Resolving it first would ask the remote for its copy of this peer's subtree, a different prefix with its own history. The same holds for `pull` (§4.4.8) and `push` (§4.4.9).
 - **It binds nothing in the live tree and does not move `head`.** It writes only the content store and the remote pointer `system/revision/{H}/remotes/{peer_id}` (§3.1), to the head the remote answered, **after the trie of every version the operation makes reachable is admitted**, ancestors included.
 - **The answer** is the `system/revision/fetch-result` the remote answered and this peer admitted.
 - **A transfer that does not complete keeps nothing it received** and writes no pointer. What a transfer receives is supplied to that operation, as `included` is to a request.
@@ -1786,7 +1789,7 @@ EXECUTE system/revision  operation: "push"
 handle_push(ctx, params):
   prefix = resolve(params.data.prefix, local_peer_id)
   prefix_hash = prefix_hash(prefix)
-  remote_pfx = params.data.remote_prefix or prefix
+  remote_pfx = params.data.remote_prefix or params.data.prefix   ; as given, resolved at the remote (§4.4.6)
   remote_uri = params.data.remote
 
   local_head = tree.get("system/revision/" + prefix_hash + "/head")
@@ -2999,7 +3002,8 @@ system/revision/push-params := {
                      ; and metadata subtree
     remote_prefix:  {type_ref: "system/tree/path", optional: true}
                      ; Remote peer's prefix for the same content.
-                     ; Default: same as `prefix`.
+                     ; Default: `prefix` as the caller gave it, resolved
+                     ; at the remote (§4.4.6, *The remote's prefix*).
     versions: {array_of: {type_ref: "system/hash"}, optional: true}
                ; Version entry hashes to push. Default: HEAD.
                ; Envelope includes version entries + trie nodes + data entities.
@@ -4387,6 +4391,7 @@ The revision handler interface MUST declare which conformance level is implement
 | `REV-SAME-ROOT-RING` | three members in a chain, each holding a content head of one root: every member ends at one head, with all three content versions under it |
 | `REV-CONFIG-ROUNDTRIP` | *one peer.* `config` `set` then `delete` by `prefix`: 200, the config unbound, a second delete `404 config/not-found`, the tracking config removed when auto-version was on |
 | `REV-PREFIX-FORM` | *one peer.* A config written peer-relative and one written absolute for the same prefix produce one `{H}`, and an in-prefix write versions under it |
+| `REV-REMOTE-PREFIX-AS-GIVEN` | a client-mode `fetch` (or `pull`) with no `remote_prefix`: given `prefix` peer-relative `p/`, the remote pointer names the head of the remote's own `/{remote}/p/`; given `prefix` absolute `/{D}/p/`, it names the remote's head of `/{D}/p/`. **Mutation:** the caller resolves `prefix` before sending (the first case reads the remote's copy of the caller's `/{caller}/p/`) |
 | `REV-FOREIGN-PREFIX-FIRES` | a config on `/{other}/data/`; a write sync delivers under it produces a version at the tracking peer's own head |
 | `REV-REQEXCL-UNIVERSAL` | *one peer.* Prefix `/` with `exclude: ["system/*"]` and `auto_version: true`: `400 config/missing-required-exclude`; with `["{local}/system/*"]`: accepted, and a `put` at `/{local}/system/history/x` advances no head |
 | `REV-REQEXCL-PREFIX-FRAME` | *one peer.* Prefix `system/` with the five excludes in its frame (`revision/*` …): accepted; the same written root-framed: refused |
@@ -4531,6 +4536,8 @@ Chain-error markers bound on `revision:fetch-diff` chain-dispatch failures per �
 ---
 
 ## Document History
+
+**v3.23 — `remote_prefix`'s default is `prefix` as the caller gave it, resolved at the remote.** A client-mode `fetch`, `pull` or `push` with no `remote_prefix` sends the caller's `prefix` unresolved, so a peer-relative prefix names the remote's own subtree at that path and an absolute one names that path as the remote holds it (§4.4.6, *The remote's prefix*). §4.4.9's pseudocode had resolved it first, which asks the remote for its copy of the caller's subtree. Both field comments say the same. Row: `REV-REMOTE-PREFIX-AS-GIVEN` (§11.2a).
 
 **v3.22 — `since` names what the caller holds, so it excludes by ancestry; a version asked for by name is served; `checkout` binds as every transcription does.** `fetch`'s `since` excludes each member and every version reachable from one by parent links; §3.4's *at or behind* no longer reads it, since it says where a version's content is and not what the caller holds (§3.4, §4.4.6). A version listed in `frontier` is returned even when it is behind `since`, and the walk from it still stops there; `has_more` counts it (§4.4.6). `checkout`'s binds are conditional on the committed head's value, so a live write stands and the next version records it, and checkout never refuses for uncommitted changes (§4.4.12). `REV-CRISS-CROSS` reads the virtual base's name. Rows: `REV-SINCE-BEHIND`, `REV-FRONTIER-BEHIND-SINCE`, and a second arm of `REV-CHECKOUT-LEAVES-A-LIVE-WRITE` (§11.2a).
 

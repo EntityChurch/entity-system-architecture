@@ -3,7 +3,7 @@
 **Status:** DRAFT 5 — 2026-12-04 (DRAFTs 2–4 the same day; DRAFT 1 — 2026-11-28; what changed: §12). **A prototype specification: build against it, and it is refined by
 amendment as hosts build.** It folds once two independent implementations exchange a repository through
 it.
-**Amendment 10 — 2026-12-15 (§13g):** 13f.2's proof is keyed by the record **within the repository**; a directory's commit goes in as one act, never through a checkout; a host that builds a repository's versions holds their bundles. **Amendment 9 — 2026-12-15 (§13f):** a repository's bytes are read through the handler `app/repos`: `get-request` for the head and `get-version-request` for any version of the prefix's history, FILES A18-1's shape. It serves a blob only for a record whose bytes it admitted for that record (supplied by the host's own commit, or fetched from the party whose version named it), never because the store holds it. §4.1's live clone moves bytes through it. The peer-to-peer substitute is a different road (§13f.4). Rows C29–C31; Q14, Q15 open.
+**Amendment 12 — 2026-12-18 (§13i):** a build is keyed by the prefix's `{H}`, never by `repo_id`, and 13h.2's `offered` is withdrawn; a kept repository is held at its author's address by either road; a repository, a folder and an application's releases are one versioned prefix with different records beside it. **Amendment 11 — 2026-12-18 (§13h):** a build's runs are indexed under `app/builds/{repo_id}/`; `offered` joins the reserved ids, by 13b's rule read over every namespace a `repo_id` keys; 13g.3's held bundle is withdrawn where the supervisor builds WORKLOAD 23, which derives it. **Amendment 10 — 2026-12-15 (§13g):** 13f.2's proof is keyed by the record **within the repository**; a directory's commit goes in as one act, never through a checkout; a host that builds a repository's versions holds their bundles. **Amendment 9 — 2026-12-15 (§13f):** a repository's bytes are read through the handler `app/repos`: `get-request` for the head and `get-version-request` for any version of the prefix's history, FILES A18-1's shape. It serves a blob only for a record whose bytes it admitted for that record (supplied by the host's own commit, or fetched from the party whose version named it), never because the store holds it. §4.1's live clone moves bytes through it. The peer-to-peer substitute is a different road (§13f.4). Rows C29–C31; Q14, Q15 open.
 **Amendment 8 — 2026-12-15 (§13e):** a directory committed into a repository has a base, the version it was last written from or committed as, and a commit from it is that base's child, going in by merge when the head has moved; with no base, a commit that differs from the head is refused. A directory whose every path is excluded is not in the version. A record with `exclude` has a prefix ending in `/`. No form for a name at any depth (Q13). Rows C27, C28.
 **Amendment 7 — 2026-12-15 (§13d):** a writer binds a version's commit record once; a repository's selection is the record's `exclude`, in `EXTENSION-REVISION` §2.4's grammar, and §9.3's *"ignore semantics are the implementation's"* is withdrawn; a condensed history is a chain of its own, which joins the full one by one version per shared root. Rows C25, C26; Q12 open. **Configuration space (Am. 7):** removes one choice, which files of a directory a committer selects; the repository declares it.
 **Amendment 6 — 2026-12-15 (§13c):** a version is committed from a direct read of the directory, and a bundle produced through a root that pins a name form is reported lowered; Amendment 5's row is C23. **Amendment 5 — 2026-12-13 (§13b):** `repo_id` MUST NOT be `commits`, `listings` or `catalog`, the three names §2 binds beside the repositories. From the first writer.
@@ -495,7 +495,7 @@ lowering of a version (§4.2), never its name.**
 never the name.
 
 **What it hands back** *(2026-12-15, `PROPOSAL-EXTENSION-PACKAGE` A6-2)*: every run a builder keeps is bound under each
-input it was handed, at `app/builds/inputs/{input_hex}/{run_hex}`. A reader holding a version computes its bundle name
+input it was handed, at `app/builds/inputs/{input_hex}/{run_hex}` *(Amendment 11, §13h.1: at `app/builds/{repo_id}/inputs/{input_hex}/{run_hex}`)*. A reader holding a version computes its bundle name
 and lists that prefix at a builder, to find every run that read the version, failed ones included, and from each run
 its outputs and their records. No field is added here.
 
@@ -1172,6 +1172,8 @@ condition (f) already says a merge is one act.
 
 ### 13g.3 A host that builds a repository's versions holds the bundles it builds `[MUST]` (A10-3; §7)
 
+*⚠ Its MUST is withdrawn by §13h.3 where the supervisor builds WORKLOAD 23; its derivation stands.*
+
 A build input is named by the version's bundle name (§7), and the supervisor admits an input bound at the held prefix
 (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.3; WORKLOAD §4.2). A version bound under its repository prefix is not
 held, so a host that offers builds of its repositories had no input to give.
@@ -1188,3 +1190,102 @@ held, so a host that offers builds of its repositories had no input to give.
 13g.1 rests on `ENTITY-CORE-PROTOCOL` §6.8 and 13f.2. 13g.2 rests on `EXTENSION-REVISION` §2.1, §4.4.4, §7.2 (f) and
 core §6.8 *Supplied*. 13g.3 rests on `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2–§2.3 and WORKLOAD §4.2. **No new
 record, field or operation.**
+
+## §13h Amendment 11 — 2026-12-18: a repository's builds live under its id, the id avoids every fixed name in the namespaces it keys, and a host holds no bundle for a build's sake
+
+**From `PROPOSAL-APP-CONVENTION-BUILD-FILE-A-REPOSITORY-NAMES-ITS-BUILD-AS-STEPS-AND-A-PRESS-RESOLVES-IT-TO-A-PLAN-BY-CONTENT`
+§13 (Amendment 5) and `PROPOSAL-SYSTEM-WORKLOAD-WHAT-A-PEER-HOSTS-A-DESCRIPTION-BY-HASH-AN-INSTANCE-UNDER-A-SUPERVISOR-AND-DEPLOYING-IS-REPLACING-IT`
+§23 (Amendment 15).** Those two moved every path a build writes under the repository's `repo_id`, and gave the
+supervisor a road to admit a version as an input without a held bundle. Three sentences here still state the earlier
+model. This amendment brings them into line, and adds nothing of its own.
+
+### 13h.1 What a build hands back is found under the repository (A11-1; corrects §7, *What it hands back*)
+
+A builder binds every run it keeps at **`app/builds/{repo_id}/inputs/{input_hex}/{run_hex}`**, for each input it was
+handed (WORKLOAD 23.4, with the repository's id as the group: build-file 13.2). A reader holding a version computes
+its bundle name and lists that prefix **within the repository** at a builder. One repository's runs are never in
+another's index, and a reader finds them only where it may read the repository's builds.
+
+### 13h.2 A `repo_id` avoids the fixed names of every namespace it keys `[MUST]` (A11-2; extends 13b.1)
+
+13b.1's rule is that a namespace mixing fixed names with caller-chosen ids reserves the fixed ones. **A `repo_id` is a
+segment in three namespaces now**: `app/repos/` (§2), `app/builds/` (build-file 13.2), and `host/workload/` as a group
+(WORKLOAD 23.1). The rule applies in each, so the reserved set is the union of their fixed names.
+
+§2's sentence becomes: ***`repo_id` MUST NOT be `commits`, `listings`, `catalog` or `offered`.*** `offered` is
+`host/workload/offered/{kind}` (WORKLOAD §13), which 23.1 already refuses as a group. `app/builds/` has no fixed name
+beside the repositories since build-file 13.2. **A namespace that gains a fixed name beside the `repo_id`s it keys
+adds it to this list in the same amendment.**
+
+*Row.* **C23** gains `offered`: creating a repository named `offered` is refused.
+
+### 13h.3 A host holds no bundle for a build's sake (A11-3; withdraws 13g.3's MUST, keeps its derivation)
+
+13g.3 made a host hold each offered version's bundle at the held prefix, because the supervisor admitted an input only
+there. WORKLOAD 23.2 takes what 13g.3 left *not taken now*: an input is `{prefix, version}`, admitted where the caller
+may `get` the repository's versioned prefix, with **the bundle derived by the supervisor**, as 13g.3 derives it: the
+version's trie with deletion markers removed.
+
+- **13g.3's MUST is withdrawn** for a host whose supervisor builds WORKLOAD 23. A bundle bound at the held prefix
+  would make every version readable to every reader of that prefix, which is what 23.2's road exists to avoid.
+- **13g.3's derivation stands** and is the one WORKLOAD 23.2 cites.
+- **Until a host's supervisor builds WORKLOAD 23**, 13g.3 is what that host does (build-file §12.1's posture). That
+  keeps several principals apart only where each has a host of its own.
+
+### 13h.4 Realization
+
+Rests on WORKLOAD 23.1, 23.2 and 23.4, and build-file 13.2. **No new record, field or operation**: one name joins a
+list, and one path gains a segment.
+
+## §13i Amendment 12 — 2026-12-18: a build is keyed by the prefix's `{H}`, a kept repository is held at its author's address, and a repository is one versioned prefix among the others
+
+**From the first host to keep and build another peer's repository** (AR-18c-1..3). 13h keyed a build by
+`repo_id`, which §2 makes unique only within its publisher. Build-file §15 re-keys it by `{H}`. This amendment carries
+that into this document and states two things the corpus already holds and never said in one place.
+
+### 13i.1 A build's runs are indexed under `{H}` `[MUST]` (corrects 13h.1, withdraws 13h.2's `offered`)
+
+- **13h.1's path is `app/builds/{H}/inputs/{input_hex}/{run_hex}`**, `{H}` the prefix hash of §3.2. A reader holding a
+  version already holds the repository's prefix, so it computes `{H}` as it does to read refs.
+- **13h.2's `offered` addition is withdrawn.** `repo_id` keys only `app/repos/` now; `{H}` keys the build and workload
+  namespaces, and a hex hash meets no fixed name there. **§2's sentence is back to *`repo_id` MUST NOT be `commits`,
+  `listings` or `catalog`*.** 13h.2's rule stands for any namespace a `repo_id` keys in future. Row **C23** loses
+  `offered`.
+
+### 13i.2 A kept repository is held at its author's address `[MUST]` (answers AR-18c-2)
+
+A keeper holds a repository it keeps **where its author bound it**: the `repo` record, the commit records, their
+detached signatures and the refs at `/{publisher}/…`, and the versions, tries and blobs by hash. This is the address
+space's own rule (core §1.4: an absolute path passes through unchanged), and it is what keep §8.5 says of a `feed`.
+
+- **Live**, by §4.1's `fetch` and `fetch-entities`. **Statically**, by §4.1's refs-walk from the publisher's published
+  root, every body checked against its hash (`EXTENSION-SUBSTITUTE` §7.1 Mechanism A). **The two roads bind the same
+  paths.**
+- **Nothing is re-signed, and nothing is written in the keeper's namespace.** Holding a copy is not a fork (§4.3): a
+  fork is an import into the forker's prefix, and only a fork has a `{H}` of its own.
+- **The keeper serves it under the keeper's grants** (keep §7.2), as any holder of an entity does.
+
+### 13i.3 A repository is one versioned prefix among the others (answers AR-18c-3)
+
+**A repository, a shared folder and an application's releases are one thing with different records beside it.** Each is
+a versioned prefix (`EXTENSION-REVISION`), named by its absolute path and so by `{H}`, exchanged by the same roads
+(`fetch`, or a refs-walk over content-addressed objects), and read by anyone under the grants of whoever holds it.
+**Each is held in one of two shapes, and the shape is the holder's choice, not the subject's:**
+
+| shape | what it is | a repository | a folder | releases |
+|---|---|---|---|---|
+| **a copy** | held at its author's address, the author's signatures as they are, nothing written in the holder's namespace (13i.2) | keep kind `repository` | — | keep kind `catalog` |
+| **a prefix of your own that follows others** | your versions in your namespace, others' coming in by `fetch` and `merge` | a team's repository on each member's peer (build-file 13.1) | keep kind `folder`: merged into `/{keeper}/files/{id}/` | — |
+
+A fork, of any of them, is a one-time import into a prefix of your own (§4.3). **What differs between the three is only
+the records beside the prefix**: this convention's `repo` and commit records, `APP-CONVENTION-FILES`' folder records,
+and `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE`'s release and catalog.
+
+**[MUST]** Anything this convention keys by a repository, beyond `app/repos/` itself, is keyed by `{H}`, as
+`EXTENSION-REVISION` keys a prefix's state. A key that holds only for the host's own repositories is the defect 13i.1
+corrects.
+
+### 13i.4 Realization
+
+Rests on `EXTENSION-REVISION` §3.1 · core §1.4 · `EXTENSION-SUBSTITUTE` §7.1 · keep §7.2, §8.5 · build-file §15. **No new
+record, field or operation**: a key changes, a reserved name is withdrawn, and two statements are written down.

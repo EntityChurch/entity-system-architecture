@@ -1,6 +1,6 @@
 # PROPOSAL — a person's device tells another of their peers what to keep, and reads how it is going
 
-**Status:** DRAFT 0 — 2026-11-26; §4 gains K-6 and K-7, 2026-12-07; K-3 gains how each field is known, 2026-12-08; K-6 gains its third subject and K-8 (serving is a grant), 2026-12-08. **Amendment 1, 2026-12-10 (§6): telling a peer to keep a folder is a call to its handler, `app/files:join`, for build; §3's step 1 is corrected.** **Amendment 2, 2026-12-10 (§7): a keep is a standing `pull` its asker could make itself, run under the asker's authority, and it issues no grant; §6.2, §6.3's guard and §6.1's share write are withdrawn.** **Amendment 3, 2026-12-15 (§8): K-6, one keep declaration for any subject. `app/keep/declaration` at `/{keeper}/keeps/{kind}/{subject}/{from}`, written only by `app/keep` `keep`, one per (subject, source); the follow folds into it, the catalog gets its own, the folder member record and `join` retire. §8 is for build.** ~~⛔ **Not for build, 2026-12-10:** §7.1 arms a keep's authority from a record that a tree `put` on its path can write, and arms the owner's authority when the field is absent. The correction is ruled and arrives as Amendment 3: only a keep record the `join` operation itself wrote arms anything. The rest of the draft is still the question. **The question, stated and walked down the ladder. Not designed, and not for build.**~~ *(superseded by §8.7: the member record retires, and §8.4 carries the rule)*
+**Status:** DRAFT 0 — 2026-11-26; §4 gains K-6 and K-7, 2026-12-07; K-3 gains how each field is known, 2026-12-08; K-6 gains its third subject and K-8 (serving is a grant), 2026-12-08. **Amendment 1, 2026-12-10 (§6): telling a peer to keep a folder is a call to its handler, `app/files:join`, for build; §3's step 1 is corrected.** **Amendment 2, 2026-12-10 (§7): a keep is a standing `pull` its asker could make itself, run under the asker's authority, and it issues no grant; §6.2, §6.3's guard and §6.1's share write are withdrawn.** **Amendment 3, 2026-12-15 (§8): K-6, one keep declaration for any subject. `app/keep/declaration` at `/{keeper}/keeps/{kind}/{subject}/{from}`, written only by `app/keep` `keep`, one per (subject, source); the follow folds into it, the catalog gets its own, the folder member record and `join` retire. §8 is for build.** **Amendment 4, 2026-12-18 (§9): the `repository` kind is keyed by `{H}`; a pass that binds a copy needs `put` where it binds; the keeper's own keep names a root capability it issues itself; the mark is one `drop` ends and a `put` cannot restore, so a signature beside the record is not one.** ~~⛔ **Not for build, 2026-12-10:** §7.1 arms a keep's authority from a record that a tree `put` on its path can write, and arms the owner's authority when the field is absent. The correction is ruled and arrives as Amendment 3: only a keep record the `join` operation itself wrote arms anything. The rest of the draft is still the question. **The question, stated and walked down the ladder. Not designed, and not for build.**~~ *(superseded by §8.7: the member record retires, and §8.4 carries the rule)*
 It is designed when file sync's second increment starts, from the shapes the hosts already run. Until then a peer
 with no application is configured locally, which is a first step and not the answer.
 
@@ -528,3 +528,72 @@ pass performs at the keeper**, which `keep` checks. The first five, for their co
 | K-7 | Which peer a device tells: a declaration beside the keep, unchanged |
 | K-10 | A keep at a peer **another person** runs (a friend or a hosting service keeping your copy). `keep` checks the asker's capability, so the mechanism admits it; whether a person's surface ever offers it is not decided |
 | K-11 | Where the guide records `keeps/` (§4.1c's table, or a §4.2b beside `files/`), and `app/keep` in §4.1b: written into the guide at fold |
+
+## §9 Amendment 4 — 2026-12-18: the repository kind is keyed by `{H}`; a copy-binding pass needs `put` where it binds; the keeper's own keep names its own root capability; and the mark is one `drop` ends and a `put` cannot restore `[MUST]` (§8.4, §8.5)
+
+**From the first host to build the `repository` kind and `keep` against §8** (AR-18c-1, -4, -5, -6). It
+built every row of §8.8 that one host reaches, a two-peer keep, and a kept repository built on its keeper. Four of its
+choices are ruled here.
+
+### 9.1 The `repository` kind's subject is `{H}` `[MUST]` (corrects §8.5's row; AR-18c-1)
+
+§8.5 keyed the kind by `repo_id`, which `APP-CONVENTION-REPOS` §2 makes unique only within its publisher. Two
+publishers' repositories with one `repo_id`, kept from one republisher, would share one declaration path.
+
+- **The subject key is the hex prefix hash `{H}`** of the repository's absolute versioned prefix (`EXTENSION-REVISION`
+  §3.1), as `conversation`'s is a genesis hash. **`from` is the publisher or a republisher**, as `feed`'s is. The pass
+  is unchanged, and binds at the publisher's address (REPOS §13i.2).
+
+### 9.2 A pass that binds a copy needs `put` where it binds `[MUST]` (answers AR-18c-6; reads §7.1 and §8.4 together)
+
+**The case:** an asker (one of a person's devices) tells a keeper (another of their peers) to keep a publisher's repository current. The keeper fetches from the publisher and writes the copy **into the keeper's own tree**, at the publisher's address. The publisher's part is only to let the keeper read. A `repository` or `feed` pass writes nothing under the keeper's own peer segment. **It still writes into the keeper's tree**: it binds what it obtained
+by `system/tree` `put` (`PROPOSAL-SDK-DATA-EXCHANGE-…` §5), at the author's address on the keeper, and §7.1 dispatches
+every pass under the keep's `authority`. So §8.4's check covers that `put`:
+
+- **At `keep` for a kind that binds a copy, the capability must cover `system/tree` `put` over the paths the pass
+  binds** (for `repository`: the record under `/{publisher}/app/repos/{repo_id}/`, the versioned prefix, and
+  `system/revision/{H}/` at the publisher's address), **and the kind's reads at the source.** A grant to call `keep` on
+  `keeps/repository/*` admits the call. It does not carry the pass.
+- **Why.** The pass writes into the keeper's tree on the asker's behalf, so the keeper's grant to the asker must cover
+  that write, as it would if the asker wrote it directly. A keep is the standing form of a pass its asker could make
+  once (§7.1). The grant is the keeper's, to the asker; nothing is asked of the publisher beyond the read.
+
+### 9.3 The keeper's own keep names a root capability it issues to itself `[MUST]` (answers AR-18c-5)
+
+§8.4 requires `authority` and has the owner's keep made *"under the owner's capability"*. A dispatch the peer makes as
+itself presents none (core §6.8), and naming the keeper's identity hash puts a hash of something that is not a
+capability in a field every reader resolves as one.
+
+- **The keeper issues itself a root capability covering the pass** (`parent` null, granter and grantee the keeper:
+  core §5.5's root form, which `EXTENSION-ROLE` §4.5 uses for a peer's own startup grants), and the declaration's
+  `authority` is its hash. **Every reader resolves `authority` the same way**, and a keeper's own keep needs no special
+  case at the reader, the status or `drop`.
+
+### 9.4 The mark is one `drop` ends and a `put` cannot restore `[MUST]` (answers AR-18c-4; completes §8.4)
+
+§8.4 left the mark open (*"something a put cannot produce"*). The host signs the declaration's hash with the keeper's
+key and binds the signature beside it. That defeats **a planted new record**: no one but the keeper can sign it.
+**It does not defeat a replay.** After `drop`, the record and its signature are content that any reader of the path
+held. A caller with `put` on the path re-binds both, the signature still verifies, and the record arms under the
+dropped asker's authority, which may still be live. That is `KEEP-ONE-2`'s threat, through the door `drop` was meant
+to close.
+
+- **[MUST] The mark is state `drop` ends and no tree `put` can restore.** A binding in the tree, signed or not, does not
+  qualify. Retention keyed on the declaration's content hash, held by the keeper outside the tree and kept across a
+  restart, does: `keep` sets it, `drop` releases it, and a reader arms only a declaration whose hash it holds.
+- **A host whose retention lapses at a restart** re-marks from nothing it can trust, so after a restart **no
+  declaration arms until it is kept again**, and the status says so. That is fail-closed, and it is honest about what
+  the host can prove.
+
+### 9.5 Checks
+
+| id | requirement | mode |
+|---|---|---|
+| `KEEP-ONE-7` | `keep`, then `drop`; a caller with `put` on the path re-binds the dropped record and everything bound beside it: **no pass runs**. **Mutation:** a signature beside the record as the mark | one host |
+| `KEEP-ONE-8` | `keep` of kind `repository` by a caller whose capability admits `keep` but not `put` over the publisher's paths on the keeper: `403 capability_denied`, nothing written | two peers |
+| `KEEP-ONE-9` | two publishers' repositories with one `repo_id`, kept from one republisher: two declarations at two paths, each pass binding only its own publisher's paths | three peers |
+
+### 9.6 Realization
+
+Rests on `EXTENSION-REVISION` §3.1 · REPOS §2, §13i.2 · `PROPOSAL-SDK-DATA-EXCHANGE-…` §5 · §7.1, §8.4 here · core §5.5
+(a root capability), §6.8. **Re-keys one kind, and adds no record, field or operation.**

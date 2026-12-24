@@ -1,6 +1,6 @@
 # PROPOSAL — following is fetch, going in is merge, and two peers merging one pair of heads make one version
 
-**Status:** ⭐ **Amendment 16 FOLDED 2026-12-17 as `EXTENSION-REVISION` 3.22 (§29): `since` excludes by ancestry; a version asked for in `frontier` is served; `checkout` binds as every transcription does.** · ⭐ **Amendments 11–15 FOLDED 2026-12-17 as `EXTENSION-REVISION` 3.21 (§27): §22, §23 less 23.2, §24, §25, §26.** · **Amendment 15 (2026-12-17, §26): a cross-link's place in history is the content versions under it, at `since` and at the relationship; `since` is a list; 3.21 folds with it.** · **Amendment 14 (2026-12-16, §25): the S5/5 lost write was an apply bound in two steps; the check and the binding are one step; the cost under `manual` is the newest save; 3.21 folds (§22, §23 less 23.2, §24, §25).** · **Amendment 13 (2026-12-16, §24): §23.2 is withdrawn on measurement; an inner merge decides nothing; keep-both never ranks a deletion marker; 3.21 waits on the trace of one lost write.** · **Amendment 12 (2026-12-16, §23): the virtual base is the inner merge's result; an open conflict against a delete binds the edit; an inner merge reads the rule an outer merge reads.** · ⭐ **FOLDED 2026-12-14 as `EXTENSION-REVISION` 3.18; Amendments 8 and 9 FOLDED 2026-12-15 as 3.19 (§20); Amendment 10 FOLDED 2026-12-15 as 3.20 (§21)**, its condition met at go, rust and py (`-STALE` and `-KEEPS-LINEAGE` red under their mutations at two kernels; `-MUTUAL-FOLLOW-SETTLES` reported as a rate: red at go over ~450 rounds and at py under fixed one-round staleness, green 10/10 at rust under the pair mint and red 10/10 under `max`). It **stays in `active/`** for Q9, open until a build meets it. · **Amendment 11 (2026-12-15, §22): a merge decides from content, never from a version hash; a criss-cross merges against a recursive virtual base. Q4 answered.** · **Amendment 10 (2026-12-15, §21): two heads with one root go in by one cross-link, named by the content versions under them.** · **Amendment 9 (2026-12-15, §19): the head writers' serialization holds across nested prefixes.** · **Amendment 8 (2026-12-14, §18): seven corrections to the folded text from three kernels' per-row runs**, with `PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX` and the REVISION rows of `PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ`: R-1 to R-8 and Amendments 1–7, every row in 3.18 §11.2a. The glossary's *follow chain* is retired for *following*. **Still open here:** Q4 (a recursive merge base, when a real criss-cross shows the smallest-hash base is not enough) and Q9 (what `push` is under R-1; until a build needs it, R-8 holds and 3.18 §4.4.9 says so). DRAFT 2 — 2026-12-10. **For build.** **Amendment 7 (2026-12-13, §17): REVISION's outbound `fetch` entry declares `peers: ["*"]` in §9.4, and the two own-gate rows state their posture; for build.** **Amendment 6 (2026-12-12, §16): `status` returns no relationship and walks nothing; a boundary both walks reach hides neither head; for build.** **Amendment 1 (§11, same day): R-7, §5.2's field merge at its two
+**Status:** ⭐ **Amendment 17 FOLDED 2026-12-18 as `EXTENSION-REVISION` 3.23 (§31): `remote_prefix`'s default is `prefix` as the caller gave it, resolved at the remote.** · ⭐ **Amendment 16 FOLDED 2026-12-17 as `EXTENSION-REVISION` 3.22 (§29): `since` excludes by ancestry; a version asked for in `frontier` is served; `checkout` binds as every transcription does.** · ⭐ **Amendments 11–15 FOLDED 2026-12-17 as `EXTENSION-REVISION` 3.21 (§27): §22, §23 less 23.2, §24, §25, §26.** · **Amendment 15 (2026-12-17, §26): a cross-link's place in history is the content versions under it, at `since` and at the relationship; `since` is a list; 3.21 folds with it.** · **Amendment 14 (2026-12-16, §25): the S5/5 lost write was an apply bound in two steps; the check and the binding are one step; the cost under `manual` is the newest save; 3.21 folds (§22, §23 less 23.2, §24, §25).** · **Amendment 13 (2026-12-16, §24): §23.2 is withdrawn on measurement; an inner merge decides nothing; keep-both never ranks a deletion marker; 3.21 waits on the trace of one lost write.** · **Amendment 12 (2026-12-16, §23): the virtual base is the inner merge's result; an open conflict against a delete binds the edit; an inner merge reads the rule an outer merge reads.** · ⭐ **FOLDED 2026-12-14 as `EXTENSION-REVISION` 3.18; Amendments 8 and 9 FOLDED 2026-12-15 as 3.19 (§20); Amendment 10 FOLDED 2026-12-15 as 3.20 (§21)**, its condition met at go, rust and py (`-STALE` and `-KEEPS-LINEAGE` red under their mutations at two kernels; `-MUTUAL-FOLLOW-SETTLES` reported as a rate: red at go over ~450 rounds and at py under fixed one-round staleness, green 10/10 at rust under the pair mint and red 10/10 under `max`). It **stays in `active/`** for Q9, open until a build meets it. · **Amendment 11 (2026-12-15, §22): a merge decides from content, never from a version hash; a criss-cross merges against a recursive virtual base. Q4 answered.** · **Amendment 10 (2026-12-15, §21): two heads with one root go in by one cross-link, named by the content versions under them.** · **Amendment 9 (2026-12-15, §19): the head writers' serialization holds across nested prefixes.** · **Amendment 8 (2026-12-14, §18): seven corrections to the folded text from three kernels' per-row runs**, with `PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX` and the REVISION rows of `PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ`: R-1 to R-8 and Amendments 1–7, every row in 3.18 §11.2a. The glossary's *follow chain* is retired for *following*. **Still open here:** Q4 (a recursive merge base, when a real criss-cross shows the smallest-hash base is not enough) and Q9 (what `push` is under R-1; until a build needs it, R-8 holds and 3.18 §4.4.9 says so). DRAFT 2 — 2026-12-10. **For build.** **Amendment 7 (2026-12-13, §17): REVISION's outbound `fetch` entry declares `peers: ["*"]` in §9.4, and the two own-gate rows state their posture; for build.** **Amendment 6 (2026-12-12, §16): `status` returns no relationship and walks nothing; a boundary both walks reach hides neither head; for build.** **Amendment 1 (§11, same day): R-7, §5.2's field merge at its two
 undefined edges, and the edges of R-1, R-3 and R-4 that a kernel planning the build found; for build.** **Amendment 2 (§12, same day): R-3's establishment cannot be fooled by a common shallow boundary; R-8, the remote pointer names only a version the remote holds; for build. `push` under R-1 is open (Q9).** **Amendment 5 (2026-12-11, §15): the rule record carries `keep_both_order` and `keep_both_order_beside`; for build.** **Amendment 4 (2026-12-11, §14): `check_relationship` answers `diverged` only from a complete walk, and otherwise `409 shallow_history`; `diverged` includes independent histories; for build.** **Amendment 3 (2026-12-11, §13): R-4's edges (an entry with no `deletion_resolution`; a deletion marker at `.merge-rule`), R-3's deepen, `fetch` at a prefix with no head, `fetch`'s frame budget, and a convention's default bound in the prefix's first version; for build.** DRAFT 1 (same day) went to implementers as questions; two application
 hosts answered it from their folder code, and §10 says what each answer changed. Q4 stays open until a real criss-cross
 is built. It folds with
@@ -1782,3 +1782,51 @@ sentence and is answered. No other text in `specs/`, `guides/` or the core reads
 
 **Not carried:** nothing. The per-file proposal reads its `since` row through this fold (its §15.7).
 
+## §30 Amendment 17 (2026-12-18): `remote_prefix`'s default is `prefix` as the caller gave it, resolved at the remote `[MUST]` (B-600; §4.4.6, §4.4.8, §4.4.9, §11.2a)
+
+**From reading the three kernels against the text.** §4.4.6 said an absent `remote_prefix` defaults to *"same as
+`prefix` (both peers use the same prefix)"*. That sentence has two readings, and §4.4.9's pseudocode took the one no
+kernel built. It resolves `prefix` to the caller's absolute path and then defaults `remote_pfx` to that. A
+peer-relative `files/x/` then asks the remote for its copy of `/{caller}/files/x/`, not its own `/{remote}/files/x/`.
+
+**The three kernels send the caller's string unresolved on `fetch` and `pull`.** The remote resolves it in its own
+frame, as core §1.4 resolves every peer-relative path where it is used. `push` sends nothing at any kernel yet (R-8).
+
+### 30.1 The rule
+
+The prefix sent to the remote is `remote_prefix`, or else `prefix` **as the caller gave it, never resolved by the
+caller.**
+- A peer-relative prefix names the remote's own subtree at that path. This is how one folder lives on N peers
+  (FILES A7-1).
+- An absolute prefix names that path as the remote holds it. This is how a holder of `/{D}/` follows another holder's
+  copy of it.
+- Resolving first collapses the first case into the second. It asks for a different prefix, which has its own history.
+
+### 30.2 Sites
+
+§4.4.6 gains *The remote's prefix* in client mode, and its field comment changes. §4.4.9's pseudocode and the
+`push-params` comment change. §4.4.8 reads §4.4.6's fields with the same meaning, so it needs no edit.
+
+### 30.3 Row
+
+`REV-REMOTE-PREFIX-AS-GIVEN` (§11.2a), in both forms, with the mutation *the caller resolves first*.
+
+### 30.4 Conditions
+
+Built at three kernels before it was written: each sends `remote_prefix`, or else the caller's `prefix` as given, on
+`fetch` and `pull`, read in source. **`push`'s half is authored, not
+exercised:** no kernel's `push` sends.
+
+## §31 Folded — 2026-12-18: Amendment 17 as `EXTENSION-REVISION` 3.23
+
+| item | site |
+|---|---|
+| 30.1 | §4.4.6 client mode, *The remote's prefix* `[MUST]`; the `fetch-params` comment |
+| 30.1, `push` | §4.4.9's `handle_push` pseudocode; the `push-params` comment |
+| row | §11.2a `REV-REMOTE-PREFIX-AS-GIVEN` |
+
+**Every home, enumerated by subject.** `remote_prefix` and its default appear nowhere else in `specs/`, `guides/` or
+the core. FILES A7-1 and A7-2 pass both prefixes, and read the same under this fold.
+
+**Not carried:** nothing. **The drive state:** the `fetch`/`pull` default is consistent at three kernels, read in
+source. It is not driven by a check: the row is authored, not yet exercised. `push` is unbuilt everywhere.

@@ -1,6 +1,6 @@
 # PROPOSAL — `APP-CONVENTION-BUILD-FILE`: a repository names its build as steps, a press resolves it to a plan by content, and a pin names what it was made from
 
-**Status:** DRAFT 1 — 2026-12-16. **Amendment 3 — 2026-12-17 (§11): the operation is `build`; each step is dispatched armed with the caller's kept capability, so `apply` reads the caller's own entries; what presenting a capability to `build` hands over, and what it never does.** **Amendment 2 — 2026-12-17 (§10): every step runs on the caller's own capability, kept by the host and re-checked at each step; no token is delegated.** **Amendment 1 — 2026-12-17 (§9): the host walks a press, `press` is the one operation that asks it to, and each step is applied under a capability the caller delegates.** **A prototype specification: build against it.** It records the format the first
+**Status:** DRAFT 1 — 2026-12-16. **Amendment 6 — 2026-12-18 (§15): a build is keyed by `{H}`, the hash of the versioned prefix it builds (EXTENSION-REVISION §3.1), never by `repo_id`, which is unique only within its publisher; `build` names its repository by absolute path, so a host builds any repository it holds by one operation; no `publisher` field.** **Correction — 2026-12-18 (§14): keeping a caller's capability is no core question (B-593 withdrawn); the permission system is the peer's and time is the token's; a build on every new head composes subscription, continuation and inbox, and is a guide's to show.** **Amendment 5 — 2026-12-18 (§13): a build lives under its repository: every record, step instance, log, output and the reuse index is keyed by `repo_id`, inputs are admitted at the repository version or the earlier run's output (WORKLOAD 23), and *read R* / *build R* are two bundles of grants over R's paths, which `EXTENSION-ROLE` issues per repository; a standing build trigger is the one hole (B-593).** **Amendment 4 — 2026-12-18 (§12): the door reads the held bundle the supervisor binds, not only the version; the held-prefix read is the build caller's, and what it hands over is B-578's; a step's output is never readable through the record naming its run; a restart adds no authority question.** **Amendment 3 — 2026-12-17 (§11): the operation is `build`; each step is dispatched armed with the caller's kept capability, so `apply` reads the caller's own entries; what presenting a capability to `build` hands over, and what it never does.** **Amendment 2 — 2026-12-17 (§10): every step runs on the caller's own capability, kept by the host and re-checked at each step; no token is delegated.** **Amendment 1 — 2026-12-17 (§9): the host walks a press, `press` is the one operation that asks it to, and each step is applied under a capability the caller delegates.** **A prototype specification: build against it.** It records the format the first
 host built, and rules the five gaps that host found building its own release through it. Backlog B-579.
 **Kind**: proposal · **Authority**: non-binding until folded · **Governed-by**: `SPECIFICATION-FORMAT.md`
 **Audience**: whoever writes a repository's build file; whoever presses one (reads it, runs its steps, records what it
@@ -458,3 +458,291 @@ grant). With the handler's grant carrying no `allowances`, the step is refused, 
 (the authorizing entry is the presented capability's), §6.2 and §6.8 (an armed dispatch's two levels), and WORKLOAD §15,
 §20. **Renames one operation and one record path. Adds nothing.**
 
+
+## §12 Amendment 4 — 2026-12-18: the door reads what the supervisor binds; the held-prefix read is the build caller's; a step's output is never readable through the record that names it `[MUST]` (§7 item 2, §10.2, §11.2)
+
+**From the first host's build of Amendment 3.** Dispatched armed, its first step was refused at the supervisor: *the
+caller cannot read that bundle here*. The input was the repository version that the door had just admitted. The same
+row with one more entry in the caller's grant, `system/tree` `get` over the held prefix, ran both steps. The host
+asked how a step's inputs are readable to the caller a build is armed with.
+
+### 12.1 What the supervisor binds, and what the door reads `[MUST]`
+
+An input a step binds is a **held bundle** (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.3): the host holds the bundle of
+each repository version it offers to build, as its own act (`PROPOSAL-APP-CONVENTION-REPOS` 13g.3), and the supervisor
+holds each output a run produces (WORKLOAD §4.4 step 3). The supervisor admits an input only when the applying caller
+can `get` it there (WORKLOAD §4.2). **Armed, the applying caller is the build's caller** (§11.2), so the caller reads
+the held prefix or no step that binds an input runs.
+
+- **[MUST] The door reads what the supervisor will read.** §10.2's check at the call, *"the caller can read the
+  repository version and every input a step binds"*, is two reads: the version through its repository, and **the held
+  bundle each input binds**. §11.2 calls the door *the same rule read early*, and a door that reads only the version
+  is a different rule: it accepts a build that fails at its first step. A step's output does not exist at the door.
+  It is read at its step, by the supervisor.
+- **The entry that admits the second read is the grant writer's**, as the `apply` entry is (§10.2): `system/tree`
+  `get` over the held prefix. A grant that admits `build` without it admits a build that cannot run, and the door
+  says so, naming the input.
+
+### 12.2 What that entry hands over, and B-578
+
+The held prefix is one namespace for every bundle the host holds, so that entry reads every one of them: the versions
+of every repository the host builds, and every step's output. **A grant writer who gives `build` to one principal
+hands nothing over by it.** A grant writer who gives `build` and that entry to several principals gives each of them
+the others' inputs and outputs. That is the case B-578 names, and §7 item 2's correction stands: the readability
+check applies to every build; the posture that makes it safe for several principals is what B-578 designs.
+
+Its design is WORKLOAD's, in the amendment that takes B-578. This amendment rules two inputs to it:
+
+- **A repository version readable through its repository: the road, taken in principle.** `ENTITY-CORE-PROTOCOL`
+  §6.8 *Readable* admits an entity bound at a path the operation names, and for a versioned prefix the versions
+  reachable from the references its history keeps. An `apply` that names the repository and the version, with the
+  bundle derived from it by the supervisor and never taken from the request alone, rests on that and on nothing new.
+- **A step's output readable because the build record names its run: refused.** A hash carried inside an entity is
+  its author's claim and admits nothing by itself (core §6.8, *Readable*), and a record naming a run names its
+  outputs by hash. Having applied a run is not authority over it (WORKLOAD §14.2). A step's output is readable to a
+  caller only where it is **bound at a path** a `get` by that caller passes. Which path separates one caller's builds
+  from another's is the part B-578 owes.
+
+### 12.3 A restart, and the authority it does not add
+
+`BF-15` stands: a build still `walking` at a restart resumes, and no step that has a run is applied again. **A restart
+adds no authority question.** `BF-11` already has the host apply a step on the kept capability after the caller has
+gone. A capability is not a session: its chain is verified, and its revocation and expiry read, at each use (core
+§5.1), whenever that is. What a restart adds is that the kept capability outlives the process, as every retention the
+peer keeps does (core §6.5: the peer's own grants and the authority `register` and `configure` store). Where it is
+stored is not observable across peers. Whether the core must name `build`'s retention among those is B-593's
+question, not this convention's.
+
+A host that ends such a build `failed` at a restart, and reuses every step that succeeded on the next `build`, has not
+built `BF-15`. It is not a fold of this convention until two hosts run it.
+
+### 12.4 Rows
+
+| row | requirement |
+|---|---|
+| `BF-17` | a caller whose grant admits `build`, every step's `apply`, and the repository read, but not `get` over the held prefix: `build` is refused, naming the step and the input, and nothing is written. **Mutation:** the door reads the version alone (the build is accepted, and its record ends `failed` at the first step that binds an input) |
+
+`BF-16` reads: *cannot read one input the file names*, **at the held bundle it binds or at the version it is made from.**
+
+**Realization (Amendment 4).** Rests on WORKLOAD §4.2, §4.4, §14.2 · `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.3 ·
+`PROPOSAL-APP-CONVENTION-REPOS` 13g.3 · core §5.1, §6.5, §6.8 *Readable*. **Adds one row. No operation, record or
+field.**
+
+## §13 Amendment 5 — 2026-12-18: a build lives under its repository; a team's builds are read and run by grants over that repository's paths, and nothing a build binds is at a content-keyed prefix `[MUST]` (§6, §9.3, §11.1, §12; B-578)
+
+**From the owner's direction:** a build host is a multi-user integration point. People work as a team, each running
+their own peer and pulling from each other. They publish to a shared repository and start builds on a host that
+serves the team. Who may read a repository, read its builds and start them is managed per user now, and through
+roles and groups as the identity work lands. Am. 4 (§12.2) left one part owed: the path that keeps one caller's
+outputs apart from another's. WORKLOAD Am. 15 (its §23) supplies the mechanism, and this amendment places a build on it.
+
+### 13.1 The ladder: a team, a build host, and who reads what
+
+| a team… | rests on | rung |
+|---|---|---|
+| keeps a repository on each member's peer, and commits | REPOS §2, 13c, 13e; `EXTENSION-REVISION` commit | 1 |
+| pulls from each other | following: `fetch`, and going in is `merge` (`EXTENSION-REVISION`; FOLLOWING) | 1 |
+| *pushes to the remote* | **the remote gathers**: the build host's repository follows each member's (REPOS §9.2: no write into another peer's namespace; the publisher gathers). The noun stays and its assumption, a write into the server, is dropped | 2 |
+| starts a build on the host | `build` (§11) on the host's repository, under the capability the host issued to that member's peer | 1 |
+| runs each step as that member | an armed `apply` (§11.2) | 1 |
+| reads sources and earlier steps' outputs | WORKLOAD 23.2: admitted at a path the `apply` names | 1 |
+| sees the team's builds, and not another team's | grants over the build's paths, keyed by the repository (13.2, 13.3) | 1 |
+| fetches artifacts to their own peers | `system/tree` `get` of the outputs' paths on the host; `app/builds` `get-request` | 1 |
+| reuses a teammate's run | the runs found by input within the repository's group (WORKLOAD 23.4) | 2 |
+| manages who may do what | today: a policy entry per peer (core `configure`); then a role in a context (`EXTENSION-ROLE` §2.1, §5.1), its entries the ones in 13.3; then a group's members (`EXTENSION-GROUP`) | 1 |
+| **builds every new head without a person asking** | a subscription to the repository's head, and a capability kept with no request in flight: **a hole.** It is B-593's declared retention, and is not designed here | hole |
+
+Every row but the last rests on an operation that exists. **The one hole is a standing build trigger**, and it waits
+on the core's answer to which handlers may keep a capability (B-593).
+
+### 13.2 A build's space is its repository `[MUST]` (amends §6, §9.3, §11.1)
+
+Every path a build writes is keyed by the **`repo_id`** of the host's repository it builds (REPOS §2):
+
+| what | path |
+|---|---|
+| the record of a build in progress (§9.3, §11.1) | `app/builds/{repo_id}/started/{id}` |
+| the plan (§6) | `app/builds/{repo_id}/plans/{plan_hex}` |
+| the plan run (§6) | `app/builds/{repo_id}/runs/{run_hex}` |
+| each step's instance (WORKLOAD 23.1) | `host/workload/{repo_id}/{step}`, its runs, logs and outputs beneath it |
+| each step's ended run, and the index by input (WORKLOAD 23.4) | `app/builds/{repo_id}/runs/`, `app/builds/{repo_id}/inputs/` |
+
+- **[MUST]** A step's input names its source (WORKLOAD 23.2). **An input from the repository** is
+  `{prefix, version}`: the repository's versioned prefix (REPOS §3.1.1) and the version built. **An input that is an
+  earlier step's output** is `{path}` at that run's output (WORKLOAD 23.3). An input pinned by `tree` (§3) is
+  `{path}` at a binding the caller reads, the repository version it was resolved from where there is one. **Nothing a
+  build binds is at the held prefix.** The host holds no bundle for a build's sake (REPOS 13g.3 is no longer what
+  admits an input).
+- **[MUST] The door** (§10.2, as §12.1 states it) reads: the repository's versioned prefix, `host/workload` `apply`
+  over `host/workload/{repo_id}/*` for every step's kind, devices and reach, and `system/tree` `get` over
+  `host/workload/{repo_id}/*`, where every later step's inputs will be. Any one missing is a refusal at `build`,
+  naming the step and what it lacks, with nothing written.
+- **[MUST]** `build` is admitted over `app/builds/{repo_id}/*`. A repository whose id is a name WORKLOAD 23.1
+  reserves (`offered`) is refused `400 invalid_params`. REPOS 13b's list takes it (REPOS §13h.2).
+- **Until a host's supervisor builds WORKLOAD 23**, §12.1 is what that host builds: inputs at the held prefix and the
+  caller's `get` over it. That posture keeps several principals apart only where each has a host of its own.
+
+### 13.3 What a grant writer gives, per repository
+
+Two bundles of entries, each over paths keyed by one repository, and **no entry over a content-keyed prefix**:
+
+| | handler | operations | resources |
+|---|---|---|---|
+| **read R** | `system/tree` | `get` | R's repository and its versioned prefix · `app/builds/R/*` · `host/workload/R/*` · `host/workload-log/R/*` |
+| | `app/repos` | `get-request`, `get-version-request` | R's versioned prefix |
+| | `app/builds` | `get-request` | `app/builds/R/runs/*` |
+| | `system/subscription` | `subscribe`, `unsubscribe` | `app/builds/R/*` · `host/workload/R/*` · `host/workload-log/R/*` |
+| **build R** | everything in *read R*, and: | | |
+| | `app/builds` | `build` | `app/builds/R/*` |
+| | `host/workload` | `apply`, `stop` | `host/workload/R/*`, with `allowances` naming the payload kinds, devices and reach R's steps use (WORKLOAD §15, §20) |
+
+- **These are the model:** the paths, and that every one is keyed by R. **Which bundles a host ships, and what it
+  calls them, are defaults**, which a host may change. A deployment that manages them with `EXTENSION-ROLE` defines
+  each as a role in R's context. With the repository's id as that context, `{context}` in the resources above is R
+  (`EXTENSION-ROLE` §2.1), and assigning a peer, or later an identity or a group's members, to *build* in R issues
+  exactly these entries (§5.1 there).
+- **Managing a peer directly and assigning it a role produce one kind of entry.** The role rework in progress
+  (`PROPOSAL-ROLE-IS-A-SOURCE-IT-KEEPS-BUNDLES-ASSIGNMENTS-AND-EXCLUSIONS-COMPILES-THEM-INTO-CONTRIBUTIONS-AND-MINTS-NOTHING`,
+  held for its compile target) compiles a role into the per-peer policy entries `configure` writes, its templates
+  resolved at compile. So a host that grants these bundles per peer today moves to roles, and to identities and
+  groups behind them, without changing a path or an entry.
+- **Two teams on one host, each given these bundles over its own repository, read nothing of each other's**: not
+  sources, records, logs, outputs, or which runs exist. Their identical bytes are still one copy in the content
+  store, and that copy is readable to neither through the other's paths.
+
+### 13.4 Reuse, and the trust it carries
+
+- **A build reuses a run only from its own repository's index** (WORKLOAD 23.4). A step whose inputs and description
+  match a teammate's earlier run is `reused`. The same step in another repository runs again, and §4's statements
+  and substitutes are how hosts share outputs across that line, verified by content.
+- **Whoever holds *build R* can place runs that R's builds reuse.** So *build R* is a grant of trust over R's
+  results, as permission to publish to R is over R's sources. A grant writer who would not trust a principal's runs
+  gives it no *build R*: a fork is an import (REPOS §4.3), and the fork's builds are the fork's.
+
+### 13.5 Rows
+
+| row | requirement |
+|---|---|
+| `BF-18` | one host, repositories R and S, peer A holding *build R* and peer B *build S*, both building one build file over identical inputs: each build ends `ended`; A's `get` of anything under `app/builds/S/` or `host/workload/S/` is refused, and so is B's under R; neither build is `reused` from the other. **Mutation:** a step's records bound outside its repository's paths (A lists B's run) |
+| `BF-19` | a caller holding *build R* and no grant over the held prefix: the build runs, each repository input admitted as `{prefix, version}`. **Mutation:** the input named by its held bundle (refused at the door) |
+
+`BF-17` reads: *a caller whose grant admits `build` and every step's `apply`, but not `get` over
+`host/workload/{repo_id}/*`*. Its mutation stands.
+
+### 13.6 Corrections to the body
+
+| where | before | now |
+|---|---|---|
+| §6 | `app/builds/plans/{plan_hex}`, `app/builds/runs/{run_hex}` | under `app/builds/{repo_id}/` (13.2) |
+| §11.1 | `app/builds/started/{id}` | `app/builds/{repo_id}/started/{id}` |
+| §12.1 | the door reads the held bundle | it reads the step group (13.2), once WORKLOAD 23 is built |
+| §12.2 | *"which path separates one caller's builds from another's is the part B-578 owes"* | the repository's paths (13.2, 13.3) |
+| §7 item 2 | open (B-578) | closed by WORKLOAD 23 and 13.2 |
+| REPOS §7, *what it hands back* | `app/builds/inputs/{input_hex}/{run_hex}` at a builder | under the repository's `app/builds/{repo_id}/` |
+
+**Realization (Amendment 5).** Rests on WORKLOAD 23.1–23.4 · REPOS §2, §3.1.1, §4.3, §9.2 · `EXTENSION-ROLE` §2.1,
+§5.1 · core `configure` (a policy entry per peer) and §5.4 (whole-segment patterns). **Moves every path a build
+writes under its repository. Adds no operation, record or field.**
+
+## §14 Correction — 2026-12-18, the same day: there is no core question about keeping a capability, and a standing trigger is a composition (§11.3, §12.3, §13.1)
+
+§11.3's last paragraph, §12.3's last sentence and §13.1's last row treated *a handler that keeps a caller's
+capability* as a question for the core (B-593), and a build on every new head as a hole. **Neither holds. B-593 is
+withdrawn.**
+
+- **The permission system is the peer's.** Other parties exist: another person's peer, or a second peer of your own.
+  Each acts on a peer only by grants that peer issued: to call a handler, to register one, to present a capability.
+  A handler that keeps a caller's capability uses authority the peer issued to that caller, inside the handler's own
+  grant, which the peer also issued. **The control is the peer's grants.** A peer that does not want a party's
+  handlers acting for its callers does not grant that party registration.
+- **Time is the token's.** A caller presents a capability whose `expires_at` is as short as it chooses, and it can
+  attenuate its own capability to an earlier one without asking its issuer. Chain linkage needs only
+  `parent.grantee == child.granter`, a link whose grantee is its own granter resolves (core §5.5), and a child never
+  outlives its parent (§5.6). Revocation is read at each use (§5.1). **A capability that has lapsed or been revoked is
+  no presented authority, and a dispatch is then decided on the handler's own grant alone** (core §1.4). Keeping a
+  capability therefore adds time, and the token bounds the time.
+- **The finding feared a grant for its reach.** A grant reaching what it names is never a defect.
+
+**A build on every new head is a composition, and this convention adds nothing for it.** A subscription to the
+repository's head delivers to a continuation (`EXTENSION-SUBSCRIPTION`). The continuation's reactive trigger advances
+on that delivery under the `dispatch_capability` its installer scoped at install, time-boxed as above
+(`EXTENSION-CONTINUATION` §3.1b, §3.2), and its step dispatches `build`. Results reach an inbox by `deliver_to`
+(`EXTENSION-INBOX`). Every part is rung 1. **How to wire it is a guide's to show** (`GUIDE-PEER-COMPOSITIONS`; B-594),
+never a convention's to define: an extension that built its own event chain would duplicate the ones that exist.
+
+§11.3's *"No longer than the build"* is this convention's rule about `build`, not a limit the core imposes. §12.3
+stands without its last sentence.
+
+## §15 Amendment 6 — 2026-12-18: a build is keyed by the hash of the versioned prefix it builds, and names its repository by absolute path `[MUST]` (corrects §13.2, §13.3; REPOS §13i)
+
+**From the first host to build a repository it keeps** (AR-18c-1). §13.2 keyed every path a build writes
+by *"the `repo_id` of the host's repository it builds"*. A `repo_id` is unique **within its publisher** (REPOS §2), and
+a repository's identity is the absolute path of its record, `/{publisher}/app/repos/{repo_id}/`. A host holds
+repositories at other peers' addresses as well as its own: one it keeps (keep §8.5's `repository` kind), or one a
+teammate's peer follows into it. Two such repositories with one `repo_id` would share one build space, one reuse index
+and one set of grants. **The key was true only of a host's own repositories, and collapses across publishers.**
+
+### 15.1 The key is `{H}`, the versioned prefix's hash `[MUST]` (corrects 13.2)
+
+**Every path 13.2 keys by `repo_id` is keyed by `{H}`**: the hex prefix hash `EXTENSION-REVISION` §3.1 defines, the
+hash of the repository's **absolute** versioned prefix (REPOS §3.1.1). It is the `{H}` a repository's refs are already
+read under (REPOS §3.2).
+
+| what | path |
+|---|---|
+| the record of a build in progress | `app/builds/{H}/started/{id}` |
+| the plan · the plan run | `app/builds/{H}/plans/{plan_hex}` · `app/builds/{H}/runs/{run_hex}` |
+| each step's instance (WORKLOAD 23.1, `{H}` as the group) | `host/workload/{H}/{step}` |
+| the index by input (WORKLOAD 23.4) | `app/builds/{H}/inputs/` |
+
+- **`{H}` is where a build is filed, never what is compared.** It hashes the absolute prefix, `/{publisher}/{prefix}`, so it names *one publisher's claim*: two people who each name a repository `hello-world` hold two claims, two prefixes and two `{H}`, and one host files their builds apart. **Whether the two are one project is answered by their content**, never by the key: a trie is hashed under prefix-relative keys with no peer in them (`EXTENSION-TREE` §3.1), a version carries no location (`EXTENSION-REVISION` §2.1), and two claims that share versions are in agreement where they share them (§6.3's four answers). A run is keyed by its input `bundle`, a content hash (WORKLOAD 23.2), so two claims at one version hand a builder the same input under two filings.
+- **One tree has one `{H}` at every peer that holds it**, because it is held at its author's address (keep §8.5;
+  REPOS §13i.2). Two publishers' repositories have two prefixes, so two `{H}`. **A fork is an import into another
+  prefix** (REPOS §4.3), so its `{H}` is its own and 13.4's *"the fork's builds are the fork's"* holds unchanged.
+- **Nothing here is new.** `{H}` is how `EXTENSION-REVISION` already names a versioned prefix's state
+  (`system/revision/{H}/…`); a build is one more thing kept beside a versioned prefix, keyed the same way.
+- **13.2's `offered` refusal is withdrawn.** A hex `{H}` is never `offered` (WORKLOAD 23.1), so no repository is
+  refused for its id, and REPOS 13h.2's addition is withdrawn with it (REPOS 13i.1).
+
+### 15.2 `build` names its repository by absolute path `[MUST]` (corrects §9.2's `repository`; answers AR-18c-1)
+
+**`repository` is the absolute path of the repository's record**, `/{publisher}/app/repos/{repo_id}`. The host reads the
+record there, at whichever peer's address it is held, and its declared `prefix` (REPOS §3.1.1); the door (§12.1, 13.2)
+reads that prefix. A peer-relative path is the host's own repository, as every path is canonicalized on input (core §1.4, §5.4 `canonicalize`).
+
+- **No `publisher` parameter.** A path that names its peer already says whose repository it is (absolute paths at every
+  layer). A second field naming the same peer would be two statements of one fact, and could disagree.
+- **A host builds any repository it holds, by the same operation.** There is no *someone else's repository* case: a
+  repository is a versioned tree at an address, and the host reads it under the caller's grants (13.2's door), wherever
+  it is.
+
+### 15.3 What a grant writer gives (reads 13.3)
+
+13.3's bundles read with **R as `{H}`**: `app/builds/{H}/*`, `host/workload/{H}/*`, `host/workload-log/{H}/*`, and the
+repository's versioned prefix at its absolute path. A deployment that manages them with `EXTENSION-ROLE` uses `{H}` as
+the role's context. **The *read R* row for the repository itself names the absolute prefix**, so one host's grants over
+two publishers' repositories never cover each other.
+
+### 15.4 Rows
+
+| row | requirement |
+|---|---|
+| `BF-20` | one host holds two repositories with one `repo_id` at two publishers' addresses, and peer A holds *build* over the first's `{H}` only. A builds each: the first ends `ended`, the second is refused at the door; nothing of the first's build is under the second's `{H}`, and no run of one is `reused` by the other. **Mutation:** a build keyed by `repo_id` (the second build finds the first's runs) |
+| `BF-21` | `build` with `repository` naming a repository held at another peer's address (kept, §8.5 of the keep draft): the host reads the record and prefix there, and the build ends `ended` with nothing written in the publisher's namespace. **Mutation:** the record read at the host's own address (`404`) |
+
+`BF-18` reads *`{H}` of R* and *`{H}` of S* for *R* and *S*.
+
+### 15.5 Corrections to the body
+
+| where | before | now |
+|---|---|---|
+| §9.2, `repository` | a repository | the absolute path of its record (15.2) |
+| 13.2, every path | `{repo_id}` | `{H}` (15.1) |
+| 13.2, *`build` is admitted over* | `app/builds/{repo_id}/*`, and a `repo_id` of `offered` refused | `app/builds/{H}/*`; nothing refused for its id |
+| 13.3 | R, a repository's id | `{H}`, and the repository's prefix at its absolute path |
+| REPOS §7, *what it hands back* | `app/builds/{repo_id}/inputs/…` | `app/builds/{H}/inputs/…` (REPOS 13i.1) |
+
+**Realization (Amendment 6).** Rests on `EXTENSION-REVISION` §3.1 (`{H}`) · REPOS §2, §3.1.1, §3.2, §4.3 · the keep
+draft §8.5 · WORKLOAD 23.1 (a group is any segment but its reserved names) · core §1.4 and §5.4 `canonicalize` (a peer-relative path is the local peer's; an absolute one passes through).
+**Re-keys every path a build writes, and adds no operation, record or field**; a proposed field (`publisher`) is not
+taken.

@@ -55,7 +55,8 @@ at a hole.** A convention without a *Realization* section fails `spec realize`; 
 Implementers — human and LLM — keep re-deriving and mis-implementing them, and **each has already caused
 a cross-impl bug that PASSED PROSE REVIEW**, caught only by an implementation or a conformance test:
 
-1. `tree = path → hash` (**not** path → entity)
+1. `tree = path → hash` (**not** path → entity); **a subtree's hash carries no peer** (`EXTENSION-TREE` §3.1) — content is
+   what peers agree on, `/{peer}/…` is one peer's claim, `{H}` a holder's filing key (register `DM-7`)
 2. content-store **dedup**
 3. universal address space + **local-view authority**
 4. **absolute paths at every layer** (don't double-qualify)
@@ -75,11 +76,11 @@ out; never patch instances.** **Other shapes, bug classes, interop pitfalls: `do
 
 ## Overview
 
-The **conceptual architecture + specification development** for the Entity Core Protocol — the
+The **architecture and specification** of the Entity Core Protocol — the
 optional capability layer above the core: `EXTENSION-*`, the SDK conventions, the L5 application
-conventions, the guides. **For designing the system, not implementing it.** This repo is the **spec
-authority** — ratifications, retractions and corrections happen here and the meta-repo only observes
-(never back-sync to meta). **You + this session are the architecture team**: make the spec / op-set /
+conventions, the guides. This repo is the **spec
+authority** — ratifications, retractions and corrections happen here and the meta-repo only observes.
+**You + this session are the architecture team**: make the spec / op-set /
 host-type calls; the only external handoff is to the cohort for cross-impl review and build.
 
 ### ⭐ The public surface — what this repo promises to keep
@@ -101,8 +102,7 @@ it.** ⭐ **Versioning is undefined without a declared surface.**
 ## This team's repos — three, not one
 
 **"Stay in your tree" is about not reaching into *another team's* repo — not a rule against the three
-this team owns.** Reading it that way got a linter defect filed as "a sibling-repo item" instead of
-fixed.
+this team owns.**
 
 | Repo | This team's role |
 |---|---|

@@ -1,7 +1,7 @@
 # PROPOSAL — `host/workload`: what a peer runs — a description by hash, an instance under a supervisor, a job that hands back its outputs, and deploying is replacing it
 
 **Status:** DRAFT 1 — 2026-12-08. **A prototype specification: build against it; operation names and fields are
-settled by the first two builds of it.** What changed from DRAFT 0: §9. **Amendment 14 — 2026-12-17 (§22):** a run whose payload has exited while its supervisor keeps the outputs is `ending`, never `running`; `starting` already covers laying out inputs; nothing the supervisor does is written into the payload's log; `WL-36`. **Amendment 13 — 2026-12-16 (§21):** a run's live log moves to `host/workload-log/{name}/{id}/log`, so listing runs reads no log; its tags and end record are recorded as the first build chose them; `WL-34`, `WL-35`. **Amendment 12 — 2026-12-16 (§20):** reach is an allowance, `allowances.reach`, absent admits none; `WL-33`. **Amendment 11 — 2026-12-16 (§19):** the live checks (28), the target `EXTENSION-HOST-WORKLOAD` v0.1, and the fold condition. **Amendment 10 — 2026-12-16 (§18):** `apply` admits by *supplied* alone until a member names a path (the readable road is B-578's); a stack names no environment entity. **Amendment 9 — 2026-12-15 (§17):** a caller supplies the description and its stack in `apply`; nothing of the caller's is written to the runner's tree first. **Amendment 8 — 2026-12-15 (§16):** a build step under the stack's own format names no request input; a run carries `isolation` and `instance` into its records and is bound under each input. **Amendment 7 — 2026-12-14 (§15):** what `apply` asks of a grant entry under core `-P` DRAFT 2: the description's payload kind and devices; an entry that admits neither never hides one that does. **Amendment 6 — 2026-12-13 (§14):** an allowance is the grant writer's to fill (`"*"` admits every kind and device; the consent reason is withdrawn); a run's outputs are read under the grants over their paths; `owner` is `author`. **Amendment 2 — 2026-12-10 (§10):** a third lifecycle, `attended`; a grant names the lifecycles it admits; a caller's withdrawal of an attended run ends its request, not the run. **Amendment 3 — 2026-12-11 (§11):** an attended run is seen and heard through the runner that attaches the person, so no port; a port is a binding through the tree; the run record's limit, `given` and `ended_by: "limit"`; Q8's units. **Amendment 4 — 2026-12-11 (§12):** `attended` is retired; two lifecycles; a person reaches a run through a device bound at `apply` (`terminal`, `display`, `input`, `audio`, `picker`); a grant names the devices; detaching is not ending; a native terminal is a spawned process. **Amendment 5 — 2026-12-13 (§13), from the first build (the `job` lifecycle on rootless podman):** payload kinds and devices are `allowances`; the runner half of `offered` lives at `host/workload/offered/{kind}`; a build step names its request and source at `apply`; two refusals get their own code; a terminal on any runner is a process record. PLACEHOLDER (DRAFT 0) 2026-11-20.
+settled by the first two builds of it.** What changed from DRAFT 0: §9. **Amendment 15 — 2026-12-18 (§23), B-578:** an input is admitted at a path the apply names (a tree path, or a versioned prefix and a version), never by its name alone; an output is bound under its run; an instance may be grouped, and a run's records go to its group, so a grant writer scopes several principals apart; `WL-37`–`WL-40`. **Amendment 14 — 2026-12-17 (§22):** a run whose payload has exited while its supervisor keeps the outputs is `ending`, never `running`; `starting` already covers laying out inputs; nothing the supervisor does is written into the payload's log; `WL-36`. **Amendment 13 — 2026-12-16 (§21):** a run's live log moves to `host/workload-log/{name}/{id}/log`, so listing runs reads no log; its tags and end record are recorded as the first build chose them; `WL-34`, `WL-35`. **Amendment 12 — 2026-12-16 (§20):** reach is an allowance, `allowances.reach`, absent admits none; `WL-33`. **Amendment 11 — 2026-12-16 (§19):** the live checks (28), the target `EXTENSION-HOST-WORKLOAD` v0.1, and the fold condition. **Amendment 10 — 2026-12-16 (§18):** `apply` admits by *supplied* alone until a member names a path (the readable road is B-578's); a stack names no environment entity. **Amendment 9 — 2026-12-15 (§17):** a caller supplies the description and its stack in `apply`; nothing of the caller's is written to the runner's tree first. **Amendment 8 — 2026-12-15 (§16):** a build step under the stack's own format names no request input; a run carries `isolation` and `instance` into its records and is bound under each input. **Amendment 7 — 2026-12-14 (§15):** what `apply` asks of a grant entry under core `-P` DRAFT 2: the description's payload kind and devices; an entry that admits neither never hides one that does. **Amendment 6 — 2026-12-13 (§14):** an allowance is the grant writer's to fill (`"*"` admits every kind and device; the consent reason is withdrawn); a run's outputs are read under the grants over their paths; `owner` is `author`. **Amendment 2 — 2026-12-10 (§10):** a third lifecycle, `attended`; a grant names the lifecycles it admits; a caller's withdrawal of an attended run ends its request, not the run. **Amendment 3 — 2026-12-11 (§11):** an attended run is seen and heard through the runner that attaches the person, so no port; a port is a binding through the tree; the run record's limit, `given` and `ended_by: "limit"`; Q8's units. **Amendment 4 — 2026-12-11 (§12):** `attended` is retired; two lifecycles; a person reaches a run through a device bound at `apply` (`terminal`, `display`, `input`, `audio`, `picker`); a grant names the devices; detaching is not ending; a native terminal is a spawned process. **Amendment 5 — 2026-12-13 (§13), from the first build (the `job` lifecycle on rootless podman):** payload kinds and devices are `allowances`; the runner half of `offered` lives at `host/workload/offered/{kind}`; a build step names its request and source at `apply`; two refusals get their own code; a terminal on any runner is a process record. PLACEHOLDER (DRAFT 0) 2026-11-20.
 **Amendment 1 — 2026-12-05 — placement:** the namespace is **`host/workload/`**, not `system/workload/`
 (`GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.1a; register `NS-8`). A workload is a foreign program that acts with the host
 account's authority; it fails every one of the guide's §4.0 questions for `system/`, and placing it there would hide
@@ -998,3 +998,107 @@ which a reader already watches beside the log.
 **Realization.** Rests on §3.6, §21.1 and §21.2, and `system/tree` `get` and `system/subscription` `subscribe` to
 watch a record. **One state value; no operation, field or code.**
 
+
+## 23. Amendment 15 — 2026-12-18: an input is admitted at a path the apply names; an output is bound under its run; an instance may be grouped, and a group is what a grant scopes `[MUST]` (B-578; §3.3, §4.1, §4.2, §16.2, §17.1, §18.1)
+
+**From the first host to run a build's steps on the caller's own capability** (`PROPOSAL-APP-CONVENTION-BUILD-FILE`
+§11, §12). Armed, each step's `apply` is the caller's, so the caller must read every input. Every input was at the
+held prefix (§17.1, *"inputs stay as they are"*). That prefix is one namespace for every bundle the host holds, so a
+grant that admits one caller's inputs reads every caller's. The same holds for `app/builds/runs/` and
+`app/builds/inputs/` (§16.2): **a namespace keyed by content is one namespace for every principal**, because the
+content store dedups across them. `PROPOSAL-APP-CONVENTION-REPOS` 13g.1 met this for files and keyed the proof by the
+repository. This amendment does the same for a workload: **authority lives on paths a grant writer can scope, and
+every content-keyed index lives inside one.**
+
+### 23.1 An instance may be grouped `[MUST]` (amends §3.5's `name`)
+
+- **`name` is one segment, or `{group}/{name}`.** The instance is at `host/workload/{group}/{name}`, its runs at
+  `…/runs/{id}`, its live log at `host/workload-log/{group}/{name}/{id}/log` (§21.1).
+- **[MUST]** An instance's own segment is never `runs`, `ports` or `offered`. A group is never also an ungrouped
+  instance's name, and never `offered` (§13: `host/workload/offered/{kind}`). Either is `400 invalid_params`.
+- **A grant over `host/workload/{group}/*` covers every instance in the group and their runs**, and one over
+  `host/workload-log/{group}/*` their logs. Path patterns match by whole segments (core §5.4: a trailing `/*`), so a
+  group is the only way to scope a grant to several instances that is not a grant over all of them.
+- One level only. Every road named so far, a repository's steps, needs one. A deeper one waits for a caller who
+  needs it.
+
+### 23.2 An input is admitted at a path the apply names `[MUST]` (replaces §4.1's `inputs: input → bundle name`; B-578's member, 18.1's readable road)
+
+```cddl
+input-binding = { bundle: hash, from: input-source }   ; bind.inputs: { * io-name => input-binding }
+input-source  = { path: tstr }                         ; a tree path the bundle is bound at
+              / { prefix: tstr, version: hash }        ; a versioned prefix, and a version of its history
+```
+
+- **`{path}`** admits the input when a `get` of `path` by the caller passes `check_caller_path` in `system/tree`'s
+  frame (core §6.3), and the tree bound there is `bundle`, as `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.3 binds a
+  held bundle (a directory root as its tree under `path`, a file root as the entry at `path`). A held bundle's prefix
+  is one such path, and an earlier run's output is another (23.3). **The held prefix is not special.** A host whose
+  grant writer gives its callers `get` over it admits through it as before.
+- **`{prefix, version}`** admits it when a `get` of `prefix` by the caller passes `check_caller_path` in the frame of
+  the handler that serves the prefix's history, `version` is a version of that history (`EXTENSION-REVISION` §3.1),
+  and `bundle` is that version's bundle, **derived by the supervisor** as `PROPOSAL-APP-CONVENTION-REPOS` 13g.3 derives
+  it (the version's trie, deletion markers removed). The supervisor never takes the bundle from the request alone.
+- This is core §6.8 *Readable*, with nothing added: the entity is bound at a path the operation names, or reachable
+  from a versioned prefix through the references its history keeps. **The supervisor never searches for a path**
+  (§6.8), and a name alone admits nothing, which §4.2 already said.
+- **Refusals**, before a run record: a source the caller cannot read is `403 capability_denied` (WL-7, unchanged). A
+  readable source that does not bind `bundle` is `400 invalid_params`, naming the input. The caller can already read
+  the source, so this answer tells it nothing it could not read.
+- **`bundle` is stated although a version derives it:** it is what the run record's `inputs` and PACKAGE's key name,
+  and a stated name lets the supervisor refuse a mismatch before anything runs.
+- **The description and its stack** stay *supplied* (§18.1). The same `input-source` serves them when a caller needs
+  the readable road. It is not taken now.
+
+### 23.3 An output is bound under its run `[MUST]` (amends §3.3's *held*; answers §7 question 4)
+
+- **[MUST]** Each output is bound, with `ended`, under **`host/workload/{name}/runs/{id}/outputs/{io-name}`**, laid
+  out as `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.3 lays out a held bundle. **That binding is what holds it.** Content is
+  held while it is bound at a path in the peer's tree (core §6.2), and unbound content may be collected (§6.3), so the
+  output is kept while the run record is.
+- **[MUST NOT]** The supervisor binds an output at the held prefix. That would make it readable to every reader of
+  the prefix. A host that publishes an output as a held bundle does so as its own act, under its own grant.
+- So an output is read **under the grants over its run's path**. That is §14.2 made concrete, and §7 question 4's lean
+  is realized without a hash admitting anything. A later `apply` names the output as `{path}` (23.2).
+
+### 23.4 The records a run hands on are bound in its group `[MUST]` (amends 16.2)
+
+- **[MUST]** An `apply` with `build` names a grouped instance. An ungrouped one is `400 invalid_params`.
+- The ended run is bound at **`app/builds/{group}/runs/{run_hex}`** and at
+  **`app/builds/{group}/inputs/{input_hex}/{run_hex}`** for each value of `inputs`. So runs are found by input only
+  in a group the reader may read, and one group's runs are never in another's index.
+- **A group's writers are trusted by its readers.** A holder of `apply` in a group places runs that the group's
+  readers find by input and may reuse (§4.1: *a requester that wants a cached output reads the earlier run*). A
+  grant writer who would not trust a principal's runs gives it a group of its own. Across groups, nothing is
+  reused. The content store still holds one copy of identical bytes, and sharing between groups goes through
+  statements and substitutes, which verify by content (`PROPOSAL-APP-CONVENTION-BUILD-FILE` §4).
+
+### 23.5 Checks
+
+- **`WL-37`** two callers, each granted `apply` and `get` in its own group, apply one description over the same inputs:
+  each lists only its own group's runs by input, and a `get` of the other's output path is refused.
+  **Mutation:** records bound at an ungrouped `app/builds/runs/` (each lists both).
+- **`WL-38`** an input named `{prefix, version}` by a caller who reads the repository and holds no read of the held
+  prefix: the run starts, and its record's `inputs` names the derived bundle. A caller who reads neither: `403`.
+  **Mutation:** a held bundle name admitted alone (the second caller's run starts).
+- **`WL-39`** a run's output named as `{path}` by a second `apply` in the same group: admitted. The same `apply` by
+  a caller with no `get` over the group: `403`, no run record.
+- **`WL-40`** a `{path}` input whose binding is another tree than `bundle`: `400 invalid_params` before a run
+  record. **Mutation:** the bound tree run under the stated name.
+
+### 23.6 Corrections to the body
+
+| where | before | now |
+|---|---|---|
+| §4.1 `apply`'s `bind` | `inputs`: input → bundle name | `inputs`: input → `input-binding` (23.2) |
+| §3.3 second bullet | *held* by the supervisor's peer (§2.3 there) | bound under its run (23.3) |
+| §4.2 row 4 | inputs fetched under the caller's authority | admitted at the source the binding names (23.2) |
+| 16.2's row | `app/builds/runs/{run_hex}`, `app/builds/inputs/{input_hex}/{run_hex}` | under `app/builds/{group}/` (23.4) |
+| 17.1 *"Inputs stay as they are … at the held prefix"* | the held prefix | 23.2 |
+| 18.1 *"the same road B-578 needs for inputs"* | owed | built for inputs (23.2) |
+| §7 question 4 | open, with a lean | answered (23.3) |
+
+**Realization.** Rests on core §5.4 (whole-segment patterns), §6.2 (bound is held), §6.3 `check_caller_path`, §6.8 *Readable* ·
+`EXTENSION-REVISION` §3.1 (a version of a prefix's history) · `PROPOSAL-APP-CONVENTION-REPOS` 13g.1 (keyed by what a
+grant scopes) and 13g.3 (a version's bundle) · `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.3 (the layout) · PACKAGE
+A6-2. **Adds one binding shape and one optional path segment. No operation, record or code.**

@@ -39,6 +39,11 @@ Development lands on `dev`; `master` carries the last release.
 
 ### Changed in ways that can break an existing caller
 
+- **`EXTENSION-REVISION` 3.23: `remote_prefix`'s default is `prefix` as the caller gave it, resolved at the remote.**
+  A client-mode `fetch`, `pull` or `push` with no `remote_prefix` sends the caller's `prefix` unresolved. A peer-relative
+  prefix names the remote's own subtree at that path, and an absolute one names that path as the remote holds it
+  (§4.4.6, *The remote's prefix*). The `push` pseudocode had resolved it first, which named the remote's copy of the
+  caller's subtree. New row `REV-REMOTE-PREFIX-AS-GIVEN` (§11.2a).
 - **`EXTENSION-REVISION` 3.22: `since` names what the caller holds, a version asked for by name is served, and
   `checkout` leaves an uncommitted change in place.** `fetch`'s `since` now excludes each member and every version
   reachable from one by parent links. Read by *at or behind*, it withheld a cross-link whose content the caller held

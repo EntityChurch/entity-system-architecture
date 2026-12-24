@@ -1,6 +1,6 @@
 # PROPOSAL — each file is decided by its own writes, a sync merge decides nothing, and a conflict travels in the version
 
-**Status:** **DRAFT 9 — 2026-12-17 (Amendment 8, §16): a merge that leaves a conflict open says so; §15.1 needs no history below the frontier; a merge a person asks for is stated as the second kernel built it; the second kernel's harness is received.** · DRAFT 8 — 2026-12-17 (Amendment 7, §15): a path is decided by the cover members that hold its whole frontier; under `.conflicts/` a marker is no record and is carried; a member-only write holds what its version shows at `p`. (§15.4 withdrawn the same day: the history already keeps every save.)** · DRAFT 7 — 2026-12-17 (Amendment 6, §14): the red run is the harness's, and the many-peer condition is met; `declared_by` is the node that declares; a version's place is `EXTENSION-REVISION` 3.21 §3.4's definition; moves and declared units stay out; a second kernel, with its own many-peer harness, is the condition left.** · DRAFT 6 — 2026-12-17 (Amendment 5, §13): a receiver computes in order, and a read it cannot make is no answer; in a version the accept is the marker; §12.4's rule lands first for cross-links (FOLLOWING §26); the many-peer condition waits on one red run.** · DRAFT 5 — 2026-12-16 (Amendment 4, §12): the cost is carried; a sync merge leaves a path its inputs agree on; a writing version's records are its base state's; a derived version's place in history is its cover, at fetch, `since` and the relationship.** · DRAFT 4 — 2026-12-16 (Amendment 3, §11): the merge `EXTENSION-REVISION` carries, at its fold condition; nothing displayed is a write; a display that ended is unbound; two histories with no common write go in by §3. · DRAFT 3 — 2026-12-16 (Amendment 2, §10): a configuration never answers a resolution; a delete is the marker; the record is computed; a handler is handed two entities in content order. · DRAFT 2 — 2026-12-16 (Amendment 1, §9): a sync merge reads only what every holder of the writes holds; a derived version is marked and checked; a peer's own handler writes. §2.4 is replaced. · DRAFT 1 — 2026-12-16 (§1 corrected the same day: rationale only, no rule changed). **For review and an in-process spike, before any kernel builds it.** Opened at the
+**Status:** **DRAFT 11 — 2026-12-18 (Amendment 10, §19): a pick is judged by what the head binds, never drops a person's write, ends what it closes, names only what its caller reads, and mints nothing where nothing changes.** · **DRAFT 10 — 2026-12-18 (Amendment 9, §18): `resolve` reads the record and ends displays only, so an edited copy stands; a merge a person asks for with nothing coming in decides nothing; a pick is a person's write, decided by its caller or not made.** · 2026-12-18 (§17, no rule changed): §5 is met at a second kernel; §16.1's word is not yet the second kernel's, and the wire score of its per-file build is unblocked. · **DRAFT 9 — 2026-12-17 (Amendment 8, §16): a merge that leaves a conflict open says so; §15.1 needs no history below the frontier; a merge a person asks for is stated as the second kernel built it; the second kernel's harness is received.** · DRAFT 8 — 2026-12-17 (Amendment 7, §15): a path is decided by the cover members that hold its whole frontier; under `.conflicts/` a marker is no record and is carried; a member-only write holds what its version shows at `p`. (§15.4 withdrawn the same day: the history already keeps every save.)** · DRAFT 7 — 2026-12-17 (Amendment 6, §14): the red run is the harness's, and the many-peer condition is met; `declared_by` is the node that declares; a version's place is `EXTENSION-REVISION` 3.21 §3.4's definition; moves and declared units stay out; a second kernel, with its own many-peer harness, is the condition left.** · DRAFT 6 — 2026-12-17 (Amendment 5, §13): a receiver computes in order, and a read it cannot make is no answer; in a version the accept is the marker; §12.4's rule lands first for cross-links (FOLLOWING §26); the many-peer condition waits on one red run.** · DRAFT 5 — 2026-12-16 (Amendment 4, §12): the cost is carried; a sync merge leaves a path its inputs agree on; a writing version's records are its base state's; a derived version's place in history is its cover, at fetch, `since` and the relationship.** · DRAFT 4 — 2026-12-16 (Amendment 3, §11): the merge `EXTENSION-REVISION` carries, at its fold condition; nothing displayed is a write; a display that ended is unbound; two histories with no common write go in by §3. · DRAFT 3 — 2026-12-16 (Amendment 2, §10): a configuration never answers a resolution; a delete is the marker; the record is computed; a handler is handed two entities in content order. · DRAFT 2 — 2026-12-16 (Amendment 1, §9): a sync merge reads only what every holder of the writes holds; a derived version is marked and checked; a peer's own handler writes. §2.4 is replaced. · DRAFT 1 — 2026-12-16 (§1 corrected the same day: rationale only, no rule changed). **For review and an in-process spike, before any kernel builds it.** Opened at the
 owner's direction (backlog B-580). It replaces how a merge decides a shared prefix's state. It does not change the
 version entry, the trie, `fetch`, the remote pointer or the rule record.
 
@@ -14,7 +14,7 @@ version entry, the trie, `fetch`, the remote pointer or the rule record.
 - **(P-4)** A merge a person asks for with a strategy (`source-wins`, a patch series, two unrelated histories) is the
   sync merge **plus that person's decisions**, each recorded as a write.
 
-**Target:** `EXTENSION-REVISION` §2.2, §2.3, §2.4, §3.3 (for `merge`), §3.4, §4.4.4, §4.4.6–§4.4.9, §5, §6.3, §7.2, §11.2 · `GUIDE-REVISION`,
+**Target:** `EXTENSION-REVISION` §2.2, §2.3, §2.4, §3.3 (for `merge`), §3.4, §4.4.4, §4.4.5, §4.4.6–§4.4.9, §4.4.15, §4.4.16, §5, §6.3, §7.2, §11.2 · `GUIDE-REVISION`,
 `GUIDE-REVISION-AUTO-VERSION` · read by `APP-CONVENTION-FILES` F-13, `APP-CONVENTION-REPOS` §2.2, §6.2, and
 `EXTENSION-HOST-FILESYSTEM` §5.4 (a conflict on disk).
 **Depends:** `PROPOSAL-FOLLOWING-IS-FETCH-GOING-IN-IS-MERGE-AND-TWO-PEERS-MERGING-ONE-PAIR-OF-HEADS-MAKE-ONE-VERSION` R-1
@@ -1309,3 +1309,238 @@ kernel, and not a second implementation agreeing with the first.*
 | §15.1, the rule | members whose own frontier at `p` is the cover's | members that hold every write in the cover's frontier (16.2) |
 | §8, `REV-SINCE-IS-A-COVER` | mutation: `since` as the pointer alone | mutation: no `since` (16.6) |
 
+
+## §17 The fold condition, as of 2026-12-18 (no rule changed)
+
+**From the first kernel's check of §16 against its own build and its reading of the second kernel's walk, and its
+wire score of the second kernel's per-file build.** Nothing in §16 changes. This section records where each fold
+condition stands, and corrects one reading this draft's record relied on.
+
+### 17.1 §16.1 stands, and only the first kernel has built it
+
+§16.1 counts a conflict only at a path the merge computes, where the cover's members differ. **A conflict every member
+already binds is inherited and is not counted.** That rule stands. The record behind it read the second kernel's
+success word as already built that way. It is not: the second kernel's sync merge re-reads every path any member
+holds a record at, which is right for the version, and its word is then taken over all of them. So it answers
+`merged_with_conflicts` for a merge of two versions that both carry one unchanged open conflict. The first kernel's
+wire rows score the second kernel's per-file build 11 of 12, and the inherited case is the one it fails.
+
+The first kernel had the same shape and has corrected it: its word now names only the paths where the members differ
+at the path, its record or a kept copy of it, and `.conflicts/` still shows the inherited conflict. It found a second
+gap the same way: a dry run under this draft was answered by `EXTENSION-REVISION` 3.21's merge. A dry run is the
+merge's own test (§16.1) and now runs the same walk, applying nothing.
+
+### 17.2 The fold condition
+
+| condition | state |
+|---|---|
+| one kernel reports §8's many-peer rows | **met** (§14.1) |
+| the cost is measured and carried | **met** (§12.1) |
+| a second kernel runs §8's rows, as amended through §16, red under their mutations | **in progress:** as §16.7, ten rows left at the second kernel; **and §16.1's word at the second kernel** (17.1) |
+| the second kernel's own many-peer harness | **met, received** (§16.7) |
+| **§5 at a second kernel** | **met.** The first kernel built §5 after reading the second's, and its check of it against §16.4 holds bullet by bullet; `REV-ASKED-MERGE-DECIDES` passes at both. *The second build was written from the first's source, so this is two kernels consistent, not two independent readings of §16.4.* |
+| each kernel reports the check over its parent readers (§14.3) | **met** at both |
+| the first kernel's validator scores the second kernel's per-file build over all of `revision` and `revision_perfile`, against its default build at the same commit | **open, unblocked**: the second kernel's local-dispatch fix is committed |
+
+## §18 Amendment 9 — DRAFT 10 (2026-12-18): `resolve` reads the record and ends displays only; a merge a person asks for with nothing coming in decides nothing; a pick is a person's write and leaves nothing open `[MUST]` (§4, §5, §6.1, §11.3, §16.4)
+
+**From the first kernel's three asks (G-18a-1, G-18a-2, G-18a-3), the third kernel's reading of `resolve` (SA-PY-187),
+and the second and third kernels' builds of G-18a-3.** §18.1 and §18.2 rule between readings the kernels hold. §18.3
+fills a hole: the draft named neither `cherry-pick` nor `revert`.
+
+### 18.1 `resolve` under this draft `[MUST]` (G-18a-1, SA-PY-187; reads §4, §11.2, §11.3)
+
+- **The conflict is the record** the live tree transcribes at `{prefix}.conflicts/{p}` (§11.2). None there answers
+  `404 no_conflict`. The peer-local store is retired (§6.1), and nothing reads it.
+- **`resolved` is admitted only where it is bound at `p` or at a kept copy of the unit**, and, for a principal, where
+  the principal may `get` it there (`PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ`,
+  the `resolve` row). Otherwise `404 resolved_not_found`, exactly as a hash not held. **The first half holds for
+  every caller, the peer's own act included:** it is what `resolve` means, a choice among what the unit shows (§4's
+  *accept* and *take the other*). The second half is the core's readability rule, which the peer's own act is not
+  judged by (core §6.8). **§4's third act, an edit, is a write to `p`**, by `put`, and needs no `resolve`.
+- **The act** binds `p` to `resolved` (or unbinds it, for none), and unbinds the record and the unit's kept copies,
+  in one act. **Nothing is minted.** The next version records it: the absent record is a write to `p` (§11.2), and
+  its marker at `.conflicts/{p}` closes the conflict (§13.2, §15.2).
+- **A kept copy is the unit's while it binds the frontier entity its name was made from.** A copy a person edited is
+  that person's write, and `resolve` leaves it bound. §11.3 says this of an ended display, and the reason is the same
+  here: a display is computed and nobody's write (§11.2), so ending it loses nothing, while an edit is a write, and
+  unbinding it would delete something a person made in an act they did not ask for. **`resolve` ends displays. It
+  never ends a write.**
+- **`remaining_conflicts`, and `status`'s count,** are the records under `.conflicts/` at the paths the principal may
+  read.
+
+### 18.2 A merge a person asks for, with nothing coming in, decides nothing `[MUST]` (G-18a-3; reads §5, §16.4)
+
+**The relationship is read first.** Where the remote head is the local head, the answer is `already_in_sync`. Where
+it is an ancestor of the local head, the answer is `already_ahead`. Both come before any per-call value is read, and
+neither decides anything, mints anything or moves the head. A dry run answers the same.
+
+- **Why.** §5 is the sync merge of §3 followed by the caller's decisions at each conflict it leaves open. The sync
+  merge of a head and its own ancestor is that head, and it computes no conflict (§16.1: *a conflict the merge does
+  not compute is not counted*). So there is nothing for a per-call value to decide. A `target-wins` that minted a
+  version there would be a write the caller did not ask for, answered with a word (`merged`) that says a merge
+  happened. And `EXTENSION-REVISION` §4.4.4 answers both before it reads any strategy, which §5 does not replace.
+- **Behind is not this case.** Where the local head is an ancestor of the remote one, the cover has one member, and
+  something comes in. The caller's decisions run over the conflicts the remote's state holds open, sides read by
+  reachability (§16.4). A call that asks nothing, or whose decisions decide nothing, fast-forwards and answers
+  `fast_forward`.
+- **§9.3's own resolutions are unchanged**, including their gate on a cover of two or more members.
+
+### 18.3 A pick is a person's write, and leaves nothing open `[MUST]` (G-18a-2; `EXTENSION-REVISION` §4.4.15, §4.4.16)
+
+`cherry-pick` and `revert` mint a version whose one parent is the local head. **Under §3 step 1 it is a writing
+version, and every binding it makes that differs from the local head is a write, the caller's.**
+
+**What 3.21 called a pick's conflict is not a conflict under this draft.** A conflict is a frontier of several writes
+(§2.2). A pick adds no history beside the local head: the picked version is not its parent, so nothing it reads is
+concurrent with anything. What 3.21 recorded at such a path was a choice the pick could not make for the caller. This
+draft has exactly one place for a caller's choice (§5), and no place for a conflict that is in no version: §4 lets
+only §3 bind a record, and §6.1 retires the store a pick wrote. A record a pick left in the live tree would be shown at
+one peer and decided by nothing, which is the defect P-3 removed.
+
+- **A path needs the caller's decision** when the pick would write it and either the local head has written it since
+  the picked change's ancestor, to an entity other than the one the pick would bind, or **the local head holds an open
+  conflict there**. Writing a path with an open conflict writes its unit and closes the conflict (§4), and a pick
+  closes nothing it was not asked to.
+- **The caller decides by a per-call `strategy`**, which `cherry-pick-params` and `revert-params` gain, validated as
+  `merge`'s is (`400 invalid_strategy`): **`source-wins`** binds what the pick applies (for `cherry-pick`, the picked
+  version's binding; for `revert`, its parent's), and closes an open unit there; **`target-wins`** leaves the path as
+  the local head binds it, and an open conflict there stays open. No other value is admitted for a pick.
+- **With no `strategy`, a pick that meets such a path writes nothing.** It answers `200` with `status: "undecided"`,
+  no `version`, and the paths in `conflicts`, as a stale head answers `stale_local_head_retry`. One act, one version
+  (§4.4.4), or none.
+- **A pick reads no rule record**, as `EXTENSION-REVISION` §5.1 step 0 already says, and runs no handler: the rule
+  decides a frontier (§2.2, §9.3), and a pick makes none.
+- **A pick binds no record and writes no kept copy.** `cherry_picked_with_conflicts` and `reverted_with_conflicts`
+  retire.
+
+**Rests on:** §5's per-call strategy (H-7) and its validation, carried by two more operations' params; §4.4.4's one
+act, one version; the `stale_local_head_retry` answer's shape. One new status word, `undecided`. No new type.
+
+### 18.4 Rows
+
+| row | requirement |
+|---|---|
+| `REV-RESOLVE-EDITED-COPY-STANDS` | under `keep-both`, a person edits the kept copy, then resolves `p` to the shown entity: `p` keeps it, the record is unbound, **the edited copy stays bound**, and the next version binds the marker at the record. Red when `resolve` unbinds whatever is bound at the copy's name |
+| `REV-RESOLVE-UNIT-ONLY` | `resolve` naming a held entity bound neither at `p` nor at a kept copy of the unit: `404 resolved_not_found`, nothing bound, the record still bound |
+| `REV-ASKED-NOTHING-COMING-IN` | A holds `p` open at `D`. An asked `target-wins` merge of `D` answers `already_in_sync`, and of an ancestor of `D` answers `already_ahead`. A's head does not move and `p` stays open. Red when the asked merge is not placed first (it answers `merged`) |
+| `REV-PICK-DECIDES-OR-WRITES-NOTHING` | `cherry-pick` of a version that changed `p`, where the local head has since written `p` differently: with no `strategy`, `undecided` naming `p`, no version, head unmoved, nothing bound under `.conflicts/` and nothing in `system/revision/{H}/conflicts/`. With `source-wins`, `p` binds the picked entity; with `target-wins`, `p` is unchanged; neither binds a record. The same for `revert`. Red when a pick records a conflict anywhere |
+| `REV-PICK-OVER-AN-OPEN-CONFLICT` | `cherry-pick` of a change to `p` where the local head holds `p` open: with no `strategy`, `undecided`; with `source-wins`, the unit is written and the next reader sees no conflict at `p`; with `target-wins`, `p` stays open |
+
+### 18.5 The fold condition, as of this amendment
+
+| condition | state |
+|---|---|
+| one kernel reports §8's many-peer rows | **met** (§14.1) |
+| the cost is measured and carried | **met** (§12.1) |
+| a second kernel runs §8's rows, as amended through §16, red under their mutations | **in progress:** five of §16.7's ten are now built at the second kernel. Left: the four own-resolution rows (§9.3, §10.1, §10.2), which need a peer's own resolution built there first. `REV-PUSH-OVER-A-DERIVED-HEAD` is not owed where `push` answers `501` (§16.6). **§16.1's word is built at the second kernel**, and its inherited-conflict row passes there (17.1 closed) |
+| the second kernel's own many-peer harness | **met, received** (§16.7) |
+| §5 at a second kernel | **met** (§17.2) |
+| each kernel reports the check over its parent readers (§14.3) | **met** at both |
+| the first kernel's validator scores the second kernel's per-file build over all of `revision` and `revision_perfile`, against its default build at the same commit | **met.** The three per-file builds score the same rows on both categories, by name: `revision_perfile` 16 of 16 (with §11.8's two rows over the wire) and `revision` 123 · 1 · 18 at each. The 18 are 3.21 rows planting at or asserting what this draft retires (§6.1), and are not evidence about this draft. *One oracle scored all three, so this is consistency under one validator, not independent convergence* |
+| **§18 at two kernels** | **new, open.** §18.1 is built at the first and second kernels, and the third holds the other reading of an edited copy. §18.2 is built at all three. §18.3 is built nowhere. Each row of §18.4 is owed at two kernels |
+
+### 18.6 Corrections to the body
+
+| where | DRAFT 9 | DRAFT 10 |
+|---|---|---|
+| header, **Target** | … §4.4.4, §4.4.6–§4.4.9 … | adds §4.4.5, §4.4.15, §4.4.16 (18.1, 18.3) |
+| §4, *`resolve` does one of these in one act* | one of the three | the first two; the third is a write to `p` (18.1) |
+| §5 | the sync merge followed by the caller's decisions | after the relationship: nothing is decided in sync or ahead (18.2) |
+| §6.1, retired | the peer-local store | and a pick's conflicts, with `cherry_picked_with_conflicts` and `reverted_with_conflicts` (18.3) |
+| §11.8, `REV-LEFTOVER-RECORD-IS-NOT-A-WRITE` | one mutation, a present record read as a write | at one peer whose every version is its own commit, the writer rebuilds records from the parent, so the reader is never handed a record that differs from its base. **Over the wire at one peer the row is driven at the writer** (a leftover kept over the parent's marker; an older record dropped). **The reader's half is reached only by a version fetched from another peer**, and is a many-peer row |
+
+## §19 Amendment 10 — DRAFT 11 (2026-12-18): a pick is judged by what the head binds; it never drops a person's write; what it closes it ends; it names only what its caller reads; and it writes nothing where nothing changes `[MUST]` (§18.1, §18.3)
+
+**From the three kernels' builds of §18.3** (the first kernel's G-18i-2, the second kernel's R-18e-1..3 and its
+`PF-PICK-COPIES`, the third kernel's P-18c-1..3). §18.3 named its condition and its acts and left five readings open.
+The kernels that built each one built it the same way, none built one differently, and each follows from a rule this draft already states. No new
+record, field or operation.
+
+### 19.1 A path needs a decision by what the head binds, not by when it wrote it `[MUST]` (R-18e-1, P-18c-2; corrects §18.3's first bullet)
+
+§18.3's *"the local head has written it since the picked change's ancestor"* reads as a walk of history. A cherry-pick's
+ancestor need not be in the head's history at all, so there is often nothing to walk; and a head that wrote `p` and then
+wrote back the ancestor's entity has *written it since* while losing nothing to the pick. All three kernels judge it by
+value. The bullet now reads:
+
+- **The pick writes `p`** where the entity it would bind at `p` differs from what the local head's version binds there,
+  the deletion marker included (§10.5). **A path the pick writes needs the caller's decision** where either the local
+  head binds there an entity other than the picked change's ancestor binds, or **the local head holds an open conflict
+  there**.
+- **A path the pick does not write needs no decision**, even over an open conflict: nothing is written there, so the
+  unit is not written and the conflict stays open (§4). That is §18.3's *"a pick closes nothing it was not asked to"*.
+
+Where the head binds what the change was made from, applying the change loses nothing the head shows. That is the
+whole of what the decision protects.
+
+### 19.2 A pick never drops a person's write `[MUST]` (P-18c-3, G-18i-2; reads §18.1 into §18.3)
+
+§18.3's *"A pick binds no record and writes no kept copy"* says what a pick **makes**. Two kernels also read it as what
+a pick **skips**, and skipped every path shaped like a kept copy. Under §18.1 an edited copy is that person's write and
+an ordinary file; so is any file that only carries the shape. Skipping it drops a change the picked version made and
+still answers `cherry_picked`. The sentence now reads:
+
+- **A pick does not apply a record, or a kept copy of a unit open in the picked change's ancestor or the picked
+  version.** A kept copy is the unit's while it binds the frontier entity its name was made from (§18.1). Every other
+  path, whatever its name, is a file and is applied.
+
+### 19.3 What a pick closes, it ends, as a decided conflict does `[MUST]` (R-18e-2, `PF-PICK-COPIES`; completes §18.3's `source-wins`)
+
+`source-wins` *"closes an open unit there"*. Under `keep-both` the unit has kept copies. Left bound, they are files
+nobody wrote beside a record that is now the marker, and no later merge ends them: the drift §11.3 was written against.
+§18.1 already says what ending a unit means. The bullet now reads:
+
+- **`source-wins` binds what the pick applies and closes an open unit there: its record and its kept copies end, as
+  `resolve` ends them (§18.1).** An edited copy is a write and stands.
+
+### 19.4 `undecided` names only what its caller may read `[MUST]` (R-18e-3; reads §18.1's count into §18.3)
+
+§18.1 counts `remaining_conflicts` at the paths the principal may read, and the core never answers about a path its
+caller cannot read. §18.3's `undecided` named *"the paths"*.
+
+- **`conflicts` in an `undecided` answer lists the paths the principal may read.** Where every path that needs a
+  decision is one the principal may not read, the answer is still `undecided`, with `conflicts` absent. The pick writes
+  nothing, as before. A caller cannot decide a path it cannot read.
+- The peer's own act is not judged by readability (core §6.8), and names every path.
+
+### 19.5 A pick that changes nothing mints nothing `[MUST]` (P-18c-1; reads §18.2 into §18.3)
+
+A pick can leave nothing to write: the head already binds every path as the pick would, or every path that needed a
+decision was decided `target-wins`. A version minted there has no write in it (§3 step 1), so it is a write the caller
+did not ask for: §18.2's reason, unchanged.
+
+- **A pick that writes no path mints no version and leaves the head where it is.** It answers its applied word
+  (`cherry_picked`, `reverted`) with no `version`.
+
+### 19.6 The published types, at the fold (the third kernel's §1, the second kernel's §2.6)
+
+The fold edits `cherry-pick-params` and `revert-params` to carry `? strategy` (validated as `merge`'s, §18.3), and the
+two result types' `status` comments to add `undecided` and drop the two `_with_conflicts` words. Their `version` comment
+reads *"Absent for `stale_local_head_retry`, `undecided`, and a pick that writes nothing (§19.5)"*. A kernel that
+publishes its type definitions publishes the field when it builds §18.3 or at the fold; either is conformant to this
+draft.
+
+### 19.7 Rows
+
+| row | requirement |
+|---|---|
+| `REV-PICK-JUDGED-BY-VALUE` | the local head wrote `p` and then wrote back the ancestor's entity; a `cherry-pick` of a change to `p`, with no `strategy`: `cherry_picked`, `p` binds the picked entity. **Mutation:** a history walk (`undecided`) |
+| `REV-PICK-APPLIES-AN-EDITED-COPY` | a picked version changed a path named like a kept copy that binds no frontier entity of any unit: the pick applies it. **Mutation:** a name-shaped skip |
+| `REV-PICK-ENDS-WHAT-IT-CLOSES` | under `keep-both`, the head holds `p` open with a kept copy; a `source-wins` pick of a change to `p`: the record and the unedited copy are unbound in the version. **Mutation:** the copies left bound |
+| `REV-PICK-WRITES-NOTHING` | a `target-wins` pick whose only changed path needs a decision: `cherry_picked`, no `version`, head unmoved. **Mutation:** a version minted |
+
+`REV-PICK-ENDS-WHAT-IT-CLOSES` extends `REV-PICK-OVER-AN-OPEN-CONFLICT` to `keep-both`; both pick rows of §18.4 ran
+under the default rule, so neither reached 19.3.
+
+### 19.8 The fold condition, as of this amendment
+
+| condition | state |
+|---|---|
+| every condition of §18.5 above its last row | unchanged |
+| **§18 at two kernels** | **met for §18.1–§18.3 as written**: all five §18.4 rows pass over the wire at all three kernels (`revision_perfile` 21 of 21 at each, the first kernel's validator). *One oracle scored all three, and the third kernel's pick is a port of the first's: consistency, not independent convergence* |
+| **§19 at two kernels** | **open.** 19.1 is built at all three. 19.2 and 19.3 are built at the first and second kernels, in process only; the third kernel's pick is a port of the first's from before they were. 19.4 and 19.5 are built at none: all three name every path and mint. Each row of 19.7 is owed over the wire at two kernels |
+| the second kernel's own resolution (§9.3, §10.1, §10.2) and the four rows that wait on it | **open**, as §18.5 |
+
+**Rests on:** §4, §10.5, §11.3, §18.1–§18.3, and core §6.8 (readability, and the peer's own act). Adds no record,
+field, operation or status word.
