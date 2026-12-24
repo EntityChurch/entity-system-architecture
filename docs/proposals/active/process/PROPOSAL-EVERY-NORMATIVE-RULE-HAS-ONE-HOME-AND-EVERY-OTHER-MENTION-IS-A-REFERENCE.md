@@ -1,6 +1,6 @@
 # PROPOSAL — every normative rule has one home, and every other mention is a reference
 
-**Status:** DRAFT 1 — 2026-12-02. **Backlogged: after the `0.8.4` core release.** Not for the release.
+**Status:** DRAFT 1 — 2026-12-02; §1 rule 5 amended 2026-12-06 (history beside the specification). **Due: `0.8.4` has shipped.** Applied to the core corpus first, by core `PROPOSAL-POST-0.8.4-B-THE-CORE-TEXT-STATES-EACH-RULE-ONCE-AND-ITS-HISTORY-LIVES-BESIDE-IT`.
 **Proposes:** a **uniqueness property** for every specification in the corpus, core and extension alike: each
 normative statement — a requirement, a code assignment, an order, a scope, a bound — is stated in **exactly one
 home**, and every other place that needs it **refers** to that home and carries no normative content of its own. A
@@ -49,8 +49,11 @@ DRAFT 4 is this proposal applied to that one rule.
    reaches the requirement — the input, where it is driven, what is observable. It does not restate the requirement.
 4. **Pseudocode is one of two things, declared.** Either it is the home of an algorithm and the prose refers to it, or
    it is informative and every rule in it is a reference. Never both.
-5. **Rationale and history live in proposals.** A specification states the rule; why it reads that way, and what it
-   read before, belongs to the proposal that changed it.
+5. **Rationale lives in proposals; history lives beside the specification.** A specification states the rule. Why it
+   reads that way belongs to the proposal that changed it. What it read before — version stamps, superseded wording,
+   which revision narrowed it — moves to a provenance file per specification beside the repository's `specs/`,
+   internal and never published, so the trail stays one file away for anyone digging and is absent from the text an
+   implementer reads. `spec hygiene --record` writes it from the diff that removes each entry.
 6. **A list after a general rule is illustrative and says so.** A rule is stated by what it binds; where examples
    follow, they follow the general statement, so an omitted example never reads as an exemption.
 

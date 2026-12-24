@@ -1,6 +1,6 @@
 # PROPOSAL — the build record (`APP-CONVENTION-BUILDS`; filed as EXTENSION-PACKAGE): which builds agree, which should, and how many builders stand behind an output
 
-**Status:** DRAFT 6 (2026-12-04, amended the same day, **and 2026-12-05: Amendment 1, §13-A1, read over the body**; DRAFTs 2–5 the same day; DRAFT 1 2026-07-24; what changed: §13). **A prototype
+**Status:** DRAFT 6 (2026-12-04, amended the same day, **2026-12-05: Amendment 1, §13-A1, and 2026-12-06: Amendment 2, §13-A2, each read over the body**; DRAFTs 2–5 the same day; DRAFT 1 2026-07-24; what changed: §13). **A prototype
 specification: build against it, and it is refined by amendment as builders build.** It folds when two independent
 builders attest one artifact through it and a consumer counts them (§10). *The file keeps its first stem because
 routed packets cite it by that stem; what it proposes is the convention named in the title.*
@@ -409,8 +409,13 @@ For Lane-B builds (the field's hard-won lessons → MUSTs):
   members' records had raised. Open until a consumer counts records it did not fetch from the builders themselves.
 - **What `artifact_size` measures** (§2, §5): the files' bytes, each blob once, or the encoded closure — which differs
   between home formats. §10 makes it observable, so one of the two is owed before two builders compare it.
-- **A claim that two requests in two formats should agree** (§2.5) — the statement that would give a Nix request and a
-  Guix request a shared key. Deferred until two formats build one program.
+- ~~**A claim that two requests in two formats should agree** (§2.5) — the statement that would give a Nix request and a
+  Guix request a shared key. Deferred until two formats build one program.~~ **Answered, §13-A2 A2-2:** two formats
+  built one program and share no key; what they can share is a conformance result under one check set.
+- **Whether A2-2 stands now that the request for it is withdrawn.** For a content-addressed build, agreement is
+  identical bytes, and an output passing a suite is a fact about the program, not a relation between builds. A2-2 never counted as agreement, but it still adds a kind and a reported relation
+  (*conformance-equivalent*, P27, P28) that no consumer now asks for. Lean: withdraw A2-2 by Amendment 3; A1-2 then
+  answers §11's cross-format bullet alone, and A2-3 is unaffected.
 
 - **OCI-manifest-style bundling object** — if an artifact becomes multi-part or multi-arch (a binary + assets; a
   fat/multi-target set), a `system/package` *bundling* entity (one hash → {artifacts, manifest, attestations}) may
@@ -439,6 +444,82 @@ For Lane-B builds (the field's hard-won lessons → MUSTs):
 source, environment, recipe, and manifest, distributed by the existing substituter and release manifest — so the
 only genuinely-new surface is one attestation kind plus a hermetic-build contract, and reproducibility is proven,
 for entity-native artifacts, by the re-derivation gate almost no other supply chain can offer.*
+
+## 13-A2. Amendment 2 to DRAFT 6 — 2026-12-06, from a second builder lineage and a probe
+
+**Read this section over the body and over §13-A1; the body is re-spelled at the next numbered draft.** From a
+builder's measurements: one protocol peer written in C, built by Nix 2.36 and by Guix from one tree, and a probe of the
+sandbox under three regimes (asks A-05c-1, BH-15, BH-16). **Rests on:** `EXTENSION-ATTESTATION` §3.1 (a record is its `attesting` party's signed claim about the
+`attested` subject) and §3.2 (a consumer extension owns its namespaced `properties.kind`) · `GUIDE-CONFORMANCE` (a
+published result is `N·0F @ <check_set_digest>`, and a skip counts as a failure) · this draft's §2.4–§2.5 (the count and
+the key) and §8 (`make verify`). **One new kind (A2-2). No new field on `build-provenance`.**
+
+**A2-1 `[MUST]` A1-1's observation may be made by a probe, when the probe's regime is the run's.** (A-05c-1)
+A witness inside the run changes the request, and so every key. So the observation may be made by a probe that the same
+builder builds **immediately before** the run, and it stands for the run only when all three hold:
+- **the same builder ran both**: one build daemon, on one machine, under one configuration. *Realization:* a Nix
+  distributed build chooses a machine for each derivation, so a probe and a run that may each go to a remote builder
+  are not observed together unless both ran locally, or the record names the machine each ran on and they match;
+- **the request does not opt out of the isolation the probe observed.** This is read from the request's bytes, never
+  from the builder's configuration. *Realization:* under `sandbox = relaxed`, a derivation that sets `__noChroot` runs
+  without the sandbox while a probe without it runs inside one;
+- **nothing reconfigured the builder between them.** A builder that cannot rule that out probes again after the run,
+  and the two observations must agree.
+
+**[MUST]** If any of the three cannot be established, the record says `false` (A1-1). A probe that did not run is no
+observation: a builder's own log may hold `null` and the reason, and the record says `false`. *This replaces A1-1's
+first bullet's "an observation made from inside the run". The rest of A1-1 stands.*
+
+**A2-2 A conformance result about an output is its own record, kind `build-conformance`.** (BH-15)
+`attested` equality (A1-2) stays the only agreement, and two keys still count one each. The statement `entity-apps`
+measured is different: **an output passes a check set**. It is about the output, not about a run, and the party that
+ran the suite need not be the party that built the output. So it is not a field of `build-provenance`. It is a second
+kind:
+- **[MUST]** Its `attested` is the output's tree name, as in `build-provenance` (§2.1). Its properties name the check
+  set by **`check_set_digest`**, name every input of the harness (the suite and anything linked with the output to run
+  it) by content, as §3 names build inputs, and carry the result as **`pass`, `warn`, `fail`, `skip`** counts.
+- **[MUST]** Two outputs are **conformance-equivalent under `d`** only when each has a verified `build-conformance`
+  record under one `check_set_digest` `d`, with **`fail` and `skip` both 0**. A skip is a failure (`GUIDE-CONFORMANCE`).
+- **[MUST]** A consumer reports conformance equivalence **beside** the counts, as it reports agreement across keys
+  (§2.5), and names `d` when it does. **[MUST NOT]** It raise a witness count, or be reported as agreement or as a
+  disagreement.
+- *Why the digest is load-bearing, measured:* one changed byte in the encoder moved both lineages' outputs and passed
+  the suite, because its vectors encode only varints below 64. The statement is exactly as strong as `d`'s coverage, so
+  `d` is part of it.
+
+**This answers §11's cross-format bullet.** Two formats have now built one program, and under `attested` equality they
+share one file in seven, by design: different libc, libsodium and packaging. A shared key across formats would predict
+equality that the formats do not produce. What two formats can share is A2-2's statement. **Equality modulo a
+normalization stays deferred** (A1-2): nothing has measured it.
+
+**A2-3 `[MUST]` `make verify` reports three outcomes, and only one of them reads two records.** (BH-16)
+`agreed` and `differs` are §2.5 applied to the rebuild's record and the original's (A1-3). **`did not run`**, with the
+reason, is the third. A rebuild that produced no output mints no record, because a record attests bytes and there are
+none. So **[MUST NOT]** a rebuild that did not complete be reported as `differs`, or as a pass. *Realization:* Nix's
+`--check` exits 0 for agreement, 104 for a difference, and anything else for a run that failed; Guix's `--check`
+without the chroot rebuilds at the request's own `$out`, finds the valid read-only output there, and fails with
+`EPERM`. That is a run that did not happen, and neither a difference nor a rebuild outside the key (P24).
+
+| # | check (added to §10) |
+|---|---|
+| P26 | a probe and a run on different machines, or a run whose request opts out of the isolation: the record says `false` (A2-1) |
+| P27 | two outputs with `build-conformance` records under one `d`, `fail` = `skip` = 0: reported beside the counts as equivalent under `d`; witness counts unchanged (A2-2) |
+| P28 | a `build-conformance` record with `skip` > 0: not conformance-equivalent to anything (A2-2) |
+| P29 | a rebuild that fails before producing an output: `make verify` reports `did not run` with its reason, never `differs`; no record is minted (A2-3) |
+
+**Review (`docs/agents/DESIGN-PRINCIPLES-AND-THE-QUESTIONS-A-REVIEW-ASKS.md`).** ① *Rules:* A2-1 widens A1-1's first
+bullet (named above); A2-2 adds a kind and two MUSTs, and replaces §11's cross-format bullet; A2-3 adds a MUST on §8's
+verb. ② *Remove-one:* without A2-1, a builder whose run must not change has no conforming way to fill `sandbox` except
+`false`, so it can never enter a key. Without A2-2, the one cross-lineage witness has nowhere to be stated, and the
+statement gets folded into agreement. Without A2-3, a failed rebuild reads as `differs` and a consumer reports a
+disagreement that never happened. ③ *Derivation:* A2-2 is an attestation of a consumer-owned kind (`EXTENSION-
+ATTESTATION` §3.2); nothing new below it. ④ *Defect:* all three were measured at a builder (the packets above).
+⑤ *Ledger:* +6 MUST/MUST NOT, −1 replaced. ⑥ *Reduction:* `GUIDE-CONFORMANCE` and `EXTENSION-ATTESTATION` searched for an
+existing conformance-result kind; none (§3.2 enumerates only `revocation`), so A2-2 adds one, scoped to this convention.
+⑦ *Band:* a builder's honest report against its own tool (A2-1, A2-3); A2-2 is about evidence, not about authority.
+⑧ *Rests on:* A2-1, the builder minting its own record (the `sandbox` parameter, under its write to its own record
+path); A2-2, the attesting party minting a `build-conformance` record under the same write; A2-3, §8's verb, a local
+tool's report. No term from a higher layer is a precondition.
 
 ## 13-A1. Amendment 1 to DRAFT 6 — 2026-12-05, from a builder's measurements
 
