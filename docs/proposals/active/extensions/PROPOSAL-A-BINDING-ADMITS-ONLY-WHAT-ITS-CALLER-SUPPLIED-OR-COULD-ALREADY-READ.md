@@ -6,7 +6,7 @@ admitted only when the principal supplied it in the operation or may already rea
 exactly as a hash not held. The rule is the core's (`ENTITY-CORE-PROTOCOL` §6.2, by
 `PROPOSAL-POST-0.8.3.33-L-A-HASH-THE-CALLER-NAMES-IS-AUTHORITY-TO-NOTHING`). This document lists its instances, about
 thirty sites in nine documents, and gives each one's change.
-**Status:** ⚠ **PARTIALLY FOLDED 2026-11-25 (§17)** — two instances landed with the core rule (`ENTITY-CORE-PROTOCOL` 0.8.3.35): `EXTENSION-REVISION` 3.17 §9.2 (§15.3's gate and per-path answers) and `EXTENSION-COMPUTE` 3.39 §4.2 (§15.4). Every other row stays here, and the document is not complete. **Amendment 5 — 2026-11-30 (§18): a liveness check that could not complete is not a verdict; it withholds and ends nothing.** DRAFT 3, **Amendment 4 — 2026-11-23 (§16): the LOCAL-FILES reverse write is a hole by §15.5's rule and closes before the tag**; one refusal code named; *readable* on a handler's own access. Amendment 3 — 2026-11-22 (§15). **Amendment 2 — 2026-11-21 (§14)**: two of Amendment 1's rows corrected (a disclosure level that named a nonexistent operation; a staging site that named an undeclared field), eleven rows from three builds, and the wildcard check-set rule. DRAFT 3, Amendment 1 — 2026-11-20 (§12, §13): **the first pass.** §12 names the rows that build and fold now with the core
+**Status:** ⚠ **PARTIALLY FOLDED 2026-11-25 (§17)** — **Amendment 9 — 2026-12-10 (§22): ⛔ §20.2 becomes the one list of sites, with four more (COMPUTE's subgraph record, CONTINUATION's records as §4's row already said, an extension's own records, IDENTITY's peer configuration); §20.1 covers a record an extension writes from its own code; and a record that IS the authority it confers is the administration rule's, not §20's.** **Amendment 8 — 2026-12-10 (§21): §16.3's code is `502 incomplete_walk`, not `incomplete_fetch`.** two instances landed with the core rule (`ENTITY-CORE-PROTOCOL` 0.8.3.35): `EXTENSION-REVISION` 3.17 §9.2 (§15.3's gate and per-path answers) and `EXTENSION-COMPUTE` 3.39 §4.2 (§15.4). Every other row stays here, and the document is not complete. **Amendment 7 — 2026-12-10 (§20): ⛔ a record arms only if its own validating operation wrote it, shown by something a tree `put` cannot produce, and no record arms by an absent field; three more sites (REVISION's apply completion, the keep's member record, ROLE's definition observer).** **Amendment 6 — 2026-12-10 (§19): the COMPUTE row is carried by the COMPUTE road proposal, and the TREE `extract since` row is withdrawn.** **Amendment 5 — 2026-11-30 (§18): a liveness check that could not complete is not a verdict; it withholds and ends nothing.** DRAFT 3, **Amendment 4 — 2026-11-23 (§16): the LOCAL-FILES reverse write is a hole by §15.5's rule and closes before the tag**; one refusal code named; *readable* on a handler's own access. Amendment 3 — 2026-11-22 (§15). **Amendment 2 — 2026-11-21 (§14)**: two of Amendment 1's rows corrected (a disclosure level that named a nonexistent operation; a staging site that named an undeclared field), eleven rows from three builds, and the wildcard check-set rule. DRAFT 3, Amendment 1 — 2026-11-20 (§12, §13): **the first pass.** §12 names the rows that build and fold now with the core
 half, rules the review's eight questions, and adds seven rows. The rest of the class moves to
 `PROPOSAL-EVERY-OTHER-OPERATION-THAT-TAKES-A-HASH-IS-AN-INSTANCE-OF-THE-SAME-RULE` (a placeholder). DRAFT 2, Amendment 1 — 2026-11-19 (§11). **DRAFT 2 replaced DRAFT 1 in full.** DRAFT 1 put the rule at the binding, and it failed its
 independent review the same day (§9 keeps that review). DRAFT 2 states the rule once, at the dereference and in the
@@ -731,3 +731,143 @@ other has lost them. (3) Derived from §5.1's store-failure rule and §4.7's mar
 three rows. (6) Reduction: §5.1 already governs marker reads; this extends it to the engine's own decision about the
 subscription. Searched: `EXTENSION-SUBSCRIPTION`, this proposal's §13–§17, and core §5.1. (7) Band A: an
 authorization-adjacent lifecycle rule; disclosure is unchanged.
+
+## §19 Amendment 6 (2026-12-10): the COMPUTE row is carried by the road proposal, and the TREE `extract since` row is withdrawn
+
+**The COMPUTE row (§12.3, extended by §14.1) moves to one home.** N4 holds only for a closure this evaluation created,
+and any other closure's environment and bindings are admitted by *supplied* or *readable*. All three kernels built it.
+`PROPOSAL-EXTENSION-COMPUTE-A-CLOSURE-S-AUTHORITY-FOLLOWS-ITS-ROAD-NEVER-ITS-BYTES-AND-A-MEMO-NEVER-CROSSES-AN-AUTHORITY`
+§9.2 restates N4 and `load_scope` to this row and folds it into `EXTENSION-COMPUTE`. **From this amendment that
+proposal is the row's home.** It is not restated here, and it is marked folded here when that proposal folds.
+
+**The TREE `extract since` row is withdrawn** (§12.3's *TREE §6 `extract`, `since`*, its §12.5 check, and §13.2's
+placeholder entry). `EXTENSION-TREE` withdrew `since` from `extract` in 3.15, and 4.19 says *"`tree:extract` filters by
+`paths` only"*. The row names a parameter the extension does not have. Incremental transport is `EXTENSION-REVISION`
+`fetch-diff`, whose base admission is §1's REVISION row. A peer that still accepts `since` on `extract` serves a
+parameter no text defines, and removes it.
+
+## §20 Amendment 7 (2026-12-10): the never-armed row, sharpened, and three more sites it covers
+
+**Origin.** One kernel's build report found a completion that reads its authority from a record a tree `put` can write
+(the kept-version draft's §3j). Reading the drafts for the same shape found two more. **The rule is §4's row
+*CONTINUATION §1.1, §3.2 step 4; SUBSCRIPTION §1.1*: *"the engine wields only authority its own validating operation
+stored … A direct-put entry is never armed."* §20 states what that takes, and names the sites the row did not list.**
+
+**Landed:** `ENTITY-CORE-PROTOCOL` §6.8, read whole, the two sentences after *An inadmissible hash*. A `put` over a
+handler's managed namespace carries what that handler's **own grant** reaches by following what is written there, and
+*"a handler that follows a reference out of an entity a caller wrote follows it for that caller"*. §6.5: a capability
+named only by hash is not presented, and a handler that stores authority for later keeps the chain itself. Core decides
+the direction. Each site below is an extension design that reads authority from a record, and its fix is in the
+extension.
+
+### 20.1 What *stored by its own validating operation* takes `[MUST]`
+
+Re-deciding at load from the stored token (§14.1's SUBSCRIPTION row) is enough only when the token checks **every**
+parameter of the act. Where one is a free choice no token checks, such as the version an apply binds or the remote a
+keep merges from, a record that names a real stored capability beside a parameter of the writer's choosing passes
+that re-check. **So only a record that the validating operation itself wrote arms anything, and the handler can tell
+such a record by something a tree `put` cannot produce.** Two ways meet that: the handler retains the record's content
+hash when its operation writes the record and arms only a record whose hash it retained, or the record carries a
+signature by the peer. The mechanism is the implementation's. The proof covers the record's path and its content
+together, because some parameters are in the path (a keep's folder and remote). **No record arms by an absent field.**
+A record that names no authority arms nothing. It is never read as *"made locally, by the owner"*: a local act is made
+by the same validating operation, under the owner's own capability, and leaves the same proof.
+
+### 20.2 The sites
+
+| site | what reads authority from a record | under §20.1 | home of the change |
+|---|---|---|---|
+| `EXTENSION-REVISION`, completing an unfinished apply | the completion reads `applying.capability`, so a writer of `system/revision/{H}/applying` names another principal's retained capability and a version of its choosing | only an `applying` record the apply wrote arms its completion. Any other is removed and binds nothing | `PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX` §3l |
+| the keep draft's member record (`app/files/member { authority }`) | a writer of a member path names another asker's armed capability with a folder and remote of its own choosing, and a member with no `authority` arms the owner's | the member record retires with the folder rework. Whatever replaces it is under §20.1 from its first draft | `PROPOSAL-A-PERSON-S-DEVICE-TELLS-ANOTHER-OF-THEIR-PEERS-WHAT-TO-KEEP-AND-READS-HOW-IT-IS-GOING`, at its retirement |
+| `EXTENSION-ROLE` §8.2, §9.6, the definition observer | a definition written by tree `put`, or arriving by sync, runs a cascade that mints for every assignee with no caller | a definition written other than by `define` triggers nothing | `PROPOSAL-ROLE-MINTS-ONLY-UNDER-A-CALLER-S-CAPABILITY-REFUSES-AT-ISSUE-WHAT-ITS-HOLDER-COULD-NOT-USE-AND-DECLARES-ITS-GRANT` R1 |
+
+### 20.3 Rows
+
+The never-armed row's check, for every site that has a wire road to plant a record: a record planted by `put`, naming
+a capability the handler really retained for another principal and a parameter of the planter's choosing, **runs
+nothing**, and the control (the same operation made through its validating operation) runs. Each home's own rows
+drive it (H11-AUTH-3, ROLE-OBSERVE-1). A cross-peer check has not yet driven §20.1, so it is not yet validated.
+
+## §21 Amendment 8 (2026-12-10): §16.3's code is `incomplete_walk`
+
+§16.3 named `502 incomplete_fetch` for a fetch round that receives nothing it asked for, *"the same family as `502
+incomplete_walk`"*. It is not a family: it is one condition. The remote did not serve what the version it answered
+declares, which is `EXTENSION-TREE` §3.8 R1 (b). `PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX`
+H-14 names `incomplete_walk` for the same remote leg. **§16.3's refusal is `502 incomplete_walk` `[MUST]`**, carrying
+`missing_hash` and `declared_by` (TREE §3.8 R3), terminal (R5). A kernel that answers `incomplete_fetch` renames it.
+A transport failure during the round is not this code: it is the transport's, as H-14's first row says.
+
+## §22 Amendment 9 (2026-12-10): ⛔ one list of sites, five more on it, and a record an extension writes from its own code
+
+**Origin.** Two kernels' build reports on §20. One found two more sites live in its own code, and found that its fix for
+one of them broke an extension that writes records of that kind from its own code: after a dropped connection, nothing
+redialled. The other asked which list of sites its rows should name, since §20.2 and an earlier routing named different
+ones.
+
+**Landed:** as §20. `ENTITY-CORE-PROTOCOL` §6.8, row 1 (*a standing capability a principal armed for this handler to
+exercise*) and row 2 (*the executing handler's own grant, and only that*); §6.5, a handler that stores authority for
+later keeps the chain itself. Core decides the direction at every site below. Each fix is in the extension.
+
+### 22.0 Which records §20 covers, and which it does not
+
+§20's harm is specific: a `put`-holder makes the handler spend authority that was stored for **someone else**. So §20
+covers a record that names authority stored for a principal other than its writer (a retained capability, a
+`dispatch_capability`, an installation grant, the authority a mint is `minted_under`), beside a parameter the stored
+authority does not check, and any record that arms because a field is absent.
+
+**A record that IS the authority it confers is not §20's.** A role definition or assignment, a peer's initial grant
+policy, a filesystem root: each names no stored capability, and what it confers is the peer's own, by the deployment's
+design. Landed core already rules that kind for its own records (`ENTITY-CORE-PROTOCOL` §6.2 *Writing policy entries*:
+direct `tree:put` there *"also works"*, and *"write authority over `system/capability/policy/` … is authority over
+everything an entry there can grant … Grant it as you would grant administration"*), and `EXTENSION-ROLE` §1.3 and
+§1.3a.2 rule it the same way for role data. For such a record the extension states that write authority over its
+path is administration, and the remaining rule is core's: no road mints with no caller and no own grant to bound it
+(core §6.2 *Mints at a caller's request*).
+
+### 22.1 A record an extension writes from its own code `[MUST]`
+
+§20.1 says a record arms only if its validating operation wrote it. Some records are written by code that is not that
+operation: an extension that binds records of another extension's kind from its own code, as `EXTENSION-NETWORK` §4.1
+binds `maintain-peer`'s continuation graph. **Code that writes such a record is that record's validating operation for
+that write, and leaves the same proof** (§20.1: the retained content hash, or the peer's signature). **The authority the
+record names is one that code holds itself:** its own grant, or a capability it stored for a caller through its own
+validating operation. A record whose proof is missing arms nothing, whoever wrote it. So an implementation that adopts
+§20.1 checks every writer of each armed kind, not only the operation that kind belongs to. The defect it prevents is
+silent: a record written without the proof is skipped, and nothing reports it.
+
+### 22.2 §20.2, the sites — one list
+
+This table replaces §20.2's, and it is the list every row cites. Where one wire road plants a record at more than one
+site, each site is a row.
+
+| site | what reads authority from a record | under §20.1 and §22.1 | home of the change |
+|---|---|---|---|
+| `EXTENSION-REVISION`, completing an unfinished apply | `applying.capability`, beside a version of the writer's choosing | only an `applying` record the apply wrote arms its completion | `PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX` §3l |
+| `EXTENSION-CONTINUATION` §1.1, §3.2 step 4: a continuation, and a join | the advance dispatches the record's target, operation and params under its `dispatch_capability`, and mints its `deliver_to` token | §4's row, unchanged: only a record `install` wrote arms, on the forward advance, the join-slot advance and the deadline sweep. A record naming no `dispatch_capability` is still refused as malformed first, because no `install` could have stored it | this proposal, §4's row |
+| `EXTENSION-NETWORK` §4.1: `maintain-peer`'s graph | NETWORK's own continuations (on disconnect, on reconnect, the backoff), bound from its own code under its own grant | §22.1: `maintain-peer` is their validating operation and leaves the proof; a graph that survives a restart arms only with it | this proposal, §22.1 |
+| `EXTENSION-SUBSCRIPTION` §1.1, and the deliveries it makes into `EXTENSION-INBOX` | a subscription entry names the capability its deliveries run under | §4's row, unchanged: only an entry `subscribe` wrote is armed | this proposal, §4's row |
+| `EXTENSION-COMPUTE`: a subgraph record at `system/compute/processes/{id}` | re-evaluation under the record's installation grant, and the result written at its `result_path` | only a subgraph record `install` wrote arms re-evaluation. The proof covers the whole record, since `result_path` and the expression are free parameters the grant does not check | `EXTENSION-COMPUTE`, with the road proposal |
+| the keep draft's member record (`app/files/member { authority }`) | another asker's armed capability, beside a folder and remote of the writer's choosing; a member with no `authority` arms the owner's | the member record retires with the folder rework. Whatever replaces it is under §20.1 from its first draft | `PROPOSAL-A-PERSON-S-DEVICE-TELLS-ANOTHER-OF-THEIR-PEERS-WHAT-TO-KEEP-AND-READS-HOW-IT-IS-GOING`, at its retirement |
+| `EXTENSION-ROLE` §4, §8.2, §9.6: the observer | a definition or assignment written by tree `put`, or arriving by sync, runs a cascade that mints for every assignee with no caller | not §20's kind (§22.0): role data is the authority it confers. The defect is the mint with no caller, and the observer route is removed. `assign`, `re-derive` and §4.7's resolver read role data as landed §1.3 says, each under its own bound | `PROPOSAL-ROLE-MINTS-ONLY-UNDER-A-CALLER-S-CAPABILITY-REFUSES-AT-ISSUE-WHAT-ITS-HOLDER-COULD-NOT-USE-AND-DECLARES-ITS-GRANT` R1, Amendment 1 |
+| `DOMAIN-LOCAL-FILES` §2.5: a root mapping | a host directory, mounted and written back to, named by a record at `system/config/local/files/{name}` | not §20's kind (§22.0): the record is the authority. LOCAL-FILES states that write authority over `system/config/local/files/` is authority over every host directory a root can name, administration | `PROPOSAL-WRITING-A-LOCAL-FILES-ROOT-IS-ADMINISTRATION-AND-THE-HANDLER-S-GRANT-COVERS-EVERY-ROOT-IT-SERVES` |
+| `EXTENSION-IDENTITY`: the peer configuration | `peer_config`'s quorum, controllers and `controller_grants`, which arm the arrival hook's controller-capability mint; a record with no `minted_under` has been read as live | only a peer configuration `configure` wrote arms the mint, and no field's absence arms it (§20.1, last bullet) | the identity cluster, `EXTENSION-IDENTITY` §7.6 |
+
+### 22.3 Rows
+
+§20.3's check, for each new site with a wire road to plant a record:
+
+| row | input | expected | control |
+|---|---|---|---|
+| **COMPUTE-PLANT-1** | a subgraph record bound by tree `put` over an installed one at `system/compute/processes/{id}`, naming the installation grant the peer retains for that installer and a `result_path` of the writer's choosing; then a trigger | no re-evaluation; nothing is written at the chosen `result_path` | the same expression through `install` → it re-evaluates on the trigger and writes its result path |
+| **CONTINUATION-PLANT-1** | a continuation bound by tree `put` over an installed one, naming the `dispatch_capability` the peer retains for it and a target of the writer's choosing; then its trigger | nothing is dispatched to the chosen target, and no `deliver_to` token is minted | the same continuation through `install` → it advances |
+| **NETWORK-OWN-RECORD-1** (§22.1) | a relationship through `maintain-peer`; the connection is dropped | the peer redials: NETWORK's own reconnect graph is armed | a record of the same shape planted by tree `put` at the same path arms nothing |
+| **IDENTITY-CONFIG-PLANT-1** | a `peer_config` bound by tree `put` with no `minted_under` and a quorum, controllers and `controller_grants` of the writer's choosing; then an arrival that would mint | no controller capability is minted | the same configuration through `configure` → the arrival mints |
+
+Each is in process where its extension's planting road has no wire form at the peer under test, and says so. LOCAL-FILES' and ROLE's rows are in their homes. A cross-peer check has not yet driven §20.1, so it is not yet validated.
+
+### 22.4 *Readable* on an own-behalf access, confirmed
+
+§16.4 stands as written: an access a handler makes on its own behalf is judged under **the executing handler's** own
+grant (core §6.8 row 2), never the grant of the handler that dispatched to it. A kernel that judges it under the
+dispatching handler's grant moves. Where that leaves an extension unable to read what its own operation needs, as
+`EXTENSION-ATTESTATION`'s supersede is today, the fix is that extension's declared grant, not a wider predicate.

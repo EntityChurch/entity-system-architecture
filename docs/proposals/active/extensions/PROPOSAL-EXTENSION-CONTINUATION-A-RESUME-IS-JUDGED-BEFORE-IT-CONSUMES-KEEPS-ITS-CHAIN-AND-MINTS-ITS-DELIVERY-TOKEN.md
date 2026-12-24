@@ -3,6 +3,15 @@
 **Status:** DRAFT 1 — 2026-12-09. For build. Behaviour (R1–R4), statement (R5).
 It folds when two implementations have built R1–R4 and rows RESUME-BOUNDS-1, -2, RESUME-MERGE-1 and RESUME-DELIVER-1
 agree at them.
+**Amendment 1 — 2026-12-10** (§9): a `deliver_to` on an inbox the host does not own is `400 missing_deliver_token`,
+at install and resume, before anything is consumed (§3.6a's premise as a check); an entry that does not satisfy §2.4's
+type, a missing `chain_id` included, is `400 not_suspended`; `original_author` is who began the chain, and whoever
+writes a suspended entry writes every member; the MUST binds the refusal, not when the token is signed; three rows
+added. **§9 governs where it replaces DRAFT 1, and its fold condition replaces this one.**
+**Amendment 2 — 2026-12-10** (§10): `original_author` is per peer, the verified author of the request that began
+the chain there (no kernel moves); `install` with a `deliver_to` judges `-N` rule 4 against the `dispatch_capability`,
+for build, and does not hold this draft's fold.
+**Amendment 3 — 2026-12-10** (§11): INSTALL-CAVEAT-1's chain is resolved as the advance's mint resolves it, and every install with a `deliver_to` is judged, the peer's own included. No kernel that built it so moves.
 **Kind**: proposal · **Authority**: non-binding · **Governed-by**: `SPECIFICATION-FORMAT.md`
 **Tier:** extension.
 **Target:** `EXTENSION-CONTINUATION` 1.34 → 1.35: §3.7 (`handle_resume` and the paragraphs after it), §5.3, §8.1.
@@ -383,3 +392,224 @@ generated or request-supplied `chain_id` on a resumed dispatch now asserts the o
    §3.10.5's rule, and R1's order is install's order (§3.2). Searched: §5.
 7. **Band and regime.** Band A: one request must get one answer at every peer. The regime is protocol correctness,
    and R4 is also authority: a token minted on a caller's behalf. No configuration space; no wire field.
+
+---
+
+## §9 Amendment 1 — 2026-12-10: a `deliver_to` no host can mint for is `400` before anything is consumed, an entry that is not §2.4's type is not suspended, and `original_author` is who began the chain
+
+Three kernels built DRAFT 1 and read it where it named one case and was silent on its neighbours: go `-09-h` §4
+(R-N1…R-N4), rust `-09-e` §6 item 3 (A-RS-1), py `-09-c` §3 items 3, 4, 10 (SA-PY-165, SA-PY-166). Each was ruled once.
+**Where §9 replaces DRAFT 1's text, §9 governs; everywhere else DRAFT 1 stands.**
+
+### §9.1 A `deliver_to` on another peer's inbox is `400 missing_deliver_token`, before anything is consumed (R-N4, A-RS-1 (2), SA-PY-165)
+
+**What DRAFT 1 left open.** R4 calls `mint_result_deliver_token` and refuses a `deliver_to` beyond the resumer's
+authority `403 scope_exceeds_authority`. It does not say what happens when `deliver_to` names an inbox on another peer.
+Built three ways: go and rust refuse `400 missing_deliver_token` before the delete; py refuses `403
+scope_exceeds_authority`, from *Bounded by the installer*'s subset test.
+
+**Ruled: `400 missing_deliver_token`.** §3.6a's mint rests on a premise it states as a comment: the host mints *"from
+its own authority over the inbox it owns. deliver_to.uri is in the host peer's namespace."* An inbox on another peer is
+not one the host owns, so **no token this host can mint is one the receiver accepts**. That is a property of the
+request, not of the caller's capability. Py's `403` comes from the subset test, so a caller holding `*` passes it, and
+the host then mints a token the receiver refuses (§3.6a's last paragraph). A `deliver_to` that nothing on this road can
+supply a token for is `EXTENSION-INBOX` §2.3's own condition, answered before anything is consumed. `403` would say the
+caller lacked a permission; no permission would help.
+
+§3.6a gains, as the first bullet after the pseudocode:
+
+> - **The inbox is the host's `[MUST]`.** The host mints from its own authority over an inbox it owns, so a
+>   `deliver_to` whose `uri` is not in the host peer's namespace has no token this host can produce. It is refused
+>   **`400 missing_deliver_token`** (`EXTENSION-INBOX.md` §2.3) wherever a `deliver_to` is taken for a later mint (an
+>   install, §3.2, and a resume, §3.7), **before anything is stored or consumed, and before *Bounded by the installer*
+>   reads the caller's authority.** No capability makes it mintable: a caller whose authority covers every path still
+>   asks for a token the receiver refuses.
+
+**For a reader who wants the result at another peer** (informative, not proposed text). Only that inbox's owner can
+authorize a delivery into it: the owner mints the token, granted to the peer that will deliver (`EXTENSION-INBOX` §1.1,
+§5.1), and the caller obtains it from that owner and carries it. `resume-request` has no member to carry one, so today
+the road is to deliver to the resumer's own inbox and forward from there, under a grant the other peer gave. A
+`deliver_token` member on `resume-request` would be a proposal of its own, with a use case; DRAFT 1's R4-b rejected
+it for a different reason (the servicing peer is not the resumer's choice), and that stands for a token the host mints.
+
+### §9.2 An entry that does not satisfy §2.4's type is not a suspended continuation (R-N3, A-RS-1 (3), py §3 item 10)
+
+**What DRAFT 1 left open.** Step 3 tests the entry's type name only. An entry carrying that name with no `chain_id`,
+which §2.4 requires, reached three answers: go generates a fresh id, rust likewise and asked for the fallback to be
+stated or the entry refused, py does nothing special.
+
+**Ruled: `400 not_suspended`, before the delete.** `chain_id` is required by §2.4's type, and it is **identity**, not a
+bound (core §3.11). A fresh one invents an identity the work never had, which is what R2 removed from the request's side.
+Only a `tree:put` can produce such an entry (§1.1), so a fresh id would let its writer move work out of its chain. An
+entry that does not satisfy the type is not a suspended continuation, whatever its type name says.
+
+Step 3's type test becomes:
+
+```
+  if suspended.type != "system/continuation/suspended"
+     or not matches_type(suspended.data, "system/continuation/suspended"):   ; §2.4, every required member
+    return error(400, "not_suspended")
+```
+
+and R1's paragraph *A resume is judged before it consumes* gains: *"An entry whose data does not satisfy §2.4's type,
+a missing `chain_id`, `original_author` or `suspended_at` included, is `400 not_suspended`."*
+
+### §9.3 Whose `original_author`, and when `suspended_at` (SA-PY-166)
+
+**Asked by py**, about a suspension written during an `advance`: py wrote none at the depth brake and now writes the
+propagated author. Rust's depth-brake suspension writes neither member (read by py on disk), so under §9.2 a resume
+refuses rust's own suspensions.
+
+**Ruled.** §2.4's *"`original_author` identifies who initiated the chain"* means **the author of the request that began
+the chain, carried with the chain**. It is never the continuation handler, and it is the peer only when the peer's own
+act began the chain. `suspended_at` is the time the suspension was written. §2.4's last paragraph gains:
+
+> `original_author` is the author of the request that began the chain, as the chain carries it: never the handler that
+> writes the suspension, and the peer itself only when the peer's own act began the chain. `suspended_at` is when the
+> entry was written. **Whoever writes a suspended entry writes every member the type requires `[MUST]`**: the dispatch
+> layer at a depth or bound suspension (§3.9), the continuation handler during an advance (§3.3), and any handler that
+> preserves an error. An entry missing one is not suspended (§3.7).
+
+### §9.4 The MUST binds the refusal, not when the bytes are made (A-RS-1 (1))
+
+DRAFT 1's R4 says the token is *"Minted before the delete"*. Rust's handler holds no key: every refusal is judged before
+the delete and the signature is made after. **The property is *a refused resume consumes nothing*,** so the MUST binds
+the refusal. Every refusal, *cannot mint* included, precedes the delete. When the token's bytes are made and signed is
+the kernel's.
+
+DRAFT 1's step 6 comment and R4 paragraph read:
+
+```
+  ; Step 6: chain link, as §3.6 step 4. Every refusal the mint can give is
+  ; decided here, before the delete; when the token's bytes are signed is
+  ; the kernel's.
+```
+
+> … A `deliver_to` beyond the resumer's authority is refused **403 `scope_exceeds_authority`**. **Every refusal the mint
+> can give precedes the delete; when the token is signed is the implementation's.** …
+
+§0's R4 row, *"Minted before the delete"*, reads *"Every refusal precedes the delete"*.
+
+### §9.5 Step 2, with §9.1's check
+
+DRAFT 1's step 2 gains, after the `resolution` test:
+
+```
+  ; §3.6a: a deliver_to on an inbox this host does not own has no token this
+  ; host can mint. A property of the request: judged here, before the entry
+  ; is read and before the resumer's authority is.
+  if params.deliver_to != null and not in_namespace(params.deliver_to.uri, ctx.local_peer_id):
+    return error(400, "missing_deliver_token")
+```
+
+### §9.6 Rows
+
+**RESUME-BOUNDS-2 names its recording target (R-N1).** The target is a handler that records the EXECUTE it received,
+as received: a test handler the check set registers for the row. A read one advance hop later does not meet the row for
+`ttl`, because §3.6 step 6 seeds `ttl` there, and a defaulted `ttl` and a carried one cannot be told apart. **A member
+with no default stays absent (R-N2, confirmed):** the row asserts no member the peer has no default for.
+
+| row | input | expected | control |
+|---|---|---|---|
+| **RESUME-DELIVER-1** (gains ③) | ③ `deliver_to` names an inbox on another peer; the resumer's capability covers every path | **`400 missing_deliver_token`**; the entry is still bound and the target received nothing. ③ at a path holding no entry is also `400 missing_deliver_token`, not `404` | ① |
+| **INSTALL-DELIVER-1** (new) | `install` of a forward continuation whose `deliver_to` names an inbox on another peer; the installer's capability covers every path | **`400 missing_deliver_token`**; nothing is stored at the install path | the same with `deliver_to` on the host's own inbox: installed |
+| **RESUME-CHAIN-1** (new) | the fixture entry with no `chain_id`, bound by `tree:put` | **`400 not_suspended`**; the entry is still bound and the target received nothing | the same entry with a `chain_id`: dispatched, on that `chain_id` |
+| **RESUME-AUTHOR-1** (new) | a chain begun by a request from author X reaches the depth brake during a continuation's advance, and is suspended | the suspended entry carries `original_author` = X's identity hash and a `suspended_at`; a `resume` of it is not refused `not_suspended` | — (the resume is the control) |
+
+### §9.7 What moves, per kernel, and the fold condition
+
+Read in the three packets named in §9; the source is re-read at the fold.
+
+| kernel | moves |
+|---|---|
+| go | an entry with no `chain_id` is `400 not_suspended` (§9.2), not a fresh id |
+| rust | the same (§9.2); the depth-brake suspension writes `original_author` and `suspended_at` (§9.3) |
+| py | a foreign `deliver_to` is `400 missing_deliver_token`, not `403` (§9.1); adds §9.2's check |
+
+**Fold condition**, replacing the Status line's: two implementations have built R1–R4 and §9, and rows RESUME-BOUNDS-1,
+-2, RESUME-MERGE-1, RESUME-DELIVER-1, INSTALL-DELIVER-1, RESUME-CHAIN-1 and RESUME-AUTHOR-1 agree at them.
+
+### §9.8 The header, corrected
+
+**Target** gains §2.4 (the `original_author` paragraph, §9.3) and §3.6a (the premise as a check, §9.1). **State**: no
+new type, field, operation or code; `missing_deliver_token` (`EXTENSION-INBOX` §2.3) is answered at two more sites.
+
+### §9.9 Review — the seven questions, for the delta
+
+1. **Rules added and removed.** Added: §3.6a's premise as a check; *whoever writes a suspended entry writes every
+   required member*. Restated: step 3's type test (data, not name), R4's timing (the refusal, not the bytes). Removed:
+   nothing.
+2. **Remove-one.** Without §9.1, a caller holding `*` gets a token the receiver refuses, after the entry is spent.
+   Without §9.2, a `tree:put` writer moves work to a chain of its choosing. Without §9.3, a kernel's own depth
+   suspension is refused at resume. Without §9.4, a kernel with no key cannot conform.
+3. **Derivation.** §3.6a's own premise; core §3.11's *identity, not a bound*; §2.4's type. Nothing new.
+4. **Defect first.** Each change answers a reading a kernel built (§9's heading).
+5. **The ledger.** `[MUST]` +2 (the premise check; writing every member). One code at two new sites.
+6. **Reduction verdict.** Merge: a premise stated as a comment becomes the check that enforces it.
+7. **Band and regime.** Band A, protocol correctness and authority. No configuration space; no wire field.
+
+## §10 Amendment 2 — 2026-12-10: `original_author` is per peer, and `install` judges the chain an advance mints under
+
+Origin: py `-10-a` §4 items 2 and 4 (SA-PY-177, SA-PY-178). **§9 stands.**
+
+### §10.1 `original_author` is per peer (SA-PY-177)
+
+§9.3 says *"the author of the request that began the chain, as the chain carries it"*. `system/bounds` carries
+`chain_id` and `chain_depth`, and no author. **Ruled: the record is the peer's own view, and nothing new is carried.**
+A `bounds` member naming the author would be a claim the sender makes and the receiver cannot verify, and nothing in
+this extension authorizes on `original_author` (§2.4: it *"identifies"*). What a peer can verify is the author of each
+request it receives. So §9.3's added sentence, *"`original_author` is the author of the request that began the chain,
+as the chain carries it"*, becomes:
+
+> `original_author` is the verified author of the first request of the chain **at this peer**: the request this peer
+> received, or its own act, that carried the chain's `chain_id` first. On a peer the chain crossed into, that is the
+> peer that sent it there.
+
+How long a peer remembers the first author of a chain is the peer's choice. A `resume` seeds it from the entry. That is
+py's reading as built, and RESUME-AUTHOR-1, driven at one peer, does not move.
+
+### §10.2 `install` judges the chain an advance will mint under (SA-PY-178)
+
+At an advance, `-N` rule 4 reads the `dispatch_capability` (`-N` Am. 2, reading (e)). At `install` nothing does. So a
+`dispatch_capability` whose chain denies a child passes `install`, and then every delivery is lost to a
+`capability_denied` the caller never sees. **Ruled: `install` refuses what every advance would refuse.** §3.2 gains,
+after the R1 creator-authorization check (step 4):
+
+> **When the continuation carries a `deliver_to`, `install` runs `-N` rule 4's caveat check for the
+> `dispatch_capability`'s chain, with the result `deliver_token` in the child's place `[MUST]`. Where it denies,
+> `install` is refused `403 capability_denied` and stores nothing.** The token is minted at each advance (§3.6a). This
+> check only moves to `install` a refusal that each advance would otherwise make where the caller cannot see it.
+
+| row | input | expected | control |
+|---|---|---|---|
+| **INSTALL-CAVEAT-1** | `install` of a continuation with a `deliver_to` on the host's inbox, whose `dispatch_capability` carries `{no_delegation: true}` | **`403 capability_denied`**; nothing is stored | the same `dispatch_capability` without the caveat → `200` |
+
+**For build. It does not hold this draft's fold**, which §9.7 states. It is a refusal moved earlier, not one changed.
+
+| kernel | moves |
+|---|---|
+| go, py, rust | `install` with a `deliver_to` judges the `dispatch_capability`'s chain (INSTALL-CAVEAT-1) |
+
+## §11 Amendment 3 — 2026-12-10: the chain INSTALL-CAVEAT-1 judges is the one the advance would mint under
+
+**Origin.** A kernel's interim reading from building §10.2. §10.2 places `-N` rule 4's caveat check for the
+`dispatch_capability`'s chain after step 4, whose chain is read from the request's `included` only. It does not say
+whether the check follows a root's `minted_under` or reads the store, nor whether the peer's own install is judged.
+
+**Landed:** `ENTITY-CORE-PROTOCOL` §6.2 *Mints at a caller's request* and §5.7, as `-N` proposes rule 4. The caveat
+check reads the chain the mint stands under, which for stored authority is the chain its `minted_under` names. §10.2's
+reason is to refuse at install what the advance would refuse. This is how this draft uses that rule, and core is not
+touched.
+
+**Ruled: as the kernel built it.**
+- **The chain is resolved exactly as the advance's mint will resolve it** (the request's `included`, then what the
+  peer holds, following a root's `minted_under`). The point of §10.2 is that `install` refuses what the advance would
+  deny. A different resolution would let the two disagree, and then the refusal would reach only a party who cannot
+  act on it.
+- **Every install with a `deliver_to` is judged, the peer's own included.** The chain judged is the
+  `dispatch_capability`'s, not the installing act's, so who installs does not change it.
+- The check runs before §3.6a's *Bounded by the installer*, so a pattern `deliver_to` under a denying chain answers
+  `403 capability_denied`.
+
+**Proposed text.** §10.2's sentence gains: *"The chain is resolved as the advance's mint resolves it, and the check
+applies to every install that carries a `deliver_to`, the peer's own included."*

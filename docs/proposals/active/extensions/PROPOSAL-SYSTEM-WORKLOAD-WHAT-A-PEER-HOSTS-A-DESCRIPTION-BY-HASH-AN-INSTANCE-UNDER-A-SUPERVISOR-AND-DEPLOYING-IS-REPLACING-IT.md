@@ -1,7 +1,7 @@
 # PROPOSAL — `host/workload`: what a peer runs — a description by hash, an instance under a supervisor, a job that hands back its outputs, and deploying is replacing it
 
 **Status:** DRAFT 1 — 2026-12-08. **A prototype specification: build against it; operation names and fields are
-settled by the first two builds of it.** What changed from DRAFT 0: §9. PLACEHOLDER (DRAFT 0) 2026-11-20.
+settled by the first two builds of it.** What changed from DRAFT 0: §9. **Amendment 2 — 2026-12-10 (§10):** a third lifecycle, `attended`; a grant names the lifecycles it admits; a caller's withdrawal of an attended run ends its request, not the run. PLACEHOLDER (DRAFT 0) 2026-11-20.
 **Amendment 1 — 2026-12-05 — placement:** the namespace is **`host/workload/`**, not `system/workload/`
 (`GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.1a; register `NS-8`). A workload is a foreign program that acts with the host
 account's authority; it fails every one of the guide's §4.0 questions for `system/`, and placing it there would hide
@@ -99,7 +99,7 @@ io-name = tstr .regexp "[a-z0-9]+(-[a-z0-9]+)*"
 - **[MUST] What the payload states, the description does not restate.** Where a payload kind's document gives the
   payload its own inputs, outputs, reach, ports or resources (a VM stack's mounts, its spec's network and resources; a compute
   program's ports), those fields are absent here and the supervisor reads the payload's. Two homes for one fact disagree.
-- **Under a supervisor no person is present**: `files`, `folder_pick` and `opens` are requests it does not provide
+- **Under a supervisor no person is present** (*replaced by Amendment 2, §10.1: under `job` and `service`*): `files`, `folder_pick` and `opens` are requests it does not provide
   (APPLICATION §6).
 
 ### 3.2 The runner
@@ -354,3 +354,79 @@ bound secret's value appears in no record and no log the supervisor writes.
 | **`request_id` → `idempotency_key`; a new key is a new run; capacity reserved at admission** (§4.1) | the envelope's `request_id` is renewed on every resend; an earlier run's answer is a cache hit |
 | **The mapping onto PACKAGE** (§4.6); **`hermetic` from the bindings; secrets' requirement** (§3.6, §6) | a build step needs no second record; a secret is an unnamed input |
 | **`health` stays, `restart` moves to `apply`**; DRAFT 0's §7 folded into §4.3 | DRAFT 0's question 4; what carries is one paragraph |
+
+## 10. Amendment 2 — 2026-12-10: a third lifecycle, `attended`, under the same contract
+
+**From a builder's measurement, ruled from §1's own rule.** entity-apps ran one recipe two ways in one host (its
+`docs/plans/builds/RUNS.md` §7b–§7d, BH-21): applied as a job, and opened by a person who drove it and left with `exit`. The
+two runs had one action key and one output, and their records differed only in fields that name the difference
+(lifecycle, instance, runner, streams, times). §1 already says the lifecycle is chosen at `apply` and never written into
+the description. A person-driven run is a third answer to §1's question, *who ends the run*, and not a second contract.
+*The measurement shows the rule can be built. It does not prove the rule: it is one host, and the rule rests on §1.*
+
+### 10.1 Three lifecycles `[MUST]`
+
+| lifecycle | who ends the run | who is attached |
+|---|---|---|
+| `job` | the payload's exit, or `timeout_ms` | nothing |
+| `service` | the supervisor's policy (§4.3) | a network party, on a port |
+| **`attended`** | **the person attached to it, or the payload** | **a person, through the payload's ports and the person-only requests** |
+
+- §3.5's `lifecycle` becomes `"job" / "service" / "attended"`. §3.6's `ended_by` gains **`"person"`**.
+- **An `attended` run has no timeout unless `apply` sets one**, and a run ended by the payload records its `exit_code`
+  where the runner reports one, as a job does.
+- **[MUST]** An `attended` run records `hermetic: false`. A person is an input that no record names (§3.6's rule, applied).
+- **The person-only requests** (`files`, `folder_pick`, `opens`; APPLICATION §6) are provided **only** under `attended`,
+  as APPLICATION §6 says, by the person. Under `job` and `service` no person is present, and the supervisor does not
+  provide them. This replaces §3.1's last bullet.
+- **What an `attended` run hands back** is the outputs its `apply` bound, as a job's (§3.3), and nothing else. An app's
+  saves and the person's files stay where APPLICATION puts them (R12, §6): they are not run outputs, so they have one home.
+- *The word.* `session` is the core's word for the authenticated exchange between two peers (core §4.1) and
+  `EXTENSION-NETWORK` §6.1's for the relationship with a remote peer, and run records sit in the same tree. `interactive`
+  is reserved as an embed output kind. `attended` is unused, and it names the axis.
+
+### 10.2 A grant names the lifecycles it admits `[MUST]`
+
+An `attended` run binds a person's display and input to a payload. If a remote caller can apply one, it can put an app
+in front of a person, and it receives what the person types into the outputs it bound. That is a different authority
+from running a build, and §4.2's rule for payload kinds already says why one grant must not reach both: *a grant
+issued before a kind existed did not consent to it.*
+
+- **[MUST]** A grant over `host/workload/` names the lifecycles it admits, as it names payload kinds, and a wildcard
+  admits none. An `apply` whose lifecycle the grant does not name is refused.
+- **[MUST]** An `attended` apply is admitted only where the host can attach a person to the run now. Where it cannot, it
+  is refused and no run record is written.
+- A host that opens an app because the person pressed something applies under its own authority, for that person.
+  This rule is about every other caller.
+
+### 10.3 A caller's withdrawal of an `attended` run ends the caller's request, not the run `[MUST]`
+
+A person attached to a run may have unsaved work in it. When the caller that applied an `attended` run withdraws (`stop`,
+or the runner interface's `cancel`), the caller's request ends: it is answered `ended_by: "caller"`, and nothing more of
+the run is delivered to it. **The run goes on while the person is attached**, and it ends by the person, the payload or
+the supervisor. The run record keeps when the withdrawal was asked. *This is what the shipped hand does (entity-apps
+`docs/EMBEDDING.md` §8, *Withdrawing*).*
+
+### 10.4 The run record names its lifecycle
+
+§3.6's `workload-run` gains `lifecycle`, copied from the `apply` that caused it, as `description` already is. A run
+record travels with provenance without its instance (`PROPOSAL-EXTENSION-PACKAGE` §13-A4), and a reader of the record alone must
+see which lifecycle it was.
+
+### 10.5 The runner of a `web-document`
+
+§3.2 gains a row: **a `web-document` payload's runner is the web engine**, which is a runner like any other
+(`PROPOSAL-SYSTEM-RUNNER-ONE-INTERFACE-FOR-EVERY-RUNNER-A-STACK-IS-AN-ENVIRONMENT-PLUS-A-COMMAND-AND-A-RUNNER-MAY-BE-AN-APP`
+Amendment 2).
+
+### 10.6 New checks
+
+`WL-13` one description applied as a `job` and as `attended`, with the same inputs: one record shape, each naming its
+`lifecycle`; the `attended` record is `hermetic: false` and may end `ended_by: "person"` · `WL-14` an `apply` with
+lifecycle `attended` under a grant that names only `job`, and under a wildcard: both refused, no run written · `WL-15` an
+`attended` apply where no person can be attached: refused, no run written · `WL-16` the caller withdraws an `attended`
+run: its request ends `caller`, the run's state stays `running`, and a person's later end records `person` · `WL-17` a
+`job` whose payload asks for `folder_pick`: not provided, and the run is not refused for it.
+
+**Rests on:** §1, §3.1, §3.5, §3.6, §4.2 · APPLICATION §6, R12 · core §4.1, `EXTENSION-NETWORK` §6.1 (the word) ·
+`PROPOSAL-EXTENSION-PACKAGE` §13-A4. **No wire form; no landed change.**

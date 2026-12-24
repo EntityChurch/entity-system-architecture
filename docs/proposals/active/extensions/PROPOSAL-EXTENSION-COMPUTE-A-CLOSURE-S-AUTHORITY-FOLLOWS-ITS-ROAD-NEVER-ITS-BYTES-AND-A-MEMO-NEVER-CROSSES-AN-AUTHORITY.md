@@ -2,6 +2,15 @@
 
 **Status:** DRAFT 1 — 2026-12-09. ⛔ **A security fix to landed text.** **For build.** Behaviour (R1, R2), corrections (R3).
 It folds when two implementations have built R1 and R2 and rows CX-10, CX-11 and CX-13…CX-16 agree at them.
+**Amendment 1 — 2026-12-10** (§9): the road belongs to the value in flight wherever N1 places it, `construct`, `field`
+and `apply` args included, and every binding is restored as bound; an environment this evaluation did not capture admits
+each binding as §4.2 does (N4 restated, carrying the binding-admits COMPUTE row); the whole answer is covered, by core
+§6.8; a closure result is returned as-is; CX-11, CX-15, CX-16 restated, CX-17 and CX-18 added. **§9 governs where it
+replaces DRAFT 1, and its fold condition replaces this one.**
+**Amendment 2 — 2026-12-10** (§10): CX-17b joins §9.4 as CX-17's second arm; a closure inside a `kind: "value"`
+binding is referenced by hash in the stored scope, as N1 says at every depth, and CX-19 checks it.
+**Amendment 3 — 2026-12-10** (§11): `reached_readable` is named: a path this evaluation read, never a search. No kernel moves.
+**Amendment 4 — 2026-12-10** (§12): §3.2 E1 pins its two bindings: `params` is always the request's `params` entity, and an absent `resource` is `null`. CX-19's expected scope is computable with or without shadowing.
 **Kind**: proposal · **Authority**: non-binding · **Governed-by**: `SPECIFICATION-FORMAT.md`
 **Tier:** extension.
 **Target:** `EXTENSION-COMPUTE` 3.41 → 3.42: §2.3 (SA-1), §4.1 (the `compute/lambda` arm and closure-mode
@@ -358,3 +367,280 @@ differ in nothing.
    gate) applied to the one place that skips it.
 7. **Band and regime.** Band A: whose authority runs which code, and what a frame can learn. The regime is security.
    No configuration space; no wire field.
+
+## §9 Amendment 1 — 2026-12-10: the road belongs to the value, an environment this evaluation did not capture admits each binding, and the whole answer is covered
+
+Three kernels built DRAFT 1 and read it in three places where it named one case of a rule and was silent on the rest:
+go `-09-h` §4 (R-C1…R-C5), rust `-09-e` §6 item 1 (A-RD-1), py `-09-c` §3 items 2, 10, 11 (SA-PY-164). Each was ruled once, and this amendment states the rulings. **Where §9 replaces DRAFT
+1's text, §9 governs; everywhere else DRAFT 1 stands.**
+
+### §9.1 The road belongs to the in-flight value, wherever N1 places it (SA-PY-164, R-C2, A-RD-1 (1), (4))
+
+**What DRAFT 1 left open.** R1 kept the road through `let` and scope capture and said nothing of `compute/construct`,
+`compute/field` or `apply`'s arguments. Built three ways: py keeps the road in a record it constructs; go strips it
+there, so a closure pulled back out of a record runs with authority at py and with none at go. Go and py restore a
+`kind: "value"` binding by decoding its stored encoding, which strips the road from any closure the value holds.
+Rust refuses a closure returned as an entity-native result `400 invalid_expression`, which no text says.
+
+**Why one rule covers all of them.** N1 calls scope bindings, `construct` fields and `apply` args **one rule at three
+boundaries**. A road that follows the value through one of them and not the others makes authority depend on which
+container the evaluator happened to use, which is the bytes-not-road failure §2 ① names, moved one level up. Keeping
+the road grants nothing: a road is kept, never conferred, and a value that came as data stays data.
+
+§4.8 rule 3's last three sentences (*"The road lasts for one evaluation. A closure bound in a scope … restores exactly
+that."*) become:
+
+> The road lasts for one evaluation. **It belongs to the value in flight, wherever the evaluation places it:** a scope
+> binding, a `compute/construct` field, an `apply` argument (§2.3 N1), or a data position of §3.5. Placing a closure
+> authorizes nothing, and taking it out again (`compute/field`, `compute/index`, a parameter's binding, `load_scope`)
+> gives back exactly the road it had. A record that arrived as data yields values that came as data.
+
+DRAFT 1's added paragraph *The road is kept, never recomputed from a hash* becomes:
+
+> **The road is kept, never recomputed from a hash `[MUST]`.** Two closures with one content hash run differently when
+> they came by different roads. Content addressing makes them the same code, and the road says who chose to run it
+> (`ENTITY-CORE-PROTOCOL.md` §6.8). So within an evaluation, `load_scope` of an environment this evaluation captured
+> returns **every binding as it was bound, values included**, each with its road, never a binding decoded again from
+> the stored scope. A `kind: "value"` binding can hold a closure (`construct` places one by hash, N1); for a plain
+> value the two readings are one value, since compute integers carry no signedness (§2.2 `compute/arithmetic`, the note after rule 11).
+> Two captures with one hash are one stored entity (§4.4) and two environments in flight (§2.4). The road is never on
+> the wire and never materialized. **A closure the evaluation returns as its result is returned as-is**, as any entity
+> result is (§3.2, E1: *"entity result → return as-is"*). It is materialized, so it carries no road, and whoever
+> applies it later applies data.
+
+**Agreed, no text moves:** a closure reached by `compute/lookup/hash` in a frame with authority and bound by `let` has
+SA-1's road (A-RD-1 (1)); DRAFT 1's rule 3 already names it.
+
+### §9.2 An environment this evaluation did not capture admits each binding (R-C1, A-RD-1 (3)); N4 restated
+
+**What DRAFT 1 got wrong.** Its `load_scope` comment, *"admitted(h, ctx) is true in a frame with authority"*, restates
+N4's *"the closure was authorized at creation"*. A closure reached by a hash in the supplied graph (SA-1) was never
+created here. Read the draft's way, a caller hands in a closure whose environment names a scope someone else stored,
+and reads it. Go read the comment as not widening `PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ`'s
+COMPUTE row (its §12.3, extended by §14.1), which is right: **N4 holds only for what this evaluation created.** That row is
+built at all three kernels and has not folded. **This proposal carries it into `EXTENSION-COMPUTE` at its fold**, and
+that row is marked folded there.
+
+DRAFT 1's §4.3 `load_scope` is replaced by:
+
+```
+load_scope(closure, ctx):
+  ; An environment this evaluation captured is held in flight (§4.8): every
+  ; binding is restored as it was bound, values and roads included, and none
+  ; is resolved again, so N8 does not arise for it.
+  if closure.env_in_flight is present:
+    return closure.env_in_flight.copy()
+  env_hash = closure.data.env
+  if env_hash is null: return empty_scope()
+  ; Any other environment was not created here: N4 does not hold (§2.3).
+  ; The environment and each kind:"entity" binding (eagerly, N4a) are
+  ; admitted as §4.2 admits a hash in this frame, without the compute-type
+  ; test. In a frame without authority that is only what such a frame put
+  ; (§4.8). Inadmissible answers as not held (§4.2).
+  env = ctx.content_store.get(env_hash)
+  if env is null or not admitted(env_hash, ctx):
+    return error("scope_unreachable", "Closure scope does not resolve: " + env_hash)   ; N8
+  for name, b in env.data.bindings:
+    if b.kind == "entity":
+      e = ctx.content_store.get(b.entity_hash)
+      if e is null or not admitted(b.entity_hash, ctx):
+        return error("scope_unreachable", "Closure scope does not resolve: " + b.entity_hash)   ; N8
+  ctx.mark_encountered(env_hash)
+  ; The bindings take this closure's road: a closure reached by a hash in the
+  ; supplied graph (SA-1) chose them; one that came as data did not.
+  return {bindings: copy(env.data.bindings), road: closure.road}
+
+admitted(h, ctx):
+  ; validate_compute_resolvable's tiers (§4.2) with is_compute_type dropped:
+  ; a binding is a value, not code, and need not be a compute type (N4).
+  if ctx.has_content_store_access: return true                       ; Tier 0
+  if supplied(h, ctx) or created_by_evaluation(h, ctx) or reached_readable(h, ctx):
+    return true                                                       ; Tier 1, §4.8's frame rule applies
+  return ctx.subgraph is not null and h in ctx.subgraph.data.authorized_data_hashes   ; Tier 2
+```
+
+§2.3 **N4** (*"binding resolution inherits the closure's authorization … The closure was authorized at creation"*)
+becomes:
+
+> - **N4 — what a closure's bindings ride.** A closure this evaluation created holds its environment in flight
+>   (§4.8), so `load_scope` resolves none of its bindings again. **Any other closure's environment, and each of its
+>   `kind:"entity"` bindings, is admitted as §4.2 admits a hash in the frame that loads it `[MUST]`**: supplied,
+>   readable, created by this evaluation, the `content_store_access` allowance where the principal's own authority
+>   carries it, or the sealed set. A binding need not be a compute type. Being bound in an environment admits nothing
+>   by itself: a closure reached by hash was never authorized at creation here, and its writer's environment is a hash
+>   its writer chose. An inadmissible binding is `scope_unreachable` (N8), exactly as one not held. N4 never spans
+>   evaluations: that would need a *this peer created it* mark, which no peer keeps.
+
+N8 (*"resolves in neither the local content store nor the envelope `included`"*) gains, after its first sentence:
+*"An environment restored in flight (§4.8) is not resolved again, because its bindings are held; N8 is about one read
+from the store."* (A-RD-1 (3).)
+
+### §9.3 The whole answer is covered, not only the code (R-C3, A-RD-1 (2))
+
+**Asked by go, recommended by rust, supported by py:** does DRAFT 1's one-code rule cover diagnostics? A `compute/error`
+returned at `200` carries `message`, `at` and `expression` in flight (§2.4). A kernel whose message says *not held* in one
+arm and *not admitted* in the other leaks the bit through prose.
+
+**It already does, and the home is core.** `ENTITY-CORE-PROTOCOL.md` §6.8: *"An inadmissible hash is answered as a hash
+not held `[MUST]`: the same status, code and body, at the same step of the operation."* COMPUTE's sentence is one
+instance. A diagnostic **may** name a hash the input carries: the caller sent it, so it tells the caller nothing it did
+not have. No kernel moves: go's messages differ only by the input hash, rust's share one template, py's carry none.
+
+DRAFT 1's sentence for *A frame without authority*, *"An environment it cannot admit and one that is not held answer
+alike, so a frame without authority cannot tell them apart."*, is withdrawn in favour of one sentence at §4.2, after
+`created_by_evaluation`:
+
+> **A hash this extension does not admit is answered exactly as a hash it does not hold `[MUST]`**, at every step that
+> resolves one (§4.2 `resolve`, §4.3 `load_scope`): one code, and diagnostics (`message`, `at`, `expression`) that
+> differ in nothing but hashes the input carries (`ENTITY-CORE-PROTOCOL.md` §6.8, *an inadmissible hash*).
+
+### §9.4 Rows
+
+§6's preamble gains: **a row whose arms are compared compares the whole answer**: status, entity type, `code` and
+`message`, with each arm's own input hashes masked wherever they appear. Comparing the code alone misses the half of
+the leak §9.3 names.
+
+| row | change |
+|---|---|
+| **CX-11** | **Gains an arm (R-C4):** the same input with `g = literal(42)` answers `compute/error{not_found}`, never `type_mismatch`. On the wire, that arm is what shows the refusal comes before `g` is applied; *"the refused hash is `P`'s lambda's body"* stays an in-process observation |
+| **CX-13, CX-14** | the arms answer **the same value** under the preamble's comparison (R-C3) |
+| **CX-15, CX-16** | **Tier-neutral (R-C5).** A conformance client cannot obtain `content_store_access`, so on the wire the authority is Tier 1's *supplied*. CX-15: `H` is a `compute/literal` the caller supplies in `included`, and the authorized frame's `lookup/hash(H)` resolves it; the tree-read `lookup/hash(H)` at `P` answers `compute/error{not_found}`. CX-16: principal A's `eval` supplies `H`; principal B's byte-identical `eval` does not, and `H` is bound at no path B may read; B answers `compute/error{not_found}`; control, B supplying `H` resolves it. **Tier 0 is driven in process**, where a harness can arm the allowance. The rows test the memo, never the tier |
+| **CX-17** (new; SA-PY-164) a closure through a record | the caller evaluates `let x = literal(7) in let f = lambda() lookup/scope("x") in let r = construct(T, {g: f}) in apply(fn: field(r, "g"), args: {})`, `T` a type with one field `g` | **`7`**. A kernel that strips the road at `construct` answers `scope_unreachable` | `apply(fn: f, args: {})` in place of the last step: `7` |
+| **CX-18** (new; A-RD-1 (4)) a closure as an entity-native result | an entity-native handler (§3.2, E1) whose recorded expression evaluates to `lambda() literal(1)` is dispatched | **`200` with the `compute/closure` entity**, materialized (§2.3 N1); never `400 invalid_expression` | the same handler with `literal(1)`: `200` with the wrapped primitive. Driven on the wire where a check can register an entity-native handler; otherwise in process |
+
+### §9.5 What moves, per kernel, and the fold condition
+
+Read in the three packets named in §9; the source is re-read at the fold.
+
+| kernel | moves |
+|---|---|
+| go | removes the road strip in `construct` (§9.1, CX-17); restores `kind: "value"` bindings as bound, not decoded (§9.1, R-C2) |
+| rust | returns a closure entity-native result as-is (§9.1, CX-18) |
+| py | restores `kind: "value"` bindings as bound (py §3 item 10: *"py restores value bindings as stored too"*) |
+| all | nothing for §9.2 (each kernel already admits by *supplied* or *readable*) or §9.3 (each kernel's diagnostics already pass) |
+
+**Fold condition**, replacing the Status line's: two implementations have built R1, R2 and §9, and rows CX-10, CX-11,
+CX-13…CX-18 agree at them.
+
+### §9.6 The header, corrected
+
+**Target** gains §2.3 N4 and N8 (§9.2) and §4.2's inadmissible-hash sentence (§9.3). **Rests on** gains
+`ENTITY-CORE-PROTOCOL` §6.8's *An inadmissible hash is answered as a hash not held*, and
+`PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ`'s COMPUTE row (§12.3, §14.1), carried.
+**State** is unchanged: no new type, field, operation or code.
+
+### §9.7 Review — the seven questions, for the delta
+
+1. **Rules added and removed.** Restated: rule 3's road sentence (now every place N1 names), *the road is kept* (values
+   included; a closure result as-is), N4 (what this evaluation did not create), N8 (in flight is not resolved). Moved:
+   the one-code sentence from §4.8 to §4.2, as an instance of core §6.8. Added rows: CX-17, CX-18. Removed: nothing.
+2. **Remove-one.** Without the road through `construct`, two kernels give one input opposite authority (CX-17). Without
+   values restored as bound, a closure inside a value loses its road on reload. Without N4 restated, a closure handed in
+   by hash reads an environment its writer chose. Without §9.3's sentence, a kernel may answer the leak's bit in prose.
+3. **Derivation.** N1's *one rule, three boundaries*; core §6.8's inadmissible-hash rule; the binding-admits row. Nothing
+   new is derived.
+4. **Defect first.** Every change answers a reading a kernel built, named in §9's heading.
+5. **The ledger.** `[MUST]`: N4's admission, restated (it was the binding-admits row's, unfolded); the §4.2 sentence (an
+   instance of core §6.8, not a new obligation). Rows +2.
+6. **Reduction verdict.** Merge: three readings become one rule (the road belongs to the value), and two sentences become
+   one instance of a core rule.
+7. **Band and regime.** Band A, security. No configuration space; no wire field.
+
+## §10 Amendment 2 — 2026-12-10: CX-17's second arm, and N1 holds inside a value
+
+Origin: core-go's build report on the security batch, §3 item 5 (arch B-513 ⑤). **§9 stands; §10 adds an arm and a row,
+and rules one question.**
+
+### §10.1 CX-17b joins §9.4
+
+Go's observation is right. CX-17 passes on code written before R-C2: the record is built and taken apart in one frame,
+so nothing is reloaded from a stored scope. R-C2, *every binding restored as it was bound, values included*, then has
+no wire row. Go's arm puts the record in a captured scope, so the closure inside it has to come back with its road:
+
+| row | input | expected | control |
+|---|---|---|---|
+| **CX-17 arm b** | `let x = literal(7) in let f = lambda() lookup/scope("x") in let r = construct(T, {g: f}) in let h = lambda() apply(fn: field(r, "g"), args: {}) in apply(fn: h, args: {})`, `T` a type with one field `g` | **`7`**. A kernel that restores `r` from `h`'s stored scope by decoding it answers `scope_unreachable` or `type_mismatch` | `h = lambda() apply(fn: f, args: {})` → `7` |
+
+### §10.2 A closure inside a `kind: "value"` binding is referenced by hash (N1) — go moves
+
+**Go's question.** A closure held inside a value, such as an array bound by `let`, is stored inline in the stored
+`compute/scope` as a full entity, not by hash. Changing that changes scope hashes. Is it a defect?
+
+**Yes.** N1 (§2.3): *"Wherever an entity- or `compute/closure`-valued thing is placed into another entity's data —
+scope bindings, `compute/construct` fields, and `compute/apply` args — it is referenced by content hash into the
+content store and tagged with its kind, never inlined."* A closure inside an array that is bound in a scope has been
+placed into the scope entity's data. N1 does not stop at the binding's top level. §3.5 already applies the same rule
+at depth to an error it contains: it *"materializes code-only, by bare `system/hash`"* when it crosses a
+materialization boundary.
+
+**Why it is cross-peer and not internal.** A stored scope's hash is the `env` of every closure captured over it, and
+a closure is returned materialized (§9.1, CX-18). Two peers that store one scope differently return different closure
+hashes for one expression, and a closure one peer returns does not resolve its environment at the other.
+
+| row | input | expected | control |
+|---|---|---|---|
+| **CX-19** (new) | an entity-native handler whose recorded expression binds `x` to an array holding a closure `k`, and evaluates to `lambda() lookup/scope("x")` | `200` with a `compute/closure` whose `env` is the hash, computed by the check, of the `compute/scope` that holds `x`'s array with `k` **by hash** | the array holding `literal(1)` in `k`'s place: `env` is the hash of that scope, which has no closure in it |
+
+**Satisfaction mode:** on the wire, where a check can register an entity-native handler (as CX-18); otherwise in
+process. The check computes the expected scope hash from N1 and the canonical encoding, so the row has a known answer
+and does not compare peers with each other.
+
+| kernel | moves |
+|---|---|
+| go | references a closure inside a `kind: "value"` binding by hash (N1), and builds CX-19 |
+| py | nothing: it already stores one by hash (py `-10-a` §4 item 5) |
+| rust | unmeasured |
+
+**Fold condition:** §9.5's, with CX-17 arm b among the rows that agree. **CX-19 does not hold this draft's fold.** It
+drives N1, which is landed text, so go's inline form is a defect against the spec as it stands, not against this draft.
+
+## §11 Amendment 3 — 2026-12-10: `reached_readable` is a path this evaluation read
+
+Origin: py `-10-a` §4 item 5 (SA-PY-170). **A confirmation. No rule changes and no kernel moves.**
+
+§9.2's `admitted` calls `reached_readable(h, ctx)`, and landed §4.2 glosses it as *"reached through a tree path the
+principal may get"*. Read as *any* gettable path, it is a search, which core §6.8 forbids: *"The path is the one the
+operation names; the peer never searches for one `[MUST]`."* **An evaluation names a path by reading it.** So §9.2's
+`admitted` gains, after its last line:
+
+```
+reached_readable(h, ctx):
+  ; h is bound at a path this evaluation read by compute/lookup/tree in a frame
+  ; whose read passed check_caller_path (core §6.3), or is reachable from such a
+  ; binding by the structure that read returned (core §6.8, Readable). Never a
+  ; search for some path at which h happens to be bound.
+```
+
+and §4.2's gloss becomes *"or bound at a tree path this evaluation read under the principal's authority"*. This is py's
+reading, and §9.5 already records that every kernel admits by *supplied* or *readable* as built.
+
+## §12 Amendment 4 — 2026-12-10: what E1 binds when the request carries no `resource`
+
+**Origin.** A kernel's report from building CX-19: §3.2 E1 binds `operation`, `params`, `resource` and
+`caller_capability` into an entity-native handler's scope, and does not say what an absent `params` or `resource`
+becomes. The kernel binds an absent `params` as an entity reference to the zero hash, and an absent `resource` as
+`null`. A check cannot compute the scope across peers while those differ.
+
+**Landed:** `ENTITY-CORE-PROTOCOL` §3.2's block declares `params: {type_ref: "core/entity"}` with no `optional`, and
+§5.2's member types refuses an EXECUTE without it, so **an E1 dispatch never has an absent `params`**. `resource` is
+`optional: true`. `EXTENSION-COMPUTE` has a `null` value (its built-in functions read it), and E1 names no binding for
+absence. The landed text decides `params`. `resource` is a gap in `EXTENSION-COMPUTE`, not in core.
+
+**Ruled.**
+- **`params` is bound to the request's `params` entity**, by its hash, under N1, as any other entity binding. No E1
+  dispatch has an absent `params`, so no representation for one is defined. A zero-hash entity reference would name
+  nothing (N8: *"missing binding → `scope_unreachable`"*), and it is never bound.
+- **An absent `resource` is bound as `null`** (`kind: "value"`). The name is bound, so `compute/lookup/scope` of
+  `resource` answers `null` and never `scope_unreachable`. A present `resource` is bound as its
+  `system/protocol/resource-target` entity.
+- **CX-19's expected scope** may be computed on the unshadowed names from now on. The shadowed form (`let … =
+  literal(0)` over all four) stays a conformant input, because it tests N1 without depending on E1.
+
+**Proposed text (`EXTENSION-COMPUTE` §3.2, E1).** After *"…scope bindings `{operation, params, resource,
+caller_capability}` from the request context."* add: *"`params` is the request's `params` entity, which every EXECUTE
+carries (`ENTITY-CORE-PROTOCOL.md` §3.2). A request with no `resource` binds `resource` to `null`, so the name is
+always bound."*
+
+**What moves.** A kernel that binds `params` to a zero-hash reference moves only if it has a road that reaches E1 with
+no `params`, and member types closes that road. A kernel that leaves `resource` unbound when it is absent moves to
+`null`.

@@ -1,6 +1,6 @@
 # PROPOSAL — runners: one interface for every runner, a stack is an environment plus a command, and a runner may be an app
 
-**Status:** DRAFT 1 — 2026-12-08, **Amendment 1 2026-12-09** (§12: inputs presented one way by every runner, a mount says where it appears, `isolation` derived per property beside an observed `sandbox`, `instance` on every run, an interim OCI environment). A host may build against it; field and message names are settled by the first two
+**Status:** DRAFT 1 — 2026-12-08, **Amendment 1 2026-12-09** (§12: inputs presented one way by every runner, a mount says where it appears, `isolation` derived per property beside an observed `sandbox`, `instance` on every run, an interim OCI environment). **Amendment 2 2026-12-10** (§13: the web engine is a runner; the two contracts are two seams; §6's web binding is the shipped hand, provisionally; a withdrawal is bounded). **Amendment 3 2026-12-10** (§14: a property is isolated where a level that holds bounds it; a mount may be presented under a directory its environment fills, by declaration, never by its contents). A host may build against it; field and message names are settled by the first two
 runners of each kind. **2026-12-08:** §6's person's-files seam re-read: a person's file is a file-bundle entry and
 carries the flag (`PROPOSAL-APP-CONVENTION-FILES` Amendment 14); what remains is the contract's requests (SOFTWARE-TREE O8).
 **Kind**: proposal · **Authority**: non-binding until folded · **Governed-by**: `SPECIFICATION-FORMAT.md`
@@ -158,8 +158,8 @@ names `native-stack`. **[MUST]** It runs as `host/process` `run`: `command[0]` t
   output written through the person's-files verbs names the same bytes as the same files from a host runner (VM V6)
   wherever those verbs carry the flag and links; the requests that carry them are the app↔host contract's
   (SOFTWARE-TREE O8).
-- **The web engine is not a runner**: it runs apps under the contract, not stacks. It is the app runner's
-  `host_platform`.
+- ~~**The web engine is not a runner**: it runs apps under the contract, not stacks. It is the app runner's
+  `host_platform`.~~ *Reversed by Amendment 2, §13.1.*
 
 ## 7. A native host is the same seam
 
@@ -335,7 +335,7 @@ one appears outside a kind document or a translation; it is owed to `entity-syst
 environment kind `web`) and **BH-27** (the hand's `run`, `x-hand-update` and `x-hand-cancel` as §6's web binding) are
 one question: whether §6's *"the web engine is not a runner"* and the map's *keep two contracts, bridged* survive the
 spike entity-apps has now run (`RUNS.md` §7b–§7d). They need their own reading and are ruled by **2026-12-16** (`B-487`).
-Until then §6 stands and entity-apps builds against its lean, as it says it will.
+Until then §6 stands and entity-apps builds against its lean, as it says it will. **Ruled 2026-12-10: §13, with the workload draft's Amendment 2.**
 
 ### 12.9 What changes in the body, and new checks
 
@@ -350,3 +350,169 @@ Until then §6 stands and entity-apps builds against its lean, as it says it wil
 **Rests on:** §2–§6 · SOFTWARE-TREE §1, §2.2, §5 · PACKAGE A1, A3-2, §2.5 · `SYSTEM-ARCHITECTURE` §13.5a ·
 `PROPOSAL-THE-BRIDGE-PAIR-THE-CORRESPONDENCE-RECORD-AND-A-CHAIN-THAT-BINDS-AN-ARTIFACT-TO-ITS-HISTORY-ACROSS-SUBSTRATES`
 §1.2. **No wire form.**
+
+## 13. Amendment 2 — 2026-12-10: the web engine is a runner, the two contracts are two seams, and a withdrawal is bounded
+
+**Rules §12.8's open question** (entity-apps BH-21 and BH-27, `B-487`), from §1's rule and the spike entity-apps ran
+against DRAFT 1 (`docs/plans/builds/RUNS.md` §3–§4, §7b–§7d). The lifecycle half is the workload draft's own
+(`PROPOSAL-SYSTEM-WORKLOAD-WHAT-A-PEER-HOSTS-A-DESCRIPTION-BY-HASH-AN-INSTANCE-UNDER-A-SUPERVISOR-AND-DEPLOYING-IS-REPLACING-IT`
+Amendment 2: a third lifecycle, `attended`). This section rules the runner half.
+
+### 13.1 The web engine is a runner `[MUST]`
+
+§1 says every level is a runner or inside a command, and *"there is no third case: a level that is neither is a
+variable no record names."* DRAFT 1 §6 then made the web engine exactly that third case: it runs apps, it is not inside
+any command, and it was not a runner. **§6's last bullet is reversed.** The web engine is a runner whose payload kind is
+`web-document`. APPLICATION §5.1 already calls what `requires` is matched against *"the runner"*.
+
+- **Its record** carries `runner-common` (§4): the engine's `name` and `version` as the host observes them, its
+  `host_platform`, and no `digest`, as for the host itself. A host that cannot identify its engine says so in the
+  record rather than guessing.
+- **It admits** a `web-document` release by APPLICATION §5.1: every `requires` entry provided, none provided that was
+  not listed (R4, R5).
+- **This answers §11 Q5: `host_platform` is not enough.** Two engines on one platform differ in what they can run.
+  Measured: a desktop engine lacked a WebAssembly feature an emulator app needs, and refused to run it, where another
+  engine ran it (entity-apps `RUNS.md` §7e V5). Under DRAFT 1 both runs would have named one chain.
+- Listing it in `offered` is weighed against fingerprinting, as APPLICATION Q5 already says. A run record is readable
+  only by its owner (the workload draft §4.2).
+
+### 13.2 What is one and what stays two
+
+The building map's lean was *apps and stacks are two contracts, bridged*, at the cost the map named: unifying them
+would force the interactive contract into a command's shape. **The spike shows the two contracts are real, but they
+are two seams, not two parallel stacks:**
+
+| seam | between | how many |
+|---|---|---|
+| **the runner interface** (§2): describe, admit, run, cancel, and the run record | the supervisor and a runner | **one**, for every runner and every lifecycle |
+| **what the payload sees** | a payload and the environment it runs in | **one per environment kind**: argv, env and mounts for a stack (§3); the host↔app contract for a `web-document` (APPLICATION Q6) |
+
+So nothing is forced into a command's shape. **A `web-document` is not a stack**: it has no argv, env or workdir, and its
+payload is a file bundle with an entry document (APPLICATION §5.2). §2's *admit: a stack* reads *admit: a payload of a
+kind the runner offers*. *Not taken:* entity-apps' single `payload` noun merging the stack and the workload
+description (`RUNS.md` §4). The workload draft's §3.1 rule (*what the payload states, the description does not
+restate*) already keeps them to one home per fact, and the merge is not needed to answer either question.
+
+### 13.3 An app that provides a runner is nesting
+
+With the web engine a runner, an app that provides a runner (§6) is one level inside it. Its record says
+`within: { runner: <the web engine's record>, environment: <the release's payload name> }`, the shape of §2's third row
+(an agent in a guest), with a web engine where the guest was. `provides` and the owner's enable (§6 items 1–2) stay:
+they are about consent, not shape. §6's five messages are **the web binding of §2's interface** for that level.
+
+### 13.4 §6's web binding is the shipped hand, provisionally
+
+The deployed host↔app contract already carries §6 (entity-apps `docs/EMBEDDING.md` §8):
+
+| §6 (transport-neutral, APPLICATION Q6's neutral half) | web binding as shipped |
+|---|---|
+| `run` | `x-hand-request { verb: "run", … }` |
+| `run-refused` | `x-hand-done { ok: false, reason }` |
+| `run-log` | `x-hand-update { log: { stream, text } }`, only to a sender that asked |
+| `run-ended` | `x-hand-done { ok: true, result }` |
+| `run-cancel` | `x-hand-cancel` |
+
+- **The neutral names stay here; the spelling is the web binding's.** A native binding spells them its own way.
+- **[MUST]** A host states which optional messages it carries, and **absent means none** (the shipped `carries`). An app
+  offers a withdrawal only where the host carries it, so a press is never silently dropped.
+- **Provisional:** one host ships the binding and the second has not built it. The spelling settles when it does, as
+  DRAFT 1's status says for every name here. The shipped `x-hand-update { phase }` is not taken into the neutral half
+  until a second host needs it.
+
+### 13.5 A withdrawal is bounded `[MUST]`
+
+§6 says `run-cancel` ends the run whether or not the app answers, and RN-4 checks it. The shipped hand lets a receiver
+declare `cancel: true`, after which the host waits for its answer **with no bound**. A payload that decides when it
+ends holds the supervisor's reservation (the workload draft §4.1) and the caller's answer for as long as it chooses.
+That inverts supervision.
+
+- **[MUST]** After `run-cancel` the run ends within a bound the host sets. An answer inside the bound says how the work
+  ended (`ended_by: "caller"`, or `"payload"` with its `exit_code` if it exited first). Past the bound the host ends the
+  run itself and the record says the app's answer did not arrive.
+- `cancel: true` is that answer window, not a licence to wait.
+- *Precedent:* the process proposal ends a timed-out process the same way: it signals, waits a bounded grace period,
+  and kills what remains (its §5.4).
+- For an `attended` run, a caller's withdrawal ends the caller's request and not the person's run (the workload draft
+  §10.3).
+
+### 13.6 What changes in the body, and new checks
+
+- §6's last bullet is removed; §2's binding table's app row reads 13.3; §2's *admit* reads 13.2; §6's `run-cancel` row
+  cites 13.5; §11 Q5 is closed by 13.1; §7's `web-document` row names the web engine as that host kind's runner.
+- **RN-10** one `web-document` release run on two engines: two run records that differ in the web runner's record, and
+  each runner record names its engine. **RN-11** a receiver declaring `cancel: true` that never answers: the run ends
+  within the host's bound, `ended_by: "caller"`, and the record says no answer came. **RN-12** a host that does not carry
+  `run-cancel` lists no withdrawal in what it carries, and an app offers none there.
+
+**Realization.** 13.1 and 13.3 rest on §1, §4 and APPLICATION §5.1 (rung 4: records two hosts agree on) · 13.4 and 13.5
+on the host↔app contract, APPLICATION Q6 (rung 5) and the workload draft §4.1 · 13.2 designs nothing: it places §2 and
+APPLICATION Q6 side by side. **No wire form; no landed change.**
+
+## 14. Amendment 3 — 2026-12-10: isolation is what the payload can reach, and a mount is placed by its declaration, never by its contents
+
+**From two of entity-apps' reports.** One asks what 12.3's *"every level isolates it"* means (N8). The other is a
+build: their tab runner now places a Nix store request's paths into the image's `/nix/store` before the run
+(`RUNS.md` §7k): the hand-off fell from 746 s to 11 s and the step record equals the container run's. The placement
+picks a mount by what it holds (`paths.txt` and `store/`), not by anything the stack declares.
+
+### 14.1 A property is isolated where a level that holds bounds it `[MUST]` (N8; replaces 12.3's *"every level"*)
+
+Read literally, 12.3 marks a chroot inside a guest with no network card as not isolating `network`, so the VM, which
+reaches nothing, records less isolation than a container. What a reader needs is what the payload can reach, and a
+level inside a bound cannot widen it. **[MUST]** Per property:
+
+- a level **bounds** `network` when it passes inward no reach beyond what the stack declares, and `files` when it passes
+  inward no host path beyond the mounts;
+- a level **holds** when nothing running inside it acts with more privilege than its own environment grants: a guest's
+  root holds against the host, and a privileged container does not hold against its kernel;
+- `isolation.network` and `isolation.files` are true when **some level both bounds the property and holds**. Levels
+  inside that one change nothing;
+- `isolation.privilege` is true when **every** level holds, as 12.3 says.
+
+So a chroot running as root in a guest with no network card records `network: true` and `privilege: false`, which is
+what each property is. A reader still recomputes all three from the chain's records (§4), which say per level what it
+bounds and whether it holds. Field names settle with the first two runners of each kind.
+
+### 14.2 A mount may be presented under a directory its environment fills, and only by declaration `[MUST]` (the copy-in)
+
+12.2 says where a mount appears is the stack's (`at`). The placement makes a mount's entries appear somewhere no `at`
+names, chosen by reading the mount. That is a runner deciding what the environment holds from the bytes of an input: two
+runners given one stack disagree about what is in `/nix/store`, and a payload whose `in` mount happens to hold a
+`store/` directory gets its environment changed without asking. **The need is real and the measurement shows it**, so
+it gets a declaration. **§12.2's mount gains one field:**
+
+```cddl
+mounts: { * io-name => { dir: "in" / "out", at: tstr, ? is: "file", ? under: true } }
+```
+
+- **`under: true`** (an `in` mount only) presents the mount's top-level entries as entries of the environment's
+  directory at `at`, **beneath** the environment's own: a name the environment already holds there stays the
+  environment's, and the run record lists the mount's names it did not present. Both sides are named by content, so
+  the result is a function of named inputs and the run stays hermetic (12.4).
+- **[MUST]** Presented entries follow 12.1's table. How a runner presents them (an overlay, links into a 9p share,
+  aliases in a store) is its translation, and is recorded as one.
+- **[MUST NOT]** A runner presents a mount anywhere but its `at`, or changes what its environment holds, because of
+  what a mount contains.
+
+⇒ For entity-apps' tab: the request's store becomes an `in` mount with `at: "/nix/store"`, `under: true`, whose top
+level is the store paths (its `paths.txt` stays where the payload reads it, in a mount of its own or the same one at a
+second `at`, which is the payload's choice). Their payload's skip of a path already present is then redundant, and
+harmless.
+
+### 14.3 One more reason for 12.1's owner and group
+
+entity-apps measured a second reason for presenting owner and group as `0`: over 9p, changing a file's owner in the
+guest copies the file into guest memory.
+12.1's rule is unchanged. The same report's engine finding is already 13.1's.
+
+### 14.4 What changes in the body, and new checks
+
+12.3's third bullet reads 14.1; 12.2's `mounts` reads 14.2's. **RN-13** a chroot, as root, in a VM with no network
+card: `isolation` records `network: true`, `files` as the VM's shares make it, `privilege: false`. **RN-14** one stack
+with an `under: true` mount at a directory the environment fills, one name in both, run on two runners: the command
+lists the directory identically at both, the shared name is the environment's, and each record lists it as not
+presented. **RN-15** the same mount without `under`, holding a `store/` directory: the environment's directory is
+unchanged at both runners.
+
+**Realization.** 14.1 rests on §1 and §4 (each level is a runner with a record) and 12.3's per-property record · 14.2 on
+12.1, 12.2, 12.4 and SOFTWARE-TREE §1 (a bundle's entries) · 14.3 on 12.1. **No wire form; no landed change.**

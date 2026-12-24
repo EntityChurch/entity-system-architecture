@@ -1,0 +1,649 @@
+# PROPOSAL — following is fetch, going in is merge, and two peers merging one pair of heads make one version
+
+**Status:** DRAFT 2 — 2026-12-10. **For build.** **Amendment 1 (§11, same day): R-7, §5.2's field merge at its two
+undefined edges, and the edges of R-1, R-3 and R-4 that a kernel planning the build found; for build.** **Amendment 2 (§12, same day): R-3's establishment cannot be fooled by a common shallow boundary; R-8, the remote pointer names only a version the remote holds; for build. `push` under R-1 is open (Q9).** DRAFT 1 (same day) went to implementers as questions; two application
+hosts answered it from their folder code, and §10 says what each answer changed. Q4 stays open until a real criss-cross
+is built. It folds with
+`PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX` as `EXTENSION-REVISION` 3.18.
+
+**Proposes:** six changes to `EXTENSION-REVISION`, folding as 3.18:
+- **(R-1)** Following another peer's versions is `fetch`. It writes the remote pointer and the content store, and
+  nothing in the live tree. Going in is `merge`, at a time the follower chooses. §6.3 becomes normative, and names the
+  four answers a follower reads from its head and its remote pointer.
+- **(R-2)** `fetch-diff` followed by `tree:merge` is a content transport, not a follow. It carries no delete and moves
+  no version.
+- **(R-3)** The merge base is one version, chosen the same way at every peer, and never guessed across a shallow
+  boundary.
+- **(R-4)** A shared prefix carries its rule record inside itself, in a record the merge reads from the merge base, so
+  two peers merging one pair of heads apply one rule.
+- **(R-5)** §7.2's convergence claim lists the conditions it rests on, and §5.1 stops naming strategies that do not
+  exist.
+- **(R-6)** The conformance requirements that prove two implementations converge.
+
+**Target:** `EXTENSION-REVISION` §2.3, §2.4, §3.3, §4.4.4, §4.4.6, §4.4.10, §4.4.19, §5.1, §5.2, §6.3, §7.2, §11.2 (3.17 → 3.18) ·
+the glossary entry *follow chain* (re-homed, R-2).
+**Depends:** `PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ` §13.1 and §14.1 (`fetch`
+client mode: `fetch-params.remote`, the remote pointer written after the trie is admitted, authorized as `pull`). That
+row folds at 3.18 with this proposal. · `PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX`
+H-1 (a history bound never cuts a merge base), H-7 and H-8 (per-call merge fields), H-11 (one act is one version), H-15
+(`pull` starts from the remote pointer).
+**Kind**: proposal · **Authority**: non-binding until folded · **Governed-by**: `SPECIFICATION-FORMAT.md`
+**Audience**: implementers of `EXTENSION-REVISION`, and of anything that keeps a versioned prefix current between
+peers.
+**Terms:** following, follower — fetching a remote's versions of a prefix into this peer's content store and remote pointer, binding nothing in the live tree (R-1)
+**Terms:** going in — merging a followed version into a prefix of this peer's, by `merge` (R-1)
+**Terms:** merge base — the common ancestor §3.3 finds between a head and a remote pointer; reused from `PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX`, and made single-valued here (R-3)
+**Terms:** remote pointer — `system/revision/{H}/remotes/{peer_id}`; reused from the kept-version proposal
+**Terms:** rule record, the merge base's rule record — the `system/revision/merge-rule` entity a prefix binds at its trie-relative path `.merge-rule` (R-4)
+**Terms:** client mode — `fetch` run by this peer against a remote, with `fetch-params.remote`; reused from `PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ` §14.1
+**Terms:** shared prefix — a prefix that more than one peer merges versions of (R-4)
+**Terms:** per-call value — a merge field passed on one `merge` or `pull` and never written: H-7's `strategy` and `deletion_resolution`, H-8's two `keep_both_*` fields
+**Terms:** maximal common ancestor — a common ancestor of two heads that is not an ancestor of another common ancestor of them (R-3)
+**Terms:** criss-cross — a pair of heads with more than one maximal common ancestor (R-3)
+**Terms:** effective rule — the strategy and deletion resolution a merge applies to one path, after every source of rule is consulted (R-4)
+**Configuration space:**
+- **Removed:** the choice of merge base among several common ancestors, which §3.3 left to the implementation (R-3).
+- **Narrowed:** the peer-wide merge config no longer decides a path that the merge base's rule record covers (R-4).
+- **Named:** whether a follower goes in automatically. It is the follower's, never the remote's (R-1).
+
+**Intake:** a derivation of the person's folder from the substrate, checked against two independent implementations' REVISION
+source (`REVIEW-2026-12-10-A-FOLDER-IS-A-VERSIONED-PREFIX-KEEPING-AND-SHARING-IT-ARE-FETCH-AND-MERGE-AND-NOTHING-ABOUT-THEM-IS-FOLDER-SPECIFIC`
+§6–§8).
+- **What it found:** a folder kept between peers needs nothing beyond following and merging. Three defects in this
+  document's text stand between that and two peers converging.
+- **Where it was measured:**
+  - one kernel cannot follow without going in;
+  - one host guessed a merge base across a 50-version fetch and *"every file became a conflict"*;
+  - one host's shared-folder merge rule varied with the counterpart's reachability: it read the other side's rule
+    from the other side's head over the wire, applied `keep-both` when that read succeeded and `three-way` when it
+    failed. The same pair of heads merged two ways (DRAFT 2, §4.1);
+  - each application convention that keeps a prefix current carries a merge strategy on a record of its own, because
+    this extension has nowhere to put one.
+
+---
+
+## §0 The items
+
+| id | change | the principle it follows from | who changes code |
+|---|---|---|---|
+| **R-1** | §6.3 normative: following = `fetch` (client mode) + `fetch-entities`; going in = `merge` of the remote pointer's version; `pull` = both. A follower's state is its remote pointer. The four answers come from `check_relationship(head, remote pointer)` | Reading another party's history and changing my own tree are two acts, with two authorities and two times | a kernel whose `fetch` has no client mode, or that writes no remote pointer on `fetch` or `pull` |
+| **R-2** | §4.4.19 says what `fetch-diff` is: a content transport for a read of the remote's current state. *"The canonical 2-step follow chain"* is removed; so is the sibling repository path in the same paragraph | A road that cannot carry a delete cannot keep a copy current | text and glossary; **a host that built a follow on this chain re-points it at §6.3** (at least one host's follow verb and public reconcile entry point cite §4.4.19 as their authority) |
+| **R-3** | §3.3: the merge base is the smallest-hash member of the set of maximal common ancestors. A merge whose walk reaches a shallow boundary before that set is known does not merge on a guess: `pull` deepens, and a bare `merge` refuses | Two peers merging one pair of heads must compute one result, or the second-order divergence §7.2 claims to remove returns | every kernel: replace a tie-break that depends on walk order; deepen or refuse at a shallow boundary |
+| **R-4** | A prefix may bind a rule record at `.merge-rule`. A merge reads it **from the merge base**, and where the base binds one it decides every path: a path it does not match takes the default, never the peer-local cascade. Precedence: per-call (H-7, H-8) → the merge base's rule record → (no record only) §5.1's peer cascade → default | A rule two peers must share cannot live where only one of them can read it. The merge base is the one version both sides already agree on | every kernel: one lookup before the §5.1 cascade |
+| **R-5** | §7.2 lists the conditions its guarantee needs. §5.1's *"three-way, last-write-wins, concat"* sentence names the strategies that are commutative | A guarantee whose preconditions are unstated is re-read as unconditional | none; text only |
+| **R-6** | Conformance requirements, cross-implementation | A claim about what two peers compute is not validated until two implementations exchange it | the conformance anchor |
+
+---
+
+## §1 R-1 — following is `fetch`; going in is `merge`
+
+### 1.1 The defect
+
+- **§6.3 is informative** (*"implementations are free to compose differently"*). It describes the follow as
+  subscription, then continuation, then `fetch`, then `merge`.
+- **`fetch` has no client mode in landed text**, and §3.1.1 attributes `remotes/{peer_id}` to `pull`, whose pseudocode
+  never writes it. Only `push` writes the remote pointer.
+- **So a follower cannot read a remote's new versions without merging them**, and has no record of the last version it
+  took from that remote.
+- **The client mode is specified, in draft:** `PROPOSAL-A-BINDING-ADMITS-…` §13.1 and §14.1. One kernel has built it;
+  the other has not.
+- **What hosts do without it:** each convention that keeps a prefix current has written its own loop around `pull`,
+  which fuses following with going in. A person who wants to see a friend's changes before taking them has no road.
+
+### 1.2 From first principles
+
+- **Two acts.** Reading another party's history is authorized by **that party's** grant (§9.4). Changing my tree is
+  authorized by **mine** (§9.5). They are different acts, under different authorities, and nothing requires them to
+  happen together.
+- **No location.** A version carries no location (§2.1). A fetched version is therefore already usable by any prefix of
+  this peer: going in later, into any prefix, needs nothing the fetch did not bring.
+- **What the follower holds.** Its state for a remote is the last version it took from it. §3.1 already reserves the
+  place for it: the remote pointer.
+
+### 1.3 The change
+
+1. **§6.3's heading loses *(informative)*.** Its first paragraph is replaced:
+   > **Following** a prefix of another peer is `fetch` with `remote` (§4.4.6, client mode), then `fetch-entities` until
+   > every entity the fetched versions' tries name is held. Following binds nothing in the live tree and does not
+   > move `head` `[MUST]`. It writes only the content store and `system/revision/{H}/remotes/{peer_id}`, where `H` is
+   > the **follower's** prefix hash and `peer_id` is the responder's. The pointer is written after the trie it names
+   > is admitted (`PROPOSAL-A-BINDING-ADMITS-…` §14.1).
+   >
+   > **Going in** is `merge` of the remote pointer's version into a prefix of the follower's, at a time the follower
+   > chooses (§4.4.4). `merge` admits a version that a remote pointer names, as it admits one that `head`, a branch or
+   > a tag names. **`pull` is following and going in, in one operation.**
+   >
+   > **Whether a follower goes in automatically is the follower's choice `[MUST]`.** No field of the remote's history,
+   > grant or notification may cause a merge on the follower.
+2. **The standing part stays a composition, and stays non-normative**, because it is a trigger and not a rule. It is
+   the subscription on `system/revision/{H}/head` at the remote, delivered to the follower's inbox, with a continuation
+   that follows. Which loop runs it belongs to whatever keeps data current on this peer.
+3. **The four answers.** §3.4's `check_relationship(head, remote pointer)` answers what a follower needs to decide its
+   next act, and §6.3 says so:
+
+   | `check_relationship` | what the follower has | its next act |
+   |---|---|---|
+   | `in_sync` | the same version | none |
+   | `behind` | the remote is newer | go in by fast-forward, when it chooses |
+   | `ahead` | the follower is newer | none; the remote follows the follower if it wishes |
+   | `diverged` | both changed | go in by three-way merge under the effective rule (R-4), when it chooses |
+
+   This is the compare that a general keep-current loop asks of a versioned prefix. That loop's text cites this table
+   and never restates it.
+4. **§3.1.1's row for `remotes/{peer_id}`** names `fetch` (client mode) and `pull` as writers, beside `push`. §4.4.8's
+   pseudocode writes the pointer after its fetch half, as `fetch` does.
+5. **The fold carries the client-mode row** of `PROPOSAL-A-BINDING-ADMITS-…` §14.1 into §4.4.6 verbatim, with its
+   authorization: a caller holding only `fetch` is refused `403` before any outbound act. That proposal's row is
+   marked *carried by `EXTENSION-REVISION` 3.18*.
+
+### 1.4 Not changed
+
+- **Where a followed copy is read in place.** A follower may also bind the remote's data at the remote's own address
+  (core §1.4). That is a tree act, unchanged.
+- **Which bytes a follower keeps.** That is the `keep` selector of `PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX` §3i.4.
+- **Who may follow.** §9.2 already says it: a principal who may read the whole prefix.
+
+---
+
+## §2 R-2 — `fetch-diff` is a content transport
+
+### 2.1 The defect
+
+§4.4.19 opens:
+
+> *"This is the bandwidth-efficient core of cross-peer revision-follow — the canonical 2-step follow chain is
+> `subscribe head → revision:fetch-diff(prefix, base) → tree:merge`."*
+
+The same section says the chain does neither job a follow needs:
+- *"Apply step is content-only … It does **not** advance the follower's local version DAG."*
+- `tree:merge` is additive (`EXTENSION-TREE` §5.4: *"Merge does not remove paths from the target tree that are absent
+  in the source snapshot"*). A delete, which is a binding to the deletion marker since 3.1, either is skipped as a
+  conflict or writes the marker into a live index that never holds one.
+
+So the road this document calls the canonical follow carries no delete and moves no version. §6.3's follow does both.
+`PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX` §3k.4 repeats the claim (*"`fetch-diff` … is the road for a read-only view"*). Its
+call-pattern list also names a sibling implementation's source file, which a specification does not do.
+
+### 2.2 The change
+
+1. **§4.4.19's first paragraph** reads:
+   > Incremental content transport: bundle the content closure of what changed between a caller-supplied base version
+   > and the handler peer's current head, in one round trip. **It is not a follow (§6.3): it moves no version, and
+   > applying its envelope with `tree:merge` adds and replaces bindings but removes none.** A caller that must see
+   > deletions reads the remote's version itself (§6.3) or uses `EXTENSION-SUBSCRIPTION` §2.2's mirror recipe, which
+   > carries a removal.
+2. **§4.4.19's call-pattern 1** loses *"follow chain"* in its name. **Call-pattern 2** loses its parenthetical naming a
+   source file.
+3. **The *Apply step is content-only* paragraph** stays. Its last sentence, *"Keeping the canonical follow recipe at
+   `tree:merge` is …"*, is removed.
+4. **The glossary entry *follow chain*** is retired. **Following** is defined with its home at §6.3 (R-1). That proposal's
+   §3k.4 is corrected in the same edit: the read-only road that carries deletes is following without going
+   in (R-1).
+
+---
+
+## §3 R-3 — one merge base, chosen the same way everywhere
+
+### 3.1 The defect
+
+§3.3, *Non-uniqueness*:
+
+> *"Deterministic ancestor selection is not required for convergence … The merge result may differ with different
+> ancestors, but … the DAG converges on subsequent merges."*
+
+**It is required, as soon as two implementations merge.**
+- **Two implementations give two versions.** Two peers that merge one pair of heads with different ancestors compute two
+  roots, so two merge versions with the same parents.
+- **The next merge repeats the ambiguity.** Each pulls the other's merge, and the pair is diverged again. Both of the
+  original heads are now common ancestors of the two merges (a criss-cross), so the next merge's base is ambiguous in
+  the same way.
+- **Nothing closes the loop.** If each implementation's walk order prefers a different ancestor, every round recreates
+  the split. The structural-entry argument in §7.2 holds only when both peers compute the same root.
+- **Bilateral BFS cannot guarantee one choice.** The order in which it meets equal-depth ancestors depends on the walk.
+
+**A shallow history makes it worse.**
+- §4.4.6 says the oldest fetched version *"becomes a shallow boundary"*, and *"merge … will see a truncated DAG."*
+- **A merge base past the boundary is found as no ancestor at all.** Every path is then compared with no base, and
+  every two-sided change becomes a conflict.
+- **This was measured:** one host's default fetch depth of 50 versions *"turned every file into a conflict"*.
+- **The same pair of heads merges differently** at a peer with the full history.
+
+### 3.2 From first principles
+
+- **What a merge base must be.** It must be a function of the two heads and the DAG, which both peers hold identically
+  once both have fetched. The set of maximal common ancestors has that property: the common ancestors that are not
+  ancestors of another common ancestor.
+- **How to pick one.** Choosing one member of that set by a total order on hashes is again a function of the DAG.
+- **Where it cannot be computed.** A peer that has not fetched to the base does not hold the DAG, and so cannot compute
+  the function. It must get the history, or not merge.
+
+### 3.3 The change `[MUST]`
+
+1. **§3.3, *Non-uniqueness*, is replaced:**
+   > **The merge base is one version.** Let *C* be the set of versions that are ancestors of both heads, and *M* the
+   > members of *C* that are not an ancestor of another member of *C*. **The merge base is the member of *M* whose hash
+   > is smallest, compared as unsigned bytes** `[MUST]`. Any walk may be used to find *M*. The answer does not depend
+   > on it.
+   > **A merge whose ancestor walk reaches a shallow boundary (§4.4.6) before *M* is established does not merge**
+   > `[MUST]`. `pull` fetches the missing ancestors from the remote it is pulling and continues. A bare `merge`
+   > answers `409 shallow_history`, carrying the version whose parents are not held. *M* is established once every
+   > path from both heads has reached a member of *C*, or a root of the DAG.
+2. **§4.4.10 `find-ancestor`** returns that merge base.
+3. **Considered:** merging the members of *M* recursively into a virtual base, as git's recursive strategy does. It
+   gives fewer conflicts on a criss-cross, and it is the better result. **It is not proposed now.** It is deterministic
+   only if the virtual base's merge is, which makes R-4 recursive. The smallest-hash rule is simple, deterministic and
+   replaceable in a later revision without breaking any stored version.
+
+---
+
+## §4 R-4 — a shared prefix's rule record travels inside it
+
+### 4.1 The defect
+
+- **§5.1's cascade is all local.** Steps 1 and 2 read `system/revision/config/merge/{type,path}/*`. That is peer-wide
+  configuration: never synced, and committed to no version.
+- **§2.4's per-prefix config is local too**, and it carries `merge_order` but no strategy.
+- **So two peers configured differently merge one pair of heads to different roots.** §7.2 says *"same merge inputs
+  produce the same version hash"*. The merge inputs include configuration that neither peer can see at the other.
+- **Each application convention that keeps a prefix current has had to carry its rule on a record of its own**, then
+  pass it on every call: the per-call fields H-7 and H-8 exist for that. And each has had to say what happens when the
+  two sides' records disagree.
+- **Measured (DRAFT 2): one host's merge result depended on whether the counterpart was reachable.** Its folder record
+  carries the rule. Before each `pull` it read the counterpart's rule from the counterpart's head, over the wire, and
+  applied the agreed rule (`keep-both`, `preserve-on-conflict`) when the read succeeded, and a fallback (`three-way`,
+  `three-way-fallthrough`) when it did not. Falling back was deliberate: handing a failed read the default would
+  manufacture agreement. **The cause is where the rule lives.** A rule only the other peer can read must be read
+  across the wire, and that read can fail. A merge result that varies with reachability is not a function of the DAG.
+  Reading the rule from the merge base, which this peer holds, leaves nothing to fail.
+
+### 4.2 From first principles
+
+- **A rule both sides must apply has to be readable by both.** A path inside the prefix is the one place both hold. It
+  travels with the versions, is authorized as the prefix is, and is versioned like everything else in it.
+- **Which version supplies the rule.** Both peers already compute the same merge base (R-3). Reading the rule from the
+  merge base gives both peers one rule with no coordination.
+- **A change to the rule** takes effect at the first merge whose base contains it. Every peer sees that at the same
+  merge. **This is intended, and it has a visible cost.** Reading the rule from either head would let two peers read
+  two rules. So a change decides nothing until both sides hold it below a merge: between one person's devices, one
+  more exchange; between two people, until the other side has gone in once, which is that side's choice (R-1). A
+  surface that offers the change says when it applies; what it says is the convention's.
+- **The rule record merges like any other path**, under the rule it carries in the base.
+
+### 4.3 The change `[MUST]`
+
+1. **§2.3 declares the rule record:**
+
+   ```
+   system/revision/merge-rule := {
+     fields: {
+       rules:            {array_of: "system/revision/merge-config"}
+                          ; each entry as §2.3: pattern (trie-relative), strategy,
+                          ; handler, deletion_resolution — first match wins
+       keep_both_fields: {array_of: "primitive/string", optional: true}   ; as H-8
+     }
+   }
+   ```
+
+   **Where it binds.** A prefix carries one by binding it at the **trie-relative path `.merge-rule`, at the prefix's top
+   level only** `[MUST]`. A `.merge-rule` in a directory inside the prefix (`notes/.merge-rule`) is an ordinary path and
+   is never read as a rule. The name is reserved by this extension. A convention that projects the prefix as files
+   lists no binding at that path and refuses a person's file of that name there; that is the convention's own text.
+
+   **What counts.** It is written by an ordinary tree `put`, and it arrives inside another peer's versions, so **no
+   write-time check can be relied on. The merge validates it when it reads it** `[MUST]`. An entity at `.merge-rule`
+   whose type is not `system/revision/merge-rule` is no rule record: step 0 is skipped, as it is when the base binds
+   none. An entry that §2.3's rejection contract would refuse is skipped, and so is an entry that names a handler
+   (item 5). A skipped entry decides nothing, and the path goes on to the next entry. Every peer skips the same
+   entries, so skipping does not split a merge.
+
+   **Who may write it: whoever may write the prefix**, and no one else needs to be asked. That is no new power. A party
+   who may write the prefix can already rewrite every path in it. The rule only chooses, among deterministic built-in
+   strategies and deletion resolutions, what a merge the follower chose to make (R-1) does to paths both sides changed.
+   Each side's own change stays in its own history.
+
+   **Keep-both order.** The rule record names no order field. Under a rule record, `keep-both` gives the path to the
+   side the deterministic order (§2.4) ranks first. Both hosts that built `keep-both` order by version hash and name the
+   kept copy by hash. An order field in `data` has no field to read once a file entry keeps its modification time
+   outside the record.
+2. **§5.1 gains a step before step 1:**
+   > **0. The merge base's rule record.** If the merge base binds `.merge-rule`, the first entry whose `pattern`
+   > matches the path decides it. The record is read **from the merge base, never from either head**. **A path that no
+   > entry matches takes the default three-way, never §5.1's per-type or per-path config** `[MUST]`.
+   > Where the base binds no rule record, steps 1 and 2 apply as today.
+
+   *Why the record is complete where it exists.* Peer-local config is never synced. If a path the record does not
+   match fell to it, two peers configured differently would merge that path two ways, silently, which is the defect
+   §4.1 removes. The default is a constant of this extension, the same at every peer. A prefix that binds no record
+   keeps the peer-local cascade, and §7.2 (c) says what that costs on a prefix other peers merge.
+3. **Precedence, stated once in §5.1:**
+   1. a per-call value (H-7, H-8);
+   2. where the merge base binds a rule record: that record, then the default three-way;
+   3. where it binds none: the per-type config, then the per-path config, then the default three-way;
+   4. a conflict entity.
+4. **A fast-forward reads no rule**, and neither does a first sync into an empty prefix. Independent histories (no
+   common ancestor) have no merge base: step 0 is skipped, as it is when the base binds no record.
+5. ⛔ **A rule record never names a handler** `[MUST]`: an entry with `strategy: "handler"`, or a `deletion_resolution`
+   that is a handler path, is skipped (item 1). **This is a security ruling.**
+   - **Why.** The record is data that another party wrote into a shared history. A handler path in it would be resolved
+     **at the follower** and dispatched under the follower's authority, with entity hashes the remote chose: the remote
+     would pick which local handler runs, and when. That is a confused deputy, whatever the handler does with a
+     `merge-request`.
+   - **Where a handler still belongs.** Which handler code runs on a peer is that peer's own configuration (§5.1 steps 1
+     and 2). A peer that wants a handler for a shared prefix configures it locally, and §7.2 (c) says what that costs.
+   - **What a rule record can still choose:** a built-in strategy, a `deletion_resolution` value from §2.3's table, and
+     H-8's two fields. None of them dispatches.
+6. **A follower that disagrees with the rule** passes a per-call value (H-7), and §7.2 says that merge is not
+   guaranteed to converge. Going in is the follower's act (R-1). The rule decides only what a merge the follower chose
+   to make does to paths both sides changed.
+
+### 4.4 What it replaces elsewhere
+
+- **H-7 and H-8's per-call fields stay**, for a caller that wants one merge decided differently. §7.2 says a per-call
+  value on a prefix that other peers also merge voids the guarantee for that merge.
+- **An application convention that carries a merge strategy on its own record** (a folder's record is the case that found
+  this) moves it to `.merge-rule` and stops passing it per call. That change is the convention's own revision. It is
+  named here so the fold is not read as leaving two homes.
+
+---
+
+## §5 R-5 — §7.2 says what it rests on, and §5.1 names only real strategies
+
+### 5.1 The change
+
+1. **§7.2's *Convergence is guaranteed because* list** is preceded by:
+   > **Conditions.** Two peers that merge the same pair of heads compute the same version when:
+   > - **(a)** both hold the two heads and their ancestry down to the merge base (R-3);
+   > - **(b)** the merge base is chosen as §3.3 says;
+   > - **(c)** the effective rule for every path is the same at both. A rule record in the merge base makes it so by
+   >   construction (§5.1 step 0, which leaves no path to peer-local config); a per-call value does not, and neither
+   >   does a peer-local config deciding a path of a prefix that binds no rule record and that other peers merge;
+   > - **(d)** `merge_order` is `deterministic` (§2.4, the default);
+   > - **(e)** every strategy that decides a path is a deterministic function of `(base, local, remote)` under that
+   >   order. `three-way`, `keep-both`, `manual`, `source-wins` and `target-wins` under `deterministic`, and every
+   >   `deletion_resolution` value, are. A handler is only if it is written so;
+   > - **(f)** the merge is one act and records one version (H-11).
+   >
+   > Where one of these fails, two peers may compute two versions. The next exchange then sees them diverged, and the
+   > guarantee below does not hold for that pair.
+2. **§5.1's sentence** *"Built-in merge strategies (three-way, last-write-wins, concat, etc.) are commutative by
+   construction"* is replaced by *"The built-in strategies of §2.3 are deterministic under `merge_order:
+   deterministic`."* `lww` does not resolve (§2.3, v3.10), and no `concat` strategy exists.
+
+---
+
+## §6 R-6 — conformance requirements
+
+**Each requirement is two implementations, wire-observable, unless it says otherwise.** The anchor authors the sets.
+These are the requirements a set must satisfy.
+
+| id | requirement |
+|---|---|
+| `REV-FIRST-SYNC` | `pull` into a prefix with no head fast-forwards from the empty trie (§4.4.4, landed): head equals the remote's version, the live tree binds its paths, and no error is returned |
+| `REV-THREE-WAY-FIELDS` | the same pair of diverged versions, differing in different fields of one entity, merged at each implementation: one version hash, no conflict entity |
+| `REV-FOLLOW-BINDS-NOTHING` | `fetch` with `remote`: afterwards the remote pointer names the remote's head; the live tree and `head` are unchanged; a later `merge` of the remote pointer's version succeeds |
+| `REV-DELETE-TRAVELS` | A deletes a path and commits; B follows and goes in: the path is unbound at B. Control: `fetch-diff` + `tree:merge` leaves it bound (R-2's statement, exercised) |
+| `REV-CRISS-CROSS` | a DAG with two maximal common ancestors; the same pair of heads merged at each implementation gives one version hash; `find-ancestor` returns the smaller hash at both |
+| `REV-SHALLOW-REFUSES` | a follower that fetched to depth 1 merges a diverged head: bare `merge` answers `409 shallow_history`; `pull` deepens and gives the version an unbounded peer gives |
+| `REV-RULE-FROM-BASE` | two peers with different peer-local merge configs merge one pair of heads whose base binds a `.merge-rule` deciding the conflicting path: one version hash. **Arm 2:** a second conflicting path that no entry matches, which each peer's local config decides differently: the default three-way decides it at both, one version hash. **Arm 3:** an entity of another type bound at `.merge-rule`, and the same at `notes/.merge-rule`: neither is read as a rule. Control: the same without the rule record gives two |
+| `REV-RULE-NAMES-NO-HANDLER` ⛔ | the base's rule record has an entry naming a handler, and the follower has that handler installed and configured: the handler receives no `merge-request`, and the merge result equals the one with that entry removed, at both peers. The security row of R-4 item 5 |
+| `REV-RULE-CHANGES-AT-BASE` | A changes `.merge-rule` after the base; the first merge reads the old rule at both peers, the next merge (whose base now carries the change) reads the new one at both |
+| `REV-THREE-PEERS-CONVERGE` | three peers, each editing and each following both others in an arbitrary order, going in on every follow: after the edits stop and every peer has followed every other twice, all three hold one head. **A set that drives it states what a green run does not cover**: which orders it drew, which paths conflicted, and that no handler strategy was exercised |
+
+---
+
+## §7 Not in this proposal, named so nobody assumes it was considered
+
+- **The standing declaration of what a peer keeps following**, for any subject. It belongs to the data-exchange loop,
+  not to this extension.
+- **Which road reads a followed file's bytes.** That is `EXTENSION-CONTENT`'s.
+- **The two defects one kernel has against landed 3.17** (merge with no head; field-level three-way). They are landed
+  text, and need no proposal. `REV-FIRST-SYNC` and `REV-THREE-WAY-FIELDS` are listed here because nothing yet drives
+  them across implementations.
+- **An application convention's own revision**, to move its rule to `.merge-rule` (§4.4), reserve the name at its
+  projection, and say what its surface tells a person about when a changed rule applies (§4.2).
+- **A transition for a kernel that does not read step 0.** There is no installed base to carry. A kernel that does not
+  read the merge base's rule record does not implement 3.18; `REV-RULE-FROM-BASE` is what makes that visible.
+- **H-8's per-call `keep_both_order`.** This draft takes it out of the rule record (§4.3 item 1). Its one named user
+  passes `modified_at`, which `APP-CONVENTION-FILES` Amendment 14 moves out of the file record, and neither host that
+  built `keep-both` reads an order field. Whether the per-call field stays is decided with the files rework, in that
+  draft.
+
+---
+
+## §8 Review — the questions, before any implementer reads it
+
+1. **Rules added and removed.**
+
+   | rule | landed sentence it replaces |
+   |---|---|
+   | R-1 following binds nothing; going in is the follower's choice | §6.3's informative composition. A **reversal** of *"implementations are free to compose differently"*, for the follow's operations only; the trigger stays free |
+   | R-2 | none normative; it removes a descriptive claim that contradicts §4.4.19's own paragraph |
+   | R-3 the single merge base | §3.3 *Non-uniqueness*. A **reversal**: *"not required for convergence"* becomes required |
+   | R-3 the shallow refusal | §4.4.6's *"will see a truncated DAG"*. An **addition**: a merge on a truncated DAG was silently allowed |
+   | R-4 the rule record | none. An **addition**, arguing for itself: §4.1's defect |
+   | R-5 | §5.1's commutativity sentence, corrected. §7.2's conditions are an addition that makes an existing claim true |
+
+2. **Remove-one.**
+   - **Without R-1:** follow-then-decide has no road, and every convention writes its own loop (measured).
+   - **Without R-3:** two implementations can split forever on a criss-cross, and a shallow follower conflicts on everything
+     (measured).
+   - **Without R-4:** a shared prefix converges only if every peer is configured alike out of band, which a peer
+     another person runs cannot be made to do.
+   - **Without R-5:** the guarantee is read as unconditional.
+   - **R-2 adds no rule.** It removes a wrong one.
+3. **Derivation.**
+   - **R-1** is existing operations: `fetch` client mode is drafted, `merge` admits a version a pointer names, and
+     `check_relationship` already exists.
+   - **R-3** is a function over the DAG plus an existing fetch.
+   - **R-4** is one tree binding, of an existing type's entries, read by an existing cascade one step earlier. **No new
+     operation is added.**
+4. **Defect first.** Each item's §N.1 names the landed property that fails, in text and, for R-1 and R-3, at a seat.
+5. **The ledger.**
+   - **Added:** about 11 normative sentences (R-1 3, R-3 3, R-4 5).
+   - **Removed:** 4 (§3.3's three, §5.1's one).
+   - **Made conditional:** one (§7.2's guarantee).
+   - **The cost of the addition** is one lookup per conflicting path and a walk-independent base.
+6. **A reduction verdict.**
+   - ***Merge with:*** R-1's client mode **is** the binding-admission proposal's §14.1 row, carried here and not
+     restated.
+   - ***Already covered:*** H-11 covers the auto-version-intermediates condition, so (f) cites it rather than adding
+     a rule.
+   - ***Drop:*** the §3k.4 claim of `PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX`.
+   - **Searched for a prior answer to R-3 and R-4:** this corpus' `specs/`, `guides/`, `docs/proposals/` and
+     `docs/research/` (merge base, common ancestor, criss-cross, merge config travel, `.gitattributes`) and the
+     archive's `v7.0-core-revision` sync reviews. The register row on CRDT hosting names (c)'s condition as unstated
+     and proposes no mechanism. **None found.**
+7. **The band and the regime.** Band A: a determinism property between two implementations, argued from the DAG,
+   not from preference.
+8. **Operation, parameter, grant; which peer, whose grant.**
+
+   | rule | operation | parameter | grant | runs on | authorized by |
+   |---|---|---|---|---|---|
+   | R-1 follow | `fetch` with `remote`, then `fetch-entities` | — | **`pull`** at the follower (client mode, §14.1); `fetch` / `fetch-entities` at the remote | the follower | the remote's grant for the read; the follower's own `pull` for the pointer write |
+   | R-1 going in | `merge` | `prefix`, `remote_version` | the follower's | the follower | the follower's |
+   | R-3 | `merge`, `find-ancestor` | — | — | the merging peer | — |
+   | R-4 | the rule record | a tree `put` at `{prefix}.merge-rule` | whoever may write the prefix | — | — |
+
+   **Walked where another person runs the remote and has granted only a share's read and versions grant:** every step
+   holds, once R-4 item 5 is in. Without it, the remote's rule record could name a local handler for the follower to
+   run. The follower writes only its own store and pointer, and goes in only to its own prefix. The remote's rule
+   record reaches the follower inside the remote's versions. **The follower applies it only to merges whose base
+   carries it, and only into the follower's prefix**, under the follower's write authority. A remote cannot cause a
+   merge, choose the prefix, or decide a path outside the merge.
+
+   **Terms used, and their layer:** *version*, *merge base*, *remote pointer*, *strategy*, *deletion resolution*,
+   *shallow boundary*: this extension. *Following* and *going in*: coined here, homed at §6.3. **No higher-layer term**
+   (folder, device, person, member) **is a precondition of any rule.**
+
+## §9 Open, for the implementers' review
+
+- **Q1** *Answered in DRAFT 2.* `.merge-rule` stays. The reservation is this extension's, at the prefix's top level
+  only; the exclusion and the refusal of a person's file of that name are each projecting convention's (§4.3 item 1).
+  Both hosts that answered put it there; one has built the same thing once for its folder record.
+- **Q2** *Answered in DRAFT 2.* Hash order. The rule record carries no order field (§4.3 item 1, §7).
+- **Q3** *Answered in DRAFT 2.* Refuse, as §3.3 item 1 has it. A `merge` that deepens is a `merge` that opens a
+  connection, from under a caller who treats `merge` as local. `pull` already dials, and deepens there.
+- **Q4** *Open.* Is the smallest-hash merge base good enough until a recursive base is needed (§3.3 item 3)? A real
+  criss-cross from two implementations would answer this. Two hosts have offered the fixtures: a two- and three-peer
+  harness on one lineage, three-member tests on the other.
+- **Q5** *Answered in Amendment 2 (§12.1).* §11.3's *"every path from both heads has reached a member of C"* is satisfied when a member of C is
+  itself a shallow boundary, and then the held maximal set can be wrong. Heads `a → {B, P}`, `b → {B, Q}`, with
+  `B → Y1 → (not held) → z`, `P → z`, `Q → z`. The held set is {B, z}, the whole DAG's is {B}, because `z` is an
+  ancestor of `B` through what is not held. A depth-bounded `fetch` produces this, and a peer taking the smallest hash
+  answers `z` where a peer holding the history answers `B`: two bases for one pair. A kernel building R-3 refuses it:
+  a common boundary decides when some member of the held set is neither that boundary nor a held descendant of it,
+  and `version` is the smallest *deciding* boundary, since §11.3's *"among the versions the walk reached"* includes
+  boundaries below the base that a walk stopping at the base never reaches. Rule that reading, or rule the literal text
+  and say the two-bases case is conformant.
+- **Q6** *Moved* to the kept-version proposal, §3o.1. The kept-version proposal's H-14 at two edges: (a) a dial that never reaches a responder has no code
+  in core §4.7, whose codes are a responder's refusals; one kernel answers `503 connection_broken`. Name the code.
+  (b) An answer that arrives but is not the declared envelope, or an error answer with no code: core §6.12's
+  `502 protocol_error`?
+- **Q7** *Moved* to the kept-version proposal, §3o.2. The kept-version proposal's §3n.1 names the grantee *"the revision handler, as for an installation
+  grant"*, but an installation grant is the installer's own capability and names no handler. One kernel grants to the
+  local peer's identity, the author completion already runs as: granter the local peer, `put` on the prefix's
+  bindings, no expiry, recorded at issuance. Confirm, or name the grantee.
+- **Q8** *Answered in Amendment 2 (§12.2).* §4.4.9 defines `push` as `status`, a diff, a send and the remote's integration. A kernel's `push`
+  does none of it: it binds `remotes/{peer_id}` to the local head and answers `pushed`, so the remote pointer names a
+  version the remote never received. H-15 rests on the opposite (*that version is in the remote's history, because the
+  remote served it*), and R-1 makes the remote pointer what a follower reads. Until a `push` that sends is built,
+  should `push` write the remote pointer at all?
+- **Q9** *Open.* What `push` is under R-1. §4.4.9's pseudocode sends to an `integrate` operation that §4.4.9's own
+  prose says does not exist (*"the existing `merge` operation handles both"*), and a remote's `merge` is the remote's act
+  at a time it chooses (R-1: whether a follower goes in is the follower's, never the remote's). The candidates: `push`
+  is a send into the remote's content store that the remote then follows as it follows anyone, or `push` is a request
+  the remote may honour by fetching. A build that needs `push` answers this. Until then R-8 holds (§12.2).
+
+## §10 What DRAFT 2 changed, and from which review
+
+Two application hosts answered DRAFT 1 from their folder code. Both endorse R-1 to R-6 on substance.
+- **R-4 decides every path where a record exists (§4.3 items 2–3).** DRAFT 1 let a path the record did not match fall
+  to the peer-local cascade. That is the divergence R-4 exists to remove, arriving silently through the precedence
+  list an implementer reads. One host asked for exactly this rule, keyed on the prefix having a remote; it is keyed
+  here on the record existing, which a kernel can see, and it leaves a prefix with no record its local handlers.
+- **§4.1's second measured defect** (a merge rule that varied with reachability) and the Intake line.
+- **`.merge-rule` at the top level only, an entity of another type is no record, who may write it** (§4.3 item 1).
+  One host measured that its folder projection admits a person's file named `.merge-rule` today.
+- **The rule record carries no order field** (Q2).
+- **R-2's code column** names the hosts that built a follow on the chain.
+- **R-6:** `REV-RULE-FROM-BASE` gains two arms; `REV-RULE-NAMES-NO-HANDLER` is added, the conformance check R-4's
+  security ruling lacked; `REV-THREE-PEERS-CONVERGE` states what a green run does not cover.
+- **§4.2:** when a changed rule applies is stated as intended, with its cost.
+- **Not taken:** a transition sentence for a kernel without step 0 (§7).
+
+## §11 Amendment 1 to DRAFT 2 (2026-12-10): §5.2 at its two edges, and the edges a build plan found
+
+A kernel planning the build of R-1 to R-4 read each against its own code and against a second kernel's, and found
+edges the text leaves open. Each is decided here, and the kernels build to this.
+
+### 11.1 R-7 — §5.2's field merge: a removed key, and a changed type `[MUST]`
+
+**The defect.** §5.2's pseudocode reads `merged_data[key] = remote_val`, where `remote_val` is `.get(key)` on a key the
+remote removed. That reads as either a null value or no key. And it takes `{type: local.type, …}` without comparing
+types. Two kernels read it two ways. One writes `key: null` and refuses unless the three types are equal. The other
+omits the key and takes `local.type`. **For a removal or a type change, the same three entities merge to two hashes.**
+`REV-THREE-WAY-FIELDS` as written edits different fields and never sees it.
+
+**From first principles.**
+- **Absent is a state of a key, not a value.** A side that removed a key and a side that bound it to null wrote two
+  different entities, with two hashes: ECF has `null`, and a null-valued field is encoded, never dropped
+  (`ENTITY-CBOR-ENCODING`, *All fields present in the logical data MUST be encoded*). Comparing `.get(key)` collapses them. The merge must compare a key's presence
+  and value together, and write what the chosen side has: no key, if the chosen side has none.
+- **A field means what its type says it means.** Merging fields across two types builds an entity of one type from
+  another type's fields, which no writer made. And `local` is a hash-order assignment under `deterministic`, so
+  `local.type` names whichever side sorts first, not a side anyone chose. A field merge exists only within one type.
+
+**The change.** §5.2's pseudocode and prose:
+1. **Each key is compared as `(present, value)`.** Values are equal when their ECF encodings are byte-equal. The
+   merged entity binds a key exactly when the chosen side binds it, with that side's value. A key that one side removed
+   and the other left unchanged is absent from the merged data `[MUST]`.
+2. **The field merge runs only when `ancestor.type`, `local.type` and `remote.type` are equal**, and the merged entity
+   takes that type. Otherwise the path is not resolved, a conflict `[MUST]`. A path reaches §5.2 only when both sides
+   changed it (§4.4.4), so the rule never touches a type change one side made alone.
+3. **`data` that is not a map on any of the three gets no field merge:** the path is not resolved.
+4. **A dry run stores no merged entity.** The pseudocode's `content_store.put` happens only on a merge that applies.
+
+**R-6 gains:** `REV-THREE-WAY-FIELDS` adds a **removal arm** (local removes field `a`, remote edits field `b`: one hash
+at both kernels, and the merged entity has no `a`), a **null arm** (local binds `a` to null, remote removes `a`: not
+resolved, a conflict), and a **type arm** (both change the entity, one also changes its type: not resolved, a
+conflict, at both).
+
+### 11.2 The edges of R-4
+
+| edge | ruled |
+|---|---|
+| an entry whose `strategy` is absent or not one §2.3 names | **skipped** (§4.3 item 1: the rejection contract refuses it) |
+| a built-in `strategy` with a `handler` member present | **skipped.** An entry that carries a handler path names a handler, whatever its `strategy` says (§4.3 item 5) |
+| a `system/revision/merge-rule` whose `rules` is malformed | **still a record.** Every path takes the default three-way. Falling to peer-local config would reopen §4.1 |
+| the base binds `.merge-rule` and its entity is not held | **never skipped:** a rule that depended on what a peer happens to hold would split the merge. `pull` fetches it with the base's closure. A bare `merge` answers `409 shallow_history` (§11.3) |
+| `cherry-pick` and `revert` | **Step 0 runs on `merge` and on the `pull` that wraps it, only.** Their ancestor is a picked version's parent, which no other peer merges against. §5.1 says so |
+
+### 11.3 The edges of R-3 and R-1
+
+| edge | ruled |
+|---|---|
+| `409 shallow_history`'s payload | member **`version`**: among the versions the walk reached whose parents are not all held, the one with the smallest hash, compared as unsigned bytes. One value at every kernel. Where what is missing is the base's rule record (§11.2), `version` is the merge base |
+| `find-ancestor` at a shallow boundary | the same `409` |
+| `pull` cannot deepen, because the remote does not serve the ancestors its own versions declare | **`502 incomplete_walk`**, as `PROPOSAL-A-KEPT-VERSION-KEEPS-EVERY-BYTE-IT-NAMES-AND-A-CONFIG-DELETE-NAMES-ITS-PREFIX` H-14's third row |
+| a `pull` whose merge half is refused | **the fetch half's remote pointer stands.** Following and going in are two acts (R-1) |
+| client-mode `fetch`'s answer | the `system/revision/fetch-result` envelope `fetch` already declares (§4.5): `head`, `versions`, `has_more`, as the remote answered and this peer admitted |
+| **the remote pointer's segment** `remotes/{peer_id}` | **the responder's peer id, verbatim, as it appears as a namespace root** (`/{peer_id}/…`, the universal address space). It is the identity the connection authenticated, never a string from `params` (`PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ` §14.1). No other encoding: `REV-FOLLOW-BINDS-NOTHING` reads one path at every kernel |
+
+## §12 Amendment 2 to DRAFT 2 (2026-12-10): R-3 at a common shallow boundary, and R-8, what the remote pointer names
+
+Two kernels' build reports: one found, reviewing its own R-3 build, a shallow history in which two conformant walks
+choose two bases; the other found its own `push` writing a remote pointer for a version the remote never received.
+
+### 12.1 R-3 — a common boundary can hide an ancestor `[MUST]`
+
+**The defect.** §11.3 reads *"M is established once every path from both heads has reached a member of C"*. That is
+satisfied when a member of C is itself a shallow boundary. Heads `a → {B, P}` and `b → {B, Q}`, with `B → Y1 →
+(not held) → z`, `P → z` and `Q → z`: every path meets C = {B, Y1, z}, and the held maximal set is {B, z}. The
+DAG's is {B}, because `z` is an ancestor of `B` through the versions not held. A peer holding only this answers `z`
+where `z` sorts first, and a peer holding the history answers `B`: two bases for one pair of heads, which R-3 exists to
+prevent. A depth-bounded `fetch` produces it whenever one side's path to the shared history is shorter than the
+other's.
+
+**From first principles.** An ancestor relation between two held versions can run only through versions not held,
+and a walk reaches those only past a boundary. A member *m* of the held set can be a hidden ancestor of another member
+only through a boundary *b* that *m* does not descend from in what is held. When every member descends from *b*, or is
+*b*, nothing behind *b* can relate two of them, since an ancestor of *b* is an ancestor of every member at once.
+
+**The rule.** A **boundary** is a version the walk reached whose parents are not all held.
+- A boundary **decides** when it lies outside C on a path from a head (§11.3, unchanged), or when it is in C and some
+  member of the held maximal set is neither the boundary nor a held descendant of it.
+- **M is established once every path from both heads has reached a member of C and no boundary decides.** Otherwise
+  `merge`, `pull`'s merge and `find-ancestor` answer `409 shallow_history`.
+- **`version` is the smallest deciding boundary**, compared as unsigned bytes. A boundary below every member of the held
+  set decides nothing and is never named, so every conformant walk names the same version. Where what is missing is the
+  base's rule record (§11.2), `version` is still the merge base.
+
+This replaces §11.3's first two rows' establishment sentence and its `version` row.
+
+*Row.* **REV-SHALLOW-COMMON-1:** the shape above, built so that `z` sorts before `B`, at `find-ancestor` and `merge` →
+`409 shallow_history`, `version` = `Y1`. Control: the same heads with `Y1`'s parent held → base `B` at both kernels. A
+second control: a boundary below `B` only, with `B` the sole held maximal member → base `B`, nothing named.
+
+### 12.2 R-8 — the remote pointer names only a version the remote holds `[MUST]`
+
+**The defect.** R-1 makes `remotes/{peer_id}` what a follower reads, and the kept-version proposal's H-15 starts a
+`pull` from it on the ground that *"that version is in the remote's history, because the remote served it"*. §4.4.9's
+pseudocode writes the pointer after sending to the remote whatever the remote answered, and a `push` that sends
+nothing can write it too. Then `pull` walks from a version the remote does not hold, and a follower reads *"in sync"*
+of a remote that never received anything.
+
+**The rule.**
+- **`system/revision/{H}/remotes/{peer_id}` is written only on evidence that the remote holds the version it names:**
+  by client-mode `fetch` and the `pull` that wraps it, from the answer this peer admitted (§11.3), and by `push` only
+  after the remote has answered that it holds the pushed head.
+- A `push` that has not had that answer writes nothing at the pointer and does not answer `pushed`.
+- **A peer whose `push` cannot send** answers `501 unsupported_operation` (`ENTITY-CORE-PROTOCOL` §3.3) until it can.
+  It never answers `pushed` for a version only it holds.
+
+**Proposed text (`EXTENSION-REVISION` §4.4.9).** Before *"; Update remote tracking pointer"*, the result of the send is
+read, and the pointer is written only when it is a `200` naming the pushed head. The comment becomes *"; Update the
+remote pointer: only the remote's answer that it holds `local_head` writes it (R-8)"*. §3.1's row for
+`remotes/{peer_id}` gains *"written only on evidence the remote holds the version (R-8)"*.
+
+*Row.* **REV-PUSH-POINTER-1:** a `push` to a remote that refuses or does not answer → no pointer is written, and
+`push` does not answer `pushed`. Control: a `fetch` from the same remote writes the pointer to the head it served.

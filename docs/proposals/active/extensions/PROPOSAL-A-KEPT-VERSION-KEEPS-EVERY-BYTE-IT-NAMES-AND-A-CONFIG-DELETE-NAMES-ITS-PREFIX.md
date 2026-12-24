@@ -11,7 +11,7 @@ its patterns, in the prefix's frame; (H-7) `pull` declares its params, and `pull
 `deletion_resolution` beside the per-call `strategy`, so a caller that holds a prefix's rule can apply it to one merge
 without writing a peer-wide config.
 **Retargeted 2026-11-25: this draft now folds as `EXTENSION-REVISION` 3.18.** Landed 3.17 is a different revision (§9.2, the history gate). Wherever the corpus says *REVISION 3.17* and an H-item, it means this draft.
-**Status:** DRAFT 4 — 2026-11-11 (DRAFT 1 — 2026-11-06; DRAFT 2 adds H-5; DRAFT 3 adds H-6; DRAFT 4 adds H-7; amended 2026-11-19 with H-8; amended 2026-11-20 with H-9 to H-12, from an application host's three findings and one gap of ours; **amended 2026-11-21 (§3f): H-10 withdrawn and replaced, H-11 and H-12 sharpened, H-13 added**). **Amended 2026-11-25 (§3h): H-3 and H-4 rewritten on core §6.8 and the binding-admission proposal, partial holding, and a `keep` selector on `pull`; DRAFT for review.** **Amended 2026-11-26 (§3i): §3h.2–§3h.5 withdrawn and replaced. A byte is reached by a named hop, each prefix keeps a record of the bytes it holds, records bind before bytes, and the selector is evaluated against the head; DRAFT for review, not for build.** **§3i withdrawn 2026-11-26 (`APP-CONVENTION-FILES` Amendment 10): a folder's bytes travel by `app/files` `get-request`, which the hosts built. §3h.2–§3h.5 stay withdrawn. H-3 and H-4 stay not ready, and both they and §3i are inputs to a later design round, not build.** **H-5 to H-13 are ready to build.** **H-1 and H-2 are ready to build. H-3 and H-4 are NOT**: their delivery rule (§2.2)
+**Status:** DRAFT 4 — 2026-11-11 (DRAFT 1 — 2026-11-06; DRAFT 2 adds H-5; DRAFT 3 adds H-6; DRAFT 4 adds H-7; amended 2026-11-19 with H-8; amended 2026-11-20 with H-9 to H-12, from an application host's three findings and one gap of ours; **amended 2026-11-21 (§3f): H-10 withdrawn and replaced, H-11 and H-12 sharpened, H-13 added**). **Amended 2026-11-25 (§3h): H-3 and H-4 rewritten on core §6.8 and the binding-admission proposal, partial holding, and a `keep` selector on `pull`; DRAFT for review.** **Amended 2026-11-26 (§3i): §3h.2–§3h.5 withdrawn and replaced. A byte is reached by a named hop, each prefix keeps a record of the bytes it holds, records bind before bytes, and the selector is evaluated against the head; DRAFT for review, not for build.** **§3i withdrawn 2026-11-26 (`APP-CONVENTION-FILES` Amendment 10): a folder's bytes travel by `app/files` `get-request`, which the hosts built. §3h.2–§3h.5 stay withdrawn. H-3 and H-4 stay not ready, and both they and §3i are inputs to a later design round, not build.** **Amended 2026-12-10 (§3j): ⛔ completing an unfinished apply (H-11) is not the peer's own act. It runs under the capability the apply ran under, which the `applying` record keeps. Security; for build.** **H-5 to H-13 are ready to build.** **Amended 2026-12-10 (§3k), for build: H-14 (a failed `pull` names which party failed: transport codes as themselves, `502 remote_refused` with the remote's status and code, `502 incomplete_walk`), H-15 (`pull` starts from its remote pointer; an unheld `since` walks as absent), H-16 (§6.3's steps name `pull`, hygiene).** **Amended 2026-12-10 (§3l): ⛔ only an `applying` record the apply itself wrote arms its completion (H11-AUTH-3).** **(§3m): H-17, §9.5 names the tracking-config write (wording).** **(§3o): H-14's first row at its two edges (a dial that reaches no responder; an answer that is not the declared envelope), and §3n.1's grantee is the local peer.** **H-1 and H-2 are ready to build. H-3 and H-4 are NOT**: their delivery rule (§2.2)
 did not survive an independent review, which found that the binding primitives it rests on can bind a hash nobody
 supplied (§2.3); that floor is now its own proposal, `PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ`. Build H-1 and H-2. Do not build §2.2 as written.
 **Target:** `EXTENSION-REVISION` §4.4.4, §4.4.5, §4.4.7, §4.4.8, §4.4.9, §4.4.12, §4.4.15, §4.4.16, §4.4.17, §6.6, §7.3,
@@ -19,6 +19,7 @@ supplied (§2.3); that floor is now its own proposal, `PROPOSAL-A-BINDING-ADMITS
 7, §2.2, §3.2, §3.4, §4.2, §6.4, §7a, §9 items 2–3, §10 · `GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.2a (who can read a
 person's files).
 **Depends:** none.
+**Scenario set:** the standing authority scenarios S1–S36, walked in §3n.1a (for §3n.1)
 **Kind**: proposal · **Authority**: non-binding until folded · **Governed-by**: `SPECIFICATION-FORMAT.md`
 **Audience**: implementers of `EXTENSION-REVISION`, and of any local collector that runs beside it.
 **Terms:** history bound — the ancestry depth past which a peer ceases to retain versions (§8.6); a retention floor, never a truncation.
@@ -1082,3 +1083,343 @@ answered `deferred`.
 
 **Status of this amendment:** DRAFT, **for review, not for build.** It is an input to moving folder sync into the peer, which waits for review against the byte road that implementations have built and measured (`app/files` `get-request`).
 **Version:** H-3, H-4 and §3i fold with this proposal as `EXTENSION-REVISION` 3.18.
+
+
+## §3j Amendment 2026-12-10 — ⛔ completing an unfinished apply runs under the capability the apply ran under, kept in its record
+
+**Origin.** Core-go's build report on the core security batch (arch B-513 ①) found five places where extension code
+marks a write as the peer's own act. One is ours: §3f.3 says *"Completing an unfinished apply is the peer's own act"*,
+and §3f.5 calls it *"the one legitimate road"*. §3f.5 left *"what marks an act as the peer's own"* to the core.
+The core has now ruled, in `PROPOSAL-POST-0.8.4-C-WHERE-A-COPY-DISAGREES-WITH-ITS-HOME-THE-HOME-GOVERNS-AND-FOUR-PLACES-NEEDED-A-RULING`
+Amendments 7 and 8. The peer's own act is the dispatch the peer itself makes, and code a handler runs — a recovery
+included, at startup or later — is that handler's. **§3f.3's sentence and §3f.5's last paragraph are withdrawn. §3j
+replaces them.**
+
+### 3j.1 Why it is security, and not only a citation
+
+As written, the completion takes its authority from the `applying` record. The record is a tree entity at
+`system/revision/{H}/applying`, and it names a prefix (by `{H}`), a version and a `from`. A party whose capability covers
+that path, and nothing under the prefix, could write a record and have the peer bind that version's trie under the
+prefix with no check, at the next start or the next revision operation there. Rollback has the same exposure, since it
+binds `from`'s values. **That is authority read from something that is not an authority fact.** A record is a
+statement anyone with the path can make, and the core's own act is not something a record can claim.
+
+### 3j.2 The rule
+
+- **The `applying` record carries `capability`, the hash of the capability the apply ran under `[MUST]`.** It is the
+  one the transcription's binding writes were checked against: the caller's verified capability (core §6.8 row 1).
+  The handler keeps its chain as a handler that stores authority for later keeps one (core §6.5): every link, each
+  link's verified signature, and the `system/peer` of each granter and grantee.
+- **Completing, or rolling back, an unfinished apply is a row-1 access under that standing capability `[MUST]`**
+  (core §6.8 row 1, *"a standing capability a principal armed for this handler to exercise"*). The chain is verified
+  from what was kept, and is held, unrevoked and valid now, as core §6.8's grant check *Provenance* re-reads a stored chain. Each
+  binding is checked with `check_caller_path` against it, with the handler's serve bound as the ceiling. §3f.3's
+  conditional bind is unchanged.
+- **When the capability no longer holds, or does not cover a binding, the completion binds nothing more `[MUST]`.**
+  The handler removes the record under its own grant, since `system/revision/*` is its managed namespace (core §6.8
+  row 2). Head stays at `from`. The bindings that already landed stay: each was authorized when it was written, and
+  the next auto-version emit captures them as it captures any other writer's (H-11 item 4). The prefix is served as
+  it stands. A half-applied prefix is the cost of the withdrawal, and the alternative is a write with no authority.
+- **A record with no `capability` completes nothing**, and is removed in the same way. An apply the peer made as its
+  own act (a peer-root dispatch) records none. Completing it is the peer's to do again, as its own act.
+
+This rests on two operations the core already defines, the stored chain (§6.5) and the standing-capability row of
+§6.8, and adds one field to `system/revision/applying` (§3g.4).
+
+### 3j.3 Rows
+
+| row | input | expected |
+|---|---|---|
+| **H11-AUTH-1** | an `applying` record written directly under a principal whose capability covers `system/revision/{H}/applying` and nothing under the prefix, naming a version that binds a path `/p/x`; then a revision operation on the prefix (or a restart) | `/p/x` is not bound by the completion; the record is removed |
+| **H11-AUTH-2** | an apply interrupted after its first binding; the caller's capability is then revoked; then a restart | the remaining bindings are not written; the landed ones stay; head is `from`; the record is gone |
+| control | H11-AUTH-2 without the revocation | the apply completes, and head advances to the version |
+
+**Satisfaction mode:** H11-AUTH-1 on the wire, where a check can write the record under such a principal. H11-AUTH-2
+in process, as an interrupted apply cannot be produced on the wire.
+
+**What moves.** Core-go marks the completion `OriginPeer` with no capability (`peerOwnAct`, `ext/revision/apply.go`,
+read at go `feb52360` on 2026-12-10); it moves. Py completes it with a default context at startup and under the
+revision handler's grant per request (py `-10-a` §4 item 1, its own report); it moves. Rust has not been read for this. **Version:** with H-11, at the
+`EXTENSION-REVISION` fold.
+
+## §3k Amendment 2026-12-10 — a failed `pull` says which party failed and how, and a `pull` starts its walk from what it already took
+
+Two gaps found by hosts that keep folders current with `pull`. **H-14:** `pull`'s text names no code for any failure
+of its remote leg, so a caller can classify a failed pull only by reading its message. **H-15:** a follower that passes
+its own head as `since` makes the remote walk to its depth bound on every pull after a merge. **H-16:** §6.3's steps omit
+`fetch-entities`. Each rests on text already landed. **H-14 adds one code. H-15 adds no field.**
+
+### 3k.1 H-14 — a failed `pull` answers which party failed, with a code `[MUST]`
+
+**The defect.** §4.4.8 defines `pull` as `fetch` + `fetch-entities` + `merge` and names no failure of the first two.
+The document has no error table for them. Core §3.3 lets a peer emit only a defined code. All three reference kernels
+answer every failure of the remote leg with one code that no specification defines, so a caller that must tell
+*unreachable, try later* from *refused, ask for a grant* from *the remote cannot produce its own history* parses the
+message text. Three implementations agreeing on an undefined code does not define it, and the code retires.
+
+**From first principles.** A caller needs three different answers, because each needs a different remedy:
+
+| what happened in the remote leg | the remedy | the answer `pull` gives |
+|---|---|---|
+| **No answer.** The request got no valid response, or the connection could not be opened | retry when the remote is reachable | **that code, as itself**: `ENTITY-CORE-PROTOCOL` §6.12's per-request transport codes (`recv_timeout`, `connection_broken`, `protocol_error`) or §4.7's connection codes. Status and code unchanged |
+| **Not attempted.** The caller dispatched under the open-only option and no connection was open *(split from the row above, 2026-12-10: an application host found two rulings classifying it oppositely)* | none. The remote leg did not run, so it did not fail: the caller's own policy declined to look | **`503 no_open_connection`, as itself.** A caller that keeps a status records *did not look*, never a failed pull (`PROPOSAL-SDK-DATA-EXCHANGE-ONE-ENTRY-POINT-A-KIND-JUDGES-A-SOURCE-ONLY-ANSWERS-A-DUTY-SCHEDULES-AND-OBTAINED-BYTES-ARE-BOUND-AS-OBTAINED` §4: a refusal under the option is *not attempted*) |
+| **The remote answered with an error** to `fetch` or `fetch-entities` | depends on what it said: a grant to ask for, a version it does not hold | **`502 remote_refused`**, whose error entity carries **`remote_status`** (`primitive/uint`) and **`remote_code`** (`primitive/string`), copied from the remote's error |
+| **The remote answered, and did not serve what its own history declares**: a trie node or entity the fetched version declares comes back `missing`, or a `fetch` result omits the entry of the head it names | none; terminal | **`502 incomplete_walk`**, carrying `missing_hash` and `declared_by` (`EXTENSION-TREE` §3.8 R1, R3). It is terminal, never retried (R5) |
+
+- **Why not pass the remote's error through as `pull`'s own.** A `403` from `pull` reads as the caller's own
+  capability refused *here*, whose remedy is a different grant at this peer. A `403` the remote gave this peer needs a
+  grant *there*. One code for two parties' refusals is the conflation `remote_refused` removes. The caller still
+  learns the remote's exact answer, in the two fields.
+- **Why no-answer passes through.** §6.12 is the canonical home for a request that got no response, and every
+  dispatcher already classifies by those codes. Wrapping them would make `pull` the one operation whose transport
+  failure reads differently from every other dispatch.
+- **What the remote's answer discloses.** The two fields carry what the remote said to this peer, to a caller this
+  peer admitted to `pull`. Codes and status only, never the remote's message.
+- **A failure of the local `merge`** keeps the codes §4.4.4 and §9.5 already give it.
+
+*Rows.* `REV-PULL-UNREACHABLE`: the remote is not reachable, and the answer is §6.12's or §4.7's code, as itself.
+`REV-PULL-REFUSED`: the remote refuses this peer's `fetch` `403 capability_denied`; the answer is `502 remote_refused`
+with `remote_status` 403 and `remote_code` `capability_denied`, and no binding is written. `REV-PULL-WITHHELD`: the
+remote answers `fetch-entities` with a declared node `missing`; the answer is `502 incomplete_walk` with `missing_hash`
+and `declared_by`, and no binding is written. Control: the same remote serving everything, and the pull merges. Two
+peers, wire-observable.
+
+### 3k.2 H-15 — a `pull` starts from the last head it took from that remote `[MUST]`
+
+**The defect.** `since` is the stop watermark of `fetch`'s walk (§3f.4, §3g.1). A follower that passes **its own**
+head has, after any merge, passed a version the remote does not hold: the merge exists only here until the remote pulls
+it back. Nothing then stops the walk, which runs to its depth bound and returns, on every pull, versions this peer
+already holds. A follower that passes nothing walks the whole history every time.
+
+**What this peer already knows.** After a pull, `system/revision/{H}/remotes/{remote}` holds the last head it took
+from that remote, written only after its trie was admitted
+(`PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ` §14.1, §15.3). That version is in the
+remote's history, because the remote served it. It is the exact lower bound of what is new.
+
+- **[MUST]** A `pull` whose caller passes no `since` passes, as `fetch`'s `since`, its remote pointer for `remote` in
+  this prefix's history, where it holds one. A caller that passes a `since` gets that `since`.
+- **[MUST]** A `fetch` whose `since` is not a version of the prefix's history walks as if no `since` were given. It
+  answers, and `has_more` stays exact (§3f.4). An unheld `since` is a watermark the remote cannot place. It is not a
+  fault, and refusing it would make a follower's merge, which the remote has not seen yet, an error.
+- *What an unheld `since` discloses:* whether a version is in a history, to a caller holding the versions grant on
+  that history, which can already read it.
+- *Narrowing the walk never hides the merge base.* Where this peer went in at the pointer, the pointer is itself a
+  common ancestor, and the walk reaches it. Where it never went in, the base is older, among versions an earlier fetch
+  brought, and H-1 keeps a history bound from cutting it. Where an earlier fetch was itself bounded, the merge base may
+  lie past a shallow boundary: `pull` then deepens (`PROPOSAL-FOLLOWING-IS-FETCH-GOING-IN-IS-MERGE-AND-TWO-PEERS-MERGING-ONE-PAIR-OF-HEADS-MAKE-ONE-VERSION` R-3).
+- *The pointer is keyed by peer.* A peer that pulls one local prefix from two `remote_prefix`es of one remote holds
+  one pointer for both, so a `since` taken from it may be unheld in the other history. The walk is then complete and
+  only less cheap. Correctness never depends on the pointer.
+
+*Row.* `REV-PULL-SINCE-POINTER`: A and B both edit, and each pulls the other once (each head is now a merge). A edits
+again. B pulls A with no `since`. A's `fetch` returns only the versions after the head B last took from A. Control: B
+passes its own head, and the walk returns the whole history to the bound. Two peers.
+
+### 3k.3 H-16 — §6.3's steps name the operation that moves the records `[hygiene]`
+
+§6.3 steps 3–4 (informative) read `revision/fetch` then `revision/merge`. `fetch` returns version entries and root trie
+nodes only (§4.4.6), so a merge after it has nothing below the root to bind. Steps 3–4 become: *the continuation
+dispatches `system/revision` `pull` against A (`fetch`, then `fetch-entities`, then `merge`, §4.4.8).* This matches the
+binding-admission proposal's §14.1 rewording of step 3. It is wording only, in an informative section.
+
+### 3k.4 Considered, and nothing added: an incremental extract
+
+`EXTENSION-TREE` withdrew `extract`'s `since` (v3.15), and a host has asked whether an incremental extract is owed.
+**It is not.** Two incremental roads already exist and each is complete. `pull` transfers only the subtrees whose hashes
+differ (§4.4.7: `fetch-entities` walks only the changed subtrees) and is the road for a kept copy. `fetch-diff`
+(§4.4.19) is the road for a read-only view. A third would be a second answer to a question the substrate has answered.
+
+### 3k.5 What moves
+
+Every kernel that implements `pull`: H-14 renames its one remote-leg code into three answers, adds two fields to one of
+them, and passes transport codes through. H-15 changes one default and one walk at the serving side. A host that
+classifies a failed pull by its message moves to the code. **Version:** with H-11, at the `EXTENSION-REVISION` fold.
+
+## §3l Amendment 2026-12-10 — ⛔ only an `applying` record the apply itself wrote arms its completion
+
+**Origin.** A kernel's build report on §3j: the completion reads `applying.capability`. A writer of
+`system/revision/{H}/applying` can therefore name a capability the handler really retained for **another** principal's
+apply, beside a version of its own choosing. §3j's re-check passes, because that capability is held, unrevoked and
+covers the prefix. The version is a free choice the capability does not check. **§3j stands. §3l adds the condition
+that makes its first bullet hold.**
+
+**Landed:** `ENTITY-CORE-PROTOCOL` §6.8, read whole: *"a handler that follows a reference out of an entity a caller
+wrote follows it for that caller"*, so a capability named in a record a `put`-holder wrote is followed for that
+writer, never for the principal who armed it. §6.5: a capability named only by hash is not presented. Core decides
+this. The flaw is in §3j, which reads the capability from the record.
+
+### 3l.1 The rule `[MUST]`
+
+- **The completion arms only an `applying` record the apply itself wrote**, and the handler tells such a record by
+  something a tree `put` cannot produce: it keeps the record's content hash beside the retained chain when the apply
+  writes it, or the record carries the peer's signature. The mechanism is the implementation's. The rule is
+  `PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ` §20.1.
+- **Any other `applying` record completes nothing and binds nothing.** The handler removes it under its own grant, and
+  head stays where it is. That includes a record whose `capability` names a chain the handler retained for some other
+  apply.
+- §3j's last bullet already covers *"a record with no `capability`"*. A record is never read as the peer's own act
+  because a field is absent.
+
+### 3l.2 Row
+
+| row | input | expected | control |
+|---|---|---|---|
+| **H11-AUTH-3** | principal A runs an apply on prefix `/p` that is interrupted, so the handler retains A's chain. Principal M, whose capability covers `system/revision/{H}/applying` and nothing under `/p`, then writes an `applying` record naming A's `capability` and a different version that binds `/p/y`. Then a revision operation on the prefix, or a restart | `/p/y` is not bound. M's record is removed | A's own interrupted apply, with no record written by M → the apply completes as §3j says |
+
+**Satisfaction mode:** in process, as H11-AUTH-2 is: an interrupted apply cannot be produced on the wire.
+
+**What moves.** One kernel has built a fix that keys retention on the record's content hash. Its report has the
+details, and it is not restated here. The other two have not been read for this. **Version:** with H-11, at the
+`EXTENSION-REVISION` fold.
+
+## §3n Amendment 2026-12-10 — a peer-root apply arms its completion like any other, and H-14's incomplete trie has one code
+
+**Origin.** A kernel planning H-11's build (its `-10-k`, readings `A-RV-5` and the incomplete-trie code).
+
+### 3n.1 ⛔ A peer-root apply records a capability the peer armed for it `[MUST]`
+
+**The defect.** H-11 item 3: an unfinished transcription is *"completed or rolled back … never captured as a
+version"*. §3j: *"An apply the peer made as its own act (a peer-root dispatch) records none. Completing it is the
+peer's to do again."* So for a peer-root apply nothing completes it. The bindings that landed stay, and the next
+auto-version emit captures them: the partial version H-11 exists to prevent. **It is the common case:** an SDK host's
+own acts are peer-root, so every host's own `pull` is one.
+
+**Why not *"it completes under the peer's own authority"*.** The core has ruled that code a handler runs, a recovery
+included, at startup or later, is that handler's, never the peer's own act (§3j's origin). A completion that claimed the
+peer's authority from a record would be the claim §3j removed.
+
+**The rule.**
+- **A peer-root apply that writes an `applying` record arms a standing capability for it**, as the peer arms an
+  installation grant: granter the local peer, scoped to `put` on the bindings of the prefix being applied. The record's
+  `capability` names it, and the handler retains its chain as §3j says. The capability is recorded at issuance like
+  every root the local peer grants (`ENTITY-CORE-PROTOCOL` §5.1, *Issuance records*).
+- **Completion is then §3j and §3l unchanged:** a row-1 access under that standing capability (core §6.8 row 1, *a
+  standing capability a principal armed for this handler to exercise*), armed only if the apply itself wrote the
+  record. The peer can withdraw it by revoking it, and then §3j's withdrawal bullet applies.
+- **§3j's last bullet is narrowed:** *"A record with no `capability` completes nothing"* stands. *"An apply the peer
+  made as its own act records none"* is withdrawn.
+- **Where the store applies the transcription as one atomic batch, no record is written**, and nothing is armed (H-11
+  item 3).
+
+*Rests on:* core §6.8 row 1 (a standing capability a principal armed) · §6.5 (a retained chain) · *Issuance records* ·
+§3j, §3l. **No new operation, no new field.**
+
+*Row.* **H11-AUTH-4:** a peer-root `pull` interrupted after its first binding, then a restart: the apply completes and
+head advances to the version. No intermediate version is captured. Control: the peer revokes the armed capability
+before the restart, and §3j's withdrawal applies. In process, as H11-AUTH-2.
+
+**Who is the grantee.** The revision handler, as for an installation grant. **When it ends.** The handler drops the
+retained chain when it removes the record. The root was never presented outside the peer, so nothing holds it after.
+
+### 3n.1a Scenario walk (§3n.1, against `docs/agents/AUTHORITY-SCENARIOS.md`)
+
+| id | verdict | why |
+|---|---|---|
+| S1 | untouched | a local owner's apply is peer-root; §3n.1 only gives its unfinished completion an authority |
+| S2 | untouched | a remote administrator's apply is row 1 under its own capability (§3j), unchanged |
+| S3 | untouched | no public grant is involved |
+| S4 | untouched | the armed capability is no wider than `put` on the bindings of the prefix applied |
+| S5 | holds | a standing capability for this peer's revision handler; it authorizes nothing at another peer |
+| S6 | untouched | a device's apply on another of the person's peers is row 1, S2's case |
+| S7 | untouched | no subscription is involved |
+| S8 | untouched | no continuation is involved |
+| S9 | untouched | the capability is granted to a handler and never presented outside the peer; there is nothing to lend |
+| S10 | untouched | no carried request |
+| S11 | untouched | a delegate's apply is row 1 under the delegate's capability |
+| S12 | untouched | revoking a co-administrator ends their applies' completion (§3j); a peer-root apply is not theirs |
+| S13 | untouched | no role is involved |
+| S14 | holds | REVISION completes only an apply the peer itself made, under a capability the peer armed for it. It admits nothing on its own judgment |
+| S15 | holds | a delegate with `put` on `applying` writes a record the apply did not write, which arms nothing (§3l), and cannot mint a peer root |
+| S16 | untouched | no handler code changes |
+| S17 | holds | completion checks each binding with `check_caller_path` against the armed capability, scoped to the one prefix (§3j) |
+| S18 | holds | a replicated `applying` record was not written by the apply and arms nothing (§3l); a replicated issuance record is not authority (core §5.1) |
+| S19 | holds | the capability never leaves the peer, and its grantee is a handler here |
+| S20 | holds | issued with no expiry; it ends when the record is removed |
+| S21 | holds, cost | a new key is a new peer; an apply left under the old peer's root completes nothing (§3j's withdrawal) |
+| S22 | untouched | an administrator's applies are row 1 under that administrator's own capability, and its compromise is recovered as S22 says |
+| S23 | untouched | a single-signer root |
+| S24 | untouched | nothing is asked for |
+| S25 | untouched | no remote request |
+| S26 | untouched | no vote |
+| S27 | untouched | the standing capability is the peer's grant to a handler, never a caller's own token |
+| S28 | holds | nothing is installed by default; a capability is armed per unfinished apply, and none where the store applies one atomic batch |
+| S29 | untouched | not a multi-signature root |
+| S30 | holds, cost | one issuance record per peer-root apply on a store without an atomic batch |
+| S31 | untouched | per peer |
+| S32 | untouched | no result delivery |
+| S33 | untouched | no serving token |
+| S34 | holds | this is the case: an embedded host's own `pull` is peer-root, and its interrupted apply now completes (`H11-AUTH-4`) |
+| S35 | holds, cost | a party granted a write over the root's signature can make completion fail closed; it then binds nothing. S35's configuration cost, unchanged |
+| S36 | untouched | no `default` policy is involved |
+
+### 3n.2 The incomplete trie has one code: `incomplete_walk`
+
+`PROPOSAL-A-BINDING-ADMITS-ONLY-WHAT-ITS-CALLER-SUPPLIED-OR-COULD-ALREADY-READ` §16.3 named `502 incomplete_fetch` for a
+fetch round that receives nothing it asked for. H-14's third row names `502 incomplete_walk`. **They are one
+condition:** the remote did not serve what its own history declares, which is `EXTENSION-TREE` §3.8 R1 (b). Two codes
+for one condition split two kernels at the peer boundary. **The code is `502 incomplete_walk`**, the landed one, with
+R3's `missing_hash` and `declared_by` and R5's terminal semantics. That proposal's §21 records the change.
+
+### 3n.3 Owed at the fold: §4.4.4 invariant (2) with head advancing last
+
+Invariant (2) says a CAS conflict returns a retry *"BEFORE applying any binding changes"*. Under H-11 item 2, head
+advances after the last binding, so the CAS on head can only fail after the apply. **What keeps that safe is §3f.3's
+conditional bind**, and the invariant's text says so when 3.18 folds: the retry is returned when the head CAS fails,
+and the bindings already applied are the conditional binds §3f.3 describes.
+
+## §3m Amendment 2026-12-10 — H-17: §9.5 names every write the handler's own grant makes
+
+**Origin.** A kernel building hook writes under each handler's grant (`ENTITY-CORE-PROTOCOL` §6.8 *Autonomous writes*)
+found that REVISION's grant needs `system/tree/tracking-config/*`, because §6.1's config coordination writes there, and
+that §9.5's table omits it.
+
+**Landed:** `ENTITY-CORE-PROTOCOL` §6.8 rows 1 and 2, read whole: a handler's own work runs under its grant, and a grant
+that does not cover a write is a finding about that grant. `EXTENSION-REVISION` §4.3's *Config writes go through the
+handler* already says the `config` operation *"coordinates tracking-config writes (§6.1) within a single handler
+invocation"*. This is wording: §9.5 lists what the extension's own text already writes.
+
+**Proposed text (`EXTENSION-REVISION` §9.5).** The table gains two rows:
+
+| Operation | Write target | Authorization | Capability recorded |
+|-----------|-------------|---------------|-------------------|
+| config (prefix config) | `system/revision/{H}/config` | Handler grant | Handler grant |
+| config (tracking config) | `system/tree/tracking-config/{name}` | Handler grant | Handler grant |
+
+*Handler-authorized writes*' *"the handler grant is issued at registration with scope covering `system/revision/*`"*
+becomes *"… with scope covering `system/revision/*` and `system/tree/tracking-config/*`"*.
+
+**What moves.** Nothing at a kernel that already grants REVISION the tracking-config prefix. A kernel that does not
+sees the config operation's tracking write refused under its own grant, and moves its grant.
+
+## §3o Amendment 2026-12-10 — H-14's first row at its two edges, and who §3n.1's capability is granted to
+
+**Origin.** A kernel's build report on §3k and §3n: two edges of H-14's *no answer* row that no listed code covers, and
+a grantee §3n.1 names that a capability cannot have.
+
+**Landed:** `ENTITY-CORE-PROTOCOL` §6.12 (the per-request transport codes: `connection_broken` is a transport *"closed
+before response"*; `protocol_error` is a response *"accepted by §3.3's tests, and malformed"*, including *"an error
+response … without a required `code` field"*) · §4.7 (its table is the **responder's** refusals of connection
+establishment) · the core status table's default code at 503, `service_unavailable` ·
+`GUIDE-CONFORMANCE` §7a.1, a dial to a third peer: *"No usable profile, or no establishment: `503
+service_unavailable`"* · `EXTENSION-CONTINUATION` §3.6b: a standing capability's `grantee` *"MUST be the identity of the
+peer that performs the deferred dispatch"*. Landed text decides all three.
+
+### 3o.1 H-14, *no answer*, at its two edges `[MUST]`
+
+| what happened | the answer `pull` gives |
+|---|---|
+| **The dial reached no responder**: no transport profile is usable, or none establishes a session. No responder refused anything, so no §4.7 code applies, and no request was sent, so no §6.12 code applies | **`503 service_unavailable`**, core's code at 503, with a message that says which. It is the answer `GUIDE-CONFORMANCE` §7a.1 gives the same event |
+| a responder refused the handshake | §4.7's code, as itself (H-14's first row, unchanged) |
+| **An answer arrived and is not the declared envelope**: it passes §3.3's tests and is not a `system/revision/fetch-result` (or the `fetch-entities` result), or it is an error answer with no `code` | **`502 protocol_error`**, as itself (§6.12) |
+
+H-14's first row gains both. *Row:* `REV-PULL-UNREACHABLE` drives the first edge: `pull` from a remote whose every
+transport profile refuses the connection answers `503 service_unavailable`.
+
+### 3o.2 §3n.1's capability is granted to the local peer `[MUST]`
+
+§3n.1 names the grantee *"the revision handler, as for an installation grant"*. A capability is granted to an identity,
+and a handler is not one; an installation grant is the installer's own capability and names no handler either. **The
+grantee is the identity of the peer that performs the completion: the local peer** (`EXTENSION-CONTINUATION` §3.6b, the
+same rule for a standing capability). So granter and grantee are both the local peer, the scope is `put` on the bindings
+of the prefix being applied, it carries no expiry, it is recorded at issuance, and its signature is kept. *When it ends*
+is §3n.1's, unchanged: the handler drops the retained chain when it removes the record.

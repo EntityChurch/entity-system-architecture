@@ -3,6 +3,10 @@
 **Status:** DRAFT 5 — 2026-12-04 (DRAFTs 2–4 the same day; DRAFT 1 — 2026-11-28; what changed: §12). **A prototype specification: build against it, and it is refined by
 amendment as hosts build.** It folds once two independent implementations exchange a repository through
 it.
+**Amendment 3 — 2026-12-10:** §3.2's static route, from the first static walk (§13): a publication holds the refs its
+publisher chooses and the content closure of each, and binds no version; a static reader enters at the repo record;
+creating a repository creates its default branch; the log a static reader reads is §5.1's. Q11 (listing a directory
+of a version) is open, with the measurement.
 **Amendment 2 — 2026-12-04:** §2.2 says what a cross-type merge commits (the local side, the conflict recorded on the
 merging peer only) and that per-path merge configs are the peer's, not the repository's; C17 says *refuses*, as the tree
 model's check does; §8's note moved below the table. Q9 (commit records across home formats) and Q10 (a subset
@@ -211,7 +215,7 @@ than fixed. **[MUST]** A consumer reads `prefix` and never assumes one.
   `revision/fetch` against the author (`EXTENSION-REVISION` §6.3, §4.4.6). The answer is a response the author
   signs (`ENTITY-CORE-PROTOCOL` §3.3), so it remains the author's statement when relayed: authentic, though not
   proven fresh.
-- **Static:** the refs sit under the author's published root, which carries `seq` and `predecessor`
+- **Static** *(amended: §13.1 replaces this bullet's MUST)***:** the refs sit under the author's published root, which carries `seq` and `predecessor`
   (`EXTENSION-TREE` §3.3a). **[MUST]** A repository published statically binds its refs, its version entries and
   the trie of each published version under that root, so that a reader that cannot ask can still walk history.
 - **[MUST]** `repo.default_branch` names a branch that exists in the author's refs.
@@ -572,6 +576,7 @@ bookkeeping is `ext/git/` (`GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.1a). Nothing
 | Q5 | Where does a **signed substitute-entry** for a published repository come from? Mechanism A's trust contract requires the *source entry* be signed, and the one shipped publisher defers it | the publishing implementation · arch to confirm the shape |
 | Q9 | **A commit record across home formats.** A record is keyed by version hash, which is format-relative (REVISION §2.1), so a fork on another home format holds different version hashes and cannot find the upstream author's records, which name hashes it does not hold. Scope §2's *"applies to both"* to one format, or key the record by a name both formats derive? | the first fork across two home formats |
 | Q10 | **A subset bundle's root** — `tree:extract`'s keys, or the subset re-rooted, as a build input is named? `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` O12 | the same run as that question |
+| Q11 | **Listing a directory of a version, statically** (§13.4). A version's trie is keyed by hash, so listing one directory walks the version: measured 1 → 601 fetches and 1 KB → 298 KB for one 16-file directory as the repository grows 16 → 4096 files. A publisher's per-prefix listing is one fetch but names the bound paths, the head's, never a version's. **Lean:** a per-version directory index the author signs, pre-rendered at publish, in the family of §5.1's log | arch |
 
 ## §11 What this does not establish
 
@@ -630,3 +635,68 @@ bookkeeping is `ext/git/` (`GUIDE-PEER-CONCERNS-AND-NAMESPACES` §4.1a). Nothing
 | **A fork is a `EXTENSION-REVISION` §7.3 import**; `upstream` is optional | Shared history is visible as shared version hashes |
 | Q2 closed | as the fork row |
 
+
+## §13 Amendment 3 — 2026-12-10: what a static publication of a repository holds, and where its reader starts
+
+**From the first static walk.** One repository was published as static objects and walked from its root alone, by a
+reader that shares no code with its publisher. Every step of the walk resolved. Four of its findings are this
+convention's to state, and one is open (Q11). Static publication is a convenience for a reader that runs no peer, and
+it publishes the branch its publisher chooses.
+
+### 13.1 A static publication holds chosen refs and the content closure of each `[MUST]` (P1-1; replaces §3.2's static MUST)
+
+A version entry is `{ root, parents }` and `root` names a trie by hash (`EXTENSION-REVISION` §2.1, §3.1). Neither is
+bound at a path, so a publication that publishes what is bound under a prefix emits refs whose every pointer fails.
+**[MUST]** A repository published statically holds:
+
+1. **the repo record** (§3.1);
+2. **the refs its publisher chooses**, at `system/revision/{H}/branches/{name}` or `tags/{name}`, at least
+   `default_branch`. **[MUST NOT]** a reader assumes a ref the publisher did not publish exists nowhere: an unpublished
+   ref is unpublished, not absent;
+3. **at the content route, the closure of each published ref**: every version entry reached by `parents` from it, and
+   every such version's trie and leaves (`EXTENSION-SUBSTITUTE` §7.1, Mechanism A; the closure is
+   `PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §6's);
+4. **the log** (§5.1), when the repository keeps one.
+
+The refs and the record lie under two different subtrees of the author's root (`system/revision/{H}/`, and §2's
+records), and the closure lies under neither. **A publication is a set of these, never one prefix.**
+
+### 13.2 A static reader enters at the repo record (P1-2)
+
+`{H}` is the hash of the absolute prefix string (`EXTENSION-REVISION` §3.1), so a reader cannot name the directory its
+refs are in until it has the string. **The repo record is the static reader's entry point:** it reads `prefix` (§3.1.1),
+computes `{H}`, and looks up `default_branch` or the ref it was given. Nothing here is new; §3.1.1's *"a consumer reads
+`prefix` and never assumes one"* is the rule, and statically it is the only road.
+
+### 13.3 Creating a repository creates its default branch `[MUST]` (P1-5)
+
+A commit advances the head and the **active** branch (`EXTENSION-REVISION` §3.1); a prefix that has never had a branch
+created has a head and no branch (§8.3). §3.2 already requires `default_branch` to exist in the author's refs.
+**[MUST]** An author creating a repository creates `default_branch` from its first version and checks it out
+(`EXTENSION-REVISION` §4.4.11 `create`, §4.4.12), so later commits advance it. A publication of a repository that has
+only a head names no branch, and is not a publication of this convention.
+
+### 13.4 The log a static reader reads is §5.1's, and a directory listing is Q11
+
+- **The log.** `revision:log` is an operation; a static origin has none. §5.1's log head and pages are records, keyed
+  pages, built for exactly this: the walk measured `head → parents` instead, one fetch per version, unordered by
+  anything but the DAG. **A static publication that publishes §5.1's log gives its reader the first page in one fetch**,
+  and §5.2 still holds: a reader that cannot fetch it walks `parents`.
+- **A directory of a version (Q11).** A path the reader knows is a point lookup: measured 2 → 4 fetches as the
+  repository grows 16 → 4096 files. A directory is not: the trie is keyed by hash bits, not path (`EXTENSION-TREE`
+  Appendix B), and the bundle binds no directory but an empty one (`PROPOSAL-APP-CONVENTION-SOFTWARE-TREE` §2.2), so
+  listing one walks the version. The publisher's per-prefix listing answers in one fetch but enumerates **bound** paths,
+  the head's, asserted by the origin; it cannot list a directory at a tag. **This draft adds no index.** Q11 holds the
+  measurement and the lean.
+
+### 13.5 What changes in the body, and new checks
+
+§3.2's static bullet reads 13.1; §3.1.1 gains 13.2's sentence; §3.2 gains 13.3 after its `default_branch` MUST; §5.1
+gains 13.4's first bullet; Q11 is added. **C18** a static publication of a repository with two branches, one published:
+a reader with only the origin URL and the repo record's path reaches the published branch's head, its parents and one
+file at a path; every pointer resolves; the unpublished branch is not found and the reader reports it unpublished.
+**C19** a repository created and committed twice: `branches/{default_branch}` names the second version.
+
+**Realization.** 13.1 rests on `EXTENSION-REVISION` §2.1, §3.1 and `EXTENSION-SUBSTITUTE` §7.1 (rung 2: operations an
+extension specifies) · 13.2 on §3.1.1 and REVISION §3.1 · 13.3 on REVISION §4.4.11, §4.4.12, §8.3 · 13.4 on §5.1–§5.2
+and `EXTENSION-TREE` Appendix B. **Designs nothing; no wire form.**

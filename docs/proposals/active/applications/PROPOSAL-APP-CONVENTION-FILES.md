@@ -853,6 +853,21 @@ bundle convention's §2.3 `{name_hex}`), so the key is one on peers of different
 **Rests on:** the bundle convention's §2–§3, §2.2 · core tree `get` / `put` · `EXTENSION-CONTENT` §2.1 ·
 `EXTENSION-REVISION` §2.3, §4.4.8. **No new operation; no wire form.** One new type, `app/files/declaration`.
 
+### A14-7 — the bridge's declaration, read for a build (2026-12-10) `[MUST]`
+
+A kernel planning the bridge half asked what A14-2's *"the bridge at first index with the disk's time, once"* means.
+- **Once per entry the bridge binds, not once per path.** The bridge is the writer of each entry it binds from the disk,
+  so each such entry gets one declaration carrying the disk's time. *Once* means a rescan of an unchanged entry writes
+  nothing. A per-path reading would leave every file edited on the disk with the time of its first version.
+- **Only under `files/{id}/`.** The bundle entries are the file-bundle convention's and bind wherever the bridge binds.
+  The declaration is this convention's and lives under a folder's `.folder`. Where the bridge binds outside a folder,
+  the time has no home and is not written.
+- **What the disk's mode support is, is the implementation's** (per filesystem is the natural unit). **A mount the
+  bridge cannot probe**, such as a read-only one, is treated as keeping no modes: the flag comes from the bound entry, as
+  for any modeless source.
+- A host's own stored records from before this amendment are its own to carry; nothing here is owed for them.
+
+
 ## Amendment 13 to DRAFT 6 (2026-12-07): A10-1's later run may wait on a timer over an open connection, and dials only on data exchange's triggers
 
 **Why.** A10-1 requires that a kept file this device lacks be asked for again with no further write, and names *"a
@@ -864,6 +879,10 @@ a kept folder stopped catching up after a reload. The composition was built too,
 re-reads over a connection already open and never dials, and a separate pass that dials, and keeps links, from what
 the peer has declared it keeps, run at start-up and when the person asks, never on a timer. This amendment states the
 composition, so that A10-1 is not read alone again. **The outcome A10-1 requires is unchanged.**
+*Corrected 2026-12-10:* the second host's timer was documented as never dialing and did dial: every read in its pass
+went through a dispatch that dials on a pool miss, so a holder that was offline was dialed every interval (measured by
+that host itself). The evidence for *"never dials"* was that host's prose, not its behaviour.
+Amendment 15 withdraws the rule this paragraph motivates.
 
 ### A13-1 — what starts the later run, and what it may dial `[MUST]`
 

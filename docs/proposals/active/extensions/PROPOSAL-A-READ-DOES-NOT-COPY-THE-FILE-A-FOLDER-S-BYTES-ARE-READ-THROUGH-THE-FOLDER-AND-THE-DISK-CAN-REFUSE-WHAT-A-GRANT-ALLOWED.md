@@ -709,6 +709,15 @@ since the pull. *Two peers, one with a mount.*
    not performance, and only where history is layered. The fix was the exemption's wording and the
    reader-side MUST (§2.2), not the default.
 
+4. **`[2026-12-10]` One stale `blob_hash`, two answers on two byte roads.** §3.5 answers a request whose `blob_hash` is not
+   the record's with **`409 hash_mismatch`**. `APP-CONVENTION-FILES` A5-1 item 2 answers the same case at `app/files`
+   *"exactly as a hash not held, in `missing` … The request is not an error"*. A reader that reaches a folder through
+   a mount and through the hub sees two outcomes for one condition. One of the two changes before this folds; which
+   one is decided by what each answer discloses to a caller who may already read the path.
+5. **`[2026-12-10]` The bound record.** §11a L-1 binds `app/files/file`. `APP-CONVENTION-FILES` Amendment 14
+   (2026-12-08) retires it: a person's file is a file-bundle entry `{content, ? executable: true}`, with the
+   writer's declarations beside the binding. L-1 and §2.1 follow A14 before this folds as v1.7.
+
 ## §13a What changed from DRAFT 3 — the files convention exists, and a disk view that failed is not an empty disk
 
 | change | why |
